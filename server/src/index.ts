@@ -1,0 +1,27 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+import express from "express";
+import { Server } from "@colyseus/core";
+import { WebSocketTransport } from "@colyseus/ws-transport";
+import { CardRoom } from "./CardRoom.js";
+
+const port = Number(process.env.PORT ?? 2567);
+const clientDir = path.resolve(import.meta.dirname, "../../client/dist");
+
+const server = new Server({
+  greet: false,
+  // Ping rutin menjaga koneksi tidak dianggap idle oleh Cloudflare
+  transport: new WebSocketTransport({ pingInterval: 10_000, pingMaxRetries: 3, maxPayload: 4 * 1024 }),
+  express: (app) => {
+    app.disable("x-powered-by");
+    app.get("/health", (_req, res) => { res.json({ ok: true }); });
+    if (!existsSync(clientDir)) return;
+    app.use("/assets", express.static(path.join(clientDir, "assets"), { immutable: true, maxAge: "1y" }));
+    app.use(express.static(clientDir, { maxAge: 0 }));
+    app.get("/r/:code", (_req, res) => { res.sendFile(path.join(clientDir, "index.html")); });
+  },
+});
+
+server.define("kartu", CardRoom);
+await server.listen(port, "0.0.0.0");
+console.log(`Meja jalan di port ${port}`);
