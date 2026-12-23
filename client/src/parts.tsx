@@ -1,0 +1,219 @@
+// Bagian meja yang sama untuk semua game.
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import type { GameEvent, GameView, RoomView, SeatView } from "../../server/src/protocol";
+import { gameTitle, GamePicker } from "./GamePicker";
+import { leave, send } from "./net";
+
+export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const clamp = (a: number, x: number, b: number) => Math.max(a, Math.min(x, b));
+
+export const SPOTS: Record<number, string[]> = {
+  1: ["top"], 2: ["left", "right"], 3: ["left", "top", "right"],
+  4: ["left", "top-a", "top-c", "right"], 5: ["left", "top-a", "top", "top-c", "right"],
+};
+
+export function useViewport() {
+  const get = () => ({ w: innerWidth, h: innerHeight });
+  const [v, set] = useState(get);
+  useEffect(() => {
+    const f = () => set(get());
+    addEventListener("resize", f);
+    return () => removeEventListener("resize", f);
+  }, []);
+  return v;
+}
+
+/** Kamu selalu di bawah; lawan berurutan searah jarum jam. */
+export function around(view: RoomView): { me: SeatView; others: SeatView[] } {
+  const i = Math.max(0, view.seats.findIndex((s) => s.id === view.you));
+  const order = [...view.seats.slice(i), ...view.seats.slice(0, i)];
+  return { me: order[0], others: order.slice(1) };
+}
+
+/** Menjalankan `fn` sekali untuk tiap event yang baru datang. */
+export function useNewEvents(view: RoomView, fn: (e: GameEvent) => void) {
+  const seen = useRef(view.events.at(-1)?.n ?? 0);
+  useEffect(() => {
+    for (const { n, e } of view.events) if (n > seen.current) fn(e);
+    seen.current = view.events.at(-1)?.n ?? seen.current;
+  }, [view.events]);
+}
+
+/** Elemen yang ditunjuk ref terbang dari kursi pemain setiap kali `n` berganti. */
+export function useLanding(n: number, from: string | null) {
+  const ref = useRef<HTMLDivElement>(null);
+  const prev = useRef(n);
+  useLayoutEffect(() => {
+    if (n === prev.current) return;
+    prev.current = n;
+    const a = from && document.querySelector(`[data-seat="${from}"]`)?.getBoundingClientRect();
+    const b = ref.current?.getBoundingClientRect();
+    if (!a || !b || calm()) return;
+    const dx = a.left + a.width / 2 - b.left - b.width / 2;
+    const dy = a.top + a.height / 2 - b.top - b.height / 2;
+    ref.current!.animate(
+      [{ transform: `translate(${dx}px, ${dy}px) rotate(${dx > 0 ? 25 : -25}deg) scale(.7)` }, { transform: "scale(1.080)", offset: 0.8 }, { transform: "none" }],
+      { duration: 340, easing: "cubic-bezier(.2,.7,.3,1)" },
+    );
+  }, [n, from]);
+  return ref;
+}
+
+export function Frame({ portrait, short, cardW, children }: { portrait: boolean; short: boolean; cardW: number; children: ReactNode }) {
+  return <div className={`table ${portrait ? "portrait" : "landscape"}${short ? " short" : ""}`} style={{ "--cw": `${cardW}px` } as CSSProperties}>{children}</div>;
+}
+
+export function Me({ seat, game }: { seat: SeatView; game: GameView }) {
+  const active = game.turn === seat.id && !game.winner;
+  return (
+    <div className={`me${active ? " active" : ""}`}>
+      <div className="plate"><span className="who">{seat.name}</span><b>{seat.cards}</b>{active && <Timer game={game} />}</div>
+    </div>
+  );
+}
+
+export function TopBar({ view }: { view: RoomView }) {
+  return (
+    <header className="topbar">
+      <span><b>{view.code}</b> {gameTitle(view)}</span>
+      <button className="link" onClick={() => { if (view.phase !== "playing" || confirm("Keluar? Kartumu akan dimainkan otomatis.")) leave(); }}>Keluar</button>
+    </header>
+  );
+}
+
+export function Timer({ game }: { game: GameView }) {
+  const from = game.totalMs ? Math.min(1, game.remainingMs / game.totalMs) : 0;
+  return <i className="timer" key={`${game.turn}-${game.remainingMs}`} style={{ "--from": from, animationDuration: `${game.remainingMs}ms` } as CSSProperties} />;
+}
+
+export function Opponent({ seat, game, spot = "", status = "" }: { seat: SeatView; game: GameView; spot?: string; status?: string }) {
+  const active = game.turn === seat.id && !game.winner;
+  const note = !seat.online ? "terputus" : seat.autopilot ? "otomatis" : status;
+  return (
+    <div className={`opp ${spot}${status === "lewat" ? " passed" : ""}${active ? " active" : ""}`} data-seat={seat.id}>
+      <div className="mini" aria-hidden="true">{Array.from({ length: Math.min(seat.cards, 6) }, (_, i) => <span key={i} className="back" />)}</div>
+      <div className="plate">
+        <span className="who">{seat.name}</span>
+        <b className={seat.cards === 1 ? "last" : ""} aria-label={`${seat.cards} kartu`}>{seat.cards}</b>
+        {active && <Timer game={game} />}
+      </div>
+      {note && <span className="note">{note}</span>}
+    </div>
+  );
+}
+
+/**
+ * Kartu di tangan. Mengurus susunan, kipas, dan geser; arti dari tap dan lempar ditentukan tiap game.
+ */
+export function Hand<T extends { id: string }>({ cards, cardW, owner, fan, up, multi = false, fresh, dim, label, face, onTap, onFling }: {
+  cards: T[]; cardW: number; owner: string; fan: boolean;
+  up: (c: T) => boolean;
+  /** Bisa memilih beberapa kartu: urutan tumpukan dijaga supaya angka tetangga tetap terlihat */
+  multi?: boolean;
+  fresh?: string | null; dim: (c: T) => boolean;
+  label: (c: T) => string; face: (c: T) => ReactNode;
+  onTap: (c: T, touch: boolean) => void; onFling: (c: T) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(320);
+  const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null);
+  const start = useRef<{ id: string; x: number; y: number; moved: boolean; touch: boolean } | null>(null);
+  const tap = useRef<"key" | "mouse" | "touch" | "drag">("key");
+
+  useLayoutEffect(() => {
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    ro.observe(box.current!);
+    return () => ro.disconnect();
+  }, []);
+
+  const n = cards.length;
+  const gap = (count: number) => Math.min(cardW * 0.86, (width - cardW - 8) / Math.max(1, count - 1));
+  const twoRows = gap(n) < Math.max(30, cardW * 0.4);
+  const perRow = twoRows ? Math.ceil(n / 2) : n;
+  const rows = twoRows ? [cards.slice(0, perRow), cards.slice(perRow)] : [cards];
+
+  const down = (e: PointerEvent, id: string) => {
+    if (e.button) return;
+    tap.current = "key";
+    start.current = { id, x: e.clientX, y: e.clientY, moved: false, touch: e.pointerType !== "mouse" };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e: PointerEvent) => {
+    const s = start.current;
+    if (!s) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.moved && Math.hypot(dx, dy) < 8) return;
+    s.moved = true;
+    setDrag({ id: s.id, dx, dy });
+  };
+  const release = (e: PointerEvent, c: T) => {
+    const s = start.current;
+    start.current = null;
+    setDrag(null);
+    if (!s) return;
+    if (s.moved && e.clientY - s.y < -cardW * 0.7) onFling(c);
+    tap.current = s.moved ? "drag" : s.touch ? "touch" : "mouse";
+  };
+  // Dijalankan di click, bukan pointerup: kalau dialog terbuka lebih dulu,
+  // click susulan dari jari yang sama akan langsung menutupnya.
+  const click = (c: T) => {
+    const kind = tap.current;
+    tap.current = "key";
+    if (kind !== "drag") onTap(c, kind === "touch");
+  };
+
+  return (
+    <div className={`hand${multi ? " multi" : ""}`} ref={box} data-seat={owner} role="group" aria-label="Kartu kamu">
+      {rows.map((row, r) => (
+        <div className="hand-row" key={r}>
+          {row.map((c, i) => {
+            const mid = i - (row.length - 1) / 2;
+            const arc = fan && !twoRows;
+            const isDrag = drag?.id === c.id;
+            const style = {
+              marginLeft: i ? gap(perRow) - cardW : 0,
+              "--rot": arc ? `${mid * Math.min(2.5, 14 / n)}deg` : "0deg",
+              "--y": arc ? `${mid * mid * Math.min(1.2, 36 / (n * n))}px` : "0px",
+              ...(isDrag ? { transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.060)`, zIndex: 50, transition: "none" } : {}),
+            } as CSSProperties;
+            const cls = ["card", dim(c) ? "dim" : "ok", up(c) && "up", fresh === c.id && "fresh"].filter(Boolean).join(" ");
+            return (
+              <button key={c.id} className={cls} style={style} aria-label={label(c)} aria-pressed={up(c)}
+                onPointerDown={(e) => down(e, c.id)} onPointerMove={move} onPointerUp={(e) => release(e, c)}
+                onPointerCancel={() => { start.current = null; setDrag(null); }}
+                onClick={() => click(c)}>
+                {face(c)}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Result({ view }: { view: RoomView }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      ref.current?.showModal();
+      ref.current?.querySelector<HTMLElement>(".btn.primary")?.focus();
+    }, calm() ? 0 : 700); // biarkan kartu terakhir mendarat
+    return () => clearTimeout(t);
+  }, []);
+  const won = view.game!.winner === view.you;
+  const name = view.seats.find((s) => s.id === view.game!.winner)?.name ?? "Pemain";
+  const host = view.host === view.you;
+  const board = [...view.seats].sort((a, b) => b.wins - a.wins);
+  return (
+    <dialog ref={ref} className="sheet result" onCancel={(e) => e.preventDefault()} aria-label="Hasil ronde">
+      <h2>{won ? "Kamu menang!" : `${name} menang`}</h2>
+      <ol>{board.map((s) => <li key={s.id}><span>{s.name}</span><span className="muted">sisa {s.cards}</span><b>{s.wins} menang</b></li>)}</ol>
+      {host && <GamePicker view={view} />}
+      {host
+        ? <button className="btn primary" disabled={view.seats.length < 2} onClick={() => send("start")}>Main lagi</button>
+        : <p>Menunggu {view.seats.find((s) => s.id === view.host)?.name ?? "host"} memulai ronde baru.</p>}
+      <button className="link" onClick={leave}>Keluar dari meja</button>
+    </dialog>
+  );
+}

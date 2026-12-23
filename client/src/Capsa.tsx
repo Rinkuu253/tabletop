@@ -1,0 +1,199 @@
+import { useEffect, useMemo, useState } from "react";
+import { beats, evaluate, legalPlays, power } from "../../server/src/combo";
+import type { CapsaView, ComboType, GameEvent, PCard, RoomView, SeatView, Suit } from "../../server/src/protocol";
+import { act, oops } from "./net";
+import { around, clamp, Frame, Hand, Me, Opponent, SPOTS, TopBar, useLanding, useViewport } from "./parts";
+
+const SUIT_NAME = ["Wajik", "Keriting", "Hati", "Sekop"];
+const SUIT_PATH = [
+  "M10 .5L17.500 10 10 19.500 2.500 10z",
+  "M10 1a4.300 4.300 0 0 1 3.900 6.200A4.300 4.300 0 1 1 11 14.300L12.500 19h-5L9 14.300A4.300 4.300 0 1 1 6.100 7.200 4.300 4.300 0 0 1 10 1z",
+  "M10 18.500C4 13.500 1 10.300 1 6.500a4.700 4.700 0 0 1 9-2 4.700 4.700 0 0 1 9 2c0 3.800-3 7-9 12z",
+  "M10 1c5.500 4.500 9 7.500 9 11a4.300 4.300 0 0 1-7.700 2.600L12.500 19h-5l1.200-4.400A4.300 4.300 0 0 1 1 12c0-3.500 3.500-6.500 9-11z",
+];
+const rankName = (r: number) => ({ 11: "J", 12: "Q", 13: "K", 14: "A", 15: "2" })[r] ?? String(r);
+const name = (c: PCard) => `${rankName(c.rank)} ${SUIT_NAME[c.suit]}`;
+const COMBO: Record<ComboType, string> = {
+  single: "Satuan", pair: "Pair", triple: "Tris", straight: "Straight", flush: "Flush",
+  fullhouse: "Full house", four: "Four of a kind", straightflush: "Straight flush",
+};
+
+const SuitMark = ({ suit }: { suit: Suit }) => <svg className="shape" viewBox="0 0 20 20" aria-hidden="true"><path d={SUIT_PATH[suit]} /></svg>;
+const Face = ({ card }: { card: PCard }) => (
+  <span className={`face poker ${card.suit % 2 ? "black" : "red"}`}>
+    <span className="corner">{rankName(card.rank)}<SuitMark suit={card.suit} /></span>
+    <span className="pip"><SuitMark suit={card.suit} /></span>
+  </span>
+);
+
+function say(e: GameEvent, seats: SeatView[], you: string): string {
+  const who = "p" in e ? (e.p === you ? "Kamu" : seats.find((s) => s.id === e.p)?.name ?? "Pemain") : "";
+  switch (e.t) {
+    case "start": return "Ronde dimulai";
+    case "combo": return `${who} main ${e.cards.length === 1 ? name(e.cards[0]) : COMBO[e.type].toLowerCase()}`;
+    case "pass": return `${who} lewat`;
+    case "lead": return `Semua lewat, ${who === "Kamu" ? "kamu" : who} bebas main`;
+    case "win": return `${who} menang`;
+    default: return "";
+  }
+}
+
+interface Shared {
+  view: RoomView; game: CapsaView; seats: ReturnType<typeof around>; cardW: number; status: string; myTurn: boolean;
+  hand: PCard[]; picked: Set<string>; tap: (c: PCard) => void; fling: (c: PCard) => void;
+  problem: string | null; play: () => void; pass: () => void; hint: () => void; canHint: boolean; bySuit: boolean; sort: () => void;
+}
+
+export function Capsa({ view, game }: { view: RoomView; game: CapsaView }) {
+  const { w, h } = useViewport();
+  const portrait = h > w;
+  const cardW = portrait ? clamp(56, Math.min(w * 0.185, h * 0.105), 100) : clamp(52, Math.min(h * 0.145, w * 0.09), 118);
+  const seats = around(view);
+  const myTurn = game.turn === view.you && !game.winner;
+
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [bySuit, setBySuit] = useState(false);
+  const [hintNo, setHintNo] = useState(0);
+
+  const hand = useMemo(
+    () => [...game.hand].sort((a, b) => (bySuit ? a.suit - b.suit || a.rank - b.rank : power(a) - power(b))),
+    [game.hand, bySuit],
+  );
+  // Kartu yang sudah keluar tidak boleh tetap terpilih
+  useEffect(() => {
+    setPicked((p) => new Set([...p].filter((id) => game.hand.some((c) => c.id === id))));
+    setHintNo(0);
+  }, [game.hand.length]);
+  const tableKey = game.open ? "" : game.table?.cards.map((c) => c.id).join() ?? "";
+  useEffect(() => setHintNo(0), [tableKey]);
+
+  const current = useMemo(() => (game.open || !game.table ? null : evaluate(game.table.cards)), [tableKey]);
+  const plays = useMemo(() => (myTurn ? legalPlays(game.hand, current, game.must) : []), [myTurn, game.hand, current, game.must]);
+
+  /** Alasan pilihan ini belum bisa dimainkan; null = sah. Server tetap mengecek ulang. */
+  const check = (ids: Set<string>): string | null => {
+    const cards = game.hand.filter((c) => ids.has(c.id));
+    if (!cards.length) return "Pilih kartu dulu";
+    const combo = evaluate(cards);
+    if (current && cards.length !== current.cards.length) return `Harus ${current.cards.length} kartu`;
+    if (!combo) return "Bukan kombinasi";
+    if (game.must && !ids.has(game.must)) return `Harus pakai ${name(game.hand.find((c) => c.id === game.must)!)}`;
+    if (current && !beats(combo, current)) return "Kurang tinggi";
+    return null;
+  };
+  const submit = (ids: Set<string>) => {
+    if (!myTurn) return oops("Belum giliran kamu");
+    const why = check(ids);
+    if (why) return oops(why);
+    act({ t: "play", cards: [...ids] });
+  };
+
+  const turnName = view.seats.find((s) => s.id === game.turn)?.name ?? "";
+  const picks = game.hand.filter((c) => picked.has(c.id));
+  const combo = picks.length ? evaluate(picks) : null;
+  const status = game.winner ? "Ronde selesai"
+    : !myTurn ? `Giliran ${turnName}`
+    : combo && !check(picked) ? (combo.type === "single" ? "Giliran kamu" : COMBO[combo.type])
+    : game.must ? "Kamu jalan duluan"
+    : !current ? "Bebas, main apa saja"
+    : plays.length ? "Giliran kamu" : "Tidak ada yang lebih tinggi";
+
+  const shared: Shared = {
+    view, game, seats, cardW, status, myTurn, hand, picked, bySuit,
+    tap: (c) => setPicked((p) => { const n = new Set(p); if (!n.delete(c.id)) n.add(c.id); return n; }),
+    // Melempar kartu yang terpilih memainkan semua pilihan; kartu lain dimainkan sendirian
+    fling: (c) => submit(picked.has(c.id) ? picked : new Set([c.id])),
+    problem: myTurn ? check(picked) : "",
+    play: () => submit(picked),
+    pass: () => { act({ t: "pass" }); setPicked(new Set()); },
+    hint: () => { setPicked(new Set(plays[hintNo % plays.length].cards.map((c) => c.id))); setHintNo(hintNo + 1); },
+    canHint: plays.length > 0,
+    sort: () => setBySuit(!bySuit),
+  };
+  return (
+    <Frame portrait={portrait} short={h < 480} cardW={cardW}>
+      {portrait ? <Portrait {...shared} /> : <Landscape {...shared} />}
+    </Frame>
+  );
+}
+
+const note = (g: CapsaView, s: SeatView) => (g.passed.includes(s.id) ? "lewat" : s.cards === 1 ? "sisa 1!" : "");
+
+function Landscape(p: Shared) {
+  return (
+    <>
+      <TopBar view={p.view} />
+      {p.seats.others.map((s, i) => <Opponent key={s.id} seat={s} game={p.game} spot={SPOTS[p.seats.others.length][i]} status={note(p.game, s)} />)}
+      <Center {...p} />
+      <div className="bottom">
+        <div className="side"><Tools {...p} /><Me seat={p.seats.me} game={p.game} /></div>
+        <MyHand {...p} fan />
+        <div className="actions"><Buttons {...p} /></div>
+      </div>
+    </>
+  );
+}
+
+function Portrait(p: Shared) {
+  return (
+    <>
+      <TopBar view={p.view} />
+      <div className="row">{p.seats.others.map((s) => <Opponent key={s.id} seat={s} game={p.game} status={note(p.game, s)} />)}</div>
+      <Center {...p} />
+      <div className="bottom capsa">
+        <Me seat={p.seats.me} game={p.game} />
+        <Tools {...p} />
+        <div className="actions wide"><Buttons {...p} /></div>
+        <MyHand {...p} />
+      </div>
+    </>
+  );
+}
+
+function Center({ view, game, status, myTurn }: Shared) {
+  const last = view.events.findLast((x) => x.e.t === "combo");
+  const pile = useLanding(last?.n ?? 0, game.table?.by ?? null);
+  const line = view.events.findLast((x) => x.e.t !== "start") ?? view.events.at(-1);
+  const t = game.table;
+  return (
+    <div className="center">
+      <div className="marble plain">
+        <div ref={pile} className={`combo n${t?.cards.length ?? 0}${game.open ? " old" : ""}`}
+          aria-label={t ? `Di meja: ${t.cards.map(name).join(", ")}` : "Meja kosong"}>
+          {t?.cards.map((c) => <div key={c.id} className="card"><Face card={c} /></div>)}
+        </div>
+        {t && !game.open && <span className="now tag">{COMBO[t.type]}</span>}
+        {(!t || game.open) && !game.winner && <span className="now tag">Meja bebas</span>}
+      </div>
+      <div className="say" aria-live="polite">
+        <strong className={myTurn ? "mine" : ""}>{status}</strong>
+        <span>{line ? say(line.e, view.seats, view.you) : ""}</span>
+      </div>
+    </div>
+  );
+}
+
+function Tools({ hint, canHint, sort, bySuit }: Shared) {
+  return (
+    <div className="tools">
+      <button className="btn small" onClick={sort}>{bySuit ? "Urut angka" : "Urut lambang"}</button>
+      <button className="btn small" disabled={!canHint} onClick={hint}>Saran</button>
+    </div>
+  );
+}
+
+function Buttons({ game, myTurn, problem, picked, play, pass }: Shared) {
+  return (
+    <>
+      <button className="btn" disabled={!myTurn || game.open} onClick={pass}>Lewat</button>
+      <button className="btn primary" disabled={!myTurn || problem !== null} onClick={play}>{myTurn && picked.size && problem ? problem : "Main"}</button>
+    </>
+  );
+}
+
+function MyHand({ hand, picked, tap, fling, cardW, seats, fan = false }: Shared & { fan?: boolean }) {
+  return (
+    <Hand cards={hand} cardW={cardW} owner={seats.me.id} fan={fan} multi up={(c) => picked.has(c.id)} dim={() => false}
+      label={name} face={(c) => <Face card={c} />} onTap={tap} onFling={fling} />
+  );
+}

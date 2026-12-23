@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { Mode, RoomView } from "../../server/src/protocol";
-import { MODES } from "./cards";
+import type { RoomView } from "../../server/src/protocol";
+import { GamePicker } from "./GamePicker";
 import { codeFromUrl, create, join, leave, oops, saveName, savedName, send, useNet } from "./net";
 import { Table } from "./Table";
 
@@ -42,31 +42,16 @@ function Home() {
       <h1>Meja</h1>
       <p className="lead">{invited ? `Kamu diajak main di meja ${codeFromUrl()}.` : "Main kartu bareng, langsung dari browser."}</p>
       {net.error && <p className="error" role="alert">{net.error}</p>}
-      <form onSubmit={(e) => { e.preventDefault(); go(() => (joining ? join(name, code) : create(name, "normal"))); }}>
+      <form onSubmit={(e) => { e.preventDefault(); go(() => (joining ? join(name, code) : create(name))); }}>
         <label htmlFor="name">Nama kamu</label>
         <input id="name" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
         <label htmlFor="code">Kode meja</label>
         <input id="code" className="code-input" value={code} maxLength={4} placeholder="ABCD" autoCapitalize="characters" autoComplete="off" spellCheck={false}
           onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
         <button className="btn primary" disabled={busy || !joining}>{busy ? "Menyambung…" : "Masuk ke meja"}</button>
-        <button type="button" className="btn" disabled={busy} onClick={() => go(() => create(name, "normal"))}>Buat meja baru</button>
+        <button type="button" className="btn" disabled={busy} onClick={() => go(() => create(name))}>Buat meja baru</button>
       </form>
     </main>
-  );
-}
-
-export function ModePicker({ view }: { view: RoomView }) {
-  const host = view.host === view.you;
-  return (
-    <fieldset className="modes" disabled={!host}>
-      <legend>Mode</legend>
-      {MODES.map((m) => (
-        <label key={m.id} className={m.id === view.mode ? "on" : ""}>
-          <input type="radio" name="mode" checked={m.id === view.mode} onChange={() => send("mode", m.id satisfies Mode)} />
-          <b>{m.name}</b><span>{m.about}</span>
-        </label>
-      ))}
-    </fieldset>
   );
 }
 
@@ -102,7 +87,7 @@ function Lobby({ view }: { view: RoomView }) {
         </ul>
         {host && !full && <button className="btn" onClick={() => send("addBot")}>Tambah bot</button>}
       </section>
-      <ModePicker view={view} />
+      <GamePicker view={view} />
       <footer>
         {host
           ? <button className="btn primary" disabled={view.seats.length < 2} onClick={() => send("start")}>{view.seats.length < 2 ? "Tunggu 1 pemain lagi" : "Mulai main"}</button>

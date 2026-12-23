@@ -139,13 +139,34 @@ button { cursor: pointer; }
 .hand-row + .hand-row { margin-top: calc(var(--cw) * -.62); }
 .hand .card { position: relative; touch-action: none; transform: translateY(var(--y)) rotate(var(--rot)); transform-origin: 50% 140%; transition: transform .14s; animation: deal .25s backwards; }
 @keyframes deal { from { opacity: 0; translate: 0 -40px; } }
-.hand.mine .card:not(.ok) .face { filter: saturate(.45) brightness(.8); }
+.hand .card.dim .face { filter: saturate(.45) brightness(.8); }
 .hand .card.ok { margin-top: 0; translate: 0 -8px; }
 .hand .card.up { transform: translateY(calc(var(--cw) * -.32)); z-index: 20; }
 .hand .card.fresh .face { box-shadow: 0 0 0 4px var(--ink), 0 3px 8px rgb(31 26 46 / .35); }
 @media (hover: hover) { .hand .card:hover { transform: translateY(calc(var(--cw) * -.28)) rotate(0deg) scale(1.050); z-index: 20; }
   /* area di bawah kartu yang terangkat tetap dihitung hover, supaya tidak berkedip */
   .hand .card:hover::after { content: ""; position: absolute; inset: 100% 0 -32%; } }
+
+/* ---------- capsa ---------- */
+.hand.multi .card.up { z-index: auto; transform: translateY(calc(var(--y) - var(--cw) * .24)) rotate(var(--rot)); }
+@media (hover: hover) { .hand.multi .card:hover { z-index: auto; transform: translateY(calc(var(--y) - var(--cw) * .1)) rotate(var(--rot)); }
+  .hand.multi .card.up:hover { transform: translateY(calc(var(--y) - var(--cw) * .3)) rotate(var(--rot)); } }
+.face.poker { background: #fffdf7; font-size: calc(var(--cw) * .3); box-shadow: 0 0 0 1px rgb(31 26 46 / .35), 0 3px 8px rgb(31 26 46 / .3); }
+.poker.red { color: var(--cabai); } .poker.black { color: var(--ink); }
+.poker .corner { font-size: calc(var(--cw) * .33); gap: .08em; }
+.poker .corner .shape { font-size: .72em; }
+.pip { position: absolute; right: 9%; bottom: 6%; font-size: calc(var(--cw) * .52); line-height: 0; }
+.marble.plain { --ring: #e4dccb; }
+.combo { display: flex; }
+.combo .card { --cw: calc(var(--cwp) * .9); }
+.combo .card + .card { margin-left: calc(var(--cwp) * -.32); }
+.combo.n2 .card + .card { margin-left: calc(var(--cwp) * .06); }
+.combo.old { opacity: .32; }
+.table { --cwp: var(--cw); }
+.now.tag { background: var(--ink); color: #fff; }
+.opp.passed { opacity: .6; }
+.btn.small { min-height: 44px; padding: 0 12px; font-size: 14px; border-width: 1.500px; }
+.tools { display: flex; gap: 6px; }
 
 /* ---------- landscape: meja penuh ---------- */
 .landscape .topbar { position: absolute; inset: 0 0 auto; height: 48px; }
@@ -162,6 +183,8 @@ button { cursor: pointer; }
   padding: 0 max(24px, env(safe-area-inset-right)) calc(18px + var(--safe-b)) max(24px, env(safe-area-inset-left));
 }
 .landscape .me { justify-self: start; }
+.landscape .side { display: grid; gap: 10px; justify-items: start; }
+.landscape .tools { flex-direction: column; }
 .landscape .actions { display: grid; gap: 8px; }
 
 /* HP miring: tinggi sangat terbatas */
@@ -175,6 +198,9 @@ button { cursor: pointer; }
 .short .say strong { font-size: 15px; } .short .say span { font-size: 13px; line-height: 1.25; }
 .short .bottom { grid-template-columns: 110px minmax(0, 1fr) 110px; gap: 8px; padding-bottom: calc(8px + var(--safe-b)); }
 .short .actions .btn { min-height: 44px; padding: 0 10px; }
+
+.short .tools .btn { min-height: 40px; padding: 0 8px; font-size: 12px; }
+.short .side { gap: 6px; }
 
 /* ---------- portrait: main satu tangan ---------- */
 .portrait { display: flex; flex-direction: column; }
@@ -192,6 +218,9 @@ button { cursor: pointer; }
 .portrait .hand { grid-column: 1 / -1; }
 .portrait .actions { display: flex; gap: 8px; }
 .portrait .actions .btn { padding: 0 14px; }
+.portrait .bottom.capsa { gap: 10px; }
+.portrait .bottom.capsa .hand { margin-top: 14px; }
+.portrait .actions.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 2fr; }
 .portrait .me .plate { width: fit-content; max-width: 100%; }
 
 /* ---------- overlay ---------- */

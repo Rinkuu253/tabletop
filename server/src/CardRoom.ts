@@ -1,12 +1,9 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { Room, ServerError, matchMaker, type Client, type Deferred } from "@colyseus/core";
-import {
-  apply, botAction, canCall, canCatch, canDraw, canPass, canPlay, newGame, RuleError, topCard, type State,
-} from "./engine.js";
-import type { Action, Color, GameEvent, GameView, Mode, RoomView } from "./protocol.js";
+import { GAMES, type Game } from "./games.js";
+import type { GameEvent, GameId, Mode, RoomView } from "./protocol.js";
+import { RuleError } from "./satu.js";
 
-const MAX_SEATS = 6;
-const TURN_MS = 25_000;
 const OFFLINE_TURN_MS = 6_000;
 const RECONNECT_SECONDS = 60;
 const BOT_NAMES = ["Ujang", "Sari", "Bagas", "Wulan", "Togar", "Made"];
@@ -31,35 +28,24 @@ interface Seat {
   wins: number;
 }
 
-function parseAction(m: any): Action | null {
-  if (!m || typeof m !== "object") return null;
-  switch (m.t) {
-    case "draw": case "pass": case "call": case "catch":
-      return { t: m.t };
-    case "play":
-      return typeof m.cardId === "string" ? { t: "play", cardId: m.cardId, color: m.color as Color | undefined } : null;
-    default:
-      return null;
-  }
-}
-
 export class CardRoom extends Room {
-  // Kursi dijaga sendiri lewat MAX_SEATS; slot ekstra memberi ruang untuk refresh/reconnect.
+  // Kursi dijaga sendiri lewat maxSeats; slot ekstra memberi ruang untuk refresh/reconnect.
   maxClients = 20;
   maxMessagesPerSecond = 20;
 
+  private gameId: GameId = "satu";
   private mode: Mode = "normal";
   private phase: RoomView["phase"] = "lobby";
   private seats: Seat[] = [];
-  private game: State | null = null;
+  private game: Game | null = null;
   private rounds = 0;
   private events: { n: number; e: GameEvent }[] = [];
   private eventNo = 0;
 
   private turnTimer?: NodeJS.Timeout;
-  private catchTimer?: NodeJS.Timeout;
+  private reactTimer?: NodeJS.Timeout;
   private deadline = 0;
-  private turnMs = TURN_MS;
+  private turnMs = 0;
   private scheduledSeq = -1;
 
   async onCreate(opts: any) {
@@ -72,17 +58,22 @@ export class CardRoom extends Room {
 
     this.onMessage("sync", (c) => this.sendView(c));
     this.onMessage("action", (c, m) => this.guard(c, (seat) => {
-      const a = parseAction(m);
-      if (!a) throw new RuleError("Pesan tidak dikenal");
-      this.act(seat, a);
+      if (this.phase !== "playing" || !this.game) throw new RuleError("Ronde belum mulai");
+      this.done(this.game.act(seat.id, m));
     }));
     this.onMessage("mode", (c, m) => this.asHost(c, () => {
       if (this.phase === "playing" || !MODES.includes(m)) return;
       this.mode = m;
     }));
+    this.onMessage("game", (c, m) => this.asHost(c, () => {
+      if (this.phase === "playing" || typeof m !== "string" || !Object.hasOwn(GAMES, m)) return;
+      const max = GAMES[m as GameId].maxSeats;
+      if (this.seats.length > max) throw new RuleError(`Game ini maksimal ${max} pemain. Keluarkan bot dulu.`);
+      this.gameId = m as GameId;
+    }));
     this.onMessage("addBot", (c) => this.asHost(c, () => {
       if (this.phase === "playing") return;
-      if (this.seats.length >= MAX_SEATS) throw new RuleError("Meja sudah penuh");
+      if (this.seats.length >= this.maxSeats) throw new RuleError("Meja sudah penuh");
       const name = BOT_NAMES.find((n) => !this.seats.some((s) => s.name === n)) ?? "Bot";
       this.seats.push(this.seat({ name, bot: true }));
     }));
@@ -107,7 +98,7 @@ export class CardRoom extends Room {
       if (old) old.leave(4001);
     } else {
       if (this.phase === "playing") throw new ServerError(4403, "Ronde sedang berjalan. Coba lagi setelah selesai.");
-      if (this.seats.length >= MAX_SEATS) throw new ServerError(4403, "Meja sudah penuh");
+      if (this.seats.length >= this.maxSeats) throw new ServerError(4403, "Meja sudah penuh");
       const seat = this.seat({ name: this.uniqueName(cleanName(opts.name)), pid });
       this.bind(seat, client);
       this.seats.push(seat);
@@ -145,7 +136,7 @@ export class CardRoom extends Room {
 
   onDispose() {
     clearTimeout(this.turnTimer);
-    clearTimeout(this.catchTimer);
+    clearTimeout(this.reactTimer);
   }
 
   // ---------- kursi ----------
@@ -171,6 +162,10 @@ export class CardRoom extends Room {
 
   private seatOf(client: Client) {
     return this.seats.find((s) => s.client?.sessionId === client.sessionId);
+  }
+
+  private get maxSeats() {
+    return GAMES[this.gameId].maxSeats;
   }
 
   private get host() {
@@ -203,24 +198,20 @@ export class CardRoom extends Room {
     if (this.phase === "playing") return;
     this.seats = this.seats.filter((s) => s.bot || !s.gone);
     if (this.seats.length < 2) throw new RuleError("Butuh minimal 2 pemain. Ajak teman atau tambah bot.");
-    this.game = newGame(this.seats.map((s) => s.id), this.mode, rng, this.rounds++);
+    this.game = GAMES[this.gameId].create(this.seats.map((s) => s.id), this.mode, this.rounds++, rng);
     this.phase = "playing";
     this.events = [];
     this.scheduledSeq = -1;
     this.log([{ t: "start" }]);
   }
 
-  private act(seat: Seat, a: Action) {
-    if (this.phase !== "playing" || !this.game) throw new RuleError("Ronde belum mulai");
-    const p = this.game.players.findIndex((x) => x.id === seat.id);
-    if (p < 0) throw new RuleError("Kamu tidak ikut ronde ini");
-    const { state, events } = apply(this.game, p, a, rng);
-    this.game = state;
+  /** Dipanggil setelah game berubah. */
+  private done(events: GameEvent[]) {
     this.log(events);
-    if (state.winner !== null) {
+    const winner = this.game!.winner;
+    if (winner) {
       this.phase = "over";
-      const id = state.players[state.winner].id;
-      const w = this.seats.find((s) => s.id === id);
+      const w = this.seats.find((s) => s.id === winner);
       if (w) w.wins++;
     }
     this.changed();
@@ -239,22 +230,22 @@ export class CardRoom extends Room {
   }
 
   private schedule(force: boolean) {
-    clearTimeout(this.catchTimer);
+    clearTimeout(this.reactTimer);
     if (this.phase !== "playing" || !this.game) {
       clearTimeout(this.turnTimer);
       return;
     }
-    this.scheduleCatch();
+    this.scheduleReaction();
     if (!force && this.game.seq === this.scheduledSeq) return; // giliran belum berubah
     const sameTurn = this.game.seq === this.scheduledSeq;
     const left = this.deadline - Date.now();
     this.scheduledSeq = this.game.seq;
     clearTimeout(this.turnTimer);
 
-    const seat = this.seats.find((s) => s.id === this.game!.players[this.game!.turn].id)!;
+    const seat = this.seats.find((s) => s.id === this.game!.turn)!;
     const auto = seat.bot || seat.gone;
-    this.turnMs = TURN_MS;
-    let wait = auto ? 1100 + rng() * 900 : seat.client ? TURN_MS : OFFLINE_TURN_MS;
+    this.turnMs = GAMES[this.gameId].turnMs;
+    let wait = auto ? 1100 + rng() * 900 : seat.client ? this.turnMs : OFFLINE_TURN_MS;
     // Orang lain keluar-masuk tidak boleh memperpanjang giliran yang sedang jalan
     if (sameTurn) wait = Math.min(wait, Math.max(left, 0));
     this.deadline = Date.now() + wait;
@@ -262,28 +253,19 @@ export class CardRoom extends Room {
   }
 
   private timeout(seat: Seat, auto: boolean) {
-    if (!this.game || this.phase !== "playing") return;
-    const p = this.game.players.findIndex((x) => x.id === seat.id);
-    if (p !== this.game.turn) return;
-    if (!auto) { // kehabisan waktu
-      this.act(seat, this.game.drawnId ? { t: "pass" } : { t: "draw" });
-      return;
-    }
-    const a = botAction(this.game, p, rng);
-    if (a.t === "play" && canCall(this.game, p) && rng() < 0.8) this.act(seat, { t: "call" });
-    this.act(seat, a);
+    if (!this.game || this.phase !== "playing" || this.game.turn !== seat.id) return;
+    this.done(auto ? this.game.bot() : this.game.timeout());
   }
 
-  /** Beri waktu manusia untuk bereaksi, lalu bot boleh menangkap. */
-  private scheduleCatch() {
-    const g = this.game!;
-    if (g.catchable === null) return;
-    const bots = this.seats.filter((s) => s.bot && s.id !== g.players[g.catchable!].id);
-    if (!bots.length) return;
-    this.catchTimer = setTimeout(() => {
-      const bot = bots[randomInt(bots.length)];
-      const p = this.game!.players.findIndex((x) => x.id === bot.id);
-      if (this.phase === "playing" && p >= 0 && canCatch(this.game!, p) && rng() < 0.6) this.act(bot, { t: "catch" });
+  /** Beri waktu manusia untuk bereaksi dulu, baru bot. */
+  private scheduleReaction() {
+    const game = this.game!;
+    const run = game.react?.(this.seats.filter((s) => s.bot).map((s) => s.id));
+    if (!run) return;
+    this.reactTimer = setTimeout(() => {
+      if (this.phase !== "playing" || this.game !== game) return;
+      const events = run();
+      if (events.length) this.done(events);
     }, 3000);
   }
 
@@ -298,33 +280,18 @@ export class CardRoom extends Room {
   private viewFor(seat: Seat): RoomView {
     const g = this.game;
     return {
-      code: this.roomId, phase: this.phase, mode: this.mode, you: seat.id,
-      host: this.host?.id ?? null, maxSeats: MAX_SEATS,
+      code: this.roomId, phase: this.phase, gameId: this.gameId, mode: this.mode, you: seat.id,
+      host: this.host?.id ?? null, maxSeats: this.maxSeats,
       seats: this.seats.map((s) => {
-        const pl = g?.players.find((x) => x.id === s.id);
         return {
           id: s.id, name: s.name, bot: s.bot, online: s.bot || !!s.client, autopilot: !s.bot && s.gone,
-          cards: pl?.hand.length ?? 0, called: pl?.called ?? false, wins: s.wins,
+          ...(g?.seat(s.id) ?? { cards: 0, called: false }), wins: s.wins,
         };
       }),
-      game: g && this.phase !== "lobby" ? this.gameView(g, seat.id) : null,
+      game: g && this.phase !== "lobby"
+        ? { ...g.view(seat.id), remainingMs: Math.max(0, this.deadline - Date.now()), totalMs: this.turnMs }
+        : null,
       events: this.events,
-    };
-  }
-
-  private gameView(g: State, id: string): GameView {
-    const p = g.players.findIndex((x) => x.id === id);
-    const me = g.players[p];
-    return {
-      top: topCard(g), color: g.color, dir: g.dir, turn: g.players[g.turn].id,
-      pending: g.pending, deck: g.deck.length,
-      remainingMs: Math.max(0, this.deadline - Date.now()), totalMs: this.turnMs,
-      hand: me?.hand ?? [],
-      playable: me ? me.hand.filter((c) => canPlay(g, p, c)).map((c) => c.id) : [],
-      drawnId: me && g.turn === p ? g.drawnId : null,
-      canDraw: !!me && canDraw(g, p), canPass: !!me && canPass(g, p),
-      canCall: !!me && canCall(g, p), canCatch: !!me && canCatch(g, p),
-      winner: g.winner === null ? null : g.players[g.winner].id,
     };
   }
 }
