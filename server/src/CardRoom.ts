@@ -1,13 +1,12 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { Room, ServerError, matchMaker, type Client, type Deferred } from "@colyseus/core";
-import { GAMES, type Game } from "./games.js";
-import type { GameEvent, GameId, Mode, RoomView } from "./protocol.js";
-import { RuleError } from "./satu.js";
+import { RuleError, type Game } from "./game.js";
+import { GAMES } from "./games.js";
+import type { GameEvent, GameId, RoomView } from "./protocol.js";
 
 const OFFLINE_TURN_MS = 6_000;
 const RECONNECT_SECONDS = 60;
 const BOT_NAMES = ["Ujang", "Sari", "Bagas", "Wulan", "Togar", "Made"];
-const MODES: Mode[] = ["normal", "reverse", "attack"];
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa I, O, 0, 1
 
 const rng = () => randomInt(0, 2 ** 32) / 2 ** 32;
@@ -34,7 +33,8 @@ export class CardRoom extends Room {
   maxMessagesPerSecond = 20;
 
   private gameId: GameId = "satu";
-  private mode: Mode = "normal";
+  /** Mode terakhir yang dipilih untuk tiap game */
+  private modes: Partial<Record<GameId, string>> = {};
   private phase: RoomView["phase"] = "lobby";
   private seats: Seat[] = [];
   private game: Game | null = null;
@@ -42,14 +42,15 @@ export class CardRoom extends Room {
   private events: { n: number; e: GameEvent }[] = [];
   private eventNo = 0;
 
-  private turnTimer?: NodeJS.Timeout;
+  /** Satu timer untuk tiap pemain yang sedang ditunggu */
+  private timers = new Map<string, { at: number; auto: boolean; timer: NodeJS.Timeout }>();
+  private stepTimer?: NodeJS.Timeout;
   private reactTimer?: NodeJS.Timeout;
+  /** Batas waktu penantian yang sekarang, untuk pemain yang online */
   private deadline = 0;
-  private turnMs = 0;
   private scheduledSeq = -1;
 
-  async onCreate(opts: any) {
-    if (MODES.includes(opts?.mode)) this.mode = opts.mode;
+  async onCreate() {
     for (let i = 0; i < 20; i++) {
       const code = Array.from({ length: 4 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
       if (!(await matchMaker.query({ roomId: code })).length) { this.roomId = code; break; }
@@ -62,20 +63,18 @@ export class CardRoom extends Room {
       this.done(this.game.act(seat.id, m));
     }));
     this.onMessage("mode", (c, m) => this.asHost(c, () => {
-      if (this.phase === "playing" || !MODES.includes(m)) return;
-      this.mode = m;
+      if (this.phase !== "playing" && GAMES[this.gameId].modes.includes(m)) this.modes[this.gameId] = m;
     }));
     this.onMessage("game", (c, m) => this.asHost(c, () => {
       if (this.phase === "playing" || typeof m !== "string" || !Object.hasOwn(GAMES, m)) return;
-      const max = GAMES[m as GameId].maxSeats;
+      const { max } = GAMES[m as GameId];
       if (this.seats.length > max) throw new RuleError(`Game ini maksimal ${max} pemain. Keluarkan bot dulu.`);
       this.gameId = m as GameId;
     }));
     this.onMessage("addBot", (c) => this.asHost(c, () => {
       if (this.phase === "playing") return;
       if (this.seats.length >= this.maxSeats) throw new RuleError("Meja sudah penuh");
-      const name = BOT_NAMES.find((n) => !this.seats.some((s) => s.name === n)) ?? "Bot";
-      this.seats.push(this.seat({ name, bot: true }));
+      this.addBot();
     }));
     this.onMessage("removeBot", (c, id) => this.asHost(c, () => {
       if (this.phase === "playing") return;
@@ -103,7 +102,7 @@ export class CardRoom extends Room {
       this.bind(seat, client);
       this.seats.push(seat);
     }
-    this.changed(true);
+    this.changed();
   }
 
   onDrop(client: Client) {
@@ -113,7 +112,7 @@ export class CardRoom extends Room {
     const r = this.allowReconnection(client, RECONNECT_SECONDS);
     seat.reconnection = r;
     r.catch(() => {}); // hasil akhirnya ditangani onReconnect / onLeave
-    this.changed(true);
+    this.changed();
   }
 
   onReconnect(client: Client) {
@@ -121,7 +120,7 @@ export class CardRoom extends Room {
     if (!seat) return;
     seat.reconnection = null;
     this.bind(seat, client);
-    this.changed(true);
+    this.changed();
   }
 
   onLeave(client: Client) {
@@ -131,12 +130,11 @@ export class CardRoom extends Room {
     seat.reconnection = null;
     seat.gone = true;
     if (this.phase !== "playing") this.seats = this.seats.filter((s) => s !== seat);
-    this.changed(true);
+    this.changed();
   }
 
   onDispose() {
-    clearTimeout(this.turnTimer);
-    clearTimeout(this.reactTimer);
+    this.stopTimers();
   }
 
   // ---------- kursi ----------
@@ -146,6 +144,11 @@ export class CardRoom extends Room {
       id: randomUUID().slice(0, 8), pid: null, name: "Tamu", bot: false, client: null,
       sessionId: null, reconnection: null, gone: false, wins: 0, ...x,
     };
+  }
+
+  private addBot() {
+    const name = BOT_NAMES.find((n) => !this.seats.some((s) => s.name === n)) ?? "Bot";
+    this.seats.push(this.seat({ name, bot: true }));
   }
 
   private bind(seat: Seat, client: Client) {
@@ -165,7 +168,11 @@ export class CardRoom extends Room {
   }
 
   private get maxSeats() {
-    return GAMES[this.gameId].maxSeats;
+    return GAMES[this.gameId].max;
+  }
+
+  private get mode() {
+    return this.modes[this.gameId] ?? GAMES[this.gameId].modes[0] ?? "";
   }
 
   private get host() {
@@ -197,11 +204,13 @@ export class CardRoom extends Room {
   private start() {
     if (this.phase === "playing") return;
     this.seats = this.seats.filter((s) => s.bot || !s.gone);
-    if (this.seats.length < 2) throw new RuleError("Butuh minimal 2 pemain. Ajak teman atau tambah bot.");
+    const { min } = GAMES[this.gameId];
+    if (min === this.maxSeats) while (this.seats.length < min) this.addBot(); // mahjong: kursi kosong diisi bot
+    if (this.seats.length < min) throw new RuleError(`Butuh minimal ${min} pemain. Ajak teman atau tambah bot.`);
     this.game = GAMES[this.gameId].create(this.seats.map((s) => s.id), this.mode, this.rounds++, rng);
     this.phase = "playing";
     this.events = [];
-    this.scheduledSeq = -1;
+    this.stopTimers();
     this.log([{ t: "start" }]);
   }
 
@@ -219,42 +228,73 @@ export class CardRoom extends Room {
 
   private log(es: GameEvent[]) {
     for (const e of es) this.events.push({ n: ++this.eventNo, e });
-    this.events = this.events.slice(-12);
+    this.events = this.events.slice(-24);
   }
 
   // ---------- timer ----------
 
-  private changed(presence = false) {
-    this.schedule(presence);
+  private changed() {
+    this.schedule();
     for (const c of this.clients) this.sendView(c);
   }
 
-  private schedule(force: boolean) {
+  private stopTimers() {
+    for (const { timer } of this.timers.values()) clearTimeout(timer);
+    this.timers.clear();
+    clearTimeout(this.stepTimer);
     clearTimeout(this.reactTimer);
-    if (this.phase !== "playing" || !this.game) {
-      clearTimeout(this.turnTimer);
-      return;
-    }
-    this.scheduleReaction();
-    if (!force && this.game.seq === this.scheduledSeq) return; // giliran belum berubah
-    const sameTurn = this.game.seq === this.scheduledSeq;
-    const left = this.deadline - Date.now();
-    this.scheduledSeq = this.game.seq;
-    clearTimeout(this.turnTimer);
-
-    const seat = this.seats.find((s) => s.id === this.game!.turn)!;
-    const auto = seat.bot || seat.gone;
-    this.turnMs = GAMES[this.gameId].turnMs;
-    let wait = auto ? 1100 + rng() * 900 : seat.client ? this.turnMs : OFFLINE_TURN_MS;
-    // Orang lain keluar-masuk tidak boleh memperpanjang giliran yang sedang jalan
-    if (sameTurn) wait = Math.min(wait, Math.max(left, 0));
-    this.deadline = Date.now() + wait;
-    this.turnTimer = setTimeout(() => this.timeout(seat, auto), wait);
+    this.scheduledSeq = -1;
   }
 
-  private timeout(seat: Seat, auto: boolean) {
-    if (!this.game || this.phase !== "playing" || this.game.turn !== seat.id) return;
-    this.done(auto ? this.game.bot() : this.game.timeout());
+  private schedule() {
+    const g = this.game;
+    if (this.phase !== "playing" || !g) return this.stopTimers();
+    clearTimeout(this.reactTimer);
+    this.scheduleReaction();
+    const now = Date.now();
+    const fresh = g.seq !== this.scheduledSeq;
+    if (fresh) {
+      this.stopTimers();
+      this.scheduleReaction();
+      this.scheduledSeq = g.seq;
+      this.deadline = now + g.clockMs + (g.lagMs ?? 0);
+    }
+    const actors = g.actors;
+    if (!actors.length) {
+      if (fresh) this.stepTimer = setTimeout(() => { if (this.game === g && this.phase === "playing") this.safely(() => g.step!()); }, g.pauseMs ?? 1000);
+      return;
+    }
+    for (const [id, t] of this.timers) if (!actors.includes(id)) { clearTimeout(t.timer); this.timers.delete(id); }
+    for (const id of actors) {
+      const seat = this.seats.find((s) => s.id === id)!;
+      const auto = seat.bot || seat.gone;
+      const old = this.timers.get(id);
+      if (old?.auto && auto) continue;
+      // Orang lain keluar-masuk tidak boleh memperpanjang waktu yang sedang jalan
+      const at = auto ? now + (fresh ? g.lagMs ?? 0 : 0) + 900 + rng() * 900
+        : seat.client ? this.deadline : Math.min(this.deadline, now + (g.lagMs ?? 0) + OFFLINE_TURN_MS, old?.at ?? Infinity);
+      if (old && !old.auto && !auto && old.at === at) continue;
+      if (old) clearTimeout(old.timer);
+      const timer = setTimeout(() => {
+        this.timers.delete(id);
+        if (this.game !== g || this.phase !== "playing" || !g.actors.includes(id)) return;
+        this.safely(() => (auto ? g.bot(id) : g.timeout(id)));
+      }, Math.max(0, at - now));
+      this.timers.set(id, { at, auto, timer });
+    }
+  }
+
+  /** Bug di satu game cukup membubarkan ronde itu, bukan mematikan server dan meja lain. */
+  private safely(fn: () => GameEvent[]) {
+    try {
+      this.done(fn());
+    } catch (e) {
+      console.error(`Ronde ${this.gameId} dihentikan:`, e);
+      this.game = null;
+      this.phase = "lobby";
+      for (const c of this.clients) c.send("oops", "Ada error di server, ronde dibatalkan");
+      this.changed();
+    }
   }
 
   /** Beri waktu manusia untuk bereaksi dulu, baru bot. */
@@ -281,15 +321,15 @@ export class CardRoom extends Room {
     const g = this.game;
     return {
       code: this.roomId, phase: this.phase, gameId: this.gameId, mode: this.mode, you: seat.id,
-      host: this.host?.id ?? null, maxSeats: this.maxSeats,
+      host: this.host?.id ?? null, minSeats: GAMES[this.gameId].min, maxSeats: this.maxSeats,
       seats: this.seats.map((s) => {
         return {
           id: s.id, name: s.name, bot: s.bot, online: s.bot || !!s.client, autopilot: !s.bot && s.gone,
-          ...(g?.seat(s.id) ?? { cards: 0, called: false }), wins: s.wins,
+          ...(g?.seat(s.id) ?? { cards: 0, called: false, score: "" }), wins: s.wins,
         };
       }),
       game: g && this.phase !== "lobby"
-        ? { ...g.view(seat.id), remainingMs: Math.max(0, this.deadline - Date.now()), totalMs: this.turnMs }
+        ? { ...g.view(seat.id), remainingMs: Math.max(0, this.deadline - Date.now()), totalMs: g.clockMs }
         : null,
       events: this.events,
     };

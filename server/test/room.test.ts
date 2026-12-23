@@ -31,6 +31,7 @@ async function until(fn: () => unknown, ms = 8000) {
     await new Promise((r) => setTimeout(r, 15));
   }
 }
+const hand = (t: { view: RoomView | null }) => (t.view!.game as { hand: { id: string }[] }).hand;
 const client = () => new Client(`http://localhost:${PORT}`);
 
 it("main berdua: kode room, tangan rahasia, hak host, dan refresh", async () => {
@@ -47,16 +48,16 @@ it("main berdua: kode room, tangan rahasia, hak host, dan refresh", async () => 
 
   a.room.send("start");
   await until(() => a.view!.game && b.view!.game);
-  expect(b.view!.game!.hand).toHaveLength(7);
-  for (const c of b.view!.game!.hand) expect(a.raw).not.toContain(`"${c.id}"`);
+  expect(hand(b)).toHaveLength(7);
+  for (const c of hand(b)) expect(a.raw).not.toContain(`"${c.id}"`);
   expect(a.raw).not.toContain(pid("bb"));
 
   // refresh: koneksi baru dengan pid yang sama mendapat tangan yang sama
-  const hand = b.view!.game!.hand.map((c) => c.id);
+  const before = hand(b).map((c) => c.id);
   const b2 = track(await client().joinById(a.view!.code, { pid: pid("bb"), name: "Ani" }));
   await until(() => b2.view?.game);
   expect(b2.view!.seats).toHaveLength(2);
-  expect(b2.view!.game!.hand.map((c) => c.id)).toEqual(hand);
+  expect(hand(b2).map((c) => c.id)).toEqual(before);
 
   // orang ketiga ditolak saat ronde berjalan
   await expect(client().joinById(a.view!.code, { pid: pid("cc"), name: "C" })).rejects.toThrow(/berjalan/);
@@ -71,17 +72,18 @@ it("koneksi putus mendadak tersambung lagi sendiri", async () => {
   a.room.send("start");
   await until(() => b.view?.game);
   await new Promise((r) => setTimeout(r, 5200)); // SDK baru mau reconnect setelah tersambung 5 detik
-  const hand = JSON.stringify(b.view!.game!.hand.map((c) => c.id));
+  const before = JSON.stringify(hand(b).map((c) => c.id));
   (b.room.connection.transport as any).ws.close(4010);
   await until(() => a.view!.seats[1].online === false);
   await until(() => a.view!.seats[1].online === true);
-  await until(() => JSON.stringify(b.view!.game!.hand.map((c) => c.id)) === hand);
+  await until(() => JSON.stringify(hand(b).map((c) => c.id)) === before);
   await a.room.leave();
   await b.room.leave();
 }, 20000);
 
 it("bot bermain sendiri setelah pemain keluar di tengah ronde", async () => {
-  const a = track(await client().create("kartu", { pid: pid("ff"), name: "F", mode: "attack" }));
+  const a = track(await client().create("kartu", { pid: pid("ff"), name: "F" }));
+  a.room.send("mode", "attack");
   const b = track(await client().joinById(a.room.roomId, { pid: pid("gg"), name: "G" }));
   await until(() => a.view?.seats.length === 2);
   a.room.send("addBot");
@@ -125,3 +127,38 @@ it("capsa: ganti game di lobby, batas 4 kursi, dan tangan rahasia", async () => 
   await a.room.leave();
   await b.room.leave();
 }, 20000);
+
+it("satu meja bergiliran memainkan game baru, dan kursi kosong mahjong diisi bot", async () => {
+  const a = track(await client().create("kartu", { pid: pid("kk"), name: "K" }));
+  await until(() => a.view);
+  a.room.send("start");
+  await until(() => a.oops.length); // Satu! butuh 2 orang
+
+  a.room.send("game", "blackjack");
+  a.room.send("start");
+  await until(() => a.view!.game?.kind === "blackjack");
+  const g = () => a.view!.game as Extract<NonNullable<RoomView["game"]>, { kind: "blackjack" }>;
+  a.room.send("action", { t: "bet", n: 15 });
+  await until(() => a.oops.length > 1);
+  a.room.send("action", { t: "bet", n: 100 });
+  await until(() => g().phase !== "bet");
+  expect(g().players[0].hands[0].cards).toHaveLength(2);
+  if (g().phase === "play") { expect(g().dealer).toHaveLength(1); a.room.send("action", { t: "stand" }); }
+  await until(() => g().phase === "show", 15000);
+  await a.room.leave();
+
+  const b = track(await client().create("kartu", { pid: pid("ll"), name: "L" }));
+  await until(() => b.view);
+  b.room.send("game", "juragan");
+  await until(() => b.view!.mode === "normal");
+  b.room.send("mode", "wni");
+  await until(() => b.view!.mode === "wni");
+  b.room.send("game", "mahjong");
+  b.room.send("start");
+  await until(() => b.view!.game?.kind === "mahjong");
+  expect(b.view!.seats).toHaveLength(4);
+  expect(hand(b)).toHaveLength(14);
+  b.room.send("action", { t: "discard", id: hand(b)[0].id });
+  await until(() => b.view!.events.filter((e) => e.e.t === "discard").length >= 3, 25000);
+  await b.room.leave();
+}, 50000);

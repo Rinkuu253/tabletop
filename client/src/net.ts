@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Client, type Room } from "@colyseus/sdk";
-import type { Action, CapsaAction, RoomView } from "../../server/src/protocol";
+import type { RoomView } from "../../server/src/protocol";
 
 const url = import.meta.env.VITE_SERVER_URL
   || (import.meta.env.DEV ? `http://${location.hostname}:2567` : location.origin);
@@ -99,7 +99,8 @@ export function leave() {
   void r?.leave();
 }
 export const send = (type: string, payload?: unknown) => { if (net.status === "on") room?.send(type, payload); };
-export const act = (a: Action | CapsaAction) => send("action", a);
+/** Bentuk aksinya tergantung game; server yang memeriksa. */
+export const act = (a: { t: string; [k: string]: unknown }) => send("action", a);
 
 let oopsNo = 0;
 export const oops = (msg: string) => set({ oops: { n: ++oopsNo, msg } });

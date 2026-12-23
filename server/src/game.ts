@@ -1,0 +1,46 @@
+import type { GameEvent, GameView } from "./protocol.js";
+
+type Bare<T> = T extends unknown ? Omit<T, "remainingMs" | "totalMs"> : never;
+export type BareView = Bare<GameView>;
+export type Rng = () => number;
+
+/** Kesalahan yang boleh ditampilkan ke pemain. */
+export class RuleError extends Error {}
+
+/** Kontrak antara room (kursi, timer, socket) dan satu game. */
+export interface Game {
+  /** Pemain yang ditandai sedang jalan; "" kalau semua bergerak bersamaan */
+  readonly turn: string;
+  /** Id pemain, "house" (bandar), atau "draw" */
+  readonly winner: string | null;
+  /** Semua yang sedang ditunggu. Kosong = game jalan sendiri lewat step() */
+  readonly actors: string[];
+  /** Naik tiap kali penantian baru dimulai; room mengulang timer karenanya */
+  readonly seq: number;
+  readonly clockMs: number;
+  /** Jeda ekstra sebelum bot jalan, supaya animasi sempat selesai */
+  readonly lagMs?: number;
+  readonly pauseMs?: number;
+  step?(): GameEvent[];
+
+  seat(id: string): { cards: number; called: boolean; score: string };
+  view(id: string): BareView;
+  /** Pesan mentah dari client. Melempar RuleError kalau tidak sah. */
+  act(id: string, msg: any): GameEvent[];
+  timeout(id: string): GameEvent[];
+  bot(id: string): GameEvent[];
+  /** Kesempatan bot bereaksi di luar giliran */
+  react?(botIds: string[]): (() => GameEvent[]) | null;
+}
+
+export const say = (text: string, p = "", q = ""): GameEvent => ({ t: "log", text, p, q });
+export function need(ok: unknown, msg: string): asserts ok {
+  if (!ok) throw new RuleError(msg);
+}
+export function shuffle<T>(xs: T[], rng: Rng): T[] {
+  for (let i = xs.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [xs[i], xs[j]] = [xs[j], xs[i]];
+  }
+  return xs;
+}

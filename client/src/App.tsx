@@ -67,6 +67,8 @@ async function share(code: string) {
 
 function Lobby({ view }: { view: RoomView }) {
   const host = view.host === view.you;
+  // Game dengan jumlah kursi tetap mengisi kursi kosong dengan bot
+  const short = view.seats.length < view.minSeats && view.minSeats < view.maxSeats;
   const full = view.seats.length >= view.maxSeats;
   const hostName = view.seats.find((s) => s.id === view.host)?.name;
   return (
@@ -90,7 +92,7 @@ function Lobby({ view }: { view: RoomView }) {
       <GamePicker view={view} />
       <footer>
         {host
-          ? <button className="btn primary" disabled={view.seats.length < 2} onClick={() => send("start")}>{view.seats.length < 2 ? "Tunggu 1 pemain lagi" : "Mulai main"}</button>
+          ? <button className="btn primary" disabled={short} onClick={() => send("start")}>{short ? "Tunggu 1 pemain lagi" : view.seats.length < view.minSeats ? "Mulai, sisanya diisi bot" : "Mulai main"}</button>
           : <p>Menunggu {hostName ?? "host"} memulai.</p>}
         <button className="link" onClick={leave}>Keluar dari meja</button>
       </footer>

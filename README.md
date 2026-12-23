@@ -1,8 +1,8 @@
 # Meja
 
-Game kartu multiplayer di browser: **Satu!** (cocokkan warna/angka) dan **Capsa** banting. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Juragan** (papan properti, 4 tema), dan **Mahjong**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
-- 2-6 pemain (Capsa 2-4), bisa diisi bot
+- Sampai 6 pemain (Capsa 2-4, Mahjong 4), bisa diisi bot. Blackjack bisa main sendirian
 - Host memilih game di lobby, dan bisa ganti antar ronde
 - Satu! punya tiga mode: Normal, Reverse, Attack
 - Dua layout: landscape (laptop/tablet) dan portrait (HP)
@@ -41,12 +41,15 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 
 | File | Isi |
 |---|---|
-| `server/src/satu.ts`, `capsa.ts` | Aturan main tiap game, pure function, tanpa socket atau timer |
+| `server/src/game.ts` | Kontrak yang dipenuhi tiap game |
+| `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `mahjong.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
+| `server/src/juragan-data.ts` | Papan, harga, dan tema Juragan |
+| `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `server/src/combo.ts` | Kombinasi capsa, dipakai server dan client |
 | `server/src/games.ts` | Penghubung room dan engine; game baru didaftarkan di sini |
 | `server/src/CardRoom.ts` | Room: kursi, giliran, timer, bot, reconnect |
 | `server/src/protocol.ts` | Tipe pesan yang dipakai server dan client |
-| `client/src/Satu.tsx`, `Capsa.tsx` | Layar tiap game, masing-masing punya layout `Landscape` dan `Portrait` |
+| `client/src/Satu.tsx`, `Capsa.tsx`, `Blackjack.tsx`, `Juragan.tsx`, `Mahjong.tsx` | Layar tiap game, masing-masing punya layout `Landscape` dan `Portrait` |
 | `client/src/parts.tsx` | Bagian meja yang dipakai bersama |
 | `client/src/net.ts` | Koneksi dan state client |
 
@@ -69,3 +72,22 @@ Aturan tiap mode Satu! ada di `RULES` di `satu.ts`. Isi tangan pemain lain tidak
 - Kartu 2 tidak bisa masuk straight; yang tertinggi 10-J-Q-K-A.
 - Sudah lewat berarti tidak bisa main lagi sampai meja bebas.
 - Kartu habis duluan menang. Giliran 40 detik.
+
+## Aturan Blackjack
+
+- Chip virtual, modal 1000. Satu ronde 8 tangan, taruhan 10-500, chip terbanyak menang.
+- Bandar berhenti di 17. Blackjack dibayar 3:2. Bisa double dan split sekali. Tidak ada asuransi.
+
+## Aturan Juragan
+
+- 24 petak, modal 1500, gaji 150 tiap lewat start. Selesai setelah 20 putaran atau tinggal satu pemain; kekayaan total terbesar menang.
+- Satu warna lengkap: sewa dobel dan boleh membangun sampai 3 tingkat, sebelum lempar dadu.
+- Setelah bayar sewa di lahan kosong milik lawan, kamu boleh mengambil alih dengan 2x harga. Ini pengganti tukar-menukar dan lelang.
+- Kurang uang? Aset dijual otomatis setengah harga, dari yang termurah.
+- Tema baru: tambah satu entri di `THEMES`.
+
+## Aturan Mahjong
+
+- 136 ubin tanpa bunga. Menang dengan 4 set + 1 pasang, atau 7 pasang. Tidak ada syarat fan minimum.
+- HU mengalahkan PON/KAN, dan PON/KAN mengalahkan CHI. CHI hanya dari pemain sebelum kamu.
+- Satu ronde = satu tangan. Fan hanya dihitung untuk dipamerkan, bukan poin berjalan.

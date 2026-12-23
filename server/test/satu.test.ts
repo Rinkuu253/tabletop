@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { apply, botAction, buildDeck, canPlay, newGame, RuleError, RULES, topCard, type State } from "../src/satu.js";
+import { apply, botAction, buildDeck, canPlay, newGame, RULES, topCard, type State } from "../src/satu.js";
+import { RuleError } from "../src/game.js";
 import type { Card, Color, Mode, Value } from "../src/protocol.js";
 
 let n = 0;

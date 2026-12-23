@@ -1,7 +1,7 @@
 // Capsa banting (Big Two). Pure, sama seperti satu.ts.
+import { RuleError, shuffle, type Rng } from "./game.js";
 import { beats, evaluate, legalPlays, power, type Combo } from "./combo.js";
 import type { CapsaAction, GameEvent, PCard, Suit } from "./protocol.js";
-import { RuleError, shuffle, type Rng } from "./satu.js";
 
 export const HAND = 13;
 

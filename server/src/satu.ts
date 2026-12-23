@@ -1,4 +1,5 @@
 // Game engine murni: tidak tahu soal socket, timer, atau room.
+import { RuleError, shuffle, type Rng } from "./game.js";
 import type { Action, Card, Color, GameEvent, Mode, Value } from "./protocol.js";
 
 export const COLORS: Color[] = ["cabai", "kunyit", "pandan", "telang"];
@@ -45,19 +46,9 @@ export interface State {
   seq: number;
 }
 
-export type Rng = () => number;
-export class RuleError extends Error {}
 
 const top = (s: State) => s.discard[s.discard.length - 1];
 export const topCard = top;
-
-export function shuffle<T>(xs: T[], rng: Rng): T[] {
-  for (let i = xs.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [xs[i], xs[j]] = [xs[j], xs[i]];
-  }
-  return xs;
-}
 
 export function buildDeck(rules: Rules): Card[] {
   const cards: Omit<Card, "id">[] = [];

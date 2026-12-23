@@ -30,6 +30,18 @@ export function around(view: RoomView): { me: SeatView; others: SeatView[] } {
   return { me: order[0], others: order.slice(1) };
 }
 
+/** Kalimat event dari server, dengan nama pemain; "" kalau tidak ada yang perlu dikatakan. */
+export function sayLog(e: GameEvent, view: RoomView): string {
+  const who = (id: string) => (id === view.you ? "Kamu" : view.seats.find((s) => s.id === id)?.name ?? "Pemain");
+  if (e.t === "start") return "Ronde dimulai";
+  if (e.t === "log") return e.text.replace("{p}", who(e.p)).replace("{q}", e.q === view.you ? "kamu" : who(e.q));
+  return "";
+}
+export const lastLine = (view: RoomView) => {
+  for (let i = view.events.length - 1; i >= 0; i--) { const s = sayLog(view.events[i].e, view); if (s) return s; }
+  return "";
+};
+
 /** Menjalankan `fn` sekali untuk tiap event yang baru datang. */
 export function useNewEvents(view: RoomView, fn: (e: GameEvent) => void) {
   const seen = useRef(view.events.at(-1)?.n ?? 0);
@@ -76,7 +88,7 @@ export function TopBar({ view }: { view: RoomView }) {
   return (
     <header className="topbar">
       <span><b>{view.code}</b> {gameTitle(view)}</span>
-      <button className="link" onClick={() => { if (view.phase !== "playing" || confirm("Keluar? Kartumu akan dimainkan otomatis.")) leave(); }}>Keluar</button>
+      <button className="link" onClick={() => { if (view.phase !== "playing" || confirm("Keluar? Kursimu akan dimainkan otomatis.")) leave(); }}>Keluar</button>
     </header>
   );
 }
@@ -105,11 +117,13 @@ export function Opponent({ seat, game, spot = "", status = "" }: { seat: SeatVie
 /**
  * Kartu di tangan. Mengurus susunan, kipas, dan geser; arti dari tap dan lempar ditentukan tiap game.
  */
-export function Hand<T extends { id: string }>({ cards, cardW, owner, fan, up, multi = false, fresh, dim, label, face, onTap, onFling }: {
+export function Hand<T extends { id: string }>({ cards, cardW, owner, fan, up, multi = false, spread = 0.86, fresh, dim, label, face, onTap, onFling }: {
   cards: T[]; cardW: number; owner: string; fan: boolean;
   up: (c: T) => boolean;
   /** Bisa memilih beberapa kartu: urutan tumpukan dijaga supaya angka tetangga tetap terlihat */
   multi?: boolean;
+  /** Jarak antar kartu sebagai kelipatan lebar kartu; > 1 berarti tidak bertumpuk */
+  spread?: number;
   fresh?: string | null; dim: (c: T) => boolean;
   label: (c: T) => string; face: (c: T) => ReactNode;
   onTap: (c: T, touch: boolean) => void; onFling: (c: T) => void;
@@ -127,8 +141,8 @@ export function Hand<T extends { id: string }>({ cards, cardW, owner, fan, up, m
   }, []);
 
   const n = cards.length;
-  const gap = (count: number) => Math.min(cardW * 0.86, (width - cardW - 8) / Math.max(1, count - 1));
-  const twoRows = gap(n) < Math.max(30, cardW * 0.4);
+  const gap = (count: number) => Math.min(cardW * spread, (width - cardW - 8) / Math.max(1, count - 1));
+  const twoRows = gap(n) < Math.max(30, cardW * (spread > 1 ? 0.95 : 0.4));
   const perRow = twoRows ? Math.ceil(n / 2) : n;
   const rows = twoRows ? [cards.slice(0, perRow), cards.slice(perRow)] : [cards];
 
@@ -192,7 +206,7 @@ export function Hand<T extends { id: string }>({ cards, cardW, owner, fan, up, m
   );
 }
 
-export function Result({ view }: { view: RoomView }) {
+export function Result({ view, children }: { view: RoomView; children?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -202,16 +216,18 @@ export function Result({ view }: { view: RoomView }) {
     return () => clearTimeout(t);
   }, []);
   const won = view.game!.winner === view.you;
-  const name = view.seats.find((s) => s.id === view.game!.winner)?.name ?? "Pemain";
+  const w = view.game!.winner;
+  const title = won ? "Kamu menang!" : w === "house" ? "Bandar menang" : w === "draw" ? "Seri" : `${view.seats.find((s) => s.id === w)?.name ?? "Pemain"} menang`;
   const host = view.host === view.you;
   const board = [...view.seats].sort((a, b) => b.wins - a.wins);
   return (
     <dialog ref={ref} className="sheet result" onCancel={(e) => e.preventDefault()} aria-label="Hasil ronde">
-      <h2>{won ? "Kamu menang!" : `${name} menang`}</h2>
-      <ol>{board.map((s) => <li key={s.id}><span>{s.name}</span><span className="muted">sisa {s.cards}</span><b>{s.wins} menang</b></li>)}</ol>
+      <h2>{title}</h2>
+      {children}
+      <ol>{board.map((s) => <li key={s.id}><span>{s.name}</span><span className="muted">{s.score}</span><b>{s.wins} menang</b></li>)}</ol>
       {host && <GamePicker view={view} />}
       {host
-        ? <button className="btn primary" disabled={view.seats.length < 2} onClick={() => send("start")}>Main lagi</button>
+        ? <button className="btn primary" disabled={view.seats.length < view.minSeats && view.minSeats < view.maxSeats} onClick={() => send("start")}>Main lagi</button>
         : <p>Menunggu {view.seats.find((s) => s.id === view.host)?.name ?? "host"} memulai ronde baru.</p>}
       <button className="link" onClick={leave}>Keluar dari meja</button>
     </dialog>

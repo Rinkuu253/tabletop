@@ -1,34 +1,28 @@
-// Penghubung antara room (kursi, timer, socket) dan engine tiap game.
-// Menambah game baru = satu class di sini, satu engine, satu layar di client.
+// Daftar game. Menambah game baru = satu class yang memenuhi kontrak Game (game.ts),
+// satu baris di GAMES, dan satu layar di client.
+import { Blackjack } from "./blackjack.js";
 import { applyCapsa, capsaBot, capsaTimeout, newCapsa, type CapsaState } from "./capsa.js";
-import type { CapsaView, Color, GameEvent, GameId, Mode, SatuView } from "./protocol.js";
+import { RuleError, type Game, type Rng } from "./game.js";
+import { THEMES, type ThemeId } from "./juragan-data.js";
+import { Juragan } from "./juragan.js";
+import { Mahjong } from "./mahjong.js";
+import type { Color, GameId, Mode } from "./protocol.js";
 import {
-  apply, botAction, canCall, canCatch, canDraw, canPass, canPlay, newGame, RuleError, topCard, type Rng, type State,
+  apply, botAction, canCall, canCatch, canDraw, canPass, canPlay, newGame, topCard, type State,
 } from "./satu.js";
 
-type Bare<T> = T extends unknown ? Omit<T, "remainingMs" | "totalMs"> : never;
-
-export interface Game {
-  readonly turn: string;
-  readonly winner: string | null;
-  /** Naik tiap langkah giliran; room memakainya untuk mengatur ulang timer */
-  readonly seq: number;
-  has(id: string): boolean;
-  seat(id: string): { cards: number; called: boolean };
-  view(id: string): Bare<SatuView> | Bare<CapsaView>;
-  /** Pesan mentah dari client. Melempar RuleError kalau tidak sah. */
-  act(id: string, msg: any): GameEvent[];
-  /** Pemain di giliran ini kehabisan waktu */
-  timeout(): GameEvent[];
-  /** Bot memainkan satu langkah untuk pemain di giliran ini */
-  bot(): GameEvent[];
-  /** Kesempatan bot bereaksi di luar giliran */
-  react?(botIds: string[]): (() => GameEvent[]) | null;
+interface Entry {
+  min: number; max: number;
+  /** Pilihan pertama jadi bawaan */
+  modes: string[];
+  create(ids: string[], mode: string, round: number, rng: Rng): Game;
 }
-
-export const GAMES: Record<GameId, { maxSeats: number; turnMs: number; create(ids: string[], mode: Mode, round: number, rng: Rng): Game }> = {
-  satu: { maxSeats: 6, turnMs: 25_000, create: (ids, mode, round, rng) => new Satu(newGame(ids, mode, rng, round), rng) },
-  capsa: { maxSeats: 4, turnMs: 40_000, create: (ids, _mode, _round, rng) => new Capsa(newCapsa(ids, rng)) },
+export const GAMES: Record<GameId, Entry> = {
+  satu: { min: 2, max: 6, modes: ["normal", "reverse", "attack"], create: (ids, mode, round, rng) => new Satu(newGame(ids, mode as Mode, rng, round), rng) },
+  capsa: { min: 2, max: 4, modes: [], create: (ids, _m, _r, rng) => new Capsa(newCapsa(ids, rng)) },
+  blackjack: { min: 1, max: 6, modes: [], create: (ids, _m, _r, rng) => new Blackjack(ids, rng) },
+  juragan: { min: 2, max: 6, modes: Object.keys(THEMES), create: (ids, mode, round, rng) => new Juragan(ids, mode as ThemeId, round, rng) },
+  mahjong: { min: 4, max: 4, modes: [], create: (ids, _m, round, rng) => new Mahjong(ids, round, rng) },
 };
 
 const indexOf = (players: { id: string }[], id: string) => {
@@ -38,14 +32,15 @@ const indexOf = (players: { id: string }[], id: string) => {
 };
 
 class Satu implements Game {
+  readonly clockMs = 25_000;
   constructor(private s: State, private rng: Rng) {}
   get turn() { return this.s.players[this.s.turn].id; }
   get winner() { return this.s.winner === null ? null : this.s.players[this.s.winner].id; }
+  get actors() { return this.winner ? [] : [this.turn]; }
   get seq() { return this.s.seq; }
-  has(id: string) { return this.s.players.some((p) => p.id === id); }
   seat(id: string) {
     const p = this.s.players.find((x) => x.id === id);
-    return { cards: p?.hand.length ?? 0, called: p?.called ?? false };
+    return { cards: p?.hand.length ?? 0, called: p?.called ?? false, score: `sisa ${p?.hand.length ?? 0}` };
   }
 
   private do(p: number, a: Parameters<typeof apply>[2]) {
@@ -68,7 +63,7 @@ class Satu implements Game {
     return [...called, ...this.do(p, a)];
   }
   react(botIds: string[]) {
-    const who = botIds.filter((id) => this.has(id) && canCatch(this.s, indexOf(this.s.players, id)));
+    const who = botIds.filter((id) => this.s.players.some((p) => p.id === id) && canCatch(this.s, indexOf(this.s.players, id)));
     if (!who.length) return null;
     const p = indexOf(this.s.players, who[Math.floor(this.rng() * who.length)]);
     return () => (canCatch(this.s, p) && this.rng() < 0.6 ? this.do(p, { t: "catch" }) : []);
@@ -91,12 +86,16 @@ class Satu implements Game {
 }
 
 class Capsa implements Game {
+  readonly clockMs = 40_000;
   constructor(private s: CapsaState) {}
   get turn() { return this.s.players[this.s.turn].id; }
   get winner() { return this.s.winner === null ? null : this.s.players[this.s.winner].id; }
+  get actors() { return this.winner ? [] : [this.turn]; }
   get seq() { return this.s.seq; }
-  has(id: string) { return this.s.players.some((p) => p.id === id); }
-  seat(id: string) { return { cards: this.s.players.find((x) => x.id === id)?.hand.length ?? 0, called: false }; }
+  seat(id: string) {
+    const cards = this.s.players.find((x) => x.id === id)?.hand.length ?? 0;
+    return { cards, called: false, score: `sisa ${cards}` };
+  }
 
   private do(p: number, a: Parameters<typeof applyCapsa>[2]) {
     const { state, events } = applyCapsa(this.s, p, a);
