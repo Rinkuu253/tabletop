@@ -39,6 +39,8 @@ export const codeFromUrl = () => location.pathname.match(/^\/r\/([A-Za-z0-9]{4})
 
 function message(e: unknown) {
   const m = e instanceof Error ? e.message : String(e);
+  // Browser tidak memberi alasan saat WebSocket ditolak, jadi pesannya kosong
+  if (!m.trim()) return "Server hidup, tapi koneksi live (WebSocket) gagal. Coba jaringan lain, atau matikan VPN/proxy.";
   if (/not found|invalid room|is not defined/i.test(m)) return "Meja tidak ditemukan. Cek lagi kodenya, atau mejanya sudah bubar.";
   if (/fetch|network|offline|ECONN|undefined/i.test(m)) return "Server tidak bisa dihubungi. Cek koneksi, lalu coba lagi.";
   return m;
