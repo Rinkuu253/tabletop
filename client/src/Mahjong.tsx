@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import type { MahjongView, MjMeld, MjTile, RoomView } from "../../server/src/protocol";
+import { useMemo, useState, type CSSProperties } from "react";
+import type { MahjongView, MjMeld, MjTile, RoomView, SeatView } from "../../server/src/protocol";
 import { act, oops } from "./net";
 import { around, clamp, Frame, Hand, lastLine, Timer, TopBar, useViewport } from "./parts";
 
@@ -63,28 +63,26 @@ export function Mahjong({ view, game }: { view: RoomView; game: MahjongView }) {
     : game.claiming ? "Menunggu yang mau ambil"
     : mine ? (game.canHu ? "Tanganmu jadi!" : "Buang satu ubin") : `Giliran ${nameOf(game.turn)}`;
 
-  const zones = [...others, me].map((s) => {
-    const p = game.players.find((x) => x.id === s.id)!;
-    const active = game.turn === s.id && !game.winner;
-    return (
-      <section key={s.id} className={`zone${active ? " active" : ""}`} aria-label={`Meja ${s.name}`}>
-        <div className="plate">
-          <span className="who">{s.name}{!s.online ? " (terputus)" : ""}</span><span className="wind">{WIND[p.wind]}</span><b>{s.cards}</b>
-          {active && <Timer game={game} />}
-        </div>
-        {p.melds.length > 0 && <div className="melds">{p.melds.map((m, i) => <Meld key={i} m={m} />)}</div>}
-        <div className="river">{p.discards.map((t) => <Mini key={t.id} t={t} mark={t.id === game.last} />)}</div>
-      </section>
-    );
-  });
+  // Giliran berputar ke kanan, jadi CHI selalu dari pemain di kirimu
+  const sides = [["right", others[0]], ["top", others[1]], ["left", others[2]], ["me", me]] as const;
+  const most = Math.max(...game.players.map((p) => p.discards.length + p.melds.length));
+  const lastTile = game.players.find((p) => p.id === game.lastBy)?.discards.find((t) => t.id === game.last);
 
   return (
     <Frame portrait={portrait} short={h < 480} cardW={cardW}>
       <div className="mahjong">
         <TopBar view={view} />
-        <div className="zones">{zones}</div>
+        {/* Makin banyak buangan, makin kecil ubinnya, supaya semua sisi tetap muat */}
+        <div className="mj-table" style={{ "--k": most <= 10 ? 1 : most <= 15 ? 0.86 : 0.72 } as CSSProperties}>
+          {sides.map(([side, s]) => <Side key={side} side={side} seat={s} game={game} />)}
+          <div className="compass">
+            {sides.map(([side, s]) => <i key={side} className={`${side}${game.turn === s.id ? " on" : ""}`}>{WIND[game.players.find((p) => p.id === s.id)!.wind][0]}</i>)}
+            {lastTile ? <Mini t={lastTile} /> : <span className="mj back" />}
+            <small>{lastTile ? `dari ${nameOf(game.lastBy)}` : game.last ? "diambil" : "mulai"}</small>
+          </div>
+        </div>
         <div className="mj-info">
-          <div className="say" aria-live="polite"><strong>{status}</strong><span>{lastLine(view)}</span></div>
+          <div className="say" aria-live="polite"><strong>{status}</strong><span>{lastLine(view) || "Ronde dimulai"}</span></div>
           <span className="wall">Sisa {game.wall}</span>
           {game.waits.length > 0 && <span className="waits">Nunggu {game.waits.map((k) => <Mini key={k} t={{ id: String(k), kind: k }} />)}</span>}
         </div>
@@ -98,6 +96,24 @@ export function Mahjong({ view, game }: { view: RoomView; game: MahjongView }) {
           }} />
       </div>
     </Frame>
+  );
+}
+
+/** Satu sisi meja: nama, ubin tertutup, set terbuka, lalu buangan yang menghadap ke tengah. */
+function Side({ side, seat, game }: { side: string; seat: SeatView; game: MahjongView }) {
+  const p = game.players.find((x) => x.id === seat.id)!;
+  const active = game.turn === seat.id && !game.winner;
+  return (
+    <section className={`mj-side ${side}${active ? " active" : ""}`} aria-label={`Sisi ${seat.name}`}>
+      <div className="plate">
+        <span className="who">{seat.name}</span><b>{WIND[p.wind][0]}</b>
+        {active && <Timer game={game} />}
+      </div>
+      {!seat.online && <span className="note">terputus</span>}
+      {side !== "me" && <div className="wallet" aria-label={`${seat.cards} ubin tertutup`}>{Array.from({ length: seat.cards }, (_, i) => <i key={i} />)}</div>}
+      {p.melds.length > 0 && <div className="melds">{p.melds.map((m, i) => <Meld key={i} m={m} />)}</div>}
+      <div className="river">{p.discards.map((t) => <Mini key={t.id} t={t} mark={t.id === game.last} />)}</div>
+    </section>
   );
 }
 

@@ -51,6 +51,34 @@ export function useNewEvents(view: RoomView, fn: (e: GameEvent) => void) {
   }, [view.events]);
 }
 
+/** Memutar event satu per satu. `sync` dipanggil di akhir untuk menyamakan dengan keadaan asli. */
+export function useQueue(view: RoomView, play: (e: GameEvent) => Promise<void> | void, sync: () => void) {
+  const [busy, setBusy] = useState(false);
+  const queue = useRef<GameEvent[]>([]);
+  const state = useRef({ running: false, alive: true, play, sync });
+  Object.assign(state.current, { play, sync });
+  useEffect(() => { state.current.alive = true; return () => { state.current.alive = false; }; }, []);
+  useNewEvents(view, (e) => {
+    queue.current.push(e);
+    const s = state.current;
+    if (s.running) return;
+    s.running = true;
+    setBusy(true);
+    void (async () => {
+      await null; // tunggu semua event dari pesan yang sama masuk antrean
+      while (queue.current.length && s.alive) {
+        // Tab lama di belakang layar: langsung loncat ke keadaan terakhir
+        if (queue.current.length > 24 || document.hidden || calm()) { queue.current = []; break; }
+        await s.play(queue.current.shift()!);
+      }
+      s.running = false;
+      if (s.alive) { s.sync(); setBusy(false); }
+    })();
+  });
+  return busy;
+}
+export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 /** Elemen yang ditunjuk ref terbang dari kursi pemain setiap kali `n` berganti. */
 export function useLanding(n: number, from: string | null) {
   const ref = useRef<HTMLDivElement>(null);

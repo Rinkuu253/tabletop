@@ -2,7 +2,8 @@
 import type { ThemeId } from "./juragan-data.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang";
-export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong";
+export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
+  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox";
 /** Varian aturan game "satu" */
 export type Mode = "normal" | "reverse" | "attack";
 export type Value =
@@ -58,7 +59,16 @@ export type GameEvent =
   /** steps 0 = pindah langsung (masuk penjara) */
   | { t: "move"; p: string; from: number; steps: number }
   | { t: "card"; p: string; text: string }
-  | { t: "discard"; p: string; tile: MjTile };
+  | { t: "discard"; p: string; tile: MjTile }
+  | { t: "toss"; p: string; card: PCard }
+  | { t: "die"; p: string; n: number }
+  /** Posisi seperti di ludo.ts; to -1 = dimakan */
+  | { t: "pawn"; p: string; pawn: number; from: number; to: number }
+  /** Urutan [lubang, isi sesudahnya] */
+  | { t: "sow"; p: string; steps: [number, number][] };
+
+/** a di kiri, b di kanan */
+export interface Domino { id: string; a: number; b: number }
 
 // ---------- blackjack ----------
 
@@ -179,7 +189,85 @@ export interface MahjongView extends BaseView {
   result: { hand: MjTile[]; melds: MjMeld[]; fans: { name: string; fan: number }[]; from: string | null } | null;
 }
 
-export type GameView = SatuView | CapsaView | BlackjackView | JuraganView | MahjongView;
+export interface GapleView extends BaseView {
+  kind: "gaple";
+  chain: Domino[];
+  hand: Domino[];
+  /** Ujung yang cocok untuk tiap batu; kosong kalau bukan giliranmu */
+  sides: Record<string, ("l" | "r")[]>;
+  /** Yang baru saja lewat karena tidak punya */
+  skipped: string[];
+  blocked: boolean;
+}
+
+export interface RemiView extends BaseView {
+  kind: "remi";
+  phase: "draw" | "discard";
+  deck: number;
+  top: PCard | null;
+  /** Tanganmu, sudah disusun server */
+  melds: PCard[][];
+  rest: PCard[];
+  dead: number;
+  freshId: string | null;
+  takenId: string | null;
+  /** Kartu yang kalau dibuang langsung menutup permainan */
+  closers: string[];
+  reveal: { id: string; melds: PCard[][]; rest: PCard[] }[] | null;
+}
+
+export interface PokerView extends BaseView {
+  kind: "poker";
+  phase: "bet" | "run" | "show";
+  handNo: number;
+  hands: number;
+  blinds: [number, number];
+  board: PCard[];
+  pot: number;
+  high: number;
+  players: {
+    id: string; chips: number; bet: number; folded: boolean; dealer: boolean; inHand: boolean; won: number;
+    /** Kosong kalau tertutup */
+    cards: PCard[]; name: string | null;
+  }[];
+  mine: string | null;
+  call: number;
+  raise: { min: number; max: number } | null;
+}
+
+export interface LudoView extends BaseView {
+  kind: "ludo";
+  phase: "roll" | "move";
+  die: number | null;
+  players: { id: string; color: number; pawns: number[] }[];
+  movable: number[];
+  canRoll: boolean;
+}
+
+export interface CongklakView extends BaseView {
+  kind: "congklak";
+  pits: number[];
+  side: 0 | 1;
+  ids: string[];
+  options: number[];
+}
+
+export interface XoxView extends BaseView {
+  kind: "xox";
+  mode: "hilang" | "luas";
+  ids: string[];
+  moves: { x: number; y: number; p: number }[];
+  line: [number, number][];
+  score: number[];
+  target: number;
+  bounds: { x0: number; y0: number; x1: number; y1: number };
+  /** Tanda yang akan hilang begitu pemain di giliran ini jalan */
+  fading: [number, number] | null;
+}
+
+export type GameView =
+  | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
+  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView;
 
 export interface RoomView {
   code: string;

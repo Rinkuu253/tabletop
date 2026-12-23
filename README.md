@@ -1,8 +1,8 @@
 # Meja
 
-Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Juragan** (papan properti, 4 tema), dan **Mahjong**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Juragan** (papan properti, 4 tema), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, dan **Unlimited XOX**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
-- Sampai 6 pemain (Capsa 2-4, Mahjong 4), bisa diisi bot. Blackjack bisa main sendirian
+- Sampai 6 pemain tergantung gamenya, bisa diisi bot. Kursi kosong Mahjong, Congklak, dan XOX otomatis diisi bot
 - Host memilih game di lobby, dan bisa ganti antar ronde
 - Satu! punya tiga mode: Normal, Reverse, Attack
 - Dua layout: landscape (laptop/tablet) dan portrait (HP)
@@ -42,14 +42,14 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | File | Isi |
 |---|---|
 | `server/src/game.ts` | Kontrak yang dipenuhi tiap game |
-| `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `mahjong.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
+| `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Juragan |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `server/src/combo.ts` | Kombinasi capsa, dipakai server dan client |
 | `server/src/games.ts` | Penghubung room dan engine; game baru didaftarkan di sini |
 | `server/src/CardRoom.ts` | Room: kursi, giliran, timer, bot, reconnect |
 | `server/src/protocol.ts` | Tipe pesan yang dipakai server dan client |
-| `client/src/Satu.tsx`, `Capsa.tsx`, `Blackjack.tsx`, `Juragan.tsx`, `Mahjong.tsx` | Layar tiap game, masing-masing punya layout `Landscape` dan `Portrait` |
+| `client/src/Satu.tsx`, `Capsa.tsx`, `Blackjack.tsx`, dan seterusnya | Layar tiap game, masing-masing punya layout `Landscape` dan `Portrait` |
 | `client/src/parts.tsx` | Bagian meja yang dipakai bersama |
 | `client/src/net.ts` | Koneksi dan state client |
 
@@ -91,3 +91,33 @@ Aturan tiap mode Satu! ada di `RULES` di `satu.ts`. Isi tangan pemain lain tidak
 - 136 ubin tanpa bunga. Menang dengan 4 set + 1 pasang, atau 7 pasang. Tidak ada syarat fan minimum.
 - HU mengalahkan PON/KAN, dan PON/KAN mengalahkan CHI. CHI hanya dari pemain sebelum kamu.
 - Satu ronde = satu tangan. Fan hanya dihitung untuk dipamerkan, bukan poin berjalan.
+
+## Aturan Gaple
+
+- Domino 28 batu, 7 per orang, tidak ada ambil batu. Balak tertinggi jalan duluan.
+- Yang tidak punya batu cocok otomatis lewat. Kalau buntu, titik paling sedikit menang.
+
+## Aturan Remi
+
+- 7 kartu. Ambil dari tumpukan atau pungut buangan teratas, lalu buang satu. Tanpa joker.
+- Tutup kalau semua 7 kartu masuk seri (minimal 3, satu lambang) atau kembar 3-4. Tumpukan habis: sisa paling kecil menang.
+- As bisa di bawah (A-2-3) atau di atas (Q-K-A).
+
+## Aturan Poker
+
+- Texas Hold'em no-limit, modal 1000 chip, 12 tangan. Blind 10/20, naik dua kali lipat tiap 4 tangan. Side pot dihitung.
+
+## Aturan Ludo
+
+- Satu pion sudah di luar sejak awal. Angka 6, makan, atau sampai rumah = jalan lagi. Tiga kali 6 berturut-turut hangus.
+- Petak bintang dan petak keluar aman. Masuk rumah harus pas.
+
+## Aturan Congklak
+
+- 7 biji per lubang, searah jarum jam. Berhenti di lubang berisi: ambil dan lanjut. Di lumbung sendiri: jalan lagi. Di lubang kosong sendiri: nembak seberang.
+- Langkah pembuka tidak dapat giliran tambahan, dan maksimal 2 tambahan per giliran. Tanpa batas ini, simulasi menunjukkan yang jalan duluan selalu menang.
+
+## Aturan Unlimited XOX
+
+- **Tanda hilang**: papan 3x3, tiap pemain cuma punya 3 tanda, yang ke-4 menghapus yang paling lama. Duluan 3 poin.
+- **Tanpa batas**: papan tumbuh terus, 5 berjajar menang.

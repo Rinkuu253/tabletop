@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { BlackjackView, RoomView } from "../../server/src/protocol";
 import { act } from "./net";
 import { around, clamp, Frame, lastLine, Timer, TopBar, useViewport } from "./parts";
-import { Face, name } from "./poker";
+import { Face, name } from "./faces";
 
 type P = BlackjackView["players"][number];
 interface Shared { view: RoomView; game: BlackjackView; me: P | undefined; others: P[]; status: string }

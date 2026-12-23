@@ -2,14 +2,20 @@
 // satu baris di GAMES, dan satu layar di client.
 import { Blackjack } from "./blackjack.js";
 import { applyCapsa, capsaBot, capsaTimeout, newCapsa, type CapsaState } from "./capsa.js";
+import { Congklak } from "./congklak.js";
 import { RuleError, type Game, type Rng } from "./game.js";
+import { Gaple } from "./gaple.js";
+import { Holdem } from "./holdem.js";
 import { THEMES, type ThemeId } from "./juragan-data.js";
 import { Juragan } from "./juragan.js";
+import { Ludo } from "./ludo.js";
 import { Mahjong } from "./mahjong.js";
 import type { Color, GameId, Mode } from "./protocol.js";
+import { Remi } from "./remi.js";
 import {
   apply, botAction, canCall, canCatch, canDraw, canPass, canPlay, newGame, topCard, type State,
 } from "./satu.js";
+import { Xox } from "./xox.js";
 
 interface Entry {
   min: number; max: number;
@@ -23,6 +29,12 @@ export const GAMES: Record<GameId, Entry> = {
   blackjack: { min: 1, max: 6, modes: [], create: (ids, _m, _r, rng) => new Blackjack(ids, rng) },
   juragan: { min: 2, max: 6, modes: Object.keys(THEMES), create: (ids, mode, round, rng) => new Juragan(ids, mode as ThemeId, round, rng) },
   mahjong: { min: 4, max: 4, modes: [], create: (ids, _m, round, rng) => new Mahjong(ids, round, rng) },
+  gaple: { min: 2, max: 4, modes: [], create: (ids, _m, _r, rng) => new Gaple(ids, rng) },
+  remi: { min: 2, max: 4, modes: [], create: (ids, _m, round, rng) => new Remi(ids, round, rng) },
+  poker: { min: 2, max: 6, modes: [], create: (ids, _m, round, rng) => new Holdem(ids, round, rng) },
+  ludo: { min: 2, max: 4, modes: ["cepat", "normal"], create: (ids, mode, round, rng) => new Ludo(ids, mode === "normal" ? 4 : 2, round, rng) },
+  congklak: { min: 2, max: 2, modes: [], create: (ids, _m, round, rng) => new Congklak(ids, round, rng) },
+  xox: { min: 2, max: 2, modes: ["hilang", "luas"], create: (ids, mode, round, rng) => new Xox(ids, mode as "hilang" | "luas", round, rng) },
 };
 
 const indexOf = (players: { id: string }[], id: string) => {

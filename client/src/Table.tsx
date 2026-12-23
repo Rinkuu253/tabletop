@@ -1,10 +1,16 @@
 import type { RoomView } from "../../server/src/protocol";
 import { Blackjack } from "./Blackjack";
 import { Capsa } from "./Capsa";
+import { Congklak } from "./Congklak";
+import { Gaple } from "./Gaple";
 import { Juragan } from "./Juragan";
+import { Ludo } from "./Ludo";
 import { Mahjong, WinningHand } from "./Mahjong";
 import { Result } from "./parts";
+import { Poker } from "./Poker";
+import { Remi, Reveal } from "./Remi";
 import { Satu } from "./Satu";
+import { Xox } from "./Xox";
 
 function Screen({ view }: { view: RoomView }) {
   const game = view.game!;
@@ -14,6 +20,12 @@ function Screen({ view }: { view: RoomView }) {
     case "blackjack": return <Blackjack view={view} game={game} />;
     case "juragan": return <Juragan view={view} game={game} />;
     case "mahjong": return <Mahjong view={view} game={game} />;
+    case "gaple": return <Gaple view={view} game={game} />;
+    case "remi": return <Remi view={view} game={game} />;
+    case "poker": return <Poker view={view} game={game} />;
+    case "ludo": return <Ludo view={view} game={game} />;
+    case "congklak": return <Congklak view={view} game={game} />;
+    case "xox": return <Xox view={view} game={game} />;
   }
 }
 
@@ -23,7 +35,10 @@ export function Table({ view }: { view: RoomView }) {
     <>
       <Screen view={view} />
       {view.phase === "over" && (
-        <Result view={view}>{game.kind === "mahjong" && game.result && <WinningHand result={game.result} view={view} />}</Result>
+        <Result view={view}>
+          {game.kind === "mahjong" && game.result && <WinningHand result={game.result} view={view} />}
+          {game.kind === "remi" && <Reveal game={game} />}
+        </Result>
       )}
     </>
   );

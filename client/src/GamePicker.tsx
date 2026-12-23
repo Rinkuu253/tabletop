@@ -10,11 +10,20 @@ const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string })[] =
   { id: "blackjack", name: "Blackjack", about: "1-6 pemain lawan bandar. 8 tangan, chip terbanyak menang." },
   { id: "juragan", name: "Juragan", about: "2-6 pemain. Beli petak, tagih sewa, 20 putaran.", modes: Object.values(THEMES), modeLabel: "Tema" },
   { id: "mahjong", name: "Mahjong", about: "4 pemain, kursi kosong diisi bot. Aturan sederhana." },
+  { id: "gaple", name: "Gaple", about: "2-4 pemain. Domino, 7 batu, yang tidak punya otomatis lewat." },
+  { id: "remi", name: "Remi", about: "2-4 pemain. Susun 7 kartu jadi seri atau kembar, lalu tutup." },
+  { id: "poker", name: "Poker", about: "2-6 pemain. Texas Hold'em, 12 tangan, chip virtual." },
+  { id: "ludo", name: "Ludo", about: "2-4 pemain. Pulangkan semua pion duluan.", modeLabel: "Pion", modes: [
+    { id: "cepat", name: "Cepat", about: "2 pion per orang, sekitar 5-10 menit." }, { id: "normal", name: "Normal", about: "4 pion per orang, bisa lebih dari 15 menit." }] },
+  { id: "congklak", name: "Congklak", about: "2 pemain, atau sendirian lawan bot." },
+  { id: "xox", name: "Unlimited XOX", about: "2 pemain, atau sendirian lawan bot.", modeLabel: "Mode", modes: [
+    { id: "hilang", name: "Tanda hilang", about: "Papan 3x3, cuma 3 tanda. Yang ke-4 menghapus yang paling lama. Sampai 3 poin." },
+    { id: "luas", name: "Tanpa batas", about: "Papan tumbuh terus. 5 berjajar menang." }] },
 ];
 
 export const gameTitle = (v: RoomView) => {
   const g = GAMES.find((x) => x.id === (v.game?.kind ?? v.gameId))!;
-  const mode = v.game?.kind === "juragan" ? v.game.theme : g.id === v.gameId ? v.mode : "";
+  const mode = v.game?.kind === "juragan" ? v.game.theme : v.game?.kind === "xox" ? v.game.mode : g.id === v.gameId ? v.mode : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { beats, evaluate, legalPlays, power } from "../../server/src/combo";
 import type { CapsaView, ComboType, GameEvent, PCard, RoomView, SeatView } from "../../server/src/protocol";
 import { act, oops } from "./net";
-import { Face, name } from "./poker";
+import { Face, name } from "./faces";
 import { around, clamp, Frame, Hand, Me, Opponent, SPOTS, TopBar, useLanding, useViewport } from "./parts";
 
 const COMBO: Record<ComboType, string> = {
