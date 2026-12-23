@@ -159,6 +159,16 @@ it("satu meja bergiliran memainkan game baru, dan kursi kosong mahjong diisi bot
   expect(b.view!.seats).toHaveLength(4);
   expect(hand(b)).toHaveLength(14);
   b.room.send("action", { t: "discard", id: hand(b)[0].id });
-  await until(() => b.view!.events.filter((e) => e.e.t === "discard").length >= 3, 25000);
+  // Ikut menjawab tawaran dan giliran; kalau diam, server menunggu sampai waktunya habis dan tes ini kadang gagal
+  let answered: RoomView | null = null;
+  await until(() => {
+    const v = b.view!, m = v.game!;
+    if (m.kind === "mahjong" && answered !== v) {
+      answered = v;
+      if (m.claim) b.room.send("action", { t: "pass" });
+      else if (m.turn === v.you && !m.winner) b.room.send("action", { t: "discard", id: m.hand[0].id });
+    }
+    return m.winner || v.events.filter((e) => e.e.t === "discard").length >= 3;
+  }, 25000);
   await b.room.leave();
 }, 50000);
