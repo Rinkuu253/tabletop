@@ -41,7 +41,7 @@ function Home() {
   return (
     <main className="home">
       <h1>Meja</h1>
-      <p className="lead">{invited ? `Kamu diajak main di meja ${codeFromUrl()}.` : "Main kartu bareng, langsung dari browser."}</p>
+      <p className="lead">{invited ? `Kamu diajak main di meja ${codeFromUrl()}.` : "Main game meja bareng, langsung dari browser."}</p>
       {net.error && <p className="error" role="alert">{net.error}</p>}
       <form onSubmit={(e) => { e.preventDefault(); go(() => (joining ? join(name, code) : create(name))); }}>
         <label htmlFor="name">Nama kamu</label>
