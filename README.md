@@ -6,6 +6,7 @@ Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Juragan
 - Host memilih game di lobby, dan bisa ganti antar ronde
 - Satu! punya tiga mode: Normal, Reverse, Attack
 - Dua layout: landscape (laptop/tablet) dan portrait (HP)
+- Tema terang dan gelap, mengikuti perangkat atau dipilih manual
 - Refresh atau koneksi putus: kursi dan kartu tetap ada
 
 ## Jalankan lokal

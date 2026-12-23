@@ -7,7 +7,12 @@
     <meta name="description" content="Main kartu dan game papan bareng teman langsung di browser, laptop atau HP." />
     <meta property="og:title" content="Meja: main bareng teman" />
     <meta property="og:description" content="Buka link, isi nama, langsung main." />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/logo.png" type="image/png" />
+    <script>
+      // Sebelum halaman digambar, supaya tidak berkedip putih di tema gelap
+      try { var t = localStorage.getItem("meja.theme"); } catch (e) {}
+      document.documentElement.dataset.theme = t === "light" || t === "dark" ? t : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    </script>
     <title>Meja</title>
   </head>
   <body>

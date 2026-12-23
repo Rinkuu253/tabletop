@@ -4,6 +4,7 @@ import { GamePicker } from "./GamePicker";
 import { Modal } from "./Modal";
 import { codeFromUrl, create, join, leave, oops, saveName, savedName, send, useNet } from "./net";
 import { Table } from "./Table";
+import { ThemeToggle } from "./theme";
 
 export function App() {
   const net = useNet();
@@ -40,6 +41,8 @@ function Home() {
 
   return (
     <main className="home">
+      <div className="corner-end"><ThemeToggle /></div>
+      <a className="lockup" href="https://satuinti.my.id" target="_blank" rel="noopener"><img src="/logo.png" alt="" width="52" height="52" /><span>SATU <b>INTI</b></span></a>
       <h1>Meja</h1>
       <p className="lead">{invited ? `Kamu diajak main di meja ${codeFromUrl()}.` : "Main game meja bareng, langsung dari browser."}</p>
       {net.error && <p className="error" role="alert">{net.error}</p>}
@@ -102,7 +105,7 @@ function Lobby({ view }: { view: RoomView }) {
     <main className="lobby">
       <header>
         <div><p className="muted">Kode meja</p><h1 className="code">{view.code}</h1></div>
-        <button className="btn" onClick={async () => { if (!(await share(view.code))) setLinking(true); }}>Bagikan link</button>
+        <span className="top-end"><ThemeToggle /><button className="btn" onClick={async () => { if (!(await share(view.code))) setLinking(true); }}>Bagikan link</button></span>
         {linking && <LinkModal code={view.code} onClose={() => setLinking(false)} />}
       </header>
       <section aria-label="Pemain">

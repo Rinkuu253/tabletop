@@ -4,6 +4,7 @@ import type { GameEvent, GameView, RoomView, SeatView } from "../../server/src/p
 import { gameTitle, GamePicker } from "./GamePicker";
 import { Confirm } from "./Modal";
 import { leave, send } from "./net";
+import { ThemeToggle } from "./theme";
 
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const clamp = (a: number, x: number, b: number) => Math.max(a, Math.min(x, b));
@@ -121,7 +122,7 @@ export function TopBar({ view }: { view: RoomView }) {
   return (
     <header className="topbar">
       <span><b>{view.code}</b> {gameTitle(view)}</span>
-      <button className="link" onClick={() => (playing ? setAsking(true) : leave())}>Keluar</button>
+      <span className="top-end"><ThemeToggle /><button className="link" onClick={() => (playing ? setAsking(true) : leave())}>Keluar</button></span>
       {asking && <Confirm title="Keluar dari meja?" text={alone ? "Tidak ada pemain lain selain bot, jadi meja ini akan bubar dan rondenya hilang." : "Ronde masih jalan. Kursimu akan dimainkan otomatis sampai ronde selesai."} no="Lanjut main" yes="Keluar" onYes={leave} onClose={() => setAsking(false)} />}
     </header>
   );
