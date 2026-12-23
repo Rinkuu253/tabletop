@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import type { GameEvent, GameView, RoomView, SeatView } from "../../server/src/protocol";
 import { gameTitle, GamePicker } from "./GamePicker";
+import { Confirm } from "./Modal";
 import { leave, send } from "./net";
 
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -113,10 +114,15 @@ export function Me({ seat, game }: { seat: SeatView; game: GameView }) {
 }
 
 export function TopBar({ view }: { view: RoomView }) {
+  const [asking, setAsking] = useState(false);
+  const playing = view.phase === "playing";
+  const alone = !view.seats.some((s) => s.id !== view.you && !s.bot && s.online);
+  useEffect(() => { if (!playing) setAsking(false); }, [playing]);
   return (
     <header className="topbar">
       <span><b>{view.code}</b> {gameTitle(view)}</span>
-      <button className="link" onClick={() => { if (view.phase !== "playing" || confirm("Keluar? Kursimu akan dimainkan otomatis.")) leave(); }}>Keluar</button>
+      <button className="link" onClick={() => (playing ? setAsking(true) : leave())}>Keluar</button>
+      {asking && <Confirm title="Keluar dari meja?" text={alone ? "Tidak ada pemain lain selain bot, jadi meja ini akan bubar dan rondenya hilang." : "Ronde masih jalan. Kursimu akan dimainkan otomatis sampai ronde selesai."} no="Lanjut main" yes="Keluar" onYes={leave} onClose={() => setAsking(false)} />}
     </header>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { BAIL, BOARD, buildCost, MAX_LEVEL, rentOf, SIZE, stationRent, TAX, THEMES, type Theme } from "../../server/src/juragan-data";
 import type { GameEvent, JuraganView, RoomView } from "../../server/src/protocol";
 import { Die } from "./Die";
+import { Modal } from "./Modal";
 import { act } from "./net";
 import { calm, Frame, lastLine, sayLog, Timer, TopBar, useNewEvents, useViewport } from "./parts";
 
@@ -247,14 +248,7 @@ function Actions({ view, game, play, theme, nameOf, build }: Shared) {
 }
 
 function Sheet({ label, close, children }: { label: string; close: () => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { ref.current?.showModal(); }, []);
-  return (
-    <dialog ref={ref} className="sheet info" aria-label={label} onClose={close} onClick={(e) => { if (e.target === ref.current) close(); }}>
-      {children}
-      <button className="btn" onClick={close}>Tutup</button>
-    </dialog>
-  );
+  return <Modal label={label} onClose={close} className="info">{children}<button className="btn" onClick={close}>Tutup</button></Modal>;
 }
 
 function TileSheet({ game, theme, nameOf, i, close }: Shared & { i: number; close: () => void }) {

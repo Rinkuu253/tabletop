@@ -451,6 +451,10 @@ button { cursor: pointer; }
 
 /* ---------- overlay ---------- */
 .sheet { margin: auto; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 24px; border: 2px solid var(--ink); border-radius: 20px; background: var(--floor); color: var(--ink); }
+.ask[open] { display: grid; gap: 14px; text-align: left; font-size: 16px; font-weight: 500; }
+.ask input { min-height: 48px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); min-width: 0; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; } .choices .btn { padding: 0 10px; }
+.sheet[open] { animation: sheet-in .16s ease-out; } @keyframes sheet-in { from { opacity: 0; translate: 0 14px; } }
 .sheet::backdrop { background: rgb(31 26 46 / .5); }
 .sheet h2 { font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; }
 .colors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
@@ -466,5 +470,5 @@ button { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition: none !important; }
-  .hand .card, .bj-cards .card, .deck.hint, .pile.can, .die.rolling, .hit, .chain > span, .xo-grid .mk { animation: none; }
+  .hand .card, .bj-cards .card, .deck.hint, .pile.can, .die.rolling, .hit, .chain > span, .sheet[open], .xo-grid .mk { animation: none; }
 }

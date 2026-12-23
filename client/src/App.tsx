@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RoomView } from "../../server/src/protocol";
 import { GamePicker } from "./GamePicker";
+import { Modal } from "./Modal";
 import { codeFromUrl, create, join, leave, oops, saveName, savedName, send, useNet } from "./net";
 import { Table } from "./Table";
 
@@ -55,17 +56,43 @@ function Home() {
   );
 }
 
-async function share(code: string) {
-  const url = `${location.origin}/r/${code}`;
+const linkOf = (code: string) => `${location.origin}/r/${code}`;
+
+/** false = clipboard tidak bisa dipakai, tampilkan link untuk disalin sendiri */
+async function share(code: string): Promise<boolean> {
+  const url = linkOf(code);
   try {
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: "Main kartu yuk", url });
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: "Main yuk", url });
     else { await navigator.clipboard.writeText(url); oops("Link meja disalin"); }
+    return true;
   } catch (e) {
-    if ((e as Error).name !== "AbortError") prompt("Salin link ini:", url);
+    return (e as Error).name === "AbortError"; // batal berbagi bukan kegagalan
   }
 }
 
+function LinkModal({ code, onClose }: { code: string; onClose: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { input.current?.select(); }, []);
+  const copy = () => {
+    input.current?.select();
+    // Cara lama ini masih jalan saat clipboard API diblokir, misalnya di browser dalam aplikasi chat
+    if (document.execCommand("copy")) { onClose(); oops("Link meja disalin"); }
+  };
+  return (
+    <Modal label="Bagikan link" onClose={onClose} className="ask">
+      <h2>Bagikan link</h2>
+      <p>Kirim link ini ke teman, atau sebutkan kode <b>{code}</b>.</p>
+      <input ref={input} readOnly aria-label="Link meja" value={linkOf(code)} onFocus={(e) => e.target.select()} />
+      <div className="choices">
+        <button className="btn" onClick={onClose}>Tutup</button>
+        <button className="btn primary" onClick={copy}>Salin</button>
+      </div>
+    </Modal>
+  );
+}
+
 function Lobby({ view }: { view: RoomView }) {
+  const [linking, setLinking] = useState(false);
   const host = view.host === view.you;
   // Game dengan jumlah kursi tetap mengisi kursi kosong dengan bot
   const short = view.seats.length < view.minSeats && view.minSeats < view.maxSeats;
@@ -75,7 +102,8 @@ function Lobby({ view }: { view: RoomView }) {
     <main className="lobby">
       <header>
         <div><p className="muted">Kode meja</p><h1 className="code">{view.code}</h1></div>
-        <button className="btn" onClick={() => share(view.code)}>Bagikan link</button>
+        <button className="btn" onClick={async () => { if (!(await share(view.code))) setLinking(true); }}>Bagikan link</button>
+        {linking && <LinkModal code={view.code} onClose={() => setLinking(false)} />}
       </header>
       <section aria-label="Pemain">
         <ul className="players">

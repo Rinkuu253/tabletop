@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Card, Color, GameEvent, RoomView, SatuView, SeatView } from "../../server/src/protocol";
 import { CardFace, cardName, COLOR_NAME, COLORS, Shape } from "./cards";
+import { Modal } from "./Modal";
 import { act, oops } from "./net";
 import { around, calm, clamp, Frame, Hand, Me, Opponent, SPOTS, TopBar, useLanding, useNewEvents, useViewport } from "./parts";
 
@@ -187,13 +188,10 @@ function MyHand({ game, seats, myTurn, play, cardW, fan = false }: Shared & { fa
 }
 
 function ColorPicker({ onPick, onCancel }: { onPick: (c: Color) => void; onCancel: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const opened = useRef(0);
-  useEffect(() => { ref.current?.showModal(); opened.current = performance.now(); }, []);
   return (
-    <dialog ref={ref} className="sheet" onCancel={onCancel} onClick={(e) => { if (e.target === ref.current && performance.now() - opened.current > 350) onCancel(); }} aria-label="Pilih warna">
+    <Modal label="Pilih warna" onClose={onCancel}>
       <h2>Pilih warna</h2>
       <div className="colors">{COLORS.map((c) => <button key={c} className={`c-${c}`} onClick={() => onPick(c)}><Shape color={c} />{COLOR_NAME[c]}</button>)}</div>
-    </dialog>
+    </Modal>
   );
 }
