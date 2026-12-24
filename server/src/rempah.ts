@@ -1,5 +1,7 @@
 // Jalur Rempah: dagang dan membangun di kepulauan segi enam. Petanya ada di rempah-map.ts.
+import type { BotLevel } from "./bots.js";
 import { need, RuleError, say, shuffle, type Game, type Rng } from "./game.js";
+import { pickAny, ponder, slips } from "./ponder.js";
 import type { GameEvent, RempahView } from "./protocol.js";
 import {
   CARDS, chance, COIN_MAX, COIN_PRICE, COST, covers, GOODS, GRID, GUARD_MIN, islandAt, LONG_MIN, makeMap, portAt, SAFE, STOCK, total,
@@ -60,7 +62,8 @@ export class Rempah implements Game {
 
   constructor(ids: string[], readonly goal: number, first: number, private rng: Rng, map?: RempahMap) {
     need(ids.length >= 2 && ids.length <= 4, "Jalur Rempah untuk 2-4 pemain");
-    this.map = map ?? makeMap(rng);
+    // Peta tidak pernah berubah, jadi salinan untuk bot cukup memakainya bersama
+    this.map = Object.freeze(map ?? makeMap(rng));
     this.players = ids.map((id) => ({ id, goods: none(), coins: 0, cards: [], guards: 0, isles: new Set(), bonus: 0, got: 0, stolen: 0, deals: 0 }));
     const seats = ids.map((_, i) => (first + i) % ids.length);
     this.order = [...seats, ...[...seats].reverse()];
@@ -191,7 +194,7 @@ export class Rempah implements Game {
     const d = (this.dice = [1 + Math.floor(this.rng() * 6), 1 + Math.floor(this.rng() * 6)]), n = d[0] + d[1];
     this.rolls[n]++;
     const ev: GameEvent[] = [{ t: "roll", p: id, dice: d }];
-    this.lagMs = 1000;
+    this.lagMs = 1200;
     if (n === 7) {
       ev.push(say("{p} lempar 7, perompak datang", id));
       this.back = "main";
@@ -460,7 +463,7 @@ export class Rempah implements Game {
   }
   private lack(p: number, what: Build) { return COST[what].map((n, i) => Math.max(0, n - this.players[p].goods[i])); }
 
-  private pickPirate(id: string): GameEvent[] {
+  private pickPirate(): object {
     const score = (tile: number) => GRID.cells[tile].verts.reduce((a, v) => {
       const t = this.towns.get(v);
       return t ? a + chance(this.map.num[tile]) * (t.big ? 2 : 1) * (t.p === this.cur ? -3 : 1 + this.open(t.p) / 6) : a;
@@ -468,7 +471,7 @@ export class Rempah implements Game {
     const tiles = this.map.island.flatMap((x, i) => (x >= 0 && i !== this.pirate ? [i] : []));
     const tile = tiles.map((i) => ({ i, n: score(i) })).sort((a, b) => b.n - a.n)[0].i;
     const from = this.victims(tile, this.cur).sort((a, b) => this.open(b) - this.open(a))[0];
-    return this.act(id, { t: "pirate", tile, from: this.players[from]?.id });
+    return { t: "pirate", tile, from: this.players[from]?.id };
   }
   /** Barang yang paling tidak dibutuhkan dibuang duluan */
   private spare(p: number, n: number) {
@@ -477,61 +480,117 @@ export class Rempah implements Game {
     return out;
   }
 
-  bot(id: string): GameEvent[] {
+  bot(id: string, level: BotLevel = "sedang"): GameEvent[] {
+    const usual = this.habit(id);
+    if (slips(level, this.rng, 0.5)) {
+      const p = this.at(id);
+      if (this.phase === "town") return this.act(id, { t: "town", v: pickAny(this.townSpots(p), this.rng) });
+      if (this.phase === "main") return this.act(id, { t: "end" });
+    }
+    if (level !== "sulit" || this.phase === "discard") return this.act(id, usual);
+    return this.act(id, ponder(this, id, [usual, ...this.others(id, usual)], this.rng, { steps: 2600, depth: 45, habit: true, score: (g) => g.outlook(this.at(id)) }));
+  }
+  /** Pilihan lain yang layak dibandingkan dengan kebiasaan bot */
+  private others(id: string, usual: object): object[] {
+    const p = this.at(id), me = this.players[p], best = (vs: number[], n: number) => vs.map((v) => ({ v, n: this.worth(p, v) })).sort((a, b) => b.n - a.n).slice(0, n).map((x) => x.v), out: object[] = [];
+    if (this.phase === "town") out.push(...best(this.townSpots(p), 5).map((v) => ({ t: "town", v })));
+    else if (this.phase === "route") out.push(...this.routeSpots(p).map((e) => ({ t: "route", e })));
+    else if (this.phase === "trade") { if (p === this.cur) return []; out.push({ t: "decline" }, ...(covers(me.goods, this.trade!.get) ? [{ t: "accept" }] : [])); }
+    else if (this.phase === "main") {
+      out.push({ t: "end" });
+      if (covers(me.goods, COST.bandar)) out.push(...best(this.bigSpots(p), 2).map((v) => ({ t: "city", v })));
+      if (covers(me.goods, COST.kampung)) out.push(...best(this.townSpots(p), 2).map((v) => ({ t: "town", v })));
+      if (covers(me.goods, COST.jalur)) { const e = this.headFor(p); if (e !== null && this.routeSpots(p).includes(e)) out.push({ t: "route", e }); }
+      if (covers(me.goods, COST.kartu) && this.deck.length) out.push({ t: "buy" });
+      // Menukar kelebihan ke bank untuk melengkapi yang kurang satu
+      for (const w of this.wishes(p).slice(0, 3)) {
+        const lack = this.lack(p, w), g = lack.findIndex((x) => x > 0);
+        if (total(lack) !== 1) continue;
+        if (me.coins >= COIN_PRICE) out.push({ t: "coin", get: g });
+        const from = me.goods.findIndex((x, i) => i !== g && x - COST[w][i] >= this.rate(p, i));
+        if (from >= 0) out.push({ t: "bank", give: from, get: g });
+      }
+    } else if (this.phase === "roll") out.push({ t: "roll" });
+    const seen = new Set([JSON.stringify(usual)]);
+    return out.filter((m) => !seen.has(JSON.stringify(m)) && seen.add(JSON.stringify(m)));
+  }
+  /** Posisi p dibanding lawan terbaiknya, 0-1: poin, hasil panen, dan isi tangan */
+  private outlook(p: number) {
+    if (this.winner) return this.winner === this.players[p].id ? 1 : 0;
+    const value = (q: number) => {
+      let n = this.points(q) + total(this.players[q].goods) * 0.08 + this.players[q].coins * 0.04 + this.players[q].cards.length * 0.25 + this.length(q) * 0.05;
+      const kinds = new Set<number>();
+      for (const [v, t] of this.towns) if (t.p === q) for (const c of GRID.verts[v].cells) if (this.map.good[c] >= 0) { n += chance(this.map.num[c]) * (t.big ? 2 : 1) * 0.16; kinds.add(this.map.good[c]); }
+      return n + kinds.size * 0.25;
+    };
+    return 1 / (1 + Math.exp((Math.max(...this.players.map((_, q) => (q === p ? -9 : value(q)))) - value(p)) / 1.6));
+  }
+  /** Isi tangan dan kartu lawan ditebak ulang; jumlahnya terlihat semua orang */
+  blur(id: string, rng: Rng) {
+    const foes = this.players.filter((x) => x.id !== id), pool = shuffle([...this.deck, ...foes.flatMap((x) => x.cards.map((c) => c.id))], rng);
+    const goods = shuffle(foes.flatMap((x) => x.goods.flatMap((n, g) => Array<number>(n).fill(g))), rng);
+    for (const x of foes) {
+      for (const c of x.cards) c.id = pool.pop()!;
+      const n = total(x.goods); x.goods = none(); for (let k = 0; k < n; k++) x.goods[goods.pop()!]++;
+    }
+    this.deck = pool;
+  }
+  /** Langkah kebiasaan bot; bot tingkat Sulit memakainya sebagai pembanding */
+  private habit(id: string): object {
     const p = this.players.findIndex((x) => x.id === id), me = this.players[p];
     const top = (vs: number[]) => vs.map((v) => ({ v, n: this.worth(p, v) + this.rng() * 0.6 })).sort((a, b) => b.n - a.n)[0].v;
     switch (this.phase) {
-      case "town": return this.act(id, { t: "town", v: top(this.townSpots(p)) });
+      case "town": return { t: "town", v: top(this.townSpots(p)) };
       case "route": {
         // Arahkan ke titik kosong terbaik dua langkah dari kampung baru
         const far = (e: number) => { const w = GRID.edges[e].a === this.placed ? GRID.edges[e].b : GRID.edges[e].a; return Math.max(0, ...GRID.verts[w].near.map((x) => (this.roomy(x) ? this.worth(p, x) : 0))); };
-        return this.act(id, { t: "route", e: this.routeSpots(p).map((e) => ({ e, n: far(e) })).sort((a, b) => b.n - a.n)[0].e });
+        return { t: "route", e: this.routeSpots(p).map((e) => ({ e, n: far(e) })).sort((a, b) => b.n - a.n)[0].e };
       }
-      case "discard": return this.act(id, { t: "discard", goods: this.spare(p, this.owe.get(id)!) });
-      case "pirate": return this.pickPirate(id);
-      case "trade": return this.botTrade(id, p);
+      case "discard": return { t: "discard", goods: this.spare(p, this.owe.get(id)!) };
+      case "pirate": return this.pickPirate();
+      case "trade": return this.botTrade(p);
       case "roll": {
         const hurt = this.pirate >= 0 && GRID.cells[this.pirate].verts.some((v) => this.towns.get(v)?.p === p);
-        return hurt && this.usable(me, "jaga") ? this.act(id, { t: "card", card: "jaga" }) : this.act(id, { t: "roll" });
+        return hurt && this.usable(me, "jaga") ? { t: "card", card: "jaga" } : { t: "roll" };
       }
     }
     const wish = this.wishes(p);
     for (const w of wish) {
       if (!covers(me.goods, COST[w])) continue;
-      if (w === "kampung") return this.act(id, { t: "town", v: top(this.townSpots(p)) });
-      if (w === "bandar") return this.act(id, { t: "city", v: top(this.bigSpots(p)) });
-      if (w === "jalur") return this.act(id, { t: "route", e: this.headFor(p) });
-      if (total(me.goods) > 4 || !wish.includes("bandar")) return this.act(id, { t: "buy" });
+      if (w === "kampung") return { t: "town", v: top(this.townSpots(p)) };
+      if (w === "bandar") return { t: "city", v: top(this.bigSpots(p)) };
+      if (w === "jalur") return { t: "route", e: this.headFor(p) };
+      if (total(me.goods) > 4 || !wish.includes("bandar")) return { t: "buy" };
     }
     const aim = wish[0];
-    if (this.usable(me, "jaga") && (me.guards >= 1 || total(me.goods) < 6)) return this.act(id, { t: "card", card: "jaga" });
+    if (this.usable(me, "jaga") && (me.guards >= 1 || total(me.goods) < 6)) return { t: "card", card: "jaga" };
     if (this.usable(me, "panen")) {
       const lack = aim ? this.lack(p, aim) : none(), yields = (c: number) => GRID.cells[c].verts.reduce((a, v) => { const t = this.towns.get(v), k = t?.big ? 2 : 1; return t ? a + (t.p === p ? k : -k * 0.7) : a; }, 0) + (lack[this.map.good[c]] ? 1 : 0);
       const tile = this.farms(p).sort((a, b) => yields(b) - yields(a))[0];
-      if (yields(tile) >= 2) return this.act(id, { t: "card", card: "panen", tile });
+      if (yields(tile) >= 2) return { t: "card", card: "panen", tile };
     }
     for (const w of wish.slice(0, 2)) {
       const lack = this.lack(p, w), n = total(lack), g = lack.findIndex((x) => x > 0);
       if (!n) continue;
-      if (this.usable(me, "muson") && me.goods.reduce((a, x, i) => a + Math.floor(Math.max(0, x - COST[w][i]) / 2), 0) >= n) return this.act(id, { t: "card", card: "muson" });
-      if (this.usable(me, "upeti") && this.players.reduce((a, q) => a + (q === me ? 0 : Math.min(2, q.goods[g])), 0) >= 2) return this.act(id, { t: "card", card: "upeti", good: g });
+      if (this.usable(me, "muson") && me.goods.reduce((a, x, i) => a + Math.floor(Math.max(0, x - COST[w][i]) / 2), 0) >= n) return { t: "card", card: "muson" };
+      if (this.usable(me, "upeti") && this.players.reduce((a, q) => a + (q === me ? 0 : Math.min(2, q.goods[g])), 0) >= 2) return { t: "card", card: "upeti", good: g };
       // Hanya ditukar kalau sesudahnya barangnya lengkap, atau tangannya sudah kepenuhan
       const extra = me.goods.map((x, i) => Math.floor(Math.max(0, x - COST[w][i]) / this.rate(p, i)));
       if (total(extra) + Math.floor(me.coins / COIN_PRICE) < n && total(me.goods) <= SAFE && me.coins < COIN_MAX) continue;
-      if (me.coins >= COIN_PRICE) return this.act(id, { t: "coin", get: g });
+      if (me.coins >= COIN_PRICE) return { t: "coin", get: g };
       const from = extra.findIndex((x) => x > 0);
-      if (from >= 0) return this.act(id, { t: "bank", give: from, get: g });
+      if (from >= 0) return { t: "bank", give: from, get: g };
     }
     if (aim && !this.offers && this.rng() < 0.35) {
       const lack = this.lack(p, aim), g = lack.findIndex((x) => x > 0), over = me.goods.map((x, i) => x - COST[aim][i]), s = over.indexOf(Math.max(...over));
-      if (g >= 0 && total(lack) <= 2 && over[s] > 0 && s !== g) return this.act(id, { t: "offer", give: none().map((_, i) => Number(i === s)), get: none().map((_, i) => Number(i === g)) });
+      if (g >= 0 && total(lack) <= 2 && over[s] > 0 && s !== g) return { t: "offer", give: none().map((_, i) => Number(i === s)), get: none().map((_, i) => Number(i === g)) };
     }
-    return this.act(id, { t: "end" });
+    return { t: "end" };
   }
   private usable(p: Player, id: CardId) { return !this.played && p.cards.some((c) => c.id === id && c.turn < this.turnNo); }
-  private botTrade(id: string, p: number): GameEvent[] {
+  private botTrade(p: number): object {
     const t = this.trade!;
-    if (p === this.cur) return this.act(id, { t: "deal", p: [...t.yes].sort((a, b) => this.open(this.at(a)) - this.open(this.at(b)))[0] });
+    if (p === this.cur) return { t: "deal", p: [...t.yes].sort((a, b) => this.open(this.at(a)) - this.open(this.at(b)))[0] };
     const me = this.players[p], after = me.goods.map((n, i) => n - t.get[i] + t.give[i]);
     // Yang hampir menang tidak dibantu
     let ok = covers(me.goods, t.get) && this.open(this.cur) < this.goal - 2;
@@ -540,7 +599,7 @@ export class Rempah implements Game {
       const now = gap(me.goods), then = gap(after);
       ok = then < now || (then === now && total(t.give) > total(t.get));
     }
-    return this.act(id, { t: ok ? "accept" : "decline" });
+    return { t: ok ? "accept" : "decline" };
   }
   private at(id: string) { return this.players.findIndex((p) => p.id === id); }
 

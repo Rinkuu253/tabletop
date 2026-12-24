@@ -1,4 +1,4 @@
-// Pion, dadu, dan teks yang dipakai bersama oleh Ludo, Juragan, dan Ular Tangga.
+// Pion, dadu, dan teks yang dipakai bersama oleh Ludo dan Juragan.
 import { Euler, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RingGeometry, SphereGeometry, Sprite, SpriteMaterial, Vector2, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { canvasTexture, FONT, paper } from "./kit3d";
@@ -49,7 +49,7 @@ export function die3d(own: Own, size = 1.5, phase = 0) {
   };
 }
 
-export interface PawnAt { key: string; color: number; x: number; z: number; size: number; lit: boolean; letter?: string; /** Tinggi dari papan; diisi kalau pion sedang meluncur, bukan melompat */ glide?: number }
+export interface PawnAt { key: string; color: number; x: number; z: number; size: number; lit: boolean; letter?: string; }
 
 /** Barisan pion yang melompat dari titik ke titik */
 export function troop(own: Own, parent: Group, hop: number) {
@@ -70,7 +70,7 @@ export function troop(own: Own, parent: Group, hop: number) {
     put(list: PawnAt[], now: number) {
       for (const [key, p] of all) if (!list.some((q) => q.key === key)) { parent.remove(p.g); all.delete(key); }
       for (const q of list) {
-        const to = new Vector3(q.x, 0.01 + (q.glide ?? 0), q.z);
+        const to = new Vector3(q.x, 0.01, q.z);
         let p = all.get(q.key);
         if (!p) {
           const g = new Group(), b = new Mesh(shape, skin[q.color]), ring = new Mesh(halo, gold);
@@ -81,8 +81,7 @@ export function troop(own: Own, parent: Group, hop: number) {
           parent.add(g);
           p = { g, ring, from: to.clone(), to, t0: 0 };
           all.set(q.key, p);
-        } else if (q.glide !== undefined) { p.from = to; p.to = to; p.t0 = 0; }
-        else if (p.to.distanceTo(to) > 0.01) { p.from = p.g.position.clone(); p.to = to; p.t0 = now; }
+        } else if (p.to.distanceTo(to) > 0.01) { p.from = p.g.position.clone(); p.to = to; p.t0 = now; }
         p.g.scale.setScalar(q.size); p.ring.visible = q.lit;
       }
     },

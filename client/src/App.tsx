@@ -10,16 +10,26 @@ import { useNotices } from "./notices";
 import { RoundTable, Stage } from "./RoundTable";
 import { setSong, songOf } from "./music";
 import { SoundButton, StickerButton, Stickers } from "./Stickers";
+import { played } from "./cari";
+import { Rak } from "./Rak";
 import { Table } from "./Table";
 import { Settings } from "./Settings";
 import { ThemeToggle } from "./theme";
 import { Tiles } from "./Tiles";
+import { showTab, soloOf, usePath } from "./sendiri/route";
+import { Solo } from "./sendiri/Sendiri";
 
 export function App() {
   const net = useNet();
   const notice = useNotices(net.view);
+  const solo = soloOf(usePath());
   const song = songOf(net.view);
-  useEffect(() => setSong(song), [song]);
+  // Di game sendirian, lagunya diatur halamannya sendiri
+  useEffect(() => { if (net.view || !solo) setSong(song); }, [song, net.view, solo]);
+  // Untuk baris "Terakhir dimainkan" di halaman depan
+  const now = net.view?.phase === "playing" ? net.view.gameId : null;
+  useEffect(() => { if (now) played(now, false); }, [now]);
+  useEffect(() => { if (!net.view && solo) played(solo, true); }, [net.view, solo]);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!net.oops) return;
@@ -30,9 +40,10 @@ export function App() {
 
   return (
     <>
-      {!net.view ? <Front /> : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
+      {!net.view ? (solo ? <Solo id={solo} /> : <Front />) : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
       {net.view && <Stickers view={net.view} />}
-      {net.status === "reconnecting" && <div className="banner" role="status">Koneksi putus, menyambung lagi…</div>}
+      {net.status === "reconnecting" && <div className={net.updating ? "banner calm" : "banner"} role="status">{net.updating ? "Server lagi diperbarui, mejamu sebentar lagi lanjut…" : "Koneksi putus, menyambung lagi…"}</div>}
+      {net.status === "on" && net.view?.resuming && <div className="banner calm" role="status">Meja dilanjutkan, menunggu yang lain kembali…</div>}
       <div className="notices" role="status">{notice && !toast && <div className="toast">{notice}</div>}</div>
       {toast && <div className="toast" role="alert">{toast}</div>}
     </>
@@ -55,7 +66,8 @@ function Home({ gone }: { gone: string }) {
   const [back, setBack] = useState<string | null>(null);
   /** Kotak yang ditekan */
   const [game, setGame] = useState<GameId | null>(null);
-  const [asking, setAsking] = useState(false);
+  /** Popup nama, dan yang dilakukan setelah namanya ada */
+  const [ask, setAsk] = useState<{ title: string; yes: string; then: (name: string) => void } | null>(null);
   useEffect(() => {
     let on = true;
     void lastTable().then((c) => { if (on) setBack(c); });
@@ -64,16 +76,16 @@ function Home({ gone }: { gone: string }) {
   // Kotaknya bisa jauh di bawah, sedangkan pesan salahnya di atas
   useEffect(() => { if (net.error) scrollTo(0, 0); }, [net.error]);
 
-  const go = (fn: () => void) => {
-    if (!name.trim()) { oops("Isi nama dulu"); document.getElementById("name")?.focus(); return; }
-    saveName(name.trim());
-    fn();
+  const go = (title: string, yes: string, then: (name: string) => void) => {
+    const n = name.trim();
+    if (!n) return setAsk({ title, yes, then });
+    saveName(n);
+    then(n);
   };
-  const play = (id: GameId) => {
-    setGame(id);
-    if (name.trim()) go(() => create(name, id)); else setAsking(true);
-  };
+  const play = (id: GameId) => go(`Main ${GAMES.find((g) => g.id === id)!.name}`, "Buat meja", (n) => { setGame(id); void create(n, id); });
+  const enter = (c: string) => go(`Masuk ke meja ${c}`, "Masuk", (n) => { setGame(null); void join(n, c); });
   const joining = code.length === 4;
+  const solo = soloOf(usePath()) !== undefined;
 
   return (
     <main className="home">
@@ -81,34 +93,39 @@ function Home({ gone }: { gone: string }) {
       <div className="door">
         <a className="lockup" href="https://satuinti.my.id" target="_blank" rel="noopener"><img src="/logo.png" alt="" width="52" height="52" /><span>SATU <b>INTI</b></span></a>
         <h1>Meja</h1>
-        <p className="lead">Main game meja bareng, langsung dari browser.</p>
+        <p className="lead">{solo ? "Main sendiri, di mana saja. Bisa juga tanpa internet." : "Main game meja bareng, langsung dari browser."}</p>
+        <div className="sides" role="group" aria-label="Cara main">
+          <button type="button" aria-pressed={!solo} onClick={() => showTab(false)}>Bareng teman</button>
+          <button type="button" aria-pressed={solo} onClick={() => showTab(true)}>Main sendiri</button>
+        </div>
         {(net.error || gone) && <p className="error" role="alert">{net.error ?? `Meja ${gone} sudah bubar. Minta link baru, atau buka meja sendiri di sini.`}</p>}
-        {back && <button className="btn primary" disabled={busy} onClick={() => go(() => join(name, back))}>Kembali ke meja {back}</button>}
-        <form onSubmit={(e) => { e.preventDefault(); if (joining) go(() => join(name, code)); }}>
-          <label htmlFor="name">Nama kamu</label>
-          <input id="name" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
-          <label htmlFor="code">Punya kode meja?</label>
+        {back && <button className="btn primary" disabled={busy} onClick={() => enter(back)}>Kembali ke meja {back}</button>}
+        {!solo && <form onSubmit={(e) => { e.preventDefault(); if (joining) enter(code); }}>
+          <label htmlFor="name" className="wide-only">Nama kamu</label>
+          <input id="name" className="wide-only" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
+          <label htmlFor="code" className="wide-only">Punya kode meja?</label>
           <div className="code-row">
-            <input id="code" className="code-input" value={code} maxLength={4} placeholder="ABCD" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+            <input id="code" className="code-input" value={code} maxLength={4} placeholder="Kode meja" aria-label="Kode meja" autoCapitalize="characters" autoComplete="off" spellCheck={false}
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
             <button className={back ? "btn" : "btn primary"} disabled={busy || !joining}>{busy && !game ? "Menyambung…" : "Masuk"}</button>
           </div>
-        </form>
+          {savedName() && <p className="as">Main sebagai <b>{savedName()}</b> <button type="button" className="link" onClick={() => setAsk({ title: "Ganti nama", yes: "Simpan", then: () => {} })}>Ganti</button></p>}
+        </form>}
       </div>
       <section className="shelf" aria-labelledby="shelf">
         <h2 id="shelf">Mau main apa?</h2>
-        <p className="muted">Pilih satu, mejanya langsung dibuat. Ajak teman atau isi dengan bot.</p>
-        <Tiles games={GAMES} busy={busy ? game : null} disabled={busy} onPick={play} />
+        <p className="muted">{solo ? "Langsung main tanpa meja. Progres dan rekormu tersimpan di perangkat ini." : "Pilih satu, mejanya langsung dibuat. Ajak teman atau isi dengan bot."}</p>
+        <Rak solo={solo} busy={busy ? game : null} disabled={busy} onPlay={play} />
       </section>
-      {asking && game && (
-        <Modal label="Nama kamu" className="ask" onClose={() => setAsking(false)}>
-          <form onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; setAsking(false); go(() => create(name, game)); }}>
-            <h2>Main {GAMES.find((g) => g.id === game)!.name}</h2>
+      {ask && (
+        <Modal label="Nama kamu" className="ask" onClose={() => setAsk(null)}>
+          <form onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; setAsk(null); go(ask.title, ask.yes, ask.then); }}>
+            <h2>{ask.title}</h2>
             <p><label htmlFor="ask-name">Teman semeja melihat kamu dengan nama apa?</label></p>
             <input id="ask-name" autoFocus value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
             <div className="choices">
-              <button type="button" className="btn" onClick={() => setAsking(false)}>Batal</button>
-              <button className="btn primary" disabled={!name.trim()}>Buat meja</button>
+              <button type="button" className="btn" onClick={() => setAsk(null)}>Batal</button>
+              <button className="btn primary" disabled={!name.trim()}>{ask.yes}</button>
             </div>
           </form>
         </Modal>

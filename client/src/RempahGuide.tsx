@@ -49,8 +49,8 @@ const TABS: { id: string; name: string; body: (goal: number) => ReactNode }[] = 
       <polygon points={hex(1.3, 1.4, 1)} className="rp-sand" /><Tile x={1.3} y={1.4} good={2} num={9} />
       <polygon points={hex(1.3 + H * 4, 1.4, 1)} className="rp-sand" /><Tile x={1.3 + H * 4} y={1.4} good={4} num={4} />
       <Route a={{ x: 1.3, y: 2.4 }} b={{ x: 1.3 + H, y: 1.9 }} seat={1} sea={false} />
-      <Route a={{ x: 1.3 + H, y: 1.9 }} b={{ x: 1.3 + H * 2, y: 2.4 }} seat={1} sea />
-      <Route a={{ x: 1.3 + H * 2, y: 2.4 }} b={{ x: 1.3 + H * 3, y: 1.9 }} seat={1} sea />
+      <Route a={{ x: 1.3 + H, y: 1.9 }} b={{ x: 1.3 + H * 2, y: 2.4 }} seat={1} sea boat />
+      <Route a={{ x: 1.3 + H * 2, y: 2.4 }} b={{ x: 1.3 + H * 3, y: 1.9 }} seat={1} sea boat />
       <Town x={1.3} y={2.4} seat={1} /><Town x={1.3 + H * 3} y={1.9} seat={1} />
       <text className="cap" x="3" y="3.050">Jalur menyeberang ke pulau sebelah</text>
     </Sample>
@@ -101,6 +101,7 @@ const TABS: { id: string; name: string; body: (goal: number) => ReactNode }[] = 
     <p>Makin banyak batang di bawah angkanya, makin sering panen. Angka merah, 6 dan 8, yang paling sering.</p>
     <ul>
       <li>Untuk kampung awal, cari titik yang dikelilingi tiga petak dengan barang berbeda dan angka yang ramai.</li>
+      <li>Langitnya petunjuk: pagi di awal, sore dan malam berarti sudah ada yang dekat dengan kemenangan.</li>
       <li>Kayu, garam, dan padi penting di awal untuk jalur dan kampung. Cengkih dan pala baru terasa saat membangun bandar.</li>
       <li>Kalau satu barangmu melimpah, kejar pelabuhan 2:1 barang itu.</li>
       <li>Pulau yang masih kosong bernilai lebih: kampung pertama di sana dihitung 2 poin.</li>

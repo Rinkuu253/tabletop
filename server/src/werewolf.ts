@@ -1,5 +1,6 @@
 // Werewolf: moderatornya engine ini. Malam semua orang memilih bersamaan (warga menebak saja), supaya
 // siapa yang sedang memegang HP tidak membocorkan perannya. Peran orang lain hanya keluar lewat view().
+import type { BotLevel, Levels } from "./bots.js";
 import { need, say, type Game, type Rng, shuffle } from "./game.js";
 import type { GameEvent, WerewolfView } from "./protocol.js";
 import { cleanLine, Pace } from "./talk.js";
@@ -16,6 +17,9 @@ const PAUSE: Partial<Record<Phase, number>> = { talk: 1000, dawn: 5500, shot: 45
 
 const ACCUSE = ["Perasaanku nggak enak soal {q}.", "{q} kok diem-diem aja dari tadi?", "Aku curiga sama {q}.", "{q}, semalam kamu ke mana?", "Jangan-jangan {q}?", "Gelagat {q} aneh deh.", "Kalau aku sih {q}.", "{q} dari kemarin mencurigakan."];
 const DENY = ["Lah kok aku? Aku warga!", "Fitnah itu, sumpah.", "Salah orang, beneran.", "Kalau aku diusir, kalian yang rugi."];
+
+/** Seberapa sering bot menuduh cuma karena perasaan, dan seberapa kuat dia memegang bukti (catatan suara, pengakuan) */
+const WITS: Record<BotLevel, { hunch: number; proof: number }> = { pemula: { hunch: 9, proof: 0.4 }, mudah: { hunch: 9, proof: 0.4 }, sedang: { hunch: 1.6, proof: 1 }, sulit: { hunch: 0.5, proof: 1.5 } };
 
 export class Werewolf implements Game {
   seq = 0;
@@ -72,7 +76,9 @@ export class Werewolf implements Game {
   get winners() { return this.winner ? this.players.filter((p) => (p.role === "serigala") === (this.winner === "serigala")).map((p) => p.id) : []; }
   get clockMs() { return this.phase === "talk" ? this.left * 1000 : CLOCK[this.phase] ?? PAUSE[this.phase]!; }
   get pauseMs() { return PAUSE[this.phase] ?? 1000; }
-  crew(bots: string[], away: string[]) { this.bots = bots; this.away = away; }
+  private levels: Levels = {};
+  crew(bots: string[], away: string[], levels: Levels = {}) { this.bots = bots; this.away = away; this.levels = levels; }
+  private level(id: string): BotLevel { return this.levels[id] ?? "sedang"; }
   seat(id: string) {
     const p = this.get(id);
     // Skor ikut terkirim ke semua orang, jadi kosong sampai permainan selesai
@@ -291,25 +297,36 @@ export class Werewolf implements Game {
   /** Makin besar makin dicurigai bot `me`. Hanya memakai yang boleh dia tahu. */
   private doubt(me: Player, x: Player): number {
     if (me.role === "penerawang" && me.seen.has(x.id)) return me.seen.get(x.id) ? 20 : -20;
-    let n = this.rng() * 1.6 + (this.record.get(x.id) ?? 0);
+    const { hunch, proof } = WITS[this.level(me.id)];
+    let n = this.rng() * hunch + (this.record.get(x.id) ?? 0) * proof;
     const honest = this.claims.filter((c) => { const t = this.get(c.to)!; return t.alive || (t.role === "serigala") === c.wolf; });
     for (const c of this.claims) if (c.by === x.id && !honest.includes(c)) n += 6;
     const voices = new Set(honest.map((c) => c.by)).size;
     // Yang mengaku penerawang padahal si bot sendiri penerawangnya pasti bohong
     if (me.role === "penerawang" && this.claims.some((c) => c.by === x.id)) n += 8;
-    for (const c of honest) if (c.to === x.id && c.by !== me.id) n += (c.wolf ? 4 : -2) / Math.max(1, voices);
+    for (const c of honest) if (c.to === x.id && c.by !== me.id) n += ((c.wolf ? 4 : -2) * proof) / Math.max(1, voices);
     for (const [by, to] of this.points) if (by !== me.id) { if (to === x.id) n += 0.45; if (to === me.id && by === x.id) n += 0.5; }
     return n;
   }
   private suspect(me: Player, from = this.living.filter((p) => p !== me)): Player {
+    // Serigala tingkat Sulit ikut arus: menunjuk warga yang memang sudah dicurigai orang lain
+    if (me.role === "serigala" && this.level(me.id) === "sulit") {
+      const heat = (p: Player) => [...this.points].filter(([by, to]) => by !== me.id && to === p.id).length + this.claims.filter((c) => c.to === p.id && c.wolf).length * 2 + this.rng() * 0.5;
+      const prey = from.filter((p) => p.role !== "serigala").map((p) => ({ p, n: heat(p) + (this.claims.some((c) => c.by === p.id && this.get(c.to)?.role === "serigala") ? 1.5 : 0) }));
+      if (prey.length) return prey.reduce((a, b) => (b.n > a.n ? b : a)).p;
+    }
     const pool = me.role === "serigala" ? from.filter((p) => p.role !== "serigala") : from;
     return (pool.length ? pool : from).map((p) => ({ p, n: this.doubt(me, p) })).reduce((a, b) => (b.n > a.n ? b : a)).p;
+  }
+  /** Mangsa yang paling berbahaya bagi serigala: yang suaranya sering mengenai serigala dan tidak dicurigai siapa pun */
+  private threat(all: Player[]): Player {
+    return all.map((p) => ({ p, n: this.ballot.filter((b) => b.by === p.id && this.get(b.to)?.role === "serigala").length * 2 - (this.record.get(p.id) ?? 0) + this.rng() })).reduce((a, b) => (b.n > a.n ? b : a)).p;
   }
   private chatter(id: string): GameEvent[] {
     const me = this.get(id)!;
     if (me.role === "penerawang") {
       const wolf = [...me.seen].find(([t, bad]) => bad && this.get(t)!.alive);
-      if (wolf) return this.claim(id, wolf[0], true);
+      if (wolf && !(this.level(id) === "mudah" && this.rng() < 0.6)) return this.claim(id, wolf[0], true);
     }
     const accuser = this.claims.find((c) => c.day === this.day && c.to === id && c.wolf);
     if (accuser && me.role === "serigala" && this.rng() < 0.4 && this.get(accuser.by)!.alive) return this.claim(id, accuser.by, true);
@@ -319,8 +336,8 @@ export class Werewolf implements Game {
     else this.write("all", id, this.any(ACCUSE), q.id);
     return [];
   }
-  bot(id: string): GameEvent[] {
-    const me = this.get(id)!;
+  bot(id: string, level: BotLevel = "sedang"): GameEvent[] {
+    const me = this.get(id)!, sure = level === "sulit" ? 1 : level === "mudah" ? 0.15 : 0;
     if (this.phase === "role") return this.act(id, { t: "ready" });
     if (this.phase === "vote") return this.put(id, this.suspect(me).id);
     if (this.phase === "hunt") return this.shoot(this.suspect(me).id);
@@ -332,9 +349,9 @@ export class Werewolf implements Game {
         // Menunggu serigala yang dimainkan orang, lalu ikut pilihannya
         if (mates.some((w) => !this.picks.has(w.id))) return [];
         const led = [...mates, ...this.wolves].map((w) => this.picks.get(w.id)).find(Boolean);
-        return this.put(id, led ?? (claimant && this.rng() < 0.7 ? claimant : this.any(all)).id);
+        return this.put(id, led ?? (claimant && this.rng() < (sure || 0.7) ? claimant : level === "sulit" ? this.threat(all) : this.any(all)).id);
       }
-      case "penjaga": return this.put(id, (claimant && this.rng() < 0.8 ? claimant : this.any(all)).id);
+      case "penjaga": return this.put(id, (claimant && this.rng() < (sure || 0.8) ? claimant : this.any(all)).id);
       case "dukun": {
         const q = this.suspect(me);
         return this.put(id, !this.curse || (this.day > 1 && this.doubt(me, q) > 3) ? q.id : "");

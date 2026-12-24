@@ -1,9 +1,11 @@
 // Monopoly, 40 petak. Selesai setelah sekian putaran (kekayaan terbesar menang) atau saat tinggal satu pemain.
+import type { BotLevel } from "./bots.js";
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
 import {
   ACTIONS, buildCost, CARD_MS, PAY_MS, TURN_MS, builtCost, DRY, heat, JAIL, KILAT, LANDMARK, levelName, MAX_LEVEL, OPEN_TAKE, PALAK, rentOf, kilatWorth, saleOf, SIZE, stationRent, stepMs, takeoverOf, THEMES, utilRent, NEWS_EVERY, NEWS_LAST, newsBuild, newsRent,
   type ActionId, type Effect, type Length, type ThemeId,
 } from "./juragan-data.js";
+import { pickAny, ponder, slips } from "./ponder.js";
 import type { GameEvent, JuraganView, RecapView } from "./protocol.js";
 
 interface Player {
@@ -719,53 +721,93 @@ export class Juragan implements Game {
     return ev;
   }
 
-  bot(id: string): GameEvent[] {
+  bot(id: string, level: BotLevel = "sedang"): GameEvent[] {
+    const p = this.cur, usual = this.habit();
+    if (slips(level, this.rng, 0.45)) return this.timeout(id);
+    if (level !== "sulit") return this.act(id, usual);
+    const seat = this.players.findIndex((x) => x.id === id), more = this.others(p).filter((m) => JSON.stringify(m) !== JSON.stringify(usual));
+    return this.act(id, more.length ? ponder(this, id, [usual, ...more], this.rng, { steps: 3000, depth: 60, habit: true, score: (g) => g.outlook(seat) }) : usual);
+  }
+  /** Pilihan lain yang layak dibandingkan dengan kebiasaan bot */
+  private others(p: number): object[] {
+    const me = this.players[p], i = me.pos, o = this.own[i];
+    switch (this.phase) {
+      case "trade": return [{ t: "decline" }, { t: "accept" }];
+      case "react": return [{ t: "block" }, { t: "allow" }];
+      case "rent": return [{ t: "pay" }, { t: "card" }];
+      case "swap": return [{ t: "keep", fresh: true }, { t: "keep", fresh: false }];
+      case "debt": return [...(me.loaned ? [] : [{ t: "loan" }]), ...this.assetsOf(p).sort((a, b) => this.price(a) - this.price(b)).slice(0, 4).map((tile) => ({ t: "sell", tile }))];
+      case "offer": {
+        const card = this.cardTakes(p) || this.canRush(p) ? [{ t: "card" }] : [];
+        if (i === 0) return [{ t: "skip" }, ...this.sites(p).filter((x) => me.cash >= this.cost(x, this.own[x].level + 1)).slice(-4).map((tile) => ({ t: "buy", tile }))];
+        const cost = !o ? this.price(i) : o.p === p ? this.cost(i, o.level + 1) : o.level > OPEN_TAKE ? Infinity : this.takeoverCost(i);
+        return [{ t: "skip" }, ...(me.cash >= cost ? [{ t: "buy" }] : []), ...card];
+      }
+    }
+    return this.playable(p) ? [{ t: "roll" }] : [];
+  }
+  /** Posisi p dibanding lawan terkayanya, 0-1: uang, petak, bangunan, dan warna yang hampir lengkap */
+  private outlook(p: number) {
+    if (this.winner) return this.winner === this.players[p].id ? 1 : 0;
+    if (this.players[p].out) return 0;
+    const value = (q: number) => (this.players[q].out ? 0 : this.players[q].cash + this.value(q, this.own));
+    return 1 / (1 + Math.exp((Math.max(...this.players.map((_, q) => (q === p ? 0 : value(q)))) - value(p)) / 350));
+  }
+  /** Urutan kartu, kabar berikutnya, dan kartu simpanan lawan ditebak ulang */
+  blur(id: string, rng: Rng) {
+    for (const d of this.decks) shuffle(d, rng);
+    shuffle(this.upcoming, rng);
+    for (const x of this.players) if (x.card && x.id !== id) x.card = pickAny(Object.keys(ACTIONS) as ActionId[], rng);
+  }
+
+  /** Langkah kebiasaan bot; bot tingkat Sulit memakainya sebagai pembanding */
+  private habit(): object {
     const p = this.cur, me = this.players[p], i = me.pos, o = this.own[i];
     const spare = (n: number, keep: number) => me.cash - n >= keep;
     switch (this.phase) {
-      case "trade": return this.act(id, { t: this.fair(this.deal!) ? "accept" : "decline" });
+      case "trade": return { t: this.fair(this.deal!) ? "accept" : "decline" };
       case "react": {
         const a = this.attack!, level = a.tile === null ? 0 : this.own[a.tile].level;
-        return this.act(id, { t: a.kind !== "takeover" || level > 0 || this.price(a.tile!) >= 200 ? "block" : "allow" });
+        return { t: a.kind !== "takeover" || level > 0 || this.price(a.tile!) >= 200 ? "block" : "allow" };
       }
       case "debt": {
         const s = this.toSell(), short = this.debt!.n - me.cash;
-        return this.act(id, !me.loaned && (!s || s.v < short || short > 300) ? { t: "loan" } : { t: "sell", tile: s!.i });
+        return !me.loaned && (!s || s.v < short || short > 300) ? { t: "loan" } : { t: "sell", tile: s!.i };
       }
-      case "rent": return this.act(id, { t: this.due!.n >= (me.card === "gratis" ? 90 : 120) || this.due!.n > me.cash ? "card" : "pay" });
+      case "rent": return { t: this.due!.n >= (me.card === "gratis" ? 90 : 120) || this.due!.n > me.cash ? "card" : "pay" };
       case "swap": {
         const rank: ActionId[] = ["ambilmark", "ambil3", "tolak", "kilat", "gratis", "palak", "gusur", "langkah", "diskon", "lapor", "bebas"];
-        return this.act(id, { t: "keep", fresh: rank.indexOf(this.fresh!) < rank.indexOf(me.card!) });
+        return { t: "keep", fresh: rank.indexOf(this.fresh!) < rank.indexOf(me.card!) };
       }
       case "offer": {
         if (i === 0) {
           const best = this.sites(p).filter((x) => spare(this.cost(x, this.own[x].level + 1), 150)).pop();
-          return this.act(id, best === undefined ? { t: "skip" } : { t: "buy", tile: best });
+          return best === undefined ? { t: "skip" } : { t: "buy", tile: best };
         }
-        if (o?.p === p && this.canRush(p)) return this.act(id, { t: "card" });
-        if (o?.p === p) return this.act(id, { t: spare(this.cost(i, o.level + 1), 150) ? "buy" : "skip" });
-        if (o && this.cardTakes(p) && o.level >= 1) return this.act(id, { t: "card" });
-        if (o && (o.level > OPEN_TAKE || me.cash < this.takeoverCost(i))) return this.act(id, { t: "skip" });
+        if (o?.p === p && this.canRush(p)) return { t: "card" };
+        if (o?.p === p) return { t: spare(this.cost(i, o.level + 1), 150) ? "buy" : "skip" };
+        if (o && this.cardTakes(p) && o.level >= 1) return { t: "card" };
+        if (o && (o.level > OPEN_TAKE || me.cash < this.takeoverCost(i))) return { t: "skip" };
         const completes = this.group(i).every((j) => j === i || this.own[j]?.p === p);
-        return this.act(id, { t: spare(o ? this.takeoverCost(i) : this.price(i), completes ? 60 : 150) ? "buy" : "skip" });
+        return { t: spare(o ? this.takeoverCost(i) : this.price(i), completes ? 60 : 150) ? "buy" : "skip" };
       }
     }
     if (!this.asked && this.round >= this.nagged[p] + 4 && this.rng() < 0.5) {
       const d = this.wish(p);
-      if (d) { this.nagged[p] = this.round; return this.act(id, { t: "trade", target: this.players[d.to].id, give: d.give, get: d.get, cash: d.cash }); }
+      if (d) { this.nagged[p] = this.round; return { t: "trade", target: this.players[d.to].id, give: d.give, get: d.get, cash: d.cash }; }
     }
     if (this.playable(p)) {
       const rich = this.players.filter((x) => !x.out && x !== me).sort((a, b) => b.cash - a.cash)[0];
-      if (me.card === "bebas" && this.round < 15) return this.act(id, { t: "card" });
-      if (me.card === "palak" && rich.cash >= PALAK) return this.act(id, { t: "card", target: rich.id });
-      if (me.card === "lapor" && this.round > 3) return this.act(id, { t: "card", target: rich.id });
-      if (me.card === "gusur") return this.act(id, { t: "card", tile: this.razeable(p).sort((a, b) => this.rent(b) - this.rent(a))[0] });
+      if (me.card === "bebas" && this.round < 15) return { t: "card" };
+      if (me.card === "palak" && rich.cash >= PALAK) return { t: "card", target: rich.id };
+      if (me.card === "lapor" && this.round > 3) return { t: "card", target: rich.id };
+      if (me.card === "gusur") return { t: "card", tile: this.razeable(p).sort((a, b) => this.rent(b) - this.rent(a))[0] };
       if (me.card === "langkah") {
         const good = [1, 2, 3, 4, 5, 6].find((k) => { const at = (i + k) % SIZE, x = this.own[at]; return x ? x.p === p && this.canBuild(at, p) : this.price(at) > 0 && spare(this.price(at), 200); });
-        if (good) return this.act(id, { t: "card", steps: good });
+        if (good) return { t: "card", steps: good };
       }
     }
-    return this.act(id, { t: "roll" });
+    return { t: "roll" };
   }
 
   seat(id: string) {

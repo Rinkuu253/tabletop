@@ -33,7 +33,8 @@ export class Halma implements Game {
   get turn() { return this.sides[this.cur].id; }
   get actors() { return this.winner ? [] : [this.turn]; }
 
-  private full = (h: number) => this.sides.some((s) => s.pawns.includes(h));
+  // Getter, bukan isi objek: ronde yang disimpan tidak bisa memuat fungsi
+  private get full() { return (h: number) => this.sides.some((s) => s.pawns.includes(h)); }
   /** Tujuan yang sah; pion yang sudah masuk sudut tujuan tidak boleh keluar lagi */
   private moves(s: Side, k: number) {
     const out = reach(this.full, s.pawns[k]);

@@ -4,6 +4,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { canvasTexture, FONT, kit, loop, paper } from "./kit3d";
+import { discardSpots, HALF, handSpots, meldSpots, TD, TH, TW } from "./mjspots";
 import { paintTile } from "./tileart";
 import type { Fits } from "./useStage";
 
@@ -19,7 +20,7 @@ export interface MjSide {
 export interface MjScene { sides: MjSide[]; last: string | null; wall: number }
 export interface MjStage extends Fits { draw(s: MjScene): void }
 
-const TW = 1, TH = 1.34, TD = 0.78, MAX = 190, HALF = 9.7;
+const MAX = 190;
 const Y = new Vector3(0, 1, 0), X = new Vector3(1, 0, 0);
 interface Pose { p: Vector3; q: Quaternion }
 interface Tile { key: string; kind: number; to: Pose; from: Pose | null; snap: boolean }
@@ -57,14 +58,14 @@ export function mahjong3d(canvas: HTMLCanvasElement, calm: boolean, giveUp: () =
     cg.font = `700 40px ${FONT}`; cg.fillStyle = "#aebbd0"; cg.fillText("sisa ubin", 320, 398);
     s.sides.forEach((x, i) => {
       cg.setTransform(1, 0, 0, 1, 320, 320); cg.rotate((-i * Math.PI) / 2);
-      // Sisi seberang dibalik supaya tetap terbaca olehmu
-      const y = i === 2 ? -260 : 260; if (i === 2) cg.rotate(Math.PI);
-      if (x.turn) { cg.fillStyle = "#f2b01e"; cg.beginPath(); cg.roundRect(-250, y - 44, 500, 88, 16); cg.fill(); }
-      const label = `${x.wind}  ${x.name}`;
-      cg.fillStyle = x.turn ? "#1b1726" : "#fff"; cg.font = `800 48px ${FONT}`;
-      const w = x.riichi ? 150 : 0;
-      cg.fillText(label, -w / 2, y + 3, 480 - w);
-      if (x.riichi) { cg.fillStyle = "#d9381e"; cg.beginPath(); cg.roundRect(110, y - 32, 136, 64, 10); cg.fill(); cg.fillStyle = "#fff"; cg.font = `800 38px ${FONT}`; cg.fillText("Riichi", 178, y + 3); }
+      // Sisi seberang dibalik supaya tetap terbaca olehmu. Pinggir luarnya dikosongkan untuk tongkat riichi, pojoknya untuk nama di sebelah.
+      const way = i === 2 ? -1 : 1; if (i === 2) cg.rotate(Math.PI);
+      if (x.turn) { cg.fillStyle = "#f2b01e"; cg.beginPath(); cg.roundRect(-185, way * 226 - 38, 370, 76, 16); cg.fill(); }
+      cg.fillStyle = x.turn ? "#1b1726" : "#fff"; cg.font = `800 44px ${FONT}`;
+      let label = `${x.wind}  ${x.name}`;
+      if (cg.measureText(label).width > 345) { while (cg.measureText(`${label}…`).width > 345) label = label.slice(0, -1); label = `${label.trimEnd()}…`; }
+      cg.fillText(label, 0, way * 226 + 3);
+      if (x.riichi) { cg.fillStyle = "#d9381e"; cg.beginPath(); cg.roundRect(-62, way * 158 - 25, 124, 50, 10); cg.fill(); cg.fillStyle = "#fff"; cg.font = `800 34px ${FONT}`; cg.fillText("Riichi", 0, way * 158 + 3); }
     });
     dial.needsUpdate = true;
   };
@@ -105,27 +106,17 @@ export function mahjong3d(canvas: HTMLCanvasElement, calm: boolean, giveUp: () =
   });
   const layout = (s: MjScene): Tile[] => s.sides.flatMap((x, i) => {
     const out: Tile[] = [], upright = i === 2 ? Math.PI : 0;
-    [x.discards.slice(0, 6), x.discards.slice(6, 12), x.discards.slice(12)].forEach((row, r) => {
-      const step = row.length > 10 ? 10 / row.length : 1;
-      let at = -3.05;
-      for (const t of row) {
-        const w = t.side ? TH : TW;
-        out.push({ key: t.id, kind: t.kind, snap: false, from: pose(i, 0, 1.6, HALF + 1), to: pose(i, at + w / 2, 0, 3.45 + TH / 2 + r * 1.39, upright + (t.side ? Math.PI / 2 : 0)) });
-        at += (w + 0.03) * step;
-      }
+    discardSpots(x.discards).forEach((q, n) => {
+      const t = x.discards[n];
+      out.push({ key: t.id, kind: t.kind, snap: false, from: pose(i, 0, 1.6, HALF + 1), to: pose(i, q.x, q.y, q.z, upright + (q.side ? Math.PI / 2 : 0)) });
     });
-    let right = HALF - 0.25;
-    for (const m of x.melds) {
-      [...m].reverse().forEach((t) => {
-        right -= TW / 2;
-        out.push({ key: t.id, kind: t.kind, snap: false, from: pose(i, right, 1.6, HALF + 1), to: t.kind < 0 ? pose(i, right, TD, HALF - 0.85, 0, Math.PI) : pose(i, right, 0, HALF - 0.85, upright) });
-        right -= TW / 2 + 0.02;
-      });
-      right -= 0.22;
-    }
+    const { spots, left } = meldSpots(x.melds.map((m) => m.length));
+    x.melds.forEach((m, j) => m.forEach((t, n) => {
+      const q = spots[j][n];
+      out.push({ key: t.id, kind: t.kind, snap: false, from: pose(i, q.x, 1.6, HALF + 1), to: t.kind < 0 ? pose(i, q.x, q.y + TD, q.z, 0, Math.PI) : pose(i, q.x, q.y, q.z, upright) });
+    }));
     // Berdiri menghadap pemiliknya, jadi kamu melihat punggungnya
-    const start = Math.max(-HALF + 0.75, -((x.hand - 1) / 2) - (x.melds.length ? 3 : 0));
-    for (let n = 0; n < x.hand; n++) out.push({ key: `h${i}-${n}`, kind: -1, snap: true, from: null, to: pose(i, start + n * 1.01, TH / 2, HALF - 1.1, 0, Math.PI / 2) });
+    handSpots(x.hand, left).forEach((q, n) => out.push({ key: `h${i}-${n}`, kind: -1, snap: true, from: null, to: pose(i, q.x, q.y, q.z, 0, Math.PI / 2) }));
     return out;
   });
 

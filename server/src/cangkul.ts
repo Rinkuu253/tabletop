@@ -109,7 +109,7 @@ export class Cangkul implements Game {
   bot(id: string, level: BotLevel = "sedang") {
     if (this.must !== "play") return this.timeout(id);
     if (slips(level, this.rng, 0.7)) return this.act(id, { t: "play", id: pickAny(this.playable(), this.rng).id });
-    if (level === "sulit") return this.act(id, ponder(this, id, this.playable().map((c) => ({ t: "play", id: c.id })), this.rng, { steps: 9000 }));
+    if (level === "sulit") return this.act(id, ponder(this, id, this.playable().map((c) => ({ t: "play", id: c.id })), this.rng, { steps: 6000 }));
     const { hand } = this.players[this.cur], ok = this.playable();
     const count = (c: PCard) => hand.filter((x) => x.suit === c.suit).length;
     // Membuka: lambang yang paling banyak dipegang supaya giliran berikutnya aman. Mengikuti: yang tinggi, biar pegang kendali.

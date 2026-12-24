@@ -17,7 +17,7 @@ Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly*
 
 ## Jalankan lokal
 
-Butuh Node 22+.
+Butuh Node 22.13+.
 
 ```bash
 npm ci
@@ -32,13 +32,22 @@ npm run typecheck
 2. **Build Pack**: `Dockerfile`
 3. **Ports Exposes**: `2567`
 4. **Domain**: `http://game.satuinti.my.id` kalau TLS berhenti di Cloudflare Tunnel, atau `https://...` kalau Traefik yang memegang sertifikat
-5. Deploy, lalu cek `https://game.satuinti.my.id/health`
+5. **Configuration > Persistent Storage > Add > Volume Mount**: Name `meja-data`, Destination Path `/data`. Di sini meja yang sedang main disimpan
+6. Deploy, lalu cek `https://game.satuinti.my.id/health`. `"simpan":"volume"` berarti meja selamat saat redeploy, `"container"` berarti volumenya belum terpasang, `"tidak"` berarti foldernya tidak bisa ditulis
 
-Tidak ada env yang wajib diisi. `PORT` opsional (default 2567).
+Tidak ada env yang wajib diisi. `PORT` (default 2567) dan `DATA_DIR` (default `/data` di container; kosong berarti tidak menyimpan) opsional.
 
 Kalau tunnel sudah punya rule wildcard ke Traefik, tidak perlu rule ingress baru. Kalau muncul redirect berulang, domain di Coolify masih `https://` padahal tunnel mengirim ke Traefik lewat HTTP.
 
-**Jalankan satu replica saja.** State room ada di memory: redeploy atau restart membubarkan meja yang sedang main.
+**Jalankan satu replica saja.** Meja yang sedang main ada di memory satu server; simpanannya di `/data` untuk pindah server.
+
+### Meja tahan deploy
+
+- Isi tiap meja (kursi, kartu, giliran, skor) ditulis ke SQLite `/data/meja.db` paling lama 1 detik setelah berubah. File ini berisi kartu semua orang dan kunci kursinya, jadi jangan dibagikan.
+- Saat deploy, container lama (SIGTERM) menghentikan dan melepas semua mejanya, lalu yang baru langsung mengambilnya. Kalau server mati mendadak, penggantinya mengambil setelah 10 detik.
+- Browser menyambung sendiri ke kursi yang sama, dan memuat ulang halamannya kalau versinya berubah. Ronde ditahan sampai semua kembali, paling lama 15 detik sejak orang pertama. Yang tidak kembali dalam 60 detik digantikan bot.
+- Ronde yang disimpan dicoba dulu di salinannya sebelum diteruskan. Kalau bentuk gamenya sudah berubah, rondenya dibatalkan dengan kabar dan mejanya kembali ke lobby. Kalau **arti** datanya yang berubah (urutan petak, isi kartu), naikkan `rev` game itu di `GAMES`.
+- Game baru: daftarkan class-nya di `CLASSES` (`games.ts`), dan jangan menyimpan fungsi di dalam isian class. `snapshot.test.ts` dan `restart.test.ts` otomatis mengujinya.
 
 ## Client di Vercel (opsional)
 
@@ -50,6 +59,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 |---|---|
 | `server/src/game.ts` | Kontrak yang dipenuhi tiap game |
 | `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `rempah.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts`, `cangkul.ts`, `catur.ts`, `kapal.ts`, `halma.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
+| `server/src/store.ts`, `snapshot.ts` | Menyimpan meja ke SQLite, dan mengubah isi ronde jadi teks lalu sebaliknya |
 | `server/src/recap.ts` | Hitungan untuk halaman hasil. Game baru: tambah barisnya di `ROWS` dan `SCORE`, atau isi `recap()` sendiri seperti Monopoly |
 | `client/src/Finished.tsx`, `Chart.tsx` | Halaman hasil dan grafiknya |
 | `client/src/sound.ts`, `Stickers.tsx`, `fly.ts`, `Tips.tsx` | Suara, stiker, uang terbang, dan tips pertama Monopoly |
@@ -64,9 +74,11 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/bom.ts`, `bom-cards.ts` | Aturan dan bot Kartu Bom, dan isi deknya (dipakai server dan client). Layarnya `client/src/KartuBom.tsx`, gambarnya `bomart.tsx`, panduannya `BomGuide.tsx`, gayanya `bom.css` |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
-| `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `juragan3d.ts`, `ular3d.ts`, `useStage.ts` | Panggung 3D tiap game; dadu dan pion bersama ada di `pieces3d.ts`. Hanya digambar saat ada yang bergerak |
+| `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `juragan3d.ts`, `useStage.ts` | Panggung 3D tiap game; dadu dan pion bersama ada di `pieces3d.ts`. Hanya digambar saat ada yang bergerak |
 | `client/src/stage3d.ts`, `stage.ts` | Panggung 3D mini soccer (three.js, diunduh hanya saat main mini soccer) dan cadangan datarnya |
-| `client/src/pool3d.ts`, `pooltable.ts` | Panggung 3D billiard dan cadangan datarnya |
+| `client/src/mjspots.ts` | Letak ubin di meja mahjong. `server/test/mjspots.test.ts` memastikan tidak ada ubin yang saling tembus di semua keadaan; jalankan lagi kalau mengubahnya |
+| `client/src/ularart.tsx`, `ularpath.ts` | Papan, ular, tangga, dan pion Ular Tangga (SVG, tanpa 3D) |
+| `client/src/pool3d.ts`, `pooltable.ts`, `SpinPad.tsx` | Panggung 3D billiard, cadangan datarnya, dan pemilih spin |
 | `server/src/table8.ts` | Fisika billiard, dipakai server dan client. Larangan sin/cos di `simulate()` sama dengan mini soccer |
 | `server/src/pitch.ts` | Fisika mini soccer, dipakai server dan client. Jangan pakai sin/cos di sini: hasilnya harus sama persis di semua browser |
 | `server/src/werewolf.ts`, `werewolf-data.ts` | Moderator Werewolf dan botnya; peran dan susunannya. Gambarnya di `client/src/wolfart.tsx`, layarnya `Werewolf.tsx` |
@@ -78,6 +90,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/protocol.ts` | Tipe pesan yang dipakai server dan client |
 | `client/src/Uno.tsx`, `Capsa.tsx`, `Blackjack.tsx`, dan seterusnya | Layar tiap game, masing-masing punya layout `Landscape` dan `Portrait` |
 | `client/src/Art.tsx`, `Tiles.tsx` | Ilustrasi tiap game dan kotak 2x3 di halaman depan serta pemilih game. Game baru: tambah satu baris di `ART` |
+| `client/src/Rak.tsx`, `SearchBox.tsx`, `cari.ts` | Rak game di halaman depan: pencarian, baris per jenis, dan "Terakhir dimainkan" (localStorage `meja.baru`). Game baru: tambah jenis dan kata pencariannya di `TAGS` (`cari.ts`); tanpa itu gamenya muncul di baris "Lainnya" |
 | `client/src/RoundTable.tsx`, `Invite.tsx` | Meja bundar di lobby, dan halaman undangan. Datanya dari `GET /meja/:code` |
 | `client/src/parts.tsx` | Bagian meja yang dipakai bersama |
 | `client/src/net.ts` | Koneksi dan state client |
@@ -150,6 +163,7 @@ Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta,
 - Bonus: merintis pulau baru 1 poin, jalur terpanjang (minimal 5 ruas) 2 poin, Laksamana (minimal 3 Kapal Jaga) 2 poin, kartu Pusaka 1 poin rahasia.
 - Kepeng: tiap lemparan tanpa panen dapat 1 (paling banyak 6), dan 3 kepeng dibelikan satu barang apa saja.
 - Angka 7: yang memegang lebih dari 8 barang membuang separuh, lalu pelempar memindahkan perompak dan merampas 1 barang.
+- Suasananya ada di `RempahLife.tsx` dan `rempah.css`: ombak, awan, pedagang di jalur terpanjang tiap pemain, hewan laut, dadu besar, dan pagi sampai malam menurut poin tertinggi dibanding target. Semuanya cuma hiasan. Yang bergerak terus hanya boleh `transform` dan `opacity` di elemen HTML, bukan isi SVG, supaya ringan di HP. Berhenti setelah 2 menit tanpa sentuhan, dan mati kalau perangkatnya meminta kurangi gerakan.
 - Barter: ditawarkan ke semua lawan sekaligus. Semua menjawab dulu; kalau lebih dari satu yang mau, penawar memilih. Paling banyak 3 tawaran tiap giliran.
 
 ## Aturan Werewolf
@@ -241,6 +255,7 @@ Game orisinal bertema shift malam di gudang paket; nama kartu, teks, dan gambarn
 - Masuk bola sendiri: lanjut. Tidak masuk: giliran lawan. 40 detik per giliran.
 - Pelanggaran: bola putih masuk, tidak kena bola, atau salah bola duluan. Kehabisan waktu juga dihitung. Lawan boleh menaruh bola putih di mana saja.
 - Bola 8 masuk terlalu cepat atau sambil pelanggaran = kalah. Kalau masuk saat break, bola 8 ditaruh lagi.
+- Spin: ketuk bola putih di atas tarikan tenaga lalu geser titik merahnya. Atas = bola putih ikut maju, bawah = ditarik mundur, samping = belok waktu kena bantalan. Kembali ke tengah tiap giliran. Bot selalu menyodok di tengah.
 - Aturan "harus kena bantalan" dan "sebut lubang" sengaja tidak dipakai.
 
 ## Aturan Catur

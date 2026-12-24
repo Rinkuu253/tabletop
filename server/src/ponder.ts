@@ -50,25 +50,34 @@ interface Options<G> {
   depth?: number;
   /** Nilai akhir untuk pemain ini, 0-1; bawaannya 1 kalau menang */
   score?: (g: G) => number;
+  /** Pilihan pertama adalah kebiasaan bot biasa: baru ditinggalkan kalau ada yang jelas lebih baik, bukan karena kebetulan */
+  habit?: boolean;
 }
 /** Pilihan terbaik untuk pemain ini. Pilihan yang jelas kalah dicoret bertahap supaya langkahnya dipakai untuk yang bersaing */
-export function ponder<G extends Ponderable, M>(game: G, id: string, moves: M[], rng: Rng, { steps, depth = 600, score }: Options<G>): M {
+export function ponder<G extends Ponderable, M>(game: G, id: string, moves: M[], rng: Rng, { steps, depth = 600, score, habit = false }: Options<G>): M {
   if (moves.length < 2) return moves[0];
   const fast = quickRng(rng);
-  let live = moves.map((m) => ({ m, sum: 0 })), n = 0, used = 0;
+  let live = moves.map((m) => ({ m, sum: 0, sq: 0 })), n = 0, used = 0;
   while (used < steps) {
     const world = duplicate(game, rng, fast);
     world.blur(id, fast);
+    let base = 0;
     for (const x of live) {
       const g = duplicate(world, fast, fast);
       g.act(id, x.m);
       let k = 1;
       for (; !g.winner && k < depth; k++) { const [a] = g.actors; if (a) g.bot(a); else g.step!(); }
       used += k;
-      x.sum += score ? score(g) : g.winner === id ? 1 : g.winner === "draw" ? 0.5 : 0;
+      let v = score ? score(g) : g.winner === id ? 1 : g.winner === "draw" ? 0.5 : 0;
+      if (habit) { if (x === live[0]) base = v; v -= base; }
+      x.sum += v; x.sq += v * v;
     }
     n++;
-    if (n >= 8 && Math.log2(n) % 1 === 0 && live.length > 2) live = live.sort((a, b) => b.sum - a.sum).slice(0, Math.ceil(live.length / 2));
+    if (!habit && n >= 8 && Math.log2(n) % 1 === 0 && live.length > 2) live = live.sort((a, b) => b.sum - a.sum).slice(0, Math.ceil(live.length / 2));
+  }
+  if (habit) {
+    const sure = live.map((x, i) => { const mean = x.sum / n; return i ? mean - 1.2 * Math.sqrt(Math.max(1e-6, x.sq / n - mean * mean) / n) : 0; });
+    return live[sure.indexOf(Math.max(...sure))].m;
   }
   return live.reduce((a, b) => (b.sum > a.sum ? b : a)).m;
 }

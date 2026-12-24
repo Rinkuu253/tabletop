@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { GameEvent, PoolView, RoomView } from "../../server/src/protocol";
-import { BALLS, free, groupOf, isOut, KITCHEN, LONG, MAX_POWER, MIN_POWER, OUT, R, sight, simulate, WIDE, type Balls } from "../../server/src/table8";
+import { BALLS, clipSpin, free, groupOf, isOut, KITCHEN, LONG, MAX_POWER, MIN_POWER, OUT, R, sight, simulate, WIDE, type Balls, type Spin } from "../../server/src/table8";
 import { act, oops } from "./net";
 import { fpsOf } from "./pace";
 import { away, clamp, Frame, lastLine, Timer, TopBar, useQueue, useViewport } from "./parts";
+import { CueBall, SpinPad, spinName } from "./SpinPad";
 import { flatPool, inkOf, type PoolScene, type PoolStage } from "./pooltable";
 import { useReel, useStage } from "./useStage";
 
@@ -27,18 +28,20 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
   const [shown, setShown] = useState(game);
   const [angle, setAngle] = useState(0);
   const [pull, setPull] = useState(0);
+  const [spin, setSpin] = useState<Spin>([0, 0]);
+  const [pad, setPad] = useState(false);
   const [white, setWhite] = useState<[number, number]>([game.balls[0], game.balls[1]]);
   const paint = useRef(() => {});
 
   const busy = useQueue(view, async (e: GameEvent) => {
     if (e.t !== "shot") return;
-    const { frames, pots } = simulate(e.from, e.vx, e.vy), speed = Math.hypot(e.vx, e.vy), dx = e.vx / speed, dy = e.vy / speed, back = REST + tOf(speed) * DRAW;
+    const { frames, pots } = simulate(e.from, e.vx, e.vy, true, [e.sx, e.sy]), speed = Math.hypot(e.vx, e.vy), dx = e.vx / speed, dy = e.vy / speed, back = REST + tOf(speed) * DRAW;
     // Penyodoknya sudah menarik stik sendiri; penonton melihat tarikannya dulu
     const lead = e.p === view.you ? 0 : 420, HIT = 70, ends = Math.max(frames.length - 1, ...pots.map((p) => p.at + FALL));
     await run((ms) => {
       if (ms < lead + HIT) {
         const u = ms < lead ? Math.min(1, (ms / lead) * 1.3) : 1 - (ms - lead) / HIT;
-        live.current = { balls: e.from, falling: [], cue: { x: e.from[0], y: e.from[1], dx, dy, back: R * 0.8 + (back - R * 0.8) * u, look: null, wrong: false } };
+        live.current = { balls: e.from, falling: [], cue: { x: e.from[0], y: e.from[1], dx, dy, spin: [e.sx, e.sy], back: R * 0.8 + (back - R * 0.8) * u, look: null, wrong: false } };
         paint.current();
         return false;
       }
@@ -66,7 +69,7 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
   }, [moving, game.shots, game.round, game.balls.join()]);
   // Giliran baru: stik mengarah ke bola sasaran terdekat
   useEffect(() => {
-    setPull(0);
+    setPull(0); setSpin([0, 0]); setPad(false);
     if (!mine) return;
     const [x, y] = game.balls;
     setWhite([x, y]);
@@ -77,8 +80,8 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
   const dx = Math.cos(angle), dy = Math.sin(angle);
   paint.current = () => {
     if (mine) {
-      const look = sight(balls, dx, dy);
-      return stage()?.draw({ balls, falling: [], targets: game.targets, hand, cue: { x: balls[0], y: balls[1], dx, dy, back: REST + pull * DRAW, look, wrong: look.ball !== null && game.shots > 0 && !game.targets.includes(look.ball) && game.hand !== "dapur" } });
+      const look = sight(balls, dx, dy, spin);
+      return stage()?.draw({ balls, falling: [], targets: game.targets, hand, cue: { x: balls[0], y: balls[1], dx, dy, spin, back: REST + pull * DRAW, look, wrong: look.ball !== null && game.shots > 0 && !game.targets.includes(look.ball) && game.hand !== "dapur" } });
     }
     stage()?.draw({ ...live.current, targets: [], hand: null });
   };
@@ -89,7 +92,7 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
     if (left <= 0) return go();
     const t = setTimeout(go, left);
     return () => clearTimeout(t);
-  }, [angle, pull, white.join(), mine, on, flat]);
+  }, [angle, pull, spin.join(), white.join(), mine, on, flat]);
   useEffect(() => {
     if (!flat || !canvas.current) return;
     const s = (plain.current = flatPool(canvas.current)), box = canvas.current.parentElement!;
@@ -100,7 +103,7 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
   }, [flat]);
 
   const shoot = () => {
-    if (mine && pull > SHORT) act({ t: "shot", vx: dx * speedOf(pull), vy: dy * speedOf(pull), ...(hand && { x: white[0], y: white[1] }) });
+    if (mine && pull > SHORT) act({ t: "shot", vx: dx * speedOf(pull), vy: dy * speedOf(pull), sx: spin[0], sy: spin[1], ...(hand && { x: white[0], y: white[1] }) });
     else setPull(0);
   };
 
@@ -115,6 +118,7 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
     const p = stage()?.ground(e.clientX, e.clientY);
     if (!p || moving || !game.turn) return;
     if (!mine) return oops("Belum giliran kamu");
+    setPad(false);
     e.currentTarget.setPointerCapture(e.pointerId);
     grip.current = { kind: hand && Math.hypot(p[0] - balls[0], p[1] - balls[1]) < R * 3.4 ? "white" : "aim", x: e.clientX, y: e.clientY, at: bearing(p), moved: false };
   };
@@ -144,7 +148,7 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
 
   const from = useRef(0);
   const slide = {
-    onPointerDown: (e: PointerEvent) => { if (!mine) return; e.currentTarget.setPointerCapture(e.pointerId); from.current = e.clientY; },
+    onPointerDown: (e: PointerEvent) => { if (!mine) return; setPad(false); e.currentTarget.setPointerCapture(e.pointerId); from.current = e.clientY; },
     onPointerMove: (e: PointerEvent) => { if (mine && e.currentTarget.hasPointerCapture(e.pointerId)) setPull(clamp(0, (e.clientY - from.current) / Math.min(300, e.currentTarget.clientHeight * 0.68), 1)); },
     onPointerUp: shoot, onPointerCancel: () => setPull(0),
   };
@@ -176,9 +180,13 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
             <canvas key={String(flat)} ref={canvas} tabIndex={0} role="application" aria-label="Meja billiard. Panah kiri dan kanan memutar bidikan, dengan Shift lebih halus. Panah atas dan bawah mengatur tenaga, Enter menyodok. Alt dan panah menggeser bola putih kalau boleh."
               onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { grip.current = null; }} onKeyDown={keys} onWheel={(e) => mine && setAngle((a) => a + Math.sign(e.deltaY) * 0.003)} />
           </div>
+          <div className="pl-side">
+          <button type="button" className={`pl-spin${pad ? " on" : ""}`} disabled={!mine} aria-expanded={pad} aria-label={`Atur spin, sekarang ${spinName(spin)}`} onClick={() => setPad(!pad)}><CueBall spin={spin} /><span>Spin</span></button>
           <div className={`pl-power${mine ? "" : " off"}`} role="slider" aria-label="Tenaga. Tarik ke bawah lalu lepas untuk menyodok" aria-valuemin={0} aria-valuemax={100} aria-valuenow={power} aria-disabled={!mine} {...slide}>
             <i className="fill" style={{ top: pull ? `${6 + pull * 62}%` : 0 }} /><i className="stick" style={{ top: `${6 + pull * 62}%` }} /><span>{pull > 0 ? `${power}%` : "Tarik"}</span>
           </div>
+          </div>
+          {pad && mine && <SpinPad spin={spin} onSpin={(x, y) => setSpin(clipSpin(x, y))} onClose={() => setPad(false)} />}
         </div>
         <div className="bo-say" aria-live="polite">{status && <><strong>{status}</strong><span>{line && line !== "Ronde dimulai" && !mine ? line : mine && line.includes("pelanggaran") ? `${line}. ${goal}` : goal}</span></>}</div>
       </div>

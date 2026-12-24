@@ -3,7 +3,7 @@ import { Art } from "./Art";
 import { LEVEL_NAME, levelsOf, NO_LEVEL, type BotLevel } from "../../server/src/bots";
 import { LEVELS } from "../../server/src/catur-rules";
 import { BEST_OF, FIRST_TO, matchMode, readMode } from "../../server/src/pitch";
-import { seatsText } from "../../server/src/seats";
+import { SEATS, seatsText } from "../../server/src/seats";
 import { KILAT, THEMES, type ThemeId } from "../../server/src/juragan-data";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { CLASH, GOALS, goalOf, HOUSE, modeName, modeOf, presetOf, PRESETS, rulesOf, type RuleId, type Rules } from "../../server/src/uno-rules";
@@ -13,6 +13,8 @@ import { MahjongGuide } from "./Guide";
 import { Modal } from "./Modal";
 import { CardGuide } from "./MonopolyCards";
 import { send } from "./net";
+import { search } from "./cari";
+import { SearchBox } from "./SearchBox";
 import { Tiles } from "./Tiles";
 import { deckOf } from "../../server/src/werewolf-data";
 import { WerewolfGuide } from "./WerewolfGuide";
@@ -184,6 +186,8 @@ function Picked({ view, disabled, art }: { view: RoomView; disabled: boolean; ar
   const [open, setOpen] = useState(false);
   const g = GAMES.find((x) => x.id === view.gameId)!;
   const people = view.seats.filter((s) => !s.bot).length;
+  const [q, setQ] = useState("");
+  const found = search(GAMES.map((x) => ({ ...x, solo: false, seats: SEATS[x.id] })), q);
   return (
     <section className={art ? "picked" : "picked plain"} aria-label="Game">
       {art && <Art id={g.id} />}
@@ -191,12 +195,14 @@ function Picked({ view, disabled, art }: { view: RoomView; disabled: boolean; ar
         <h2>{g.name}</h2>
         <p>{g.about}</p>
         <small>{seatsText(g.id)} pemain</small>
-        {!disabled && <button type="button" className="btn" onClick={() => setOpen(true)}>Ganti game</button>}
+        {!disabled && <button type="button" className="btn" onClick={() => { setQ(""); setOpen(true); }}>Ganti game</button>}
       </div>
       {open && (
         <Modal label="Pilih game" className="rack" onClose={() => setOpen(false)}>
           <header><h2>Pilih game</h2><button type="button" className="btn" onClick={() => setOpen(false)}>Tutup</button></header>
-          <Tiles games={GAMES} value={g.id} people={people} onPick={(id) => { setOpen(false); if (id !== g.id) send("game", id); }} />
+          <SearchBox value={q} onChange={setQ} />
+          {!found.length && <p className="none">Tidak ada game yang cocok.</p>}
+          <Tiles games={found} value={g.id} people={people} onPick={(id) => { setOpen(false); if (id !== g.id) send("game", id); }} />
         </Modal>
       )}
     </section>

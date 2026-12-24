@@ -116,7 +116,7 @@ export type GameEvent =
   /** Client memutar ulang tendangan ini dengan simulate() dari pitch.ts */
   | { t: "kick"; p: string; disc: number; vx: number; vy: number; from: number[]; no: number }
   /** Sodokan billiard; diputar ulang dengan simulate() dari table8.ts */
-  | { t: "shot"; p: string; vx: number; vy: number; from: number[]; no: number };
+  | { t: "shot"; p: string; vx: number; vy: number; /** Titik sodok, lihat Spin di table8.ts */ sx: number; sy: number; from: number[]; no: number };
 
 /** a di kiri, b di kanan */
 export interface Domino { id: string; a: number; b: number }
@@ -663,6 +663,8 @@ export interface RoomView {
   events: { n: number; e: GameEvent }[];
   /** Layar pembuka: siapa mulai dan urutannya. null = permainan sudah jalan */
   opening: OpeningView | null;
+  /** Server baru diperbarui: ronde ditahan sebentar sampai yang lain tersambung lagi */
+  resuming: boolean;
   /** Terisi begitu ronde selesai */
   recap: RecapView | null;
 }

@@ -1,4 +1,4 @@
-// Letak petak, ular, dan tangga di papan (satuan petak), dipakai versi datar dan 3D.
+// Letak petak, ular, dan tangga di papan (satuan petak).
 import type { UlarView } from "../../server/src/protocol";
 import { cellAt } from "../../server/src/ular";
 
@@ -12,7 +12,3 @@ export function along(j: Jump, t: number): XY {
   const wave = j.to > j.from ? 0 : Math.sin(t * Math.PI * Math.max(2, Math.round(len / 1.3))) * 0.24 * Math.min(1, t * 5, (1 - t) * 5);
   return [ax + dx * t - (dy / len) * wave, ay + dy * t + (dx / len) * wave];
 }
-/** Tinggi tangga (melengkung seperti jembatan) atau punggung ular di titik t */
-export const height = (j: Jump, t: number) => (j.to > j.from
-  ? 0.05 + Math.sin(t * Math.PI) * Math.min(0.55, Math.hypot(...along(j, 1).map((v, i) => v - along(j, 0)[i])) * 0.12)
-  : 0.36);

@@ -2,7 +2,7 @@
 import type { BotLevel } from "./bots.js";
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
 import type { GameEvent, PoolView } from "./protocol.js";
-import { BALLS, free, groupOf, isOut, KITCHEN, LONG, MAX_POWER, MIN_POWER, POCKETS, R, simulate, WIDE, type Balls } from "./table8.js";
+import { BALLS, clipSpin, free, groupOf, isOut, isSide, KITCHEN, LONG, MAX_POWER, MIN_POWER, POCKETS, R, simulate, WIDE, type Balls } from "./table8.js";
 
 const GROUP = ["polos", "belang"];
 /** Susunan segitiga: 8 di tengah, dua pojok belakang beda kelompok */
@@ -79,6 +79,8 @@ export class Pool implements Game {
     const s = Math.sqrt(vx * vx + vy * vy);
     need(s >= MIN_POWER && Number.isFinite(s), "Tarik stiknya lebih jauh");
     if (s > MAX_POWER) { vx *= MAX_POWER / s; vy *= MAX_POWER / s; }
+    need([m.sx ?? 0, m.sy ?? 0].every(Number.isFinite), "Titik sodok tidak dikenal");
+    const [sx, sy] = clipSpin(m.sx ?? 0, m.sy ?? 0);
     const from = [...this.balls];
     if (this.hand && (m.x !== undefined || m.y !== undefined)) {
       need(Number.isFinite(m.x) && Number.isFinite(m.y), "Letak bola putih tidak dikenal");
@@ -87,11 +89,11 @@ export class Pool implements Game {
       from[0] = m.x; from[1] = m.y;
     }
     const me = this.cur, foe = 1 - me, legal = this.targets(), breaking = this.turns === 0;
-    const run = simulate(from, vx, vy, false), b = (this.balls = run.balls);
+    const run = simulate(from, vx, vy, false, [sx, sy]), b = (this.balls = run.balls);
     this.seq++; this.shots++; this.turns++;
     this.hand = null;
     this.lagMs = Math.round(run.ms) + 900;
-    const ev: GameEvent[] = [{ t: "shot", p: id, vx, vy, from, no: this.shots }];
+    const ev: GameEvent[] = [{ t: "shot", p: id, vx, vy, sx, sy, from, no: this.shots }];
     const potted = run.pots.map((q) => q.ball), scratch = potted.includes(0), eight = potted.includes(8);
     const foul = scratch ? "bola putih masuk" : run.first === null ? "tidak kena bola" : !breaking && !legal.includes(run.first) ? "salah bola duluan" : "";
 
@@ -181,7 +183,7 @@ export class Pool implements Game {
         const d = Math.hypot(hx - bx, hy - by) || 1, gx = bx - ((hx - bx) / d) * 2 * R, gy = by - ((hy - by) / d) * 2 * R;
         const c = Math.hypot(gx - x, gy - y) || 1, cut = ((gx - x) * (hx - bx) + (gy - y) * (hy - by)) / (c * d);
         // Lubang samping sulit dimasuki dari arah miring
-        const slant = h.r < 5 ? Math.abs(hy - by) / d : 1;
+        const slant = isSide(h) ? Math.abs(hy - by) / d : 1;
         if (cut < 0.25 || slant < 0.55 || !clear(this.balls, bx, by, hx, hy, [t]) || !clear(this.balls, x, y, gx, gy, [t])) continue;
         const s = Math.min(MAX_POWER * 0.8, 95 + (c * 0.55 + d / cut) * 1.05);
         plans.push({ a: Math.atan2(gy - y, gx - x), s, r: cut * 60 - c * 0.12 - d * 0.18 + slant * 10, at });

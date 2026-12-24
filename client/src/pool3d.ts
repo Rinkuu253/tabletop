@@ -5,7 +5,7 @@ import {
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { BALLS, isOut, KITCHEN, LONG, POCKETS, R, WIDE } from "../../server/src/table8";
 import { canvasTexture, FONT, kit, paper } from "./kit3d";
-import { CUSHIONS, FRAME, inkOf, type PoolScene, type PoolStage } from "./pooltable";
+import { CUSHIONS, FRAME, HOLES, inkOf, type PoolScene, type PoolStage } from "./pooltable";
 
 /** 10 satuan meja = 1 satuan three.js */
 const K = 0.1, r = R * K;
@@ -58,18 +58,17 @@ export function pool3d(canvas: HTMLCanvasElement, giveUp: () => void): PoolStage
     const m = put(new Mesh(own(new ExtrudeGeometry(s, { depth: H - 0.9, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.35, bevelOffset: -0.35, bevelSegments: 2 })), rubber), true);
     m.rotation.x = Math.PI / 2; m.position.y = H - 0.5; // bidang x-y jadi x-z, tebalnya ke bawah
   }
-  const hole = own(new MeshBasicMaterial({ color: "#07090b" })), brass = mat("#c99a3f", 0.35), pit = own(new CircleGeometry(6.1, 40)), rim = own(new RingGeometry(6, 7.3, 48));
-  for (const h of POCKETS) {
-    const x = h.x + Math.sign(Math.round(h.x - LONG / 2)) * 1.2, z = h.y + Math.sign(h.y - WIDE / 2) * (h.r < 5 ? 1.6 : 1.2);
+  const hole = own(new MeshBasicMaterial({ color: "#07090b" })), brass = mat("#c99a3f", 0.35), pit = own(new CircleGeometry(1, 40)), rim = own(new RingGeometry(0.98, 1.2, 48));
+  for (const { x, y: z, r: size } of HOLES) {
     for (const [geo, m, y] of [[pit, hole, 0.12], [pit, hole, H + 0.09], [rim, brass, H + 0.1]] as const) {
       // Lingkaran atas hanya menutup kayu, bukan mulut lubangnya
-      const o = put(new Mesh(geo, m)); o.rotation.x = -Math.PI / 2; o.position.set(x, y, z);
+      const o = put(new Mesh(geo, m)); o.rotation.x = -Math.PI / 2; o.position.set(x, y, z); o.scale.setScalar(size);
       if (y > 1) { o.receiveShadow = false; }
     }
   }
 
   const ballGeo = own(new SphereGeometry(R, 40, 28)), faceUp = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
-  const ring = own(new RingGeometry(R + 0.5, R + 1.25, 40)), ringMat = own(new MeshBasicMaterial({ color: "#ffe9a8", transparent: true, opacity: 0.85 }));
+  const ring = own(new RingGeometry(R + 0.4, R + 0.95, 40)), ringMat = own(new MeshBasicMaterial({ color: "#ffe9a8", transparent: true, opacity: 0.85 }));
   const balls = Array.from({ length: BALLS }, (_, i) => {
     const m = put(new Mesh(ballGeo, own(new MeshStandardMaterial({ map: own(canvasTexture(skin(i))), roughness: 0.12, metalness: 0.02 }))), true);
     const halo = put(new Mesh(ring, ringMat)); halo.rotation.x = -Math.PI / 2; halo.position.y = 0.15;
@@ -123,15 +122,15 @@ export function pool3d(canvas: HTMLCanvasElement, giveUp: () => void): PoolStage
       const l = s.cue?.look ?? null;
       ghost.visible = !!l;
       if (s.cue) {
-        const { x, y, dx, dy, back } = s.cue;
-        stick.position.set(x - dx * back, R + 2.2, y - dy * back); stick.rotation.order = "YXZ"; stick.rotation.set(0, -Math.atan2(dy, dx), -0.07);
+        const { x, y, dx, dy, back, spin: [side, roll] } = s.cue, off = side * R * 0.6;
+        stick.position.set(x - dx * back - dy * off, R + 2.2 + roll * R * 0.5, y - dy * back + dx * off); stick.rotation.order = "YXZ"; stick.rotation.set(0, -Math.atan2(dy, dx), -0.07);
       }
       if (s.cue && l) {
         const m = s.cue.wrong ? bad : white, { x, y, dx, dy } = s.cue;
         ghost.material = m; ghost.position.x = l.x; ghost.position.z = l.y;
         aimLine(x + dx * R, y + dy * R, l.x - dx * R, l.y - dy * R, m);
-        if (l.ball !== null) { const bx = s.balls[l.ball * 2], by = s.balls[l.ball * 2 + 1]; goLine(bx + l.ox * R, by + l.oy * R, bx + l.ox * 26, by + l.oy * 26); offLine(l.x, l.y, l.x + l.cx * 16, l.y + l.cy * 16, m); }
-        else { goLine(0, 0, 0, 0); offLine(0, 0, 0, 0); }
+        if (l.ball !== null) { const bx = s.balls[l.ball * 2], by = s.balls[l.ball * 2 + 1]; goLine(bx + l.ox * R, by + l.oy * R, bx + l.ox * 26, by + l.oy * 26) } else goLine(0, 0, 0, 0);
+        offLine(l.x, l.y, l.x + l.cx * 16, l.y + l.cy * 16, m);
       } else { aimLine(0, 0, 0, 0); goLine(0, 0, 0, 0); offLine(0, 0, 0, 0); }
       k.render();
     },

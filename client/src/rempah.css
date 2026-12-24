@@ -1,0 +1,58 @@
+/* Suasana Jalur Rempah. Yang bergerak terus cuma transform dan opacity pada elemen HTML; isi SVG tidak dianimasikan terus-menerus. */
+.rempah { position: relative; isolation: isolate; overflow: hidden; }
+.rp-stage { position: relative; z-index: 1; container-type: size; overflow: visible; }
+.rempah > :is(.topbar, .rp-players, .rp-dock, .rp-panel) { position: relative; z-index: 3; }
+.rp-world { position: relative; width: min(100cqw, 100cqh * var(--ratio)); aspect-ratio: var(--ratio); }
+.rp-world > .rp-board { position: absolute; inset: 0; overflow: visible; }
+
+/* ---------- laut dan langit ---------- */
+.rp-water, .rp-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .rp-water { z-index: 0; } .rp-sky { z-index: 2; }
+.landscape .rempah { padding: 0; } .landscape .rp-stage { margin: 10px 0 10px 14px; } .landscape .rp-panel { padding: 10px 14px 10px 0; box-sizing: content-box; }
+.wave { position: absolute; inset: -160px -320px; background-repeat: repeat; will-change: transform; animation: rp-drift 22s linear infinite; }
+.wave.a { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='160'%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round' stroke-width='3' stroke-opacity='.15'%3E%3Cpath d='M20 30q14-13 28 0t28 0M180 62q14-13 28 0t28 0t28 0M70 104q14-13 28 0t28 0M230 134q14-13 28 0t28 0'/%3E%3C/g%3E%3C/svg%3E"); }
+.wave.b { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='160'%3E%3Cg fill='none' stroke='%239fe3e4' stroke-linecap='round' stroke-width='2' stroke-opacity='.2'%3E%3Cpath d='M110 18q10-9 20 0t20 0M10 72q10-9 20 0t20 0t20 0M250 90q10-9 20 0t20 0M150 140q10-9 20 0t20 0'/%3E%3C/g%3E%3C/svg%3E"); animation-duration: 31s; animation-direction: reverse; }
+@keyframes rp-drift { from { transform: none; } to { transform: translate(320px, 160px); } }
+.glow { position: absolute; inset: 0; opacity: 0; transition: opacity 7s; } .dawn { background: linear-gradient(160deg, rgb(255 206 140 / .42), rgb(255 206 140 / 0) 55%); } .dusk { background: linear-gradient(200deg, rgb(255 122 60 / .55), rgb(190 60 110 / .32) 60%, rgb(90 40 120 / .35)); } .night { background: linear-gradient(180deg, rgb(8 12 44 / .74), rgb(10 24 62 / .6)); }
+.h0 .dawn, .h2 .dusk, .h3 .night { opacity: 1; }
+.rp-shade { opacity: 0; transition: opacity 7s, fill 7s; pointer-events: none; } .h0 .rp-shade { opacity: .1; fill: #ffd08a; } .h2 .rp-shade { opacity: .2; fill: #ff6a30; } .h3 .rp-shade { opacity: .46; fill: #0a1238; }
+.cloud { position: absolute; left: 0; top: 0; width: 230px; will-change: transform; animation: rp-cloud 80s linear infinite; } .cloud svg { display: block; width: 100%; fill: #fff; opacity: .2; } .cloud::after { content: ""; position: absolute; left: 60px; top: 90px; width: 80%; height: 55%; border-radius: 50%; background: radial-gradient(closest-side, rgb(5 30 40 / .26), transparent); }
+.cloud.c0 { --y: 6vh; animation-delay: -20s; } .cloud.c1 { --y: 42vh; width: 170px; animation-duration: 105s; animation-delay: -70s; } .cloud.c2 { --y: 70vh; width: 280px; animation-duration: 95s; animation-delay: -48s; } .h3 .cloud svg { opacity: .1; } .cloud svg { transition: opacity 7s; }
+@keyframes rp-cloud { from { transform: translate(-320px, var(--y)); } to { transform: translate(calc(100vw + 60px), calc(var(--y) - 5vh)); } }
+.gulls { position: absolute; left: 0; top: 0; width: 76px; will-change: transform; animation: rp-gulls 47s linear infinite; animation-delay: -30s; } .gulls svg { display: block; fill: none; stroke: #fff; stroke-width: 3.500; stroke-linecap: round; } .h3 .gulls { visibility: hidden; }
+@keyframes rp-gulls { from { transform: translate(100vw, 62vh); } 38% { transform: translate(-120px, 8vh); } to { transform: translate(-120px, 8vh); } }
+
+/* ---------- pulau ---------- */
+.rp-cliff polygon { fill: #a8763f; stroke: #a8763f; stroke-width: .08; stroke-linejoin: round; } .rp-cliff.deep polygon { fill: #0c4a57; stroke: #0c4a57; opacity: .5; }
+.rp-scene { stroke: #2a1c12; stroke-width: .022; stroke-linejoin: round; stroke-linecap: round; }
+.rp-lamp { opacity: 0; transition: opacity 7s; pointer-events: none; } .h2 .rp-lamp { opacity: .45; } .h3 .rp-lamp { opacity: 1; } .rempah:is(.h2, .h3) .rp-town .door { fill: #ffd95a; }
+.rp-gloom { fill: #14161d; opacity: .5; pointer-events: none; animation: rp-in 1.500s; } @keyframes rp-in { from { opacity: 0; } }
+.rp-pirate { transition: transform 1.600s cubic-bezier(.5, 0, .3, 1), opacity .8s; } .rp-pirate.away { opacity: 0; }
+
+/* ---------- bangunan baru dan panen ---------- */
+.rp-town .body { transform-box: fill-box; transform-origin: 50% 100%; } .rp-town.fresh .body { animation: rp-build .75s cubic-bezier(.3, 1.500, .5, 1) both; }
+@keyframes rp-build { 0% { transform: translateY(-.9px) scale(.5, .9); opacity: 0; } 45% { transform: translateY(0) scale(1.35, .6); opacity: 1; } 70% { transform: scale(.88, 1.2); } 100% { transform: none; } }
+.rp-route.fresh path { stroke-dasharray: 1 1; animation: rp-lay .7s ease-out both; } .rp-route.sea.fresh > path:not(.edge) { animation-name: rp-in; stroke-dasharray: .1 .19; } @keyframes rp-lay { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.rp-crop { transform-box: fill-box; transform-origin: 50% 100%; pointer-events: none; animation: rp-crop .8s cubic-bezier(.3, 1.400, .5, 1) both; } @keyframes rp-crop { 0% { transform: scale(1); } 35% { transform: translateY(-.28px) scale(1.7); } 65% { transform: translateY(-.1px) scale(1.35); } 100% { transform: scale(1); } }
+
+/* ---------- lapisan hidup di atas papan ---------- */
+.rp-life { position: absolute; inset: 0; pointer-events: none; }
+.rp-trader { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; } .rp-trader i { position: absolute; width: calc(var(--u) * .52); height: calc(var(--u) * .52); left: calc(var(--u) * -.26); top: calc(var(--u) * -.4); } .rp-trader svg { display: block; width: 100%; height: 100%; animation: rp-bob 1.100s ease-in-out infinite alternate; }
+.rp-trader svg > * { stroke: #1b130c; stroke-width: 2.200; stroke-linejoin: round; } .rp-trader .sail { fill: var(--pc); } .rp-trader .hull { fill: #b87b3f; } .rp-trader circle { fill: #f3d9a4; } @keyframes rp-bob { from { transform: translateY(4%) rotate(-3deg); } to { transform: translateY(-5%) rotate(3deg); } }
+.rp-critter { position: absolute; width: calc(var(--u) * 1.2); translate: -50% -50%; } .rp-critter svg { display: block; width: 100%; } .rp-critter svg > * { stroke: #10242c; stroke-width: 1.500; stroke-linejoin: round; } .rp-critter .spray { fill: none; stroke: #dff6ff; stroke-width: 3; stroke-linecap: round; }
+.rp-critter i { position: absolute; left: 5%; right: 5%; bottom: -12%; height: 26%; border-radius: 50%; border: 2px solid rgb(255 255 255 / .55); animation: rp-ripple 3.600s ease-out both; }
+.paus svg { animation: rp-surface 5s ease-in-out both; } .paus i { animation-duration: 5s; } @keyframes rp-surface { 0%, 100% { transform: translateY(35%) scaleY(.4); opacity: 0; } 22%, 78% { transform: none; opacity: 1; } 50% { transform: translateY(6%); } }
+.lumba svg { animation: rp-leap 1.700s ease-in-out both; } @keyframes rp-leap { 0% { transform: translate(-70%, 50%) rotate(-40deg); opacity: 0; } 15% { opacity: 1; } 50% { transform: translate(0, -45%); } 85% { opacity: 1; } 100% { transform: translate(70%, 50%) rotate(60deg); opacity: 0; } }
+:is(.penyu, .botol) svg { animation: rp-float 7s linear both; } @keyframes rp-float { 0% { transform: translateX(-40%); opacity: 0; } 15%, 85% { opacity: .95; } 50% { transform: translate(0, -8%) rotate(-5deg); } 100% { transform: translateX(40%); opacity: 0; } }
+@keyframes rp-ripple { 0% { transform: scale(.2); opacity: 0; } 25% { opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
+.rp-banner { position: absolute; width: 0; height: 0; } .rp-banner b { position: absolute; left: 0; bottom: calc(var(--u) * .5); padding: 2px 10px; border-radius: 9px; border: 2px solid #fff; background: var(--pc); color: #fff; font-size: 15px; font-weight: 800; white-space: nowrap; animation: rp-banner 2s both; }
+.rp-banner i { position: absolute; width: calc(var(--u) * 1.6); height: calc(var(--u) * .8); left: calc(var(--u) * -.8); top: calc(var(--u) * -.2); border-radius: 50%; border: calc(var(--u) * .08) solid #fff3cf; animation: rp-ripple .9s .25s ease-out both; }
+@keyframes rp-banner { 0% { transform: translate(-50%, 14px) scale(.6); opacity: 0; } 14% { transform: translate(-50%, 0) scale(1.08); opacity: 1; } 80% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, -12px); opacity: 0; } }
+.rp-throw { --d: clamp(54px, 13cqw, 92px); position: absolute; left: 50%; top: 50%; display: flex; gap: calc(var(--d) * .22); translate: -50% -50%; animation: rp-gone .3s 1.450s both; } .rp-throw .die { display: block; width: var(--d); height: var(--d); filter: drop-shadow(0 6px 5px rgb(0 0 0 / .45)); }
+.rp-throw span { animation: rp-throw .75s cubic-bezier(.2, .7, .4, 1) both; } .rp-throw .d1 { animation-duration: .85s; } .from0 { --fx: -10%; --fy: 46cqh; } .from1 { --fx: -50cqw; --fy: 0px; } .from2 { --fx: 0px; --fy: -46cqh; } .from3 { --fx: 50cqw; --fy: 0px; }
+@keyframes rp-throw { 0% { transform: translate(var(--fx), var(--fy)) rotate(-420deg) scale(.5); opacity: 0; } 15% { opacity: 1; } 60% { transform: translateY(-14%) rotate(-40deg) scale(1.2); } 80% { transform: translateY(5%) rotate(9deg) scale(.96); } 100% { transform: none; } } @keyframes rp-gone { to { opacity: 0; } }
+.rp-throw b { position: absolute; left: 50%; top: calc(100% + 8px); padding: 0 14px; border-radius: 10px; background: #fffaf0; color: #2a1c12; font-size: 28px; line-height: 1.25; font-weight: 800; animation: rp-banner 1.200s both; } .rp-throw.seven b { background: #c22410; color: #fff; }
+.storm .rp-world { animation: rp-shake .5s .1s; } @keyframes rp-shake { 20%, 60% { transform: translate(-5px, 2px); } 40%, 80% { transform: translate(5px, -2px); } }
+.rp-storm { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse at 45% 50%, transparent 35%, rgb(12 6 20 / .85)); animation: rp-storm 1.900s both; } @keyframes rp-storm { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }
+
+.asleep :is(.wave, .cloud, .gulls, .rp-trader svg) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .rempah *, .rempah *::after { animation: none !important; transition: none !important; } .cloud, .gulls, .rp-storm { display: none; } }

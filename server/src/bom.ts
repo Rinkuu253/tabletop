@@ -248,7 +248,7 @@ export class Bom implements Game {
   /** Bot cuma memakai yang juga bisa dilihat pemain: tangannya sendiri, catatannya, dan jumlah bom di tumpukan */
   bot(id: string, level: BotLevel = "sedang"): GameEvent[] {
     if (slips(level, this.rng, this.phase === "turn" ? 0.55 : 0.8)) return this.timeout(id);
-    if (level === "sulit" && this.phase !== "bom") return this.act(id, ponder(this, id, this.choices(id), this.rng, { steps: 7000 }));
+    if (level === "sulit" && this.phase !== "bom") return this.act(id, ponder(this, id, this.choices(id), this.rng, { steps: 4500 }));
     if (this.phase === "hide") {
       const n = this.deck.length, mine = this.left > 1; // masih harus membuka lagi: jangan ditaruh di atas
       const at = !mine && this.rng() < 0.55 ? Math.floor(this.rng() * 2) : Math.floor((mine ? 0.4 + this.rng() * 0.6 : this.rng()) * (n + 1));

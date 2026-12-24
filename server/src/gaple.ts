@@ -92,7 +92,7 @@ export class Gaple implements Game {
   bot(id: string, level: BotLevel = "sedang") {
     const { hand } = this.players[this.cur], all = hand.flatMap((d) => this.sides(d).map((side) => ({ t: "play", id: d.id, side })));
     if (slips(level, this.rng, 0.6)) return this.act(id, pickAny(all, this.rng));
-    if (level === "sulit") return this.act(id, ponder(this, id, all, this.rng, { steps: 9000 }));
+    if (level === "sulit") return this.act(id, ponder(this, id, all, this.rng, { steps: 4500 }));
     return this.act(id, { t: "play", ...this.choose(this.habit(hand)) });
   }
   private habit(hand: Domino[]) {

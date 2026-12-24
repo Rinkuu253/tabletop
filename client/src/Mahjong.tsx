@@ -4,6 +4,7 @@ import { MahjongGuide } from "./Guide";
 import { act, oops } from "./net";
 import { HONOR, NUM, PIPS } from "./tileart";
 import type { MjScene, MjStage } from "./mahjong3d";
+import { rowsOf, TH, TW } from "./mjspots";
 import { useStage } from "./useStage";
 import { around, calm, clamp, Frame, Hand, lastLine, presence, Timer, TopBar, useViewport } from "./parts";
 
@@ -142,13 +143,18 @@ function Side({ side, seat, game }: { side: string; seat: SeatView; game: Mahjon
 /** Semua buangan satu pemain, 6 per baris dari tengah ke luar. Baris ketiga boleh memanjang ke pojok. */
 function Pond({ side, seat, game }: { side: string; seat: SeatView; game: MahjongView }) {
   const p = game.players.find((x) => x.id === seat.id)!;
-  const rows = [p.discards.slice(0, 6), p.discards.slice(6, 12), p.discards.slice(12)].filter((r) => r.length);
+  const rows = rowsOf(p.discards).filter((r) => r.length);
+  /** Baris panjang dirapatkan dulu kalau lebih dari 12, lalu mulai lebih kiri supaya ujung kanannya tetap di meja */
+  const fit = (r: MjTile[]) => {
+    const wide = r.length * 1.04 + (r.some((t) => t.id === p.sideways) ? TH - TW : 0), over = Math.max(0, wide - 13.2);
+    return { "--squeeze": over ? -over / (r.length - 1) : 0, "--shift": Math.min(0, 10.5 - Math.min(wide, 13.2)) } as CSSProperties;
+  };
   return (
     <div className={`pond-side p-${side}`} aria-label={`Buangan ${seat.name}`}>
       <div className={`mj-tag${game.turn === seat.id && !game.winner ? " on" : ""}`}><b>{WIND[p.wind][0]}</b><span>{seat.name}</span>{p.riichi && <em>Riichi</em>}</div>
       <div className="pond-rows">
         {rows.map((r, i) => (
-          <div key={i} className="pond-row" style={{ "--squeeze": r.length > 10 ? (10 - r.length) / (r.length - 1) : 0 } as CSSProperties}>
+          <div key={i} className="pond-row" style={fit(r)}>
             {r.map((t) => <span key={t.id} className={`slot${t.id === p.sideways ? " side" : ""}`}><Mini t={t} mark={t.id === game.last} /></span>)}
           </div>
         ))}
