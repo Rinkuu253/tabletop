@@ -109,8 +109,15 @@ it("semua game: deploy di tengah ronde, pemain kembali ke kursi, kartu, dan gili
 
   // Rondenya benar-benar jalan lagi, bukan cuma tampil
   const uno = tables.find((t) => t.game === "satu")!, n = uno.people[0].view!.events.at(-1)!.n;
+  // Sekali untuk tiap tampilan baru: server memutus yang mengirim lebih dari 20 pesan sedetik
+  const done = new Set<RoomView>();
   await until(() => {
-    for (const p of uno.people) if (p.view!.game!.turn === p.view!.you) p.room.send("action", { t: (p.view!.game as { drawnId?: string | null }).drawnId ? "pass" : "draw" }); // kartu yang diambil bisa cocok, dan giliran baru pindah setelah lewat
+    for (const p of uno.people) {
+      const v = p.view!, g = v.game!;
+      if (g.kind !== "satu" || g.turn !== v.you || done.has(v)) continue;
+      done.add(v);
+      p.room.send("action", { t: g.drawnId ? "pass" : "draw" }); // kartu yang baru diambil bisa dimainkan: giliran menunggu dilewati
+    }
     return uno.people[0].view!.events.at(-1)!.n > n + 2;
   }, "UNO jalan terus");
   expect(fresh.err).toBe("");
