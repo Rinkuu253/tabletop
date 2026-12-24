@@ -33,7 +33,7 @@ export const utilRent = (owned: number) => (owned > 1 ? 10 : 4);
 export const stepMs = (steps: number) => Math.min(130, 1800 / Math.max(1, Math.abs(steps)));
 
 /** Lama kartu terbuka di tengah layar kalau tidak ditutup sendiri */
-export const CARD_MS = 3200, /** Jeda tiap uang berpindah */ PAY_MS = 350;
+export const CARD_MS = 3200, /** Jeda tiap uang berpindah */ PAY_MS = 350, /** Jeda antar giliran: hasilnya sempat terbaca, kamera sempat pindah */ TURN_MS = 1000;
 
 /** Akhir permainan. "x" = sampai tinggal satu pemain */
 export const LENGTHS = ["30", "20", "x"] as const;

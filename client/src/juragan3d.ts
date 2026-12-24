@@ -17,10 +17,12 @@ export interface JuraganScene {
   money: { name: string; cash: number; color: number; lit: boolean; out: boolean }[];
   /** Petak yang sedang ditawarkan */
   offer: number | null;
-  /** Petak di tengah kamera, dan lebar petak yang diinginkan di layar (0 = seluruh papan) */
+  /** Petak yang diikuti kamera, dan lebar petak yang diinginkan di layar (0 = seluruh papan) */
   look: number; want: number;
+  /** Kamera sedang digeser pemain: jangan dipindah sampai ia memilih tampilan lagi */
+  free: boolean;
 }
-export interface JuraganStage extends Fits { draw(s: JuraganScene): void; /** Petak di titik itu */ pick(x: number, y: number): number | null; /** Titik layar tumpukan uang pemain ke-i di `money`, null = tengah papan; null kalau tidak sedang terlihat */ purse(i: number | null): { x: number; y: number } | null }
+export interface JuraganStage extends Fits { draw(s: JuraganScene): void; /** Sentuhan terakhir itu geseran, bukan ketukan */ dragged(): boolean; /** Petak di titik itu */ pick(x: number, y: number): number | null; /** Titik layar tumpukan uang pemain ke-i di `money`, null = tengah papan; null kalau tidak sedang terlihat */ purse(i: number | null): { x: number; y: number } | null }
 /** Lebar petak di layar kalau seluruh papan terlihat, dan letak tulisan tengah papan */
 export interface JuraganFit { cell: number; x: number; y: number }
 
@@ -31,7 +33,8 @@ const S = 14 / CELLS;
 /** Pion berdiri di pinggir petak supaya nama petak dan pemiliknya tetap terbaca */
 const OFF: [number, number][] = [[0.84, 0.62], [0.16, 0.62], [0.84, 0.3], [0.16, 0.3], [0.5, 0.5], [0.5, 0.24]];
 
-function paint(g: CanvasRenderingContext2D, theme: Theme, s: JuraganScene) {
+/** `far` = papan terlihat kecil: nama petak diganti angka dan gambar besar yang masih terbaca */
+function paint(g: CanvasRenderingContext2D, theme: Theme, s: JuraganScene, far: boolean) {
   g.fillStyle = FELT[theme.id]; g.fillRect(0, 0, CELLS, CELLS);
   // Tengah papan: kain warna temanya dengan bingkai emas dan nama temanya
   g.strokeStyle = "#e9bd55"; g.lineWidth = 0.05; g.strokeRect(1.25, 1.25, CELLS - 2.5, CELLS - 2.5);
@@ -46,6 +49,7 @@ function paint(g: CanvasRenderingContext2D, theme: Theme, s: JuraganScene) {
     const bg = { start: "#c9efc6", jail: "#f7d2c6", gotojail: "#f7d2c6", card: "#e6d8f5", tax: "#f3e3c0", free: "#cfe4f7", station: "#dfe6ee", util: "#e3eef0", prop: "#fffaf0" }[t.t];
     g.fillStyle = "#6d5b41"; g.fillRect(c, r, 1, 1);
     g.fillStyle = bg; g.fillRect(c + 0.012, r + 0.012, 0.976, 0.976);
+    if (far) { distant(g, t, own, r, c, s.pot); g.restore(); return; }
     if (t.t === "prop") { g.fillStyle = GROUPS[t.group]; g.fillRect(c + 0.012, r + 0.012, 0.976, 0.21); }
     // Pita pemilik: warna dan namanya, supaya tidak tertukar dengan warna kelompok di atas petak
     if (own) {
@@ -69,7 +73,25 @@ function paint(g: CanvasRenderingContext2D, theme: Theme, s: JuraganScene) {
   });
 }
 
-export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean, onFit: (f: JuraganFit) => void, giveUp: () => void): JuraganStage {
+function distant(g: CanvasRenderingContext2D, t: Theme["board"][number], own: JuraganScene["own"][number] | undefined, r: number, c: number, pot: number) {
+  const x = c + 0.5, top = t.t === "prop" ? 0.3 : 0.03;
+  if (t.t === "prop") { g.fillStyle = GROUPS[t.group]; g.fillRect(c + 0.012, r + 0.012, 0.976, 0.28); }
+  if (own) { g.fillStyle = COLORS[own.color]; g.fillRect(c + 0.012, r + 0.6, 0.976, 0.388); g.fillStyle = "#fff"; textIn(g, own.rent.replace("sewa ", "").replace(" dadu", ""), x, r + 0.635, 0.9, 1, 0.33); }
+  const price = "price" in t ? t.price : 0, icon = { start: "\u2191", jail: "", gotojail: "!", card: "?", tax: "%", free: "P", station: "", util: "", prop: "" }[t.t];
+  if (price && !own) { g.fillStyle = "#3d475c"; textIn(g, String(price), x, r + (t.t === "prop" ? 0.48 : 0.65), 0.9, 1, 0.33); }
+  const mid = icon ? r + 0.5 : r + top + 0.3;
+  if (icon) {
+    g.fillStyle = { start: "#2b8449", gotojail: "#c8321e", card: "#7a45a8", tax: "#a8721a", free: "#2359a3" }[t.t as "start"];
+    g.beginPath(); g.arc(x, mid, 0.34, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = `800 0.5px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(icon, x, mid + 0.03);
+    if (t.t === "free" && pot > 0) { g.fillStyle = "#172033"; textIn(g, String(pot), x, r + 0.75, 0.9, 1, 0.24); }
+  }
+  if (t.t === "util") { g.fillStyle = "#e0a100"; g.beginPath(); for (const [px, py] of [[0.05, -0.27], [-0.18, 0.05], [-0.02, 0.05], [-0.07, 0.27], [0.18, -0.05], [0.02, -0.05]]) g.lineTo(x + px, mid + py); g.fill(); }
+  if (t.t === "station") { g.fillStyle = "#33415c"; g.beginPath(); g.roundRect(x - 0.34, mid - 0.22, 0.68, 0.36, 0.09); g.fill(); g.fillStyle = "#ffd75e"; for (const k of [-0.22, 0, 0.22]) g.fillRect(x + k - 0.07, mid - 0.15, 0.14, 0.15); g.fillStyle = "#111"; for (const k of [-0.18, 0.18]) { g.beginPath(); g.arc(x + k, mid + 0.17, 0.08, 0, 7); g.fill(); } }
+  if (t.t === "jail") { g.strokeStyle = "#7a2b1c"; g.lineWidth = 0.07; g.strokeRect(x - 0.32, r + 0.22, 0.64, 0.56); for (const k of [-0.16, 0, 0.16]) { g.beginPath(); g.moveTo(x + k, r + 0.22); g.lineTo(x + k, r + 0.78); g.stroke(); } }
+}
+
+export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean, onFit: (f: JuraganFit) => void, onFree: () => void, giveUp: () => void): JuraganStage {
+  let box: [number, number, boolean] | null = null, shelves: "wide" | "tall" | "none" = "wide";
   let last: JuraganScene | null = null, painted = "", cell = 100;
   const k = kit(canvas, 14, () => { if (last) { painted = counted = ""; self.draw(last); } }, giveUp), { own, world } = k;
   const board = new Group(); board.position.set(-7, 0, -7); world.add(board);
@@ -131,7 +153,9 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
   /** Letak di luar papan: kamu di bawah, lalu kiri, atas, kanan. `flat` = tumpukannya di samping nama, bukan di belakangnya */
   interface Side { x: number; z: number; flat: boolean }
   const B: Side = { x: -1.9, z: 8.35, flat: true }, T: Side = { x: -1.9, z: -8.65, flat: true }, L: Side = { x: -8.75, z: 1, flat: false }, R: Side = { x: 8.75, z: 1, flat: false };
-  const sidesFor = (n: number) => (n <= 2 ? [B, T] : n === 3 ? [B, L, R] : [B, L, T, R]);
+  /** HP tegak: dua di bawah dan dua di atas papan, tetap searah jarum jam mulai dari kamu */
+  const corner = (x: number, z: number): Side => ({ x, z, flat: true }), BL = corner(-5.6, 8.45), TL = corner(-5.6, -8.7), TR = corner(1.7, -8.7), BR = corner(1.7, 8.45);
+  const sidesFor = (n: number) => shelves === "tall" ? (n <= 2 ? [BL, TR] : n === 3 ? [BL, TL, TR] : [BL, TL, TR, BR]) : (n <= 2 ? [B, T] : n === 3 ? [B, L, R] : [B, L, T, R]);
   let counted = "";
   const lay = new Object3D();
   const showMoney = (list: JuraganScene["money"]) => {
@@ -145,7 +169,7 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
       m.visible = !!q;
       if (!q) return;
       const { x, z, flat: side } = at[i];
-      m.position.set(x, FLOOR + 0.03, side ? z : z + 0.62); m.scale.set(side ? 1 : 0.68, side ? 1 : 0.86, 1);
+      m.position.set(x, FLOOR + 0.03, side ? z : z + 0.62); m.scale.set(side ? (shelves === "tall" ? 0.86 : 1) : 0.68, side ? 1 : 0.86, 1);
       pg.clearRect(0, 0, 512, 96); pg.globalAlpha = q.out ? 0.45 : 1;
       pg.fillStyle = q.lit ? "#ffd75e" : "rgb(6 30 24 / .55)"; pg.beginPath(); pg.roundRect(2, 2, 508, 92, 30); pg.fill();
       pg.fillStyle = COLORS[q.color]; pg.beginPath(); pg.roundRect(9, 9, 494, 78, 24); pg.fill();
@@ -154,12 +178,12 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
       let size = 44; pg.textAlign = "left"; do { pg.font = `700 ${size}px ${FONT}`; size -= 2; } while (size > 22 && pg.measureText(q.name).width > room);
       pg.fillText(q.name, 28, 51); tex.needsUpdate = true;
       if (q.out) return;
-      const all = piles(q.cash), cols = side ? 8 : 2, wide = Math.min(cols, all.length);
+      const all = piles(q.cash), cols = side ? (shelves === "tall" ? 4 : 8) : 2, wide = Math.min(cols, all.length);
       all.forEach((count, k) => {
         const col = k % cols, row = Math.floor(k / cols);
         for (let j = 0; j < count; j++) {
           // Tidak rapi sempurna, tapi selalu sama untuk lembar yang sama
-          lay.position.set((side ? x + 2.3 + col * 0.92 : x + (col - (wide - 1) / 2) * 0.92) + (((j * 37 + k * 11) % 7) - 3) * 0.008, FLOOR + NH * (j + 0.5), z - row * 0.5 + (((j * 23 + k * 5) % 5) - 2) * 0.008);
+          lay.position.set((side ? x + (shelves === "tall" ? 2.05 : 2.3) + col * 0.92 : x + (col - (wide - 1) / 2) * 0.92) + (((j * 37 + k * 11) % 7) - 3) * 0.008, FLOOR + NH * (j + 0.5), z - row * 0.5 + (((j * 23 + k * 5) % 5) - 2) * 0.008);
           lay.rotation.y = (((j * 53 + k * 17) % 9) - 4) * 0.012; lay.updateMatrix(); notes.setMatrixAt(n++, lay.matrix);
         }
       });
@@ -168,10 +192,17 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
   };
 
   const pawns = troop(own, board, calm ? 0 : 120), dice = [die3d(own, 0.95), die3d(own, 0.95, 2)];
+  const REST = dice[0].rest.y;
   for (const d of dice) world.add(d.g);
-  // Kamera: titik yang dituju bergeser halus
-  const goal = new Vector3(), eye = new Vector3();
-  let zoom = 1, prev = 0, placed = false;
+  // Kamera. Berpindah seperti orang menoleh: mulai pelan, lalu mengerem sebelum sampai (pegas teredam kritis).
+  const goal = new Vector3(), eye = new Vector3(), speed = new Vector3(), GLIDE = 0.55, WALK = 0.28;
+  let zoom = 1, aim = 1, rush = 0, prev = 0, placed = false, distantly = false;
+  const spring = (x: number, to: number, v: number, dt: number, smooth: number): [number, number] => {
+    const w = 2 / smooth, q = w * dt, e = 1 / (1 + q + 0.48 * q * q + 0.235 * q * q * q), d = x - to, t = (v + w * d) * dt;
+    return [to + (d + t) * e, (v - w * t) * e];
+  };
+  /** Titik papan yang benar-benar di tengah layar, setelah kamera ditahan di pinggir papan */
+  const centre = () => { const q = canvas.getBoundingClientRect(), p = k.pick(q.left + q.width / 2, q.top + q.height / 2, 0, world); if (p) eye.set(p.x, 0, p.z); };
   const frame = (now: number) => {
     const walking = pawns.frame(now), a = dice[0].frame(now), b = dice[1].frame(now);
     let moving = walking || a || b;
@@ -181,46 +212,59 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
       x.g.position.y = u < 0.6 ? (1 - (u / 0.6) ** 2) * 4 : Math.sin(((u - 0.6) / 0.4) * Math.PI) * 0.25;
       if (u < 1) moving = true;
     }
-    if (zoom > 1) {
-      const dt = Math.min(100, now - prev);
-      if (eye.distanceTo(goal) > 0.02) { eye.lerp(goal, calm || !placed ? 1 : 1 - Math.exp(-dt / 130)); moving = true; }
-      k.look(eye, zoom);
+    const dt = Math.min(100, now - prev) / 1000;
+    if (!last?.free) {
+      if (calm || !placed) { eye.copy(goal); zoom = aim; speed.set(0, 0, 0); rush = 0; }
+      else if (eye.distanceTo(goal) > 0.01 || Math.abs(zoom - aim) > 0.004 || speed.length() > 0.02) {
+        // Mengikuti pion yang jalan lebih rapat daripada pindah ke pemain lain
+        const smooth = eye.distanceTo(goal) > 3.2 ? GLIDE : WALK;
+        [eye.x, speed.x] = spring(eye.x, goal.x, speed.x, dt, smooth); [eye.z, speed.z] = spring(eye.z, goal.z, speed.z, dt, smooth); [zoom, rush] = spring(zoom, aim, rush, dt, GLIDE);
+        moving = true;
+      }
     }
+    k.look(eye, Math.max(1, zoom));
+    const far = cell * zoom < (distantly ? 54 : 47);
+    if (far !== distantly) { distantly = far; if (last) { painted = ""; repaint(last); } }
     placed = true; prev = now;
     k.render();
     return moving;
   };
   const run = loop("juragan", frame);
-  let box: [number, number, boolean] | null = null;
+  const repaint = (s: JuraganScene) => { const key = JSON.stringify([s.own, s.pot, distantly]); if (key !== painted) { painted = key; paint(g, theme, s, distantly); map.needsUpdate = true; } };
   const focus = (s: JuraganScene) => {
-    const [r, col] = spot(s.look);
-    goal.set((col - SIDE / 2) * S, 0, (r - SIDE / 2) * S);
-    zoom = s.want ? Math.max(1, s.want / cell) : 1;
+    const [r, col] = spot(s.look), tall = !!box?.[2];
+    aim = s.want ? Math.max(1, s.want / cell) : 1;
+    if (s.want) goal.set((col - SIDE / 2) * S, 0, (r - SIDE / 2) * S); else goal.set(0, 0, 0);
+    // Di HP dadunya diperbesar selama seluruh papan terlihat
+    const big = !s.want && !s.free && tall ? 2 : 1;
+    deck.visible = !s.want;
     const near = (n: number) => Math.max(2.3, Math.min(SIDE - 2.3, n));
     // Seluruh papan: dadu di tengah. Kamera dekat: dadu di samping pion yang jalan.
-    const x = s.want ? (near(col) - SIDE / 2) * S : 0.5, z = s.want ? (near(r) - SIDE / 2) * S : -0.3;
-    dice[0].rest.x = x - 0.75; dice[1].rest.x = x + 0.75; dice[0].rest.z = z; dice[1].rest.z = z + 0.25;
-    deck.visible = !s.want;
+    const x = s.want ? (near(col) - SIDE / 2) * S : tall ? 1 : 0.5, z = s.want ? (near(r) - SIDE / 2) * S : tall ? 0.6 : -0.3;
+    dice[0].rest.x = x - 0.75 * big; dice[1].rest.x = x + 0.75 * big; dice[0].rest.z = z; dice[1].rest.z = z + 0.25;
+    for (const d of dice) { d.g.scale.setScalar(big); d.rest.y = REST * big; }
   };
   const self: JuraganStage = {
     resize(width, height, portrait) {
       box = [width, height, portrait];
-      // Seluruh papan: sisakan tempat untuk uang di sekelilingnya. Dari dekat: papannya saja.
-      const many = last?.want ? 0 : last?.money.length ?? 4, ex = many > 2 ? 9.95 : 7.4, ez = many === 2 || many === 4 ? 9.1 : 7.4;
-      k.fit([-ex, ex].flatMap((x) => [-ez, many ? 8.8 : 7.4].flatMap((z) => [-0.9, z < 0 ? 0.9 : 0].map((y) => new Vector3(x, y, z)))), portrait ? 1.15 : 1.05, width, height);
+      // Sisakan tempat untuk uang di sekeliling papan. HP tegak: di atas dan bawahnya. Layar pendek: papannya saja.
+      const n = last?.money.length ?? 4; shelves = height < 420 || (portrait && height < width * 1.22) ? "none" : portrait ? "tall" : "wide";
+      const wide = shelves === "wide", ex = wide && n > 2 ? 9.95 : 7.4, back = shelves === "tall" ? 9.3 : wide && n !== 3 ? 9.1 : 7.4, front = shelves === "none" ? 7.4 : shelves === "tall" ? 9.1 : 8.8;
+      k.fit([-ex, ex].flatMap((x) => [-back, front].flatMap((z) => [-0.9, z < 0 ? 0.9 : 0].map((y) => new Vector3(x, y, z)))), portrait ? 1.12 : 1.05, width, height);
       const px = (x: number, z: number) => { const p = new Vector3(x, 0, z).project(k.camera); return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height]; };
       cell = px(S / 2, 0)[0] - px(-S / 2, 0)[0];
       const [x, y] = px(0, 2.4);
-      if (last) focus(last);
-      placed = false;
+      if (last) { focus(last); counted = ""; showMoney(shelves === "none" ? [] : last.money); }
+      if (!last?.free) placed = false;
       onFit({ cell, x, y });
       frame(performance.now()); run.wake();
     },
     purse(i) {
-      if (!last || last.want) return null;
+      if (!last || (i !== null && shelves === "none")) return null;
       const at = i === null ? new Vector3(0, 0, 0) : (({ x, z, flat: side }: Side) => new Vector3(side ? x + 3 : x, 0, z))(sidesFor(last.money.length)[i]), p = at.project(k.camera), r = canvas.getBoundingClientRect();
-      return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
+      return Math.max(Math.abs(p.x), Math.abs(p.y)) > 1 ? null : { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
     },
+    dragged: () => dragged,
     pick(clientX, clientY) {
       const p = k.pick(clientX, clientY, 0, board);
       if (!p) return null;
@@ -230,8 +274,8 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
       return i < 0 ? null : i;
     },
     draw(s) {
-      const now = performance.now(), key = JSON.stringify([s.own, s.pot]), wide = !!last?.want !== !!s.want || last?.money.length !== s.money.length;
-      if (key !== painted) { painted = key; paint(g, theme, s); map.needsUpdate = true; }
+      const now = performance.now(), wide = last?.money.length !== s.money.length;
+      repaint(s);
       for (const [tile, b] of built) if (!s.own.some((o) => o.tile === tile && o.level && `${o.level}/${o.color}` === b.key)) { board.remove(b.g); built.delete(tile); }
       for (const o of s.own) if (o.level && !built.has(o.tile)) {
         const b = building(o.level, o.color), [r, col] = spot(o.tile);
@@ -240,19 +284,63 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
       }
       frameG.visible = s.offer !== null;
       if (s.offer !== null) { const [r, col] = spot(s.offer); frameG.position.set((col + 0.5) * S, 0, (r + 0.5) * S); }
+      // Seluruh papan di layar kecil: pionnya dibesarkan supaya tetap kelihatan
+      const size = !s.want && !s.free && cell < 47 ? 0.92 : 0.56;
       pawns.put(s.pawns.map((q) => {
         const here = s.pawns.filter((x) => x.tile === q.tile), [r, col] = spot(q.tile), [ox, oz] = OFF[here.indexOf(q)];
-        return { key: q.key, color: q.color, x: (col + ox) * S, z: (r + oz) * S, size: 0.56, lit: q.lit, letter: q.letter };
+        return { key: q.key, color: q.color, x: (col + ox) * S, z: (r + oz) * S, size, lit: q.lit, letter: q.letter };
       }), now);
       focus(s);
-      notes.visible = !s.want;
-      showMoney(s.want ? [] : s.money);
+      showMoney(shelves === "none" ? [] : s.money);
       dice.forEach((d, i) => d.show(s.dice[i], s.rolling, now));
       last = s;
       if (wide && box) self.resize(...box);
       run.wake();
     },
-    dispose() { run.stop(); k.dispose(); },
+    dispose() { run.stop(); off.abort(); k.dispose(); },
   };
+
+  // Geser dengan satu jari, cubit untuk memperbesar; di laptop seret dan roda mouse.
+  // Titik papan yang dipegang tetap berada di bawah jari.
+  const off = new AbortController(), on = { signal: off.signal }, fingers = new Map<number, { x: number; y: number }>();
+  let dragged = false, held: Vector3 | null = null, from = { x: 0, y: 0, gap: 0, zoom: 1 };
+  const MAX = 110;
+  const mid = () => { const [a, b = a] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.hypot(a.x - b.x, a.y - b.y) }; };
+  const grab = () => { const m = mid(); held = k.pick(m.x, m.y, 0, world); from = { ...m, zoom }; };
+  const takeOver = () => { if (last && !last.free) { last = { ...last, free: true }; onFree(); } speed.set(0, 0, 0); rush = 0; };
+  const follow = (x: number, y: number, z: number) => {
+    zoom = Math.max(1, Math.min(MAX / cell, z)); aim = zoom;
+    k.look(eye, zoom); centre();
+    const p = k.pick(x, y, 0, world);
+    if (held && p) { eye.x += held.x - p.x; eye.z += held.z - p.z; k.look(eye, zoom); centre(); }
+    run.wake();
+  };
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.button || fingers.size >= 2) return;
+    if (!fingers.size) dragged = false;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); grab();
+  }, on);
+  canvas.addEventListener("pointermove", (e) => {
+    const f = fingers.get(e.pointerId);
+    if (!f) return;
+    f.x = e.clientX; f.y = e.clientY;
+    const m = mid();
+    if (!dragged) {
+      if (fingers.size < 2 && Math.hypot(m.x - from.x, m.y - from.y) < 8) return;
+      // Seluruh papan sudah terlihat: tidak ada yang bisa digeser
+      if (fingers.size < 2 && zoom < 1.02) return;
+      dragged = true;
+      for (const id of fingers.keys()) try { canvas.setPointerCapture(id); } catch { /* jarinya sudah terangkat */ }
+      takeOver(); grab(); return;
+    }
+    follow(m.x, m.y, fingers.size > 1 && from.gap > 20 ? from.zoom * (m.gap / from.gap) : zoom);
+  }, on);
+  const lift = (e: PointerEvent) => { if (fingers.delete(e.pointerId) && fingers.size) grab(); };
+  for (const t of ["pointerup", "pointercancel"] as const) canvas.addEventListener(t, lift, on);
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    takeOver(); held = k.pick(e.clientX, e.clientY, 0, world);
+    follow(e.clientX, e.clientY, zoom * Math.exp(-e.deltaY * 0.0016));
+  }, { ...on, passive: false });
   return self;
 }

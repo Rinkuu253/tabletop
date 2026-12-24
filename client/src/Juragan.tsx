@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ACTIONS, buildCost, CARD_MS, DRY, LANDMARK, levelName, PAY_MS, OPEN_TAKE, NEWS_EVERY, newsBuild, newsRent, newsText, JAIL, MAX_LEVEL, rentOf, SALARY, SIZE, stationRent, STEP, stepMs, TAX, TERM, THEMES, utilRent, type NewsFx, type Theme } from "../../server/src/juragan-data";
 import type { GameEvent, JuraganView, RoomView } from "../../server/src/protocol";
 import { Die } from "./Die";
@@ -24,6 +24,16 @@ let onBoard: ((id: string) => Point | null) | null = null;
 const centre = (e: Element | null | undefined): Point | null => { const r = e?.getBoundingClientRect(); return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };
 const purseAt = (id: string) => onBoard?.(id) ?? centre(id ? document.querySelector(`.jr-players [data-seat="${id}"] b`) : document.querySelector(".jr-stage, .camera, .jr-board"));
 
+/** Setelah semuanya selesai, tahan sebentar di pemain itu, baru kamera pindah */
+const HOLD_MS = 700, GLIDE_MS = 1000;
+/** Pilihan kamera di perangkat ini: seluruh papan, atau mengikuti pion yang jalan */
+type Lens = "papan" | "ikut";
+const cameraChoice = (() => {
+  const KEY = "meja.kamera", subs = new Set<() => void>();
+  let now: Lens = (() => { try { return localStorage.getItem(KEY) === "ikut" ? "ikut" : "papan"; } catch { return "papan"; } })();
+  return { get: () => now, watch: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; }, set(x: Lens) { now = x; try { localStorage.setItem(KEY, x); } catch { /* mode privat */ } subs.forEach((f) => f()); } };
+})();
+
 /** Memutar event dadu, langkah, dan kartu satu per satu supaya enak diikuti. */
 function usePlayback(view: RoomView, game: JuraganView) {
   const real = () => Object.fromEntries(game.players.map((p) => [p.id, p.pos]));
@@ -33,10 +43,16 @@ function usePlayback(view: RoomView, game: JuraganView) {
   const [cash, setCash] = useState<Record<string, number>>(purse);
   const [rolling, setRolling] = useState(false);
   const [card, setCard] = useState<string | null>(null);
+  /** Pemain yang aksinya sedang terlihat. Server sudah pindah giliran selagi pionnya di layar masih jalan. */
+  const [who, setWho] = useState(game.turn);
+  const shown = useRef(who);
+  const turnTo = (id: string) => { shown.current = id; setWho(id); };
   /** Kartu yang sedang terbuka di tengah layar; close menutupnya lebih cepat */
   const close = useRef(() => {});
   const [reveal, setReveal] = useState<{ p: string; text: string } | { news: number } | null>(null);
   const busy = useQueue(view, async (e: GameEvent) => {
+    // Kamera yang mengikuti pion sampai dulu ke pemain ini, baru dadunya dilempar
+    if ((e.t === "roll" || e.t === "move") && e.p !== shown.current) { turnTo(e.p); if (cameraChoice.get() === "ikut") await wait(GLIDE_MS); }
     if (e.t === "roll") { setCard(null); setRolling(true); await wait(550); setRolling(false); await wait(150); }
     else if (e.t === "card" || e.t === "news") {
       setReveal(e.t === "news" ? { news: e.i } : { p: e.p, text: e.text });
@@ -59,7 +75,12 @@ function usePlayback(view: RoomView, game: JuraganView) {
       if (!e.steps) await wait(300);
     }
   }, () => { setPos(real()); setRolling(false); setCash(purse()); setReveal(null); });
-  return { pos, cash, reveal, dismiss: () => close.current(), busy, rolling, card: card ?? (busy ? null : game.card) };
+  useEffect(() => {
+    if (busy || shown.current === game.turn) return;
+    const t = setTimeout(() => turnTo(game.turn), HOLD_MS);
+    return () => clearTimeout(t);
+  }, [busy, game.turn]);
+  return { who, pos, cash, reveal, dismiss: () => close.current(), busy, rolling, card: card ?? (busy ? null : game.card) };
 }
 
 interface Shared {
@@ -110,23 +131,36 @@ export function Juragan({ view, game }: { view: RoomView; game: JuraganView }) {
 type Sized = Shared & { w: number; h: number };
 
 /** Papan 3D. Kalau petaknya terlalu kecil untuk dibaca, kamera mengikuti pion dan peta kecil menunjukkan sisanya. */
+/** Kamera di layar ini: pilihan yang diingat, atau null selama pemain menggesernya sendiri */
+function useLens() {
+  const kept = useSyncExternalStore(cameraChoice.watch, cameraChoice.get);
+  const [free, setFree] = useState(false);
+  return { lens: kept, free, setFree, choose: (x: Lens) => { cameraChoice.set(x); setFree(false); } };
+}
+function LensButtons({ lens, free, choose }: ReturnType<typeof useLens>) {
+  return (
+    <div className="jr-lens" role="group" aria-label="Kamera">
+      {(["papan", "ikut"] as const).map((x) => <button key={x} type="button" aria-pressed={!free && lens === x} onClick={() => choose(x)}>{x === "papan" ? "Seluruh papan" : "Ikuti pion"}</button>)}
+    </div>
+  );
+}
+
 function useSolid(p: Shared, portrait: boolean) {
   const { game, play, theme, view } = p;
+  const camera = useLens(), { lens, free, setFree } = camera;
   const [fit, setFit] = useState<JuraganFit>({ cell: 100, x: 0, y: 0 });
   const [look, setLook] = useState<number | null>(null);
-  useEffect(() => setLook(null), [game.turn, play.busy]);
-  const { canvas, stage, on, flat } = useStage<JuraganStage>(() => Promise.all([import("./juragan3d"), document.fonts?.load("800 20px 'Bricolage Grotesque Variable'")]).then(([m]) => (el, giveUp) => m.juragan3d(el, theme, calm(), setFit, giveUp)), game.theme);
-  // Di laptop pemain bisa memilih: seluruh papan, atau dekat mengikuti pion
-  const [near, setNear] = useState(false);
-  const tiny = portrait || fit.cell < 38, close = tiny || near;
-  const at = look ?? play.pos[game.turn] ?? 0, [r, c] = spot(at);
+  useEffect(() => setLook(null), [play.who, play.busy]);
+  const { canvas, stage, on, flat } = useStage<JuraganStage>(() => Promise.all([import("./juragan3d"), document.fonts?.load("800 20px 'Bricolage Grotesque Variable'")]).then(([m]) => (el, giveUp) => m.juragan3d(el, theme, calm(), setFit, () => setFree(true), giveUp)), game.theme);
+  const close = portrait || fit.cell < 38 || free || lens === "ikut";
+  const at = look ?? play.pos[play.who] ?? 0;
   const me = Math.max(0, p.seatNo(view.you));
   const scene = {
     own: game.own.map((o) => ({ tile: o.tile, level: o.level, rent: theme.board[o.tile].t === "util" ? rentText(theme, o) : `sewa ${o.rent}`, color: p.seatNo(o.p), name: view.seats.find((q) => q.id === o.p)?.name ?? "" })), pot: game.pot,
-    pawns: game.players.flatMap((x, color) => (x.out ? [] : [{ key: x.id, color, tile: play.pos[x.id] ?? x.pos, letter: (view.seats.find((q) => q.id === x.id)?.name[0] ?? "?").toUpperCase(), lit: x.id === game.turn && !game.winner }])),
+    pawns: game.players.flatMap((x, color) => (x.out ? [] : [{ key: x.id, color, tile: play.pos[x.id] ?? x.pos, letter: (view.seats.find((q) => q.id === x.id)?.name[0] ?? "?").toUpperCase(), lit: x.id === play.who && !game.winner }])),
     dice: (game.dice ?? [1, 1]) as [number, number], rolling: play.rolling, offer: play.busy ? null : game.offer?.tile ?? null,
-    money: [...game.players.slice(me), ...game.players.slice(0, me)].map((x) => ({ name: p.nameOf(x.id), cash: play.cash[x.id], color: p.seatNo(x.id), lit: x.id === game.turn && !game.winner, out: x.out })),
-    look: at, want: close ? (portrait ? 104 : 92) : 0,
+    money: [...game.players.slice(me), ...game.players.slice(0, me)].map((x) => ({ name: p.nameOf(x.id), cash: play.cash[x.id], color: p.seatNo(x.id), lit: x.id === play.who && !game.winner, out: x.out })),
+    look: at, want: lens === "ikut" ? (portrait ? 68 : 92) : 0, free,
   };
   useEffect(() => stage.current?.draw(scene), [JSON.stringify(scene), on]);
   const ids = [...game.players.slice(me), ...game.players.slice(0, me)].map((x) => x.id).join();
@@ -137,80 +171,79 @@ function useSolid(p: Shared, portrait: boolean) {
   const node = flat ? null : (
     <div className="jr-stage">
       <canvas ref={canvas} tabIndex={0} role="application" aria-label={`Papan ${theme.name}. Petak ${theme.tiles[at]}. Panah kiri dan kanan untuk melihat petak lain, Enter untuk rinciannya`}
-        onClick={(e) => { const i = stage.current?.pick(e.clientX, e.clientY); if (i != null) p.open(i); }}
+        onClick={(e) => { if (stage.current?.dragged()) return; const i = stage.current?.pick(e.clientX, e.clientY); if (i != null) p.open(i); }}
         onKeyDown={(e) => { if (e.key === "Enter") p.open(at); else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); setLook((at + (e.key === "ArrowRight" ? 1 : SIZE - 1)) % SIZE); } }} />
-      {close ? <MiniMap {...p} onLook={setLook} corner={`${r < CELLS / 2 ? "low" : ""} ${c > CELLS / 2 ? "west" : ""}`} />
-        : <div className="jr-center" style={{ left: fit.x, top: fit.y }}><Middle {...p} solid /></div>}
-      {!tiny && <button className="btn small jr-zoom" onClick={() => setNear(!near)}>{near ? "Seluruh papan" : "Perbesar"}</button>}
+      {!close && <div className="jr-center" style={{ left: fit.x, top: fit.y }}><Middle {...p} solid /></div>}
+      <LensButtons {...camera} />
+      {portrait && <PinchHint gone={free} />}
     </div>
   );
   return { node, close };
 }
 
 /** Laptop dan tablet: seluruh papan terlihat. Kalau petaknya jadi terlalu kecil, pakai kamera. */
+/** Sekali saja per perangkat: papan ini bisa dicubit dan digeser */
+function PinchHint({ gone }: { gone: boolean }) {
+  const KEY = "meja.cubit";
+  const [show, setShow] = useState(() => { try { return !localStorage.getItem(KEY); } catch { return false; } });
+  useEffect(() => {
+    if (!show) return;
+    const end = () => { setShow(false); try { localStorage.setItem(KEY, "1"); } catch { /* mode privat */ } };
+    if (gone) return end();
+    const t = setTimeout(end, 9000);
+    return () => clearTimeout(t);
+  }, [show, gone]);
+  return show ? <p className="jr-pinch">Cubit untuk memperbesar, lalu geser</p> : null;
+}
+
 function Landscape(p: Sized) {
   const { node, close } = useSolid(p, false);
-  const size = Math.min(p.h - 24, p.w * 0.62);
-  const cam = node ? close : size / CELLS < 78;
+  const size = Math.min(p.h - 24, p.w * 0.62), cramped = size / CELLS < 60;
   return (
     <>
-      {node ?? <div className="jr-board">
-        {cam ? <Camera {...p} width={p.w - 330} height={p.h - 16} cell={92} /> : <Board {...p} cell={size / CELLS}><Middle {...p} /></Board>}
-      </div>}
+      {node ?? (cramped ? <FlatMap {...p} width={size} height={size} /> : <div className="jr-board"><Board {...p} cell={size / CELLS}><Middle {...p} /></Board></div>)}
       <aside className="jr-panel">
         <TopBar view={p.view} />
         <Players {...p} />
-        {cam ? <Middle {...p} solid={!!node} /> : <History view={p.view} />}
+        {(node ? close : cramped) ? <Middle {...p} solid={!!node} /> : <History view={p.view} />}
         <Actions {...p} />
       </aside>
     </>
   );
 }
 
-/** HP: kamera mengikuti pion, seluruh papan ada di peta kecil. */
+/** HP tegak: papan jadi pusatnya, yang lain menempel tipis di atas dan bawah */
 function Portrait(p: Sized) {
-  const { node } = useSolid(p, true);
-  const height = Math.max(160, Math.min(p.w * 0.95, p.h - 500));
+  const { node } = useSolid(p, true), { game, theme, rules } = p;
   return (
     <>
       <TopBar view={p.view} />
-      <Players {...p} />
-      {node ?? <Camera {...p} width={p.w} height={height} cell={104} />}
-      <Middle {...p} solid={!!node} />
-      <Actions {...p} />
+      <Players {...p} slim />
+      <div className="jr-pills">
+        <button onClick={rules}>{game.rounds ? (game.round >= game.rounds ? "Putaran terakhir" : `Putaran ${game.round} dari ${game.rounds}`) : `Putaran ${game.round}${game.heat > 1 ? `, sewa ${game.heat}x` : ""}`}</button>
+        {game.news && !p.play.busy && <button className="news" onClick={rules}>{theme.news[game.news.i].text}{newsShort(theme.news[game.news.i].fx, theme) && `: ${newsShort(theme.news[game.news.i].fx, theme)}`}</button>}
+      </div>
+      {node ?? <FlatMap {...p} width={p.w} height={0} />}
+      <div className="jr-dock"><Middle {...p} solid={!!node} brief /><Actions {...p} /></div>
     </>
   );
 }
 
-function Camera(p: Shared & { width: number; height: number; cell: number }) {
-  const { game, play, cell, width, height } = p;
-  const [look, setLook] = useState<number | null>(null);
-  useEffect(() => setLook(null), [game.turn, play.busy]);
-  const [r, c] = spot(look ?? play.pos[game.turn] ?? 0);
-  const size = cell * CELLS, pad = 10;
-  const fit = (at: number, view: number) => (size + pad * 2 <= view ? (view - size) / 2 : Math.max(view - size - pad, Math.min(pad, view / 2 - (at + 0.5) * cell)));
+/** Papan datar untuk perangkat tanpa 3D: digeser seperti halaman biasa */
+function FlatMap(p: Shared & { width: number; height: number }) {
+  const { play, width, height } = p, camera = useLens(), { lens, free, setFree } = camera;
+  const box = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState(height || width);
+  useEffect(() => { const ro = new ResizeObserver(([e]) => setTall(e.contentRect.height)); ro.observe(box.current!); return () => ro.disconnect(); }, []);
+  const near = lens === "ikut", cell = near ? 68 : (Math.min(width, tall) - 12) / CELLS, [r, c] = spot(play.pos[play.who] ?? 0);
+  useEffect(() => {
+    const e = box.current!;
+    if (near && !free) e.scrollTo({ left: (c + 0.5) * cell + 6 - e.clientWidth / 2, top: (r + 0.5) * cell + 6 - e.clientHeight / 2, behavior: calm() ? "auto" : "smooth" });
+  }, [near, free, r, c, tall]);
   return (
-    <div className="camera" style={{ width, height }}>
-      <div className="pan" style={{ transform: `translate(${fit(c, width)}px, ${fit(r, height)}px)` }}><Board {...p} /></div>
-      {/* Selalu di sisi seberang petak yang dilihat, jadi menutupi tengah papan saja */}
-      <MiniMap {...p} onLook={setLook} corner={`${r < CELLS / 2 ? "low" : ""} ${c > CELLS / 2 ? "west" : ""}`} />
-    </div>
-  );
-}
-
-function MiniMap({ game, play, theme, seatNo, onLook, corner }: Shared & { onLook: (i: number) => void; corner: string }) {
-  return (
-    <div className={`minimap ${corner}`} role="group" aria-label="Peta papan">
-      {theme.board.map((_, i) => {
-        const [r, c] = spot(i);
-        const own = game.own.find((o) => o.tile === i);
-        const here = game.players.filter((p) => !p.out && play.pos[p.id] === i);
-        return (
-          <button key={i} style={{ gridRow: r + 1, gridColumn: c + 1 }} className={own ? `own p${seatNo(own.p)}` : ""} aria-label={`Lihat ${theme.tiles[i]}`} onClick={() => onLook(i)}>
-            {here.map((p) => <i key={p.id} className={`p${seatNo(p.id)}`} />)}
-          </button>
-        );
-      })}
+    <div className="flat-map" style={height ? { width, height, flex: "none" } : undefined}>
+      <div ref={box} className="scroll" onPointerDown={() => near && setFree(true)} onWheel={() => near && setFree(true)}><div className={cell < 48 ? "far" : ""}><Board {...p} cell={cell} /></div></div>
+      <LensButtons {...camera} />
     </div>
   );
 }
@@ -243,7 +276,7 @@ function Board({ view, game, theme, play, seatNo, nameOf, open, cell, children }
         const [r, c] = spot(at);
         const off = [[0.22, 0.6], [0.52, 0.6], [0.22, 0.32], [0.52, 0.32], [0.37, 0.46], [0.67, 0.46]][here.length === 1 ? 4 : n];
         return (
-          <span key={p.id} className={`pawn p${k}${game.turn === p.id ? " active" : ""}`} aria-hidden="true"
+          <span key={p.id} className={`pawn p${k}${play.who === p.id ? " active" : ""}`} aria-hidden="true"
             style={{ transform: `translate(calc(var(--cell) * ${c + off[0]}), calc(var(--cell) * ${r + off[1]}))` }}>{initial(p.id)}</span>
         );
       })}
@@ -261,12 +294,12 @@ function gain(game: JuraganView, theme: Theme) {
   return build ? `Jadi ${levelName(theme, build)}, sewa naik dari ${own!.rent} jadi ${next}` : `Sewanya ${next}${full ? ", satu warna lengkap" : `${level ? ", bangunannya ikut" : ""}. Punyamu jadi ${mine.length} dari ${set.length} warna ini`}`;
 }
 
-function Middle({ view, game, play, theme, nameOf, rules, solid = false }: Shared & { solid?: boolean }) {
-  const mine = game.turn === view.you && !play.busy, o = game.offer, turn = nameOf(game.turn);
+function Middle({ view, game, play, theme, nameOf, rules, solid = false, brief = false }: Shared & { solid?: boolean; brief?: boolean }) {
+  const mine = game.turn === view.you && !play.busy, o = game.offer, who = play.busy ? play.who : game.turn, turn = nameOf(who);
   const status = game.winner ? "Permainan selesai"
     : game.trade ? (game.trade.to === view.you ? "Ada tawaran buat kamu" : `Menunggu jawaban ${nameOf(game.trade.to)}`)
     : game.phase === "react" ? (game.attack ? "Kamu diserang!" : "Menunggu jawaban lawan")
-    : !mine ? (game.turn === view.you ? "Giliran kamu" : `Giliran ${turn}`)
+    : !mine ? (who === view.you ? "Giliran kamu" : `Giliran ${turn}`)
     : game.debt ? "Uangmu tidak cukup" : game.rent ? "Kena sewa" : game.swap ? "Pilih kartu"
     : o ? (o.sites.length ? `Pas di ${theme.tiles[0]}, bonus bangun!` : o.build ? "Petakmu sendiri, mau bangun?" : o.from ? "Mau ambil alih?" : "Mau beli?") : "Giliran kamu";
   return (
@@ -275,8 +308,8 @@ function Middle({ view, game, play, theme, nameOf, rules, solid = false }: Share
       <div className="say" aria-live="polite">
         <strong>{status}</strong>
         {game.trade && !play.busy ? <span>{tradeText(view, game, theme)}</span> : mine && game.debt ? <span>Tagihan {game.debt.n}, uangmu {game.players.find((x) => x.id === view.you)?.cash}</span> : mine && game.rent ? <span>Sewa {game.rent.n} ke {nameOf(game.rent.to)}</span> : mine && o ? <span>{gain(game, theme)}</span> : play.card ? <span className="fate">{play.card}</span> : <span>{play.busy ? "" : lastLine(view)}</span>}
-        <button className="link jr-goal" onClick={rules}>{game.rounds ? (game.round >= game.rounds ? "Putaran terakhir, paling kaya menang" : `Putaran ${game.round} dari ${game.rounds}, paling kaya menang`) : `Putaran ${game.round}, main sampai lawan bangkrut${game.heat > 1 ? `. Sewa ${game.heat}x` : ""}`}</button>
-        {game.news && !play.busy && <button className="jr-news" onClick={rules} title={newsText(theme.news[game.news.i].fx, theme)}><b>{theme.news[game.news.i].text}</b> {newsShort(theme.news[game.news.i].fx, theme)}, {game.news.until > game.round ? "sampai putaran depan" : "putaran ini saja"}</button>}
+        {!brief && <button className="link jr-goal" onClick={rules}>{game.rounds ? (game.round >= game.rounds ? "Putaran terakhir, paling kaya menang" : `Putaran ${game.round} dari ${game.rounds}, paling kaya menang`) : `Putaran ${game.round}, main sampai lawan bangkrut${game.heat > 1 ? `. Sewa ${game.heat}x` : ""}`}</button>}
+        {!brief && game.news && !play.busy && <button className="jr-news" onClick={rules} title={newsText(theme.news[game.news.i].fx, theme)}><b>{theme.news[game.news.i].text}</b> {newsShort(theme.news[game.news.i].fx, theme)}, {game.news.until > game.round ? "sampai putaran depan" : "putaran ini saja"}</button>}
       </div>
     </div>
   );
@@ -345,19 +378,19 @@ function Cash({ n }: { n: number }) {
   );
 }
 
-function Players({ view, game, play, nameOf }: Shared) {
+function Players({ view, game, play, nameOf, rules, slim = false }: Shared & { slim?: boolean }) {
   const rich = leader(game);
   return (
-    <ul className="jr-players">
+    <ul className={`jr-players${slim ? " slim" : ""}`} onClick={slim ? rules : undefined}>
       {game.players.map((p, k) => {
         const s = view.seats.find((x) => x.id === p.id);
-        const active = game.turn === p.id && !game.winner;
+        const active = (play.busy ? play.who : game.turn) === p.id && !game.winner;
         return (
           <li key={p.id} className={`${active ? "active" : ""}${p.out ? " out" : ""}`} data-seat={p.id}>
             <i className={`dot p${k}`} /><span className="who">{nameOf(p.id)}{p.id === rich && CROWN}{p.boost && <em className="boost">sewa 2x</em>}{p.holding && <i className="held" role="img" aria-label="Menyimpan kartu aksi" />}</span>
-            <b>{p.out ? "bangkrut" : <><Cash n={play.cash[p.id]} />{play.cash[p.id]}</>}</b>
-            <small>{p.out ? "" : presence(s) ? presence(s) : p.jailed ? "tertahan" : <><span className="lots">{game.own.filter((o) => o.p === p.id).length} petak, </span>total {p.worth}</>}</small>
-            {active && <Timer game={game} />}
+            <b>{p.out ? "bangkrut" : <>{!slim && <Cash n={play.cash[p.id]} />}{play.cash[p.id]}</>}</b>
+            <small>{p.out || (slim && !p.jailed && !presence(s)) ? "" : presence(s) ? presence(s) : p.jailed ? "tertahan" : <><span className="lots">{game.own.filter((o) => o.p === p.id).length} petak, </span>total {p.worth}</>}</small>
+            {active && game.turn === p.id && <Timer game={game} />}
           </li>
         );
       })}
