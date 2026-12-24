@@ -4,7 +4,8 @@ export type Kind = "kartu" | "papan" | "pesta" | "aksi";
 /** Game bareng: jenisnya, lalu kata lain untuk pencarian. Yang belum terdaftar tetap muncul, di baris "Lainnya" */
 const TAGS: Record<string, [Kind, string?]> = {
   satu: ["kartu", "kartu warna satu"], capsa: ["kartu", "big two cap sa banting"], blackjack: ["kartu", "21 dua satu bandar black jack"], remi: ["kartu", "rummy joker"],
-  cangkul: ["kartu", "cangkul minuman"], bom: ["kartu", "bomb exploding kittens kucing"], poker: ["kartu", "texas holdem"], gaple: ["kartu", "domino batu"], mahjong: ["kartu", "majong mahyong riichi"],
+  cangkul: ["kartu", "cangkul minuman"], bom: ["kartu", "bomb exploding kittens kucing"], poker: ["kartu", "texas holdem"], truf: ["kartu", "trump bridge spades tarneeb"], empatsatu: ["kartu", "41 forty one"], pasar: ["kartu", "monopoly deal properti juragan"], bohong: ["kartu", "liar bluff tipu cheat"], receh: ["kartu", "cards against humanity kalimat lucu rumpang"],
+  gaple: ["kartu", "domino batu"], mahjong: ["kartu", "majong mahyong riichi"],
   juragan: ["papan", "monopoli properti wni"], rempah: ["papan", "catan pulau dagang"], ludo: ["papan", "pion dadu"], congklak: ["papan", "dakon mancala"], xox: ["papan", "tic tac toe tictactoe silang bulat"],
   ular: ["papan", "snakes ladders uler"], catur: ["papan", "chess sekak"], kapal: ["papan", "battleship kapal perang"], halma: ["papan", "chinese checkers"],
   werewolf: ["pesta", "mafia serigala"], gambar: ["pesta", "skribbl gambar pictionary"],
