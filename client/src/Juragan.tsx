@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ACTIONS, BAIL, buildCost, CARD_MS, DRY, LANDMARK, levelName, OPEN_TAKE, JAIL, MAX_LEVEL, rentOf, SALARY, SIZE, stationRent, STEP, stepMs, TAX, THEMES, utilRent, type Theme } from "../../server/src/juragan-data";
+import { ACTIONS, buildCost, CARD_MS, DRY, LANDMARK, levelName, OPEN_TAKE, JAIL, MAX_LEVEL, rentOf, SALARY, SIZE, stationRent, STEP, stepMs, TAX, TERM, THEMES, utilRent, type Theme } from "../../server/src/juragan-data";
 import type { GameEvent, JuraganView, RoomView } from "../../server/src/protocol";
 import { Die } from "./Die";
 import type { JuraganFit, JuraganStage } from "./juragan3d";
@@ -140,7 +140,7 @@ function Landscape(p: Sized) {
 /** HP: kamera mengikuti pion, seluruh papan ada di peta kecil. */
 function Portrait(p: Sized) {
   const { node } = useSolid(p, true);
-  const height = Math.max(200, Math.min(p.w * 0.95, p.h - 440));
+  const height = Math.max(160, Math.min(p.w * 0.95, p.h - 500));
   return (
     <>
       <TopBar view={p.view} />
@@ -290,11 +290,11 @@ function Rules({ view, game, theme, cards, close }: Shared & { close: () => void
         <li>Petak kosong bisa dibeli. Lawan yang berhenti di sana bayar sewa ke kamu.</li>
         <li><b>Membangun:</b> setiap kali berhenti di lahanmu sendiri, kamu boleh naik satu tingkat di petak itu: tanah, 1 sampai 3 {theme.house}, lalu {theme.landmark}. Satu giliran cuma satu tingkat.</li>
         <li>Berhenti <b>pas</b> di {theme.tiles[0]}: boleh bangun satu tingkat di petakmu yang mana saja.</li>
-        <li>Berhenti di {theme.tiles[JAIL]}: angka kembar hangus, giliran pindah.</li>
+        <li>Berhenti di {theme.tiles[JAIL]}: angka kembar hangus, giliran pindah. Kalau tertahan, bebas begitu dapat angka kembar atau setelah {TERM} giliran.</li>
         <li>Punya semua petak satu warna: sewanya dobel.</li>
-        <li><b>Ambil alih:</b> habis bayar sewa, petaknya boleh langsung diambil dengan 1,5x sewa tadi, bangunannya ikut. Berlaku sampai {OPEN_TAKE} {theme.house}; 3 {theme.house} dan {theme.landmark} cuma bisa diambil dengan kartu.</li>
-        <li><b>Kartu aksi:</b> mulai dengan 1 kartu, dan paling banyak menyimpan 1. Dapat lagi dari petak {theme.chance}, atau tiap lewat {theme.tiles[0]} kalau tanganmu kosong. Kartu lain di {theme.chance} langsung kena. <button className="link inline" onClick={cards}>Lihat semua kartu</button></li>
-        <li><b>Uang tidak cukup:</b> jual petak (laku 0,8x sewanya), atau pinjam sekali seumur permainan: semua uangmu ke lawan dan kamu jadi 0. Kalau keduanya tidak bisa menutup, kamu bangkrut: petakmu hilang dan uangmu ke yang menagih.</li>
+        <li><b>Ambil alih:</b> habis bayar sewa, petaknya boleh langsung diambil dengan 1,5x sewa tadi, bangunannya ikut, dan mulai putaran kedua boleh langsung dibangun satu tingkat. Berlaku sampai {OPEN_TAKE} {theme.house}; 3 {theme.house} dan {theme.landmark} cuma bisa diambil dengan kartu.</li>
+        <li><b>Kartu aksi:</b> cuma didapat dari petak {theme.chance}, dan paling banyak menyimpan 1. Kartu lain di {theme.chance} langsung kena. <button className="link inline" onClick={cards}>Lihat semua kartu</button></li>
+        <li><b>Uang tidak cukup:</b> jual petak (laku 0,8x sewanya), atau pinjam sekali seumur permainan: semua uangmu ke lawan dan kamu jadi 0. Kalau waktumu habis, otomatis pinjam; kalau pinjaman sudah dipakai, petakmu dijual otomatis. Kalau keduanya tidak bisa menutup, kamu bangkrut: petakmu hilang dan uangmu ke yang menagih.</li>
         <li>Lewat {theme.tiles[0]} dapat {SALARY}.</li>
       </ul>
     </Sheet>
@@ -332,7 +332,7 @@ function Players({ view, game, play, nameOf }: Shared) {
 }
 
 function Actions(p: Shared) {
-  return <div className="jr-side"><MyCard view={p.view} game={p.game} theme={p.theme} busy={p.play.busy} /><Buttons {...p} /></div>;
+  return <div className="jr-side"><MyCard view={p.view} game={p.game} theme={p.theme} busy={p.play.busy} /><div className="jr-btns"><Buttons {...p} /></div></div>;
 }
 function Buttons({ view, game, play, theme, nameOf, pick }: Shared) {
   const mine = game.turn === view.you && !game.winner, o = mine ? game.offer : null, card = game.hand ? ACTIONS[game.hand].name : "";
@@ -361,8 +361,7 @@ function Buttons({ view, game, play, theme, nameOf, pick }: Shared) {
     </>
   );
   return (
-    <div className={`jr-actions${game.canBail ? "" : " one"}`}>
-      {game.canBail && <button className="btn" onClick={() => act({ t: "bail" })}>Bayar {BAIL}</button>}
+    <div className="jr-actions one">
       <button className="btn primary" disabled={!game.canRoll} onClick={() => act({ t: "roll" })}>{mine || game.winner ? "Lempar dadu" : `Tunggu ${nameOf(game.turn)}`}</button>
     </div>
   );
@@ -381,6 +380,7 @@ function Debt({ view, game, theme, nameOf, close }: Shared & { close: () => void
       <p>Tagihan <b>{d.n}</b>{d.to ? ` ke ${nameOf(d.to)}` : ""}, uangmu <b>{cash}</b>. Kurang <b>{short}</b>.</p>
       {d.loan && <div className="loan"><p><b>Pinjam</b> cuma bisa sekali. Semua uangmu{d.to ? ` diberikan ke ${nameOf(d.to)}` : " dibayarkan"}, sisa tagihannya lunas, dan uangmu jadi 0.</p><button className="btn danger" onClick={() => act({ t: "loan" })}>Pinjam (1x)</button></div>}
       {d.sell.length > 0 && <p><b>Jual petak</b> beserta bangunannya, laku 0,8x sewanya:</p>}
+      {d.auto && <div className="loan"><p><b>Otomatis:</b> {d.auto.tiles.map((i) => theme.tiles[i]).join(", ")}. Dapat {d.auto.total}, sisa uangmu {cash + d.auto.total - d.n}.</p><button className="btn primary" onClick={() => act({ t: "sellauto" })}>Jual otomatis {d.auto.total}</button></div>}
       <ul className="builds sell">
         {[...d.sell].sort((a, b) => a.price - b.price).map(({ tile, price }) => {
           const own = game.own.find((o) => o.tile === tile), t = theme.board[tile];
@@ -398,7 +398,7 @@ function Debt({ view, game, theme, nameOf, close }: Shared & { close: () => void
 
 function TileSheet({ game, theme, nameOf, cards, i, close }: Shared & { i: number; close: () => void }) {
   const t = theme.board[i], own = game.own.find((o) => o.tile === i), price = priceOf(theme, i);
-  const about = { start: "Lewat sini dapat gaji. Berhenti pas di sini: boleh bangun satu tingkat di petakmu yang mana saja.", jail: "Berhenti di sini: angka kembar hangus. Kalau cuma lewat, aman. Kalau tertahan: bayar, atau dapat angka kembar.", free: `Ambil semua uang kas: ${game.pot}.`, gotojail: `Langsung ke ${theme.tiles[JAIL]}.`, card: "Ambil satu kartu.", tax: `Bayar ${TAX} ke kas.`, prop: "", station: "", util: "Sewanya kelipatan jumlah dadu yang keluar." }[t.t];
+  const about = { start: "Lewat sini dapat gaji. Berhenti pas di sini: boleh bangun satu tingkat di petakmu yang mana saja.", jail: `Berhenti di sini: angka kembar hangus. Kalau cuma lewat, aman. Kalau tertahan: bebas begitu dapat angka kembar, atau setelah ${TERM} giliran.`, free: `Ambil semua uang kas: ${game.pot}.`, gotojail: `Langsung ke ${theme.tiles[JAIL]}.`, card: "Ambil satu kartu.", tax: `Bayar ${TAX} ke kas.`, prop: "", station: "", util: "Sewanya kelipatan jumlah dadu yang keluar." }[t.t];
   const full = isFull(theme, game, i);
   const rows: [string, number][] = t.t === "prop"
     ? Array.from({ length: MAX_LEVEL + 1 }, (_, k): [string, number] => [k ? levelName(theme, k) : "Lahan kosong", rentOf(price, k, full)])

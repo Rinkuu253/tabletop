@@ -11,7 +11,7 @@ export type Tile =
 
 /** Empat pojok sama di semua tema: 0 start, 10 penjara, 20 parkir, 30 masuk penjara */
 export const SIZE = 40, JAIL = 10, FREE = 20;
-export const START_CASH = 1500, SALARY = 200, TAX = 100, BAIL = 50, MAX_LEVEL = 4;
+export const START_CASH = 1500, SALARY = 200, TAX = 100, /** Giliran tertahan sebelum bebas sendiri */ TERM = 2, MAX_LEVEL = 4;
 /** Tingkat 1-3 = jumlah rumah, 4 = landmark. Ambil alih biasa hanya sampai 2 rumah; sisanya butuh kartu. */
 export const LANDMARK = 4, OPEN_TAKE = 2;
 

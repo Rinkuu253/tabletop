@@ -1,7 +1,7 @@
 // Monopoly, 40 petak. Selesai setelah sekian putaran (kekayaan terbesar menang) atau saat tinggal satu pemain.
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
 import {
-  ACTIONS, BAIL, buildCost, CARD_MS, builtCost, DRY, heat, JAIL, LANDMARK, levelName, MAX_LEVEL, OPEN_TAKE, PALAK, rentOf, SALARY, saleOf, SIZE, START_CASH, stationRent, stepMs, takeoverOf, TAX, THEMES, utilRent,
+  ACTIONS, buildCost, CARD_MS, builtCost, DRY, heat, JAIL, LANDMARK, levelName, MAX_LEVEL, OPEN_TAKE, PALAK, rentOf, SALARY, saleOf, SIZE, START_CASH, stationRent, stepMs, takeoverOf, TAX, TERM, THEMES, utilRent,
   type ActionId, type Effect, type Length, type ThemeId,
 } from "./juragan-data.js";
 import type { GameEvent, JuraganView } from "./protocol.js";
@@ -59,7 +59,6 @@ export class Juragan implements Game {
     need(ids.length >= 2 && ids.length <= 4, "Monopoly untuk 2-4 pemain");
     this.players = ids.map((id) => ({ id, pos: 0, cash: START_CASH, jailed: false, tries: 0, out: false, loaned: false, card: null, boost: false, skip: false }));
     this.cur = this.first = first % ids.length;
-    for (const x of this.players) x.card = this.anyAction();
   }
 
   get turn() { return this.players[this.cur].id; }
@@ -150,6 +149,12 @@ export class Juragan implements Game {
   }
   private settleDebt(id: string, m: any) {
     const p = this.cur, me = this.players[p], { n, to } = this.debt!;
+    if (m?.t === "sellauto") {
+      const plan = this.salePlan();
+      need(plan, "Dijual semua pun tidak cukup");
+      for (const tile of plan.tiles) this.settleDebt(id, { t: "sell", tile });
+      return;
+    }
     if (m?.t === "loan") {
       need(!me.loaned, "Pinjaman cuma sekali");
       me.loaned = true;
@@ -194,7 +199,8 @@ export class Juragan implements Game {
         this.ev.push(say(`{p} ambil alih ${this.T.tiles[i]} dari {q}`, me.id, foe.id));
         me.cash -= a.cost; foe.cash += a.cost;
         this.own[i] = { p, level: this.own[i].level };
-        this.bought.push(i);
+        // Putaran pertama cuma dapat tanahnya; mulai putaran kedua boleh langsung dibangun
+        if (this.round < 2) this.bought.push(i);
         break;
       }
       case "palak": {
@@ -212,7 +218,9 @@ export class Juragan implements Game {
     this.attack = null;
     this.phase = "roll";
     // Ambil alih menutup langkah; kartu lain dimainkan sebelum lempar dadu, jadi gilirannya masih jalan
-    if (["takeover", "ambil3", "ambilmark"].includes(a.kind)) this.settle(); else this.seq++;
+    if (!["takeover", "ambil3", "ambilmark"].includes(a.kind)) { this.seq++; return; }
+    if (this.canBuild(a.tile!, this.cur)) this.phase = "offer";
+    this.settle();
   }
   private playCard(p: number, m: any) {
     need(this.playable(p), "Kartumu belum bisa dipakai sekarang");
@@ -274,8 +282,7 @@ export class Juragan implements Game {
     this.lagMs += Math.abs(steps) * stepMs(steps) + 500;
     if (steps > 0 && from + steps >= SIZE && (this.rounds !== null || this.round < DRY)) {
       me.cash += SALARY;
-      this.ev.push(say(`{p} lewat ${this.T.tiles[0]}, dapat ${SALARY}${me.card ? "" : " dan kartu aksi"}`, me.id));
-      me.card ??= this.anyAction();
+      this.ev.push(say(`{p} lewat ${this.T.tiles[0]}, dapat ${SALARY}`, me.id));
     }
     this.land(p);
   }
@@ -380,8 +387,12 @@ export class Juragan implements Game {
     if (me.jailed) {
       this.again = false;
       if (dbl) { me.jailed = false; this.ev.push(say("{p} dapat angka kembar, bebas", me.id)); }
-      else if (++me.tries >= 3) { me.jailed = false; this.ev.push(say(`{p} bayar ${BAIL} supaya bebas`, me.id)); this.give(p, BAIL, null); }
-      else { this.ev.push(say("{p} belum bebas", me.id)); return this.settle(); }
+      else {
+        // Giliran terakhirnya tetap hangus; giliran berikutnya jalan seperti biasa
+        if (++me.tries >= TERM) me.jailed = false;
+        this.ev.push(say(me.jailed ? "{p} belum bebas" : "{p} selesai ditahan, giliran depan bebas", me.id));
+        return this.settle();
+      }
     } else {
       this.again = dbl;
       if (dbl && ++this.doubles >= 3) { this.toJail(p); return this.settle(); }
@@ -468,13 +479,6 @@ export class Juragan implements Game {
       case "offer": return this.answer(p, i, m);
     }
     if (m?.t === "card") { this.lagMs = 0; this.playCard(p, m); return this.ev; }
-    if (m?.t === "bail") {
-      need(me.jailed && me.cash >= BAIL, "Tidak bisa bayar");
-      me.jailed = false;
-      this.give(p, BAIL, null);
-      this.ev.push(say(`{p} bayar ${BAIL} supaya bebas`, me.id));
-      return this.ev;
-    }
     need(m?.t === "roll", "Pesan tidak dikenal");
     this.roll();
     return this.ev;
@@ -519,6 +523,19 @@ export class Juragan implements Game {
     const all = this.assetsOf(p).map((i) => ({ i, v: saleOf(this.base(i)) })).sort((a, b) => a.v - b.v);
     return all.find((x) => x.v >= short) ?? all.at(-1);
   }
+  /** Petak yang dijual otomatis sampai tagihannya tertutup; null kalau dijual semua pun kurang */
+  private salePlan() {
+    const own = this.own, me = this.players[this.cur], cash = me.cash, tiles: number[] = [];
+    this.own = { ...own };
+    try {
+      while (me.cash < this.debt!.n) {
+        const s = this.toSell();
+        if (!s) return null;
+        tiles.push(s.i); me.cash += s.v; delete this.own[s.i];
+      }
+      return { tiles, total: me.cash - cash };
+    } finally { this.own = own; me.cash = cash; }
+  }
   timeout(id: string): GameEvent[] {
     switch (this.phase) {
       case "roll": return this.act(id, { t: "roll" });
@@ -528,7 +545,10 @@ export class Juragan implements Game {
       case "react": return this.act(id, { t: "allow" });
     }
     const ev: GameEvent[] = [];
-    while (this.phase === "debt" && this.turn === id && !this.closing) { const s = this.toSell(); ev.push(...this.act(id, s ? { t: "sell", tile: s.i } : { t: "loan" })); }
+    while (this.phase === "debt" && this.turn === id && !this.closing) {
+      // Pinjam dulu; petak baru dijual kalau pinjamannya sudah pernah dipakai
+      ev.push(...this.act(id, this.players[this.cur].loaned ? { t: "sell", tile: this.toSell()!.i } : { t: "loan" }));
+    }
     return ev;
   }
 
@@ -573,7 +593,6 @@ export class Juragan implements Game {
         if (good) return this.act(id, { t: "card", steps: good });
       }
     }
-    if (me.jailed && this.round < 15 && me.cash > 400) return this.act(id, { t: "bail" });
     return this.act(id, { t: "roll" });
   }
 
@@ -593,12 +612,12 @@ export class Juragan implements Game {
         ? { tile: 0, price: 0, from: null, build: 0, card: false, sites: this.sites(p) } : o?.p === p
         ? { tile: i, price: buildCost(this.price(i), o.level + 1), from: null, build: o.level + 1, card: mine && this.canRush(p), sites: [] }
         : { tile: i, price: !o ? this.price(i) : o.level <= OPEN_TAKE && me.cash >= this.takeoverCost(i) ? this.takeoverCost(i) : null, from: o ? this.players[o.p].id : null, build: 0, card: mine && this.cardTakes(p), sites: [] },
-      debt: this.debt && { n: this.debt.n, to: this.debt.to === null ? null : this.players[this.debt.to].id, loan: !me.loaned, sell: this.assetsOf(p).map((t) => ({ tile: t, price: saleOf(this.base(t)) })) },
+      debt: this.debt && { n: this.debt.n, to: this.debt.to === null ? null : this.players[this.debt.to].id, loan: !me.loaned, sell: this.assetsOf(p).map((t) => ({ tile: t, price: saleOf(this.base(t)) })), auto: mine ? this.salePlan() : null },
       hand: self?.card ?? null, canPlay: roll && this.playable(p),
       rent: mine && this.due ? { n: this.due.n, to: this.players[this.due.to].id } : null,
       swap: mine && this.phase === "swap" ? this.fresh : null,
       attack: mine && a ? { by: this.turn, kind: a.kind, tile: a.tile } : null,
-      canRoll: roll, canBail: roll && me.jailed && me.cash >= BAIL,
+      canRoll: roll,
     };
   }
 }

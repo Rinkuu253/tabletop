@@ -95,11 +95,11 @@ Aturan tiap mode Satu! ada di `RULES` di `satu.ts`. Isi tangan pemain lain tidak
 - Sampai bangkrut: mulai putaran 12 gaji berhenti dan sewa jadi 2x, lalu naik lagi tiap 5 putaran. Di simulasi bot rata-rata selesai di putaran 30-45.
 - 2-4 pemain. Membangun: berhenti di lahan sendiri = boleh naik satu tingkat di petak itu: 1, 2, 3 rumah, lalu landmark. Satu giliran satu tingkat, dan lahan yang baru dibeli menunggu singgah berikutnya. Berhenti pas di Start: pilih satu lahan sendiri untuk naik satu tingkat.
 - Satu warna lengkap: semua sewanya dobel.
-- Berhenti di petak penjara menghanguskan angka kembar.
-- Setelah bayar sewa, lahan lawan boleh langsung diambil alih seharga 1,5x sewa tadi, dan bangunannya ikut pindah. Hanya sampai 2 rumah; 3 rumah dan landmark butuh kartu.
-- Kartu aksi: mulai dengan 1, paling banyak menyimpan 1, isinya rahasia. Daftarnya di `ACTIONS` (`server/src/juragan-data.ts`): Tolak, Bebas Sewa, Diskon, Akuisisi, Rebut Landmark, Bangun Kilat, Bebas Penjara, Langkah Pilihan, Gusur, Palak, Lapor. Panduan kartu per tema (`CardGuide`) bisa dibuka dari lobby, petak kartu, dan "Cara menang". Dapat dari petak kartu, atau saat lewat Start dengan tangan kosong.
+- Berhenti di petak penjara menghanguskan angka kembar. Yang tertahan bebas begitu dapat angka kembar, atau setelah 2 giliran.
+- Setelah bayar sewa, lahan lawan boleh langsung diambil alih seharga 1,5x sewa tadi, dan bangunannya ikut pindah. Mulai putaran kedua boleh langsung dibangun satu tingkat. Hanya sampai 2 rumah; 3 rumah dan landmark butuh kartu.
+- Kartu aksi: cuma didapat dari petak kartu, paling banyak menyimpan 1, isinya rahasia. Daftarnya di `ACTIONS` (`server/src/juragan-data.ts`): Tolak, Bebas Sewa, Diskon, Akuisisi, Rebut Landmark, Bangun Kilat, Bebas Penjara, Langkah Pilihan, Gusur, Palak, Lapor. Panduan kartu per tema (`CardGuide`) bisa dibuka dari lobby, petak kartu, dan "Cara menang".
 - Kartu pasif langsung berlaku: dapat atau bayar uang, patungan, pajak kekayaan, gaji, pindah petak, penjara, rumah roboh.
-- Tagihan lebih besar dari uang: pemain memilih menjual petak (0,8x sewanya) atau pinjam. Pinjam cuma sekali seumur permainan: semua uangnya jadi milik penagih, sisa tagihan lunas, uangnya 0. Kalau menjual semua petak pun tidak cukup dan pinjaman sudah dipakai, dia bangkrut: uangnya ke penagih, petaknya kembali ke bank. Kalau waktunya habis, petak dijual otomatis.
+- Tagihan lebih besar dari uang: pemain memilih menjual petak (0,8x sewanya) atau pinjam. Pinjam cuma sekali seumur permainan: semua uangnya jadi milik penagih, sisa tagihan lunas, uangnya 0. Kalau menjual semua petak pun tidak cukup dan pinjaman sudah dipakai, dia bangkrut: uangnya ke penagih, petaknya kembali ke bank. Ada tombol jual otomatis yang menjual petak secukupnya. Kalau waktunya habis, otomatis pinjam; petak baru dijual otomatis kalau pinjaman sudah dipakai.
 - Tema baru: tambah satu entri di `THEMES`. Papannya ditulis per sisi sebagai teks, lihat `lay()`.
 
 ## Aturan Mahjong

@@ -186,7 +186,7 @@ export interface JuraganView extends BaseView {
    */
   offer: { tile: number; price: number | null; from: string | null; build: number; card: boolean; /** Terisi saat berhenti di Start: lahan yang boleh dibangun, pilih satu */ sites: number[] } | null;
   /** Pemain di giliran ini tidak sanggup bayar n; pilih jual petak atau pinjam (sekali) */
-  debt: { n: number; to: string | null; loan: boolean; sell: { tile: number; price: number }[] } | null;
+  debt: { n: number; to: string | null; loan: boolean; sell: { tile: number; price: number }[]; auto: { tiles: number[]; total: number } | null } | null;
   /** Kartu aksimu */
   hand: ActionId | null;
   /** Kartu di tanganmu bisa dipakai sekarang, sebelum lempar dadu */
@@ -198,7 +198,6 @@ export interface JuraganView extends BaseView {
   /** Kamu diserang dan punya kartu Tolak */
   attack: { by: string; kind: "takeover" | ActionId; tile: number | null } | null;
   canRoll: boolean;
-  canBail: boolean;
 }
 
 export interface MahjongView extends BaseView {

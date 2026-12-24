@@ -37,12 +37,15 @@ export function Steps({ level, next = level, theme }: { level: number; next?: nu
 export function MyCard({ view, game, theme, busy }: { view: RoomView; game: JuraganView; theme: Theme; busy: boolean }) {
   const [open, setOpen] = useState(false);
   const id = game.hand;
-  if (!id) return <div className="mycard none">Belum ada kartu aksi</div>;
+  if (!id) return <><div className="held-card none" aria-hidden="true"><b>?</b></div><p className="held-text"><b>Tanganmu kosong</b><span>Berhenti di {theme.chance} untuk dapat kartu</span></p></>;
   const usable = game.canPlay && !busy, play = (more = {}) => { act({ t: "card", ...more }); setOpen(false); };
   const foes = game.players.filter((p) => p.id !== view.you && !p.out);
   return (
     <>
-      <button className={`mycard${usable ? " usable" : ""}`} style={{ "--tone": TONE[id] } as React.CSSProperties} onClick={() => setOpen(true)}><Glyph id={id} size={20} /><b>{ACTIONS[id].name}</b><span>{usable ? "Pakai" : "Lihat"}</span></button>
+      <button key={id} className={`held-card${usable ? " usable" : ""}`} style={{ "--tone": TONE[id] } as React.CSSProperties} aria-label={`Kartu aksimu: ${ACTIONS[id].name}. Buka`} onClick={() => setOpen(true)}>
+        <Glyph id={id} size={34} /><strong>{ACTIONS[id].name}</strong>
+      </button>
+      <div className="held-text"><b>{ACTIONS[id].name}</b><span>{ACTIONS[id].about.replaceAll("Landmark", theme.landmark).replaceAll("landmark", theme.landmark).replaceAll("rumah", theme.house)}</span>{usable ? <button className="btn small" style={{ "--tone": TONE[id] } as React.CSSProperties} onClick={() => setOpen(true)}>Pakai kartu</button> : <small>{ACTIONS[id].when}</small>}</div>
       {open && (
         <Modal label="Kartu aksimu" onClose={() => setOpen(false)} className="info">
           <ActionCard id={id} />
@@ -124,7 +127,7 @@ export function CardGuide({ theme: first, only = false, onClose }: { theme: Them
       {!only && <div className="chips" role="group" aria-label="Tema">{Object.values(THEMES).map((x) => <label key={x.id} className={x.id === id ? "on" : ""}><input type="radio" name="guide-theme" checked={x.id === id} onChange={() => setId(x.id)} />{x.name}</label>)}</div>}
       <p>Ambil satu kartu tiap berhenti di petak <b>{spot}</b>. Isinya kartu aksi atau kartu pasif. Papan ini punya {named(t, "card").length} petak {spot}, {named(t, "station").length} transportasi, {named(t, "util").length} utilitas, dan {named(t, "tax").length} pajak.</p>
       <h3>Kartu aksi, disimpan</h3>
-      <p className="muted">Paling banyak menyimpan 1, dan isinya rahasia. Semua orang mulai dengan 1 kartu, dan lewat {t.tiles[0]} dengan tangan kosong dapat lagi.</p>
+      <p className="muted">Paling banyak menyimpan 1, dan isinya rahasia. Cuma bisa didapat dari petak {spot}.</p>
       <ul className="glist">
         {(Object.keys(ACTIONS) as ActionId[]).map((a) => (
           <li key={a}><i style={{ background: TONE[a] }}><Glyph id={a} size={20} /></i><div><b>{ACTIONS[a].name}</b><span>{ACTIONS[a].about.replaceAll("landmark", t.landmark).replaceAll("Landmark", t.landmark).replaceAll("rumah", t.house)}</span><small>{ACTIONS[a].when.replaceAll("landmark", t.landmark)}</small></div></li>
