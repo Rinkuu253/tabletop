@@ -1,7 +1,7 @@
 // Monopoly, 40 petak. Selesai setelah sekian putaran (kekayaan terbesar menang) atau saat tinggal satu pemain.
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
 import {
-  ACTIONS, BAIL, buildCost, builtCost, DRY, heat, JAIL, LANDMARK, levelName, MAX_LEVEL, OPEN_TAKE, PALAK, rentOf, SALARY, saleOf, SIZE, START_CASH, stationRent, stepMs, takeoverOf, TAX, THEMES, utilRent,
+  ACTIONS, BAIL, buildCost, CARD_MS, builtCost, DRY, heat, JAIL, LANDMARK, levelName, MAX_LEVEL, OPEN_TAKE, PALAK, rentOf, SALARY, saleOf, SIZE, START_CASH, stationRent, stepMs, takeoverOf, TAX, THEMES, utilRent,
   type ActionId, type Effect, type Length, type ThemeId,
 } from "./juragan-data.js";
 import type { GameEvent, JuraganView } from "./protocol.js";
@@ -241,7 +241,7 @@ export class Juragan implements Game {
       this.deck = shuffle<number | ActionId>([...this.T.cards.keys(), ...acts], this.rng);
     }
     const c = this.deck.pop()!;
-    this.lagMs += 1500;
+    this.lagMs += CARD_MS + 200;
     if (typeof c === "number") {
       this.lastCard = this.T.cards[c].text;
       this.ev.push({ t: "card", p: me.id, text: this.lastCard });

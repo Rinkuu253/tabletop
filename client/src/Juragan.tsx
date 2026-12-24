@@ -1,11 +1,11 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import { ACTIONS, BAIL, buildCost, DRY, LANDMARK, levelName, OPEN_TAKE, JAIL, MAX_LEVEL, rentOf, SALARY, SIZE, stationRent, STEP, stepMs, TAX, THEMES, utilRent, type Theme } from "../../server/src/juragan-data";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { ACTIONS, BAIL, buildCost, CARD_MS, DRY, LANDMARK, levelName, OPEN_TAKE, JAIL, MAX_LEVEL, rentOf, SALARY, SIZE, stationRent, STEP, stepMs, TAX, THEMES, utilRent, type Theme } from "../../server/src/juragan-data";
 import type { GameEvent, JuraganView, RoomView } from "../../server/src/protocol";
 import { Die } from "./Die";
 import type { JuraganFit, JuraganStage } from "./juragan3d";
 import { CELLS, spot } from "./juraganspot";
 import { Modal } from "./Modal";
-import { CardGuide, Defend, isFull, MyCard, PickSite, Steps, SwapCard } from "./MonopolyCards";
+import { CardGuide, ChanceCard, Defend, isFull, MyCard, PickSite, Steps, SwapCard } from "./MonopolyCards";
 import { act } from "./net";
 import { calm, Frame, lastLine, nameIn, presence, sayLog, schedule, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
 import { piles } from "./uang";
@@ -24,9 +24,12 @@ function usePlayback(view: RoomView, game: JuraganView) {
   const [cash, setCash] = useState<Record<string, number>>(purse);
   const [rolling, setRolling] = useState(false);
   const [card, setCard] = useState<string | null>(null);
+  /** Kartu yang sedang terbuka di tengah layar; close menutupnya lebih cepat */
+  const close = useRef(() => {});
+  const [reveal, setReveal] = useState<{ p: string; text: string } | null>(null);
   const busy = useQueue(view, async (e: GameEvent) => {
     if (e.t === "roll") { setCard(null); setRolling(true); await wait(550); setRolling(false); await wait(150); }
-    else if (e.t === "card") { setCard(e.text); await wait(1300); }
+    else if (e.t === "card") { setReveal({ p: e.p, text: e.text }); await Promise.race([wait(CARD_MS), new Promise<void>((done) => { close.current = done; })]); setReveal(null); setCard(e.text); }
     else if (e.t === "move") {
       const beat = schedule();
       for (let k = 1; k <= Math.abs(e.steps); k++) {
@@ -35,8 +38,8 @@ function usePlayback(view: RoomView, game: JuraganView) {
       }
       if (!e.steps) await wait(300);
     }
-  }, () => { setPos(real()); setRolling(false); setCash(purse()); });
-  return { pos, cash, busy, rolling, card: card ?? (busy ? null : game.card) };
+  }, () => { setPos(real()); setRolling(false); setCash(purse()); setReveal(null); });
+  return { pos, cash, reveal, dismiss: () => close.current(), busy, rolling, card: card ?? (busy ? null : game.card) };
 }
 
 interface Shared {
@@ -72,6 +75,7 @@ export function Juragan({ view, game }: { view: RoomView; game: JuraganView }) {
       {picking && sites > 0 && <PickSite game={game} theme={p.theme} onClose={() => setPicking(false)} />}
       {game.swap && !play.busy && <SwapCard game={game} />}
       {game.attack && !play.busy && <Defend view={view} game={game} theme={p.theme} />}
+      {play.reveal && <ChanceCard key={play.reveal.p + play.reveal.text} who={p.nameOf(play.reveal.p)} text={play.reveal.text} theme={p.theme} onClose={play.dismiss} />}
       {cards && <CardGuide theme={game.theme} only onClose={() => setCards(false)} />}
       {rules && <Rules {...p} close={() => setRules(false)} />}
       {owing && !play.busy && !hidden && <Debt {...p} close={() => setHidden(true)} />}

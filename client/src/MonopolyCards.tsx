@@ -1,6 +1,6 @@
 // Kartu aksi Monopoly dan gambar tingkat bangunan.
 import { useState } from "react";
-import { ACTIONS, buildCost, effectText, named, SIZE, LANDMARK, levelName, PALAK, rentOf, THEMES, type ActionId, type Theme, type ThemeId } from "../../server/src/juragan-data";
+import { ACTIONS, buildCost, effectText, named, SIZE, LANDMARK, levelName, moodOf, PALAK, rentOf, THEMES, type ActionId, type Effect, type Theme, type ThemeId } from "../../server/src/juragan-data";
 import type { JuraganView, RoomView } from "../../server/src/protocol";
 import { Modal } from "./Modal";
 import { act } from "./net";
@@ -134,5 +134,34 @@ export function CardGuide({ theme: first, only = false, onClose }: { theme: Them
       <ul className="glist plain">{t.cards.map((c) => <li key={c.text}><div><b>{c.text}</b><span>{effectText(c.fx, t)}</span></div></li>)}</ul>
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>
+  );
+}
+
+/** Gambar besar menurut jenis efeknya */
+const PICTURE = {
+  coin: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM14.800 9.200c-.6-1-1.600-1.400-2.800-1.400-1.600 0-2.800.8-2.800 2s1.200 1.700 2.800 2.100 2.800 1 2.800 2.200-1.200 2.100-2.800 2.100c-1.300 0-2.300-.5-2.900-1.500M12 6v12",
+  walk: "M4 12h15M13 5.500l6.500 6.500-6.500 6.500", house: "M4 20V11l8-7 8 7v9zM12 9l-2 3.500 3.500 1.500-2 4", bars: "M4 4h16v16H4zM9 4v16M14.500 4v16",
+  star: "M12 2l3 6.500 7 .8-5.200 4.700 1.500 7L12 17.500 5.700 21l1.500-7L2 9.300l7-.8z", cards: "M8 3h11v15H8zM8 7L4.500 8.500 8 20", clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5.500l3.500 2",
+};
+const pictureOf = (fx: Effect): keyof typeof PICTURE =>
+  "jail" in fx ? "bars" : "quake" in fx || "quakeAll" in fx || "repair" in fx ? "house" : "action" in fx || "drop" in fx ? "cards" : "boost" in fx || "again" in fx ? "star" : "skip" in fx ? "clock"
+    : "to" in fx || "back" in fx || "station" in fx || "swap" in fx || "vacant" in fx ? "walk" : "coin";
+
+/** Kartu yang baru diambil, terbuka di tengah layar untuk semua orang */
+export function ChanceCard({ who, text, theme, onClose }: { who: string; text: string; theme: Theme; onClose: () => void }) {
+  const fx: Effect = theme.cards.find((c) => c.text === text)?.fx ?? { action: true }, passive = theme.cards.some((c) => c.text === text);
+  return (
+    <div className="chance" role="dialog" aria-label="Kartu terbuka" onClick={onClose}>
+      <div className={`chance-card ${passive ? moodOf(fx) : "secret"}`}>
+        <div className="chance-back" aria-hidden="true"><b>?</b><span>{theme.chance}</span></div>
+        <div className="chance-face">
+          <button className="chance-x" aria-label="Tutup kartu" onClick={onClose}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
+          <small>{who} ambil {theme.chance}</small>
+          <svg viewBox="0 0 24 24" width="76" height="76" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PICTURE[pictureOf(fx)]} /></svg>
+          <strong>{passive ? text : "Kartu aksi!"}</strong>
+          <p>{passive ? effectText(fx, theme) : who === "Kamu" ? "Masuk ke tanganmu" : `Isinya cuma ${who} yang tahu`}</p>
+        </div>
+      </div>
+    </div>
   );
 }

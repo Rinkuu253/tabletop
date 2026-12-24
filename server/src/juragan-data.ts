@@ -32,6 +32,9 @@ export const utilRent = (owned: number) => (owned > 1 ? 10 : 4);
 /** Lama satu langkah pion; perjalanan jauh karena kartu dipercepat */
 export const stepMs = (steps: number) => Math.min(130, 1800 / Math.max(1, Math.abs(steps)));
 
+/** Lama kartu terbuka di tengah layar kalau tidak ditutup sendiri */
+export const CARD_MS = 3200;
+
 /** Akhir permainan. "x" = sampai tinggal satu pemain */
 export const LENGTHS = ["30", "20", "x"] as const;
 export type Length = (typeof LENGTHS)[number];
@@ -189,4 +192,12 @@ export function effectText(fx: Effect, t: Theme): string {
   if ("boost" in fx) return "Semua sewa petakmu dobel sampai giliranmu berikutnya";
   if ("action" in fx) return "Dapat satu kartu aksi";
   return "Kartu aksi yang kamu simpan hilang";
+}
+/** Kabar baik, buruk, atau belum tentu; untuk warna kartunya */
+export function moodOf(fx: Effect): "good" | "bad" | "maybe" {
+  if ("money" in fx) return fx.money > 0 ? "good" : "bad";
+  if ("each" in fx) return fx.each > 0 ? "good" : "bad";
+  if ("salary" in fx || "rob" in fx || "again" in fx || "boost" in fx || "action" in fx || "vacant" in fx) return "good";
+  if ("to" in fx) return fx.to === 0 || fx.to === FREE ? "good" : "maybe";
+  return "gamble" in fx || "swap" in fx || "station" in fx || "back" in fx ? "maybe" : "bad";
 }
