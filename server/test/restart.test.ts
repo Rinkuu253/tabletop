@@ -110,7 +110,7 @@ it("semua game: deploy di tengah ronde, pemain kembali ke kursi, kartu, dan gili
   // Rondenya benar-benar jalan lagi, bukan cuma tampil
   const uno = tables.find((t) => t.game === "satu")!, n = uno.people[0].view!.events.at(-1)!.n;
   await until(() => {
-    for (const p of uno.people) if (p.view!.game!.turn === p.view!.you) p.room.send("action", { t: "draw" });
+    for (const p of uno.people) if (p.view!.game!.turn === p.view!.you) p.room.send("action", { t: (p.view!.game as { drawnId?: string | null }).drawnId ? "pass" : "draw" }); // kartu yang diambil bisa cocok, dan giliran baru pindah setelah lewat
     return uno.people[0].view!.events.at(-1)!.n > n + 2;
   }, "UNO jalan terus");
   expect(fresh.err).toBe("");
