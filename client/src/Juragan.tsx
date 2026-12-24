@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ACTIONS, buildCost, CARD_MS, DRY, LANDMARK, levelName, PAY_MS, OPEN_TAKE, NEWS_EVERY, newsBuild, newsRent, newsText, JAIL, KILAT, MAX_LEVEL, rentOf, SALARY, SIZE, stationRent, STEP, stepMs, TAX, TERM, THEMES, utilRent, type NewsFx, type Theme } from "../../server/src/juragan-data";
+import { ACTIONS, buildCost, CARD_MS, DRY, LANDMARK, levelName, PAY_MS, OPEN_TAKE, NEWS_EVERY, newsBuild, newsRent, newsText, JAIL, KILAT, kilatWorth, MAX_LEVEL, rentOf, SIZE, stationRent, STEP, stepMs, THEMES, utilRent, type NewsFx, type Theme } from "../../server/src/juragan-data";
 import type { GameEvent, JuraganView, RoomView } from "../../server/src/protocol";
 import { Die } from "./Die";
 import { flyCash, type Point } from "./fly";
@@ -49,13 +49,13 @@ function usePlayback(view: RoomView, game: JuraganView) {
   const turnTo = (id: string) => { shown.current = id; setWho(id); };
   /** Kartu yang sedang terbuka di tengah layar; close menutupnya lebih cepat */
   const close = useRef(() => {});
-  const [reveal, setReveal] = useState<{ p: string; text: string } | { news: number } | null>(null);
+  const [reveal, setReveal] = useState<{ p: string; text: string; deck: number } | { news: number } | null>(null);
   const busy = useQueue(view, async (e: GameEvent) => {
     // Kamera yang mengikuti pion sampai dulu ke pemain ini, baru dadunya dilempar
     if ((e.t === "roll" || e.t === "move") && e.p !== shown.current) { turnTo(e.p); if (cameraChoice.get() === "ikut") await wait(GLIDE_MS); }
     if (e.t === "roll") { setCard(null); setRolling(true); await wait(550); setRolling(false); await wait(150); }
     else if (e.t === "card" || e.t === "news") {
-      setReveal(e.t === "news" ? { news: e.i } : { p: e.p, text: e.text });
+      setReveal(e.t === "news" ? { news: e.i } : { p: e.p, text: e.text, deck: e.deck });
       await Promise.race([wait(CARD_MS), new Promise<void>((done) => { close.current = done; })]);
       setReveal(null);
       if (e.t === "card") setCard(e.text);
@@ -121,7 +121,7 @@ export function Juragan({ view, game }: { view: RoomView; game: JuraganView }) {
       {trading && game.canTrade && <TradeSheet view={view} game={game} theme={p.theme} onClose={() => setTrading(false)} />}
       {game.trade?.to === view.you && !play.busy && <TradeAnswer view={view} game={game} theme={p.theme} />}
       {play.reveal && "news" in play.reveal && <NewsCard i={play.reveal.news} theme={p.theme} onClose={play.dismiss} />}
-      {play.reveal && "p" in play.reveal && <ChanceCard key={play.reveal.p + play.reveal.text} who={p.nameOf(play.reveal.p)} text={play.reveal.text} theme={p.theme} onClose={play.dismiss} />}
+      {play.reveal && "p" in play.reveal && <ChanceCard key={play.reveal.p + play.reveal.text} who={p.nameOf(play.reveal.p)} text={play.reveal.text} deck={play.reveal.deck} theme={p.theme} onClose={play.dismiss} />}
       {cards && <CardGuide theme={game.theme} only onClose={() => setCards(false)} />}
       {rules && <Rules {...p} close={() => setRules(false)} />}
       {owing && !play.busy && !hidden && <Debt {...p} close={() => setHidden(true)} />}
@@ -257,12 +257,12 @@ function Board({ view, game, theme, play, seatNo, nameOf, open, cell, children }
         const own = game.own.find((o) => o.tile === i);
         const price = priceOf(theme, i);
         return (
-          <button key={i} className={`sq ${t.t}${own ? ` own p${seatNo(own.p)}` : ""}${t.t === "prop" ? ` g${t.group}` : ""}`} style={{ gridRow: r + 1, gridColumn: c + 1 }}
+          <button key={i} className={`sq ${t.t}${t.t === "card" && t.deck ? " deck1" : ""}${own ? ` own p${seatNo(own.p)}` : ""}${t.t === "prop" ? ` g${t.group}` : ""}`} data-mark={theme.mark} style={{ gridRow: r + 1, gridColumn: c + 1 }}
             onClick={() => open(i)} aria-label={`${theme.tiles[i]}${own ? `, milik ${nameOf(own.p)}` : ""}`}>
             {t.t === "prop" && <span className="band">{own && Array.from({ length: own.level }, (_, k) => <i key={k} />)}</span>}
             <span className="nm">{theme.tiles[i]}</span>
             {price > 0 && <span className="pr">{own ? <><b>{view.seats.find((q) => q.id === own.p)?.name}</b> {rentText(theme, own)}</> : price}</span>}
-            {t.t === "tax" && <span className="pr">bayar {TAX}</span>}
+            {t.t === "tax" && <span className="pr">bayar {theme.tax}</span>}
             {t.t === "free" && game.pot > 0 && <span className="pr">kas {game.pot}</span>}
           </button>
         );
@@ -347,7 +347,7 @@ function Rules({ view, game, theme, cards, close }: Shared & { close: () => void
   return (
     <Sheet label="Cara menang" close={close}>
       <h2>Cara menang</h2>
-      {game.rounds ? <p>Permainan berhenti setelah <b>{game.rounds} putaran</b>. Yang total kekayaannya paling besar menang. Kalau semua lawan bangkrut duluan, langsung menang.{game.rounds === KILAT.rounds && <> Di mode Kilat semua mulai dengan kekayaan {KILAT.worth}: {KILAT.deal.length} petak acak, sisanya uang.</>}</p>
+      {game.rounds ? <p>Permainan berhenti setelah <b>{game.rounds} putaran</b>. Yang total kekayaannya paling besar menang. Kalau semua lawan bangkrut duluan, langsung menang.{game.rounds === KILAT.rounds && <> Di mode Kilat semua mulai dengan kekayaan {kilatWorth(theme)}: {KILAT.deal.length} petak acak, sisanya uang.</>}</p>
         : <p>Main sampai <b>semua lawan bangkrut</b>. Mulai putaran {DRY} gaji berhenti dan sewa jadi 2x, lalu naik lagi tiap {STEP} putaran.</p>}
       <p>Total = uang + harga petak yang dimiliki + biaya bangunan. Jadi membeli petak tidak mengurangi totalmu.</p>
       <Standing view={view} game={game} />
@@ -355,12 +355,12 @@ function Rules({ view, game, theme, cards, close }: Shared & { close: () => void
         <li>Petak kosong bisa dibeli. Lawan yang berhenti di sana bayar sewa ke kamu.</li>
         <li><b>Membangun:</b> setiap kali berhenti di lahanmu sendiri, kamu boleh naik satu tingkat di petak itu: tanah, 1 sampai 3 {theme.house}, lalu {theme.landmark}. Satu giliran cuma satu tingkat.</li>
         <li>Berhenti <b>pas</b> di {theme.tiles[0]}: boleh bangun satu tingkat di petakmu yang mana saja.</li>
-        <li>Berhenti di {theme.tiles[JAIL]}: angka kembar hangus, giliran pindah. Kalau tertahan, bebas begitu dapat angka kembar atau setelah {TERM} giliran.</li>
+        <li>Berhenti di {theme.tiles[JAIL]}: angka kembar hangus, giliran pindah. Kalau tertahan, bebas begitu dapat angka kembar atau setelah {theme.term} giliran.</li>
         <li>Punya semua petak satu warna: sewanya dobel.</li>
         <li><b>Ambil alih:</b> habis bayar sewa, petaknya boleh langsung diambil dengan 1,5x sewa tadi, bangunannya ikut, dan mulai putaran kedua boleh langsung dibangun satu tingkat. Berlaku sampai {OPEN_TAKE} {theme.house}; 3 {theme.house} dan {theme.landmark} cuma bisa diambil dengan kartu.</li>
         <li><b>Kartu aksi:</b> cuma didapat dari petak {theme.chance}, dan paling banyak menyimpan 1. Kartu lain di {theme.chance} langsung kena. <button className="link inline" onClick={cards}>Lihat semua kartu</button></li>
         <li><b>Uang tidak cukup:</b> jual petak (laku 0,8x sewanya), atau pinjam sekali seumur permainan: semua uangmu ke lawan dan kamu jadi 0. Kalau waktumu habis, otomatis pinjam; kalau pinjaman sudah dipakai, petakmu dijual otomatis. Kalau keduanya tidak bisa menutup, kamu bangkrut: petakmu hilang dan uangmu ke yang menagih.</li>
-        <li>Lewat {theme.tiles[0]} dapat {SALARY}.</li>
+        <li>Lewat {theme.tiles[0]} dapat {theme.salary}.</li>
         <li><b>Tukar petak:</b> sebelum lempar dadu, boleh menawar petak lawan dengan petakmu, uang, atau dua-duanya. Bangunannya ikut pindah. Paling banyak 2 tawaran tiap giliran, dan lawan punya 20 detik untuk menjawab.</li>
         <li><b>Kabar papan:</b> tiap {NEWS_EVERY} putaran ada kejadian yang kena ke semua orang.{game.news && <> Sekarang: <b>{theme.news[game.news.i].text}</b>. {newsText(theme.news[game.news.i].fx, theme)}.</>}</li>
       </ul>
@@ -466,7 +466,7 @@ function Debt({ view, game, theme, nameOf, close }: Shared & { close: () => void
 
 function TileSheet({ game, theme, nameOf, cards, i, close }: Shared & { i: number; close: () => void }) {
   const t = theme.board[i], own = game.own.find((o) => o.tile === i), price = priceOf(theme, i);
-  const about = { start: "Lewat sini dapat gaji. Berhenti pas di sini: boleh bangun satu tingkat di petakmu yang mana saja.", jail: `Berhenti di sini: angka kembar hangus. Kalau cuma lewat, aman. Kalau tertahan: bebas begitu dapat angka kembar, atau setelah ${TERM} giliran.`, free: `Ambil semua uang kas: ${game.pot}.`, gotojail: `Langsung ke ${theme.tiles[JAIL]}.`, card: "Ambil satu kartu.", tax: `Bayar ${TAX} ke kas.`, prop: "", station: "", util: "Sewanya kelipatan jumlah dadu yang keluar." }[t.t];
+  const about = { start: "Lewat sini dapat gaji. Berhenti pas di sini: boleh bangun satu tingkat di petakmu yang mana saja.", jail: `Berhenti di sini: angka kembar hangus. Kalau cuma lewat, aman. Kalau tertahan: bebas begitu dapat angka kembar, atau setelah ${theme.term} giliran.`, free: `Ambil semua uang kas: ${game.pot}.`, gotojail: `Langsung ke ${theme.tiles[JAIL]}.`, card: "Ambil satu kartu.", tax: `Bayar ${theme.tax} ke kas.`, prop: "", station: "", util: "Sewanya kelipatan jumlah dadu yang keluar." }[t.t];
   const full = isFull(theme, game, i), fx = newsOf(game, theme), hot = newsRent(theme, fx, i), cost = (level: number) => buildCost(price, level) * newsBuild(fx);
   const rows: [string, number][] = t.t === "prop"
     ? Array.from({ length: MAX_LEVEL + 1 }, (_, k): [string, number] => [k ? levelName(theme, k) : "Lahan kosong", rentOf(price, k, full)])

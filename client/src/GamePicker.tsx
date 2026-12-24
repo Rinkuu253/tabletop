@@ -9,9 +9,13 @@ import { CardGuide } from "./MonopolyCards";
 import { send } from "./net";
 
 interface Option { id: string; name: string; about: string; /** Jumlah pemain */ seats?: string; off?: boolean }
+/** Tema sekeluarga (WNI Simulator) jadi satu pilihan; modenya dipilih di bawahnya */
+const siblings = (id: ThemeId) => Object.values(THEMES).filter((t) => t.id === id || (t.family && t.family === THEMES[id].family));
+const FAMILIES: Option[] = Object.values(THEMES).filter((t) => siblings(t.id)[0] === t)
+  .map((t) => (t.family ? { id: t.id, name: t.family, about: "Humor keseharian, ada mode santai dan mode menantang. Papan, kartu, dan modalnya beda." } : t));
 /** Akhir permainan Monopoly */
 const ENDS: Option[] = [
-  { id: "10", name: "Kilat", about: `Cuma ${KILAT.rounds} putaran. Modal ${KILAT.worth}, sebagian langsung berupa ${KILAT.deal.length} petak acak. Yang paling kaya menang.` },
+  { id: "10", name: "Kilat", about: `Cuma ${KILAT.rounds} putaran. Modal awalnya sebagian langsung berupa ${KILAT.deal.length} petak acak. Yang paling kaya menang.` },
   { id: "20", name: "20 putaran", about: "Berhenti setelah 20 putaran, yang paling kaya menang." },
   { id: "30", name: "30 putaran", about: "Berhenti setelah 30 putaran, yang paling kaya menang." },
   { id: "x", name: "Sampai bangkrut", about: "Main terus sampai tinggal satu pemain. Mulai putaran 12 gaji berhenti dan sewa terus naik." },
@@ -135,7 +139,8 @@ export function GamePicker({ view }: { view: RoomView }) {
       {guide && g.id === "juragan" && <CardGuide theme={view.mode.split("-")[0] as ThemeId} onClose={() => setGuide(false)} />}
       {guide && g.id === "mahjong" && <MahjongGuide onClose={() => setGuide(false)} />}
       {g.id === "juragan" && (([theme, end]) => <>
-        <Choice legend="Tema" name="theme" options={Object.values(THEMES)} value={theme} disabled={disabled} onPick={(x) => send("mode", `${x}-${end}`)} />
+        <Choice legend="Tema" name="theme" options={FAMILIES} value={siblings(theme as ThemeId)[0].id} disabled={disabled} onPick={(x) => send("mode", `${x}-${end}`)} />
+        {THEMES[theme as ThemeId].family && <Choice legend="Mode" name="theme-mode" options={siblings(theme as ThemeId).map((t) => ({ id: t.id, name: t.mode!, about: t.about }))} value={theme} disabled={disabled} onPick={(x) => send("mode", `${x}-${end}`)} />}
         <Choice legend="Selesai" name="end" options={ENDS} value={end} disabled={disabled} onPick={(x) => send("mode", `${theme}-${x}`)} />
       </>)(view.mode.split("-"))}
       {g.id === "satu" && <UnoPicker mode={view.mode} disabled={disabled} />}

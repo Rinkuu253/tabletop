@@ -1,6 +1,6 @@
 // Penjelasan singkat yang muncul sekali saja, saat pemain pertama kali bertemu pilihan itu di Monopoly.
 import { useEffect, useState } from "react";
-import { JAIL, OPEN_TAKE, TERM, type Theme } from "../../server/src/juragan-data";
+import { JAIL, OPEN_TAKE, type Theme } from "../../server/src/juragan-data";
 import type { JuraganView, RoomView } from "../../server/src/protocol";
 
 const KEY = "meja.tips";
@@ -14,7 +14,7 @@ const TIPS = {
   mulai: (t: Theme) => [`Pas di ${t.tiles[0]}`, "Bonusnya: pilih satu petakmu yang mana saja untuk naik satu tingkat."],
   kartu: () => ["Kartu aksi siap dipakai", "Kartu yang menyala bisa dipakai sekarang, sebelum lempar dadu. Kamu cuma boleh menyimpan satu."],
   tukar: () => ["Bisa tukar petak", "Sebelum lempar dadu, kamu boleh menawar petak lawan dengan petakmu, uang, atau dua-duanya. Paling banyak 2 tawaran tiap giliran."],
-  penjara: (t: Theme) => [t.tiles[JAIL], `Kamu tertahan. Dapat angka kembar langsung bebas, atau tunggu ${TERM} giliran.`],
+  penjara: (t: Theme) => [t.tiles[JAIL], `Kamu tertahan. Dapat angka kembar langsung bebas, atau tunggu ${t.term} giliran.`],
 } satisfies Record<string, (t: Theme) => string[]>;
 type TipId = keyof typeof TIPS;
 

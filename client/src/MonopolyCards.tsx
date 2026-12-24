@@ -1,5 +1,5 @@
 // Kartu aksi Monopoly dan gambar tingkat bangunan.
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ACTIONS, buildCost, effectText, named, NEWS_EVERY, NEWS_LAST, newsBuild, newsGood, newsRent, newsText, SIZE, LANDMARK, levelName, moodOf, PALAK, rentOf, THEMES, type ActionId, type Effect, type Theme, type ThemeId } from "../../server/src/juragan-data";
 import type { JuraganView, RoomView } from "../../server/src/protocol";
 import { Modal } from "./Modal";
@@ -136,8 +136,9 @@ export function CardGuide({ theme: first, only = false, onClose }: { theme: Them
           <li key={a}><i style={{ background: TONE[a] }}><Glyph id={a} size={20} /></i><div><b>{ACTIONS[a].name}</b><span>{ACTIONS[a].about.replaceAll("landmark", t.landmark).replaceAll("Landmark", t.landmark).replaceAll("rumah", t.house)}</span><small>{ACTIONS[a].when.replaceAll("landmark", t.landmark)}</small></div></li>
         ))}
       </ul>
-      <h3>Kartu pasif khusus {t.name}, langsung kena</h3>
-      <ul className="glist plain">{t.cards.map((c) => <li key={c.text}><div><b>{c.text}</b><span>{effectText(c.fx, t)}</span></div></li>)}</ul>
+      {t.decks.map((name, deck) => <Fragment key={name}>
+      <h3>{t.decks.length > 1 ? `Kartu ${name}` : `Kartu pasif khusus ${t.name}`}, langsung kena</h3>
+      <ul className="glist plain">{t.cards.filter((c) => c.deck === deck).map((c) => <li key={c.text}><div><b>{c.text}</b><span>{effectText(c.fx, t)}</span></div></li>)}</ul></Fragment>)}
       <h3>Kabar papan, tiap {NEWS_EVERY} putaran</h3>
       <p className="muted">Kena ke semua orang. Yang mengubah sewa, gaji, atau biaya bangun berlaku {NEWS_LAST} putaran.</p>
       <ul className="glist plain">{t.news.map((c) => <li key={c.text}><div><b>{c.text}</b><span>{newsText(c.fx, t)}</span></div></li>)}</ul>
@@ -153,18 +154,18 @@ const PICTURE = {
   star: "M12 2l3 6.500 7 .8-5.200 4.700 1.500 7L12 17.500 5.700 21l1.500-7L2 9.300l7-.8z", cards: "M8 3h11v15H8zM8 7L4.500 8.500 8 20", clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5.500l3.500 2",
 };
 const pictureOf = (fx: Effect): keyof typeof PICTURE =>
-  "jail" in fx ? "bars" : "quake" in fx || "quakeAll" in fx || "repair" in fx ? "house" : "action" in fx || "drop" in fx ? "cards" : "boost" in fx || "again" in fx ? "star" : "skip" in fx ? "clock"
-    : "to" in fx || "back" in fx || "station" in fx || "swap" in fx || "vacant" in fx ? "walk" : "coin";
+  "jail" in fx ? "bars" : "quake" in fx || "quakeAll" in fx || "repair" in fx || "seize" in fx ? "house" : "action" in fx || "drop" in fx ? "cards" : "boost" in fx || "again" in fx ? "star" : "skip" in fx || "freeze" in fx ? "clock"
+    : "to" in fx || "back" in fx || "station" in fx || "swap" in fx || "vacant" in fx || "scatter" in fx ? "walk" : "coin";
 
 /** Kartu yang baru diambil, terbuka di tengah layar untuk semua orang */
-export function ChanceCard({ who, text, theme, onClose }: { who: string; text: string; theme: Theme; onClose: () => void }) {
+export function ChanceCard({ who, text, deck, theme, onClose }: { who: string; text: string; deck: number; theme: Theme; onClose: () => void }) {
   const fx: Effect = theme.cards.find((c) => c.text === text)?.fx ?? { action: true }, passive = theme.cards.some((c) => c.text === text);
   return (
     <div className="chance" role="dialog" aria-label="Kartu terbuka" onClick={onClose}>
       <div className={`chance-card ${passive ? moodOf(fx) : "secret"}`}>
-        <div className="chance-back" aria-hidden="true"><b>?</b><span>{theme.chance}</span></div>
+        <div className={`chance-back deck${deck}`} aria-hidden="true"><b>{deck ? theme.mark : "?"}</b><span>{theme.decks[deck]}</span></div>
         <div className="chance-face">
-          <small>{who} ambil {theme.chance}</small>
+          <small>{who} ambil {theme.decks[deck]}</small>
           <svg viewBox="0 0 24 24" width="76" height="76" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PICTURE[pictureOf(fx)]} /></svg>
           <strong>{passive ? text : "Kartu aksi!"}</strong>
           <p>{passive ? effectText(fx, theme) : who === "Kamu" ? "Masuk ke tanganmu" : `Isinya cuma ${who} yang tahu`}</p>

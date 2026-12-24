@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DRY, effectText, heat, KILAT, LENGTHS, newsText, SALARY, SIZE, START_CASH, THEMES, type ThemeId } from "../src/juragan-data.js";
+import { DRY, effectText, heat, KILAT, kilatWorth, LENGTHS, newsText, SALARY, SIZE, START_CASH, THEMES, type ThemeId } from "../src/juragan-data.js";
 import { GAMES } from "../src/games.js";
 import { Juragan } from "../src/juragan.js";
 import { seeded } from "./rng.js";
@@ -14,11 +14,11 @@ const game = (ds: number[], n = 2) => {
 
 it.each(Object.values(THEMES))("tema $name lengkap dan namanya unik", (t) => {
   expect(t.tiles).toHaveLength(SIZE);
-  expect(t.cards).toHaveLength(18);
+  t.decks.forEach((_, k) => { expect(t.cards.filter((c) => c.deck === k)).toHaveLength(t.decks.length > 1 ? 20 : 18); expect(t.board.some((x) => x.t === "card" && x.deck === k)).toBe(true); });
   expect(t.cards.every((c) => c.text)).toBe(true);
   for (const c of t.cards) expect(effectText(c.fx, t)).not.toMatch(/undefined|NaN/);
-  expect(new Set(t.cards.map((c) => c.text)).size).toBe(18);
-  expect(t.news).toHaveLength(6);
+  expect(new Set(t.cards.map((c) => c.text)).size).toBe(t.cards.length);
+  expect(t.news.length).toBeGreaterThanOrEqual(6);
   for (const x of t.news) expect(newsText(x.fx, t)).not.toMatch(/undefined|NaN| di $/);
   expect(t.board.filter((x) => x.t === "station").length).toBeLessThanOrEqual(4); // stationRent cuma sampai 4
   const names = t.tiles.filter((_, i) => "price" in t.board[i]);
@@ -214,7 +214,7 @@ describe("kartu aksi dan landmark", () => {
     h.act("a", { t: "roll" }); expect(h.view("a").offer).toMatchObject({ build: 4, price: 60, card: false }); expect(() => h.act("a", { t: "card" })).toThrow();
   });
   it("cuma boleh menyimpan satu kartu, dan isinya rahasia", () => {
-    const g = game([1, 1]); g.deck = ["palak"]; g.players[0].card = "tolak";
+    const g = game([1, 1]); g.decks = [["palak"]]; g.players[0].card = "tolak";
     g.act("a", { t: "roll" });
     expect(g.view("a")).toMatchObject({ phase: "swap", hand: "tolak", swap: "palak" });
     expect(g.view("b")).toMatchObject({ swap: null, hand: null }); expect(JSON.stringify(g.view("b"))).not.toContain("palak");
@@ -286,7 +286,7 @@ describe("kabar papan", () => {
   it("mengubah sewa, biaya bangun, dan gaji", () => {
     const a = hit("normal", "Musim mudik"); a.own[5] = { p: 1, level: 0 }; expect(a.rent(5)).toBe(100);
     const b = hit("normal", "Promo toko bangunan"); b.own[3] = { p: 0, level: 0 }; b.players[0].pos = 3; b.phase = "offer"; expect(b.view("a").offer.price).toBe(15);
-    const c = hit("wni", "Gajian dobel"); c.players[0].pos = 38; c.rng = dice(1, 2); expect(c.act("a", { t: "roll" })).toContainEqual({ t: "pay", p: "", q: "a", n: SALARY * 2 });
+    const c = hit("wni", "Gaji dobel, bendaharanya lagi jatuh cinta"); c.players[0].pos = 38; c.rng = dice(1, 2); expect(c.act("a", { t: "roll" })).toContainEqual({ t: "pay", p: "", q: "a", n: THEMES.wni.salary * 2 });
   });
   it("gratis sewa: tidak bayar, dan ambil alih tetap bayar harga biasa", () => {
     const g = hit("normal", "Kereta mogok nasional"); g.own[5] = { p: 1, level: 0 }; g.rng = dice(1, 4);
@@ -315,8 +315,8 @@ describe("kartu pasif", () => {
   const draw = (theme: ThemeId, kind: string, f = (_: any) => {}) => {
     const g = new Juragan(["a", "b", "c"], theme, 0, seeded(1)) as any;
     for (const p of g.players) p.card = null;
-    const at = THEMES[theme].board.findIndex((x) => x.t === "card"), n = THEMES[theme].cards.findIndex((c) => kind in c.fx);
-    g.rng = dice(1, 2); g.deck = [n]; g.players[0].pos = (at + 37) % 40; f(g);
+    const n = THEMES[theme].cards.findIndex((c) => kind in c.fx), deck = THEMES[theme].cards[n].deck, at = THEMES[theme].board.findIndex((x) => x.t === "card" && x.deck === deck);
+    g.rng = dice(1, 2); g.decks[deck] = [n]; g.players[0].pos = (at + 37) % 40; f(g);
     g.act("a", { t: "roll" });
     return g;
   };
@@ -348,6 +348,50 @@ describe("kartu pasif", () => {
   });
 });
 
+describe("WNI Simulator", () => {
+  const draw = (kind: string, f = (_: any) => {}) => {
+    const g = new Juragan(["a", "b", "c"], "wni", 0, seeded(1)) as any, t = THEMES.wni, n = t.cards.findIndex((c) => kind in c.fx), deck = t.cards[n].deck;
+    g.players[0].pos = (t.board.findIndex((x) => x.t === "card" && x.deck === deck) + 37) % 40; g.rng = dice(1, 2, 4, 5, 6); g.decks[deck] = [n]; f(g);
+    return [g, g.act("a", { t: "roll" })] as const;
+  };
+  it("petak Nasib dan Keluh Kesah mengambil dari tumpukannya sendiri", () => {
+    for (const deck of [0, 1]) {
+      const g = new Juragan(["a", "b"], "wni", 0, seeded(3)) as any, pile = g.fill(deck).filter((c: any) => typeof c === "number");
+      expect(pile).toHaveLength(20); expect(pile.every((c: number) => THEMES.wni.cards[c].deck === deck)).toBe(true);
+    }
+    const [g, ev] = draw("seize"); expect(ev).toContainEqual({ t: "card", p: "a", text: THEMES.wni.cards.find((c) => "seize" in c.fx)!.text, deck: 1 }); expect(g.decks[0]).toEqual([]);
+  });
+  it("Easy dan Hardcore: papan, kartu, modal, gaji, dan pajaknya beda", () => {
+    const [easy, hard] = (["sawit", "wni"] as const).map((x) => new Juragan(["a", "b"], x, 0, seeded(1)) as any);
+    expect([easy, hard].map((g) => [g.players[0].cash, THEMES[g.theme as ThemeId].family])).toEqual([[2500, "WNI Simulator"], [1000, "WNI Simulator"]]);
+    for (const [g, tax] of [[easy, 50], [hard, 150]] as const) {
+      const t = THEMES[g.theme as ThemeId]; g.players[0].pos = t.board.findIndex((x) => x.t === "tax") - 3; g.rng = dice(1, 2);
+      g.act("a", { t: "roll" }); expect([g.players[0].cash, g.pot]).toEqual([t.start - tax, tax]);
+    }
+    expect(GAMES.juragan.modes).toContain("sawit-10");
+  });
+  it("Hardcore: antre tiga giliran sebelum bebas sendiri", () => {
+    const g = new Juragan(["a", "b"], "wni", 0, seeded(1)) as any; Object.assign(g.players[0], { pos: 10, jailed: true });
+    const held = [1, 2, 3].map(() => { g.cur = 0; g.phase = "roll"; g.rng = dice(1, 2); g.act("a", { t: "roll" }); return g.players[0].jailed; });
+    expect(held).toEqual([true, true, false]);
+  });
+  it("semua lawan dilewati, gilirannya kembali ke kamu", () => {
+    const [g] = draw("freeze"); expect([g.turn, g.round, g.players.map((p: any) => p.skip)]).toEqual(["a", 2, [false, false, false]]);
+  });
+  it("semua nyasar kecuali yang tertahan, tanpa bayar sewa", () => {
+    const [g] = draw("scatter", (g) => { Object.assign(g.players[2], { pos: 10, jailed: true }); for (let i = 1; i < 40; i++) if ("price" in THEMES.wni.board[i]) g.own[i] = { p: 1, level: 1 }; });
+    expect(g.players.map((p: any) => p.pos)).toEqual([23, 30, 10]); expect(g.players.map((p: any) => p.cash)).toEqual([1150, 1000, 1000]); // gaji karena kartunya di petak 1
+  });
+  it("uang dua pemain dibagi rata", () => {
+    const [g] = draw("even", (g) => { g.players[1].cash = 100; g.players[2].cash = 501; }); // yang terpilih c
+    expect(g.players.map((p: any) => p.cash)).toEqual([826, 100, 825]);
+  });
+  it("jalur tol mengambil petak kosong termurah, bangunan aman", () => {
+    const [g] = draw("seize", (g) => { g.own[2] = { p: 0, level: 1 }; g.own[39] = { p: 0, level: 0 }; g.own[6] = { p: 0, level: 0 }; g.own[4] = { p: 0, level: 0 }; });
+    expect(Object.keys(g.own)).toEqual(["2", "4", "39"]); expect(g.players[0].cash).toBe(1050);
+  });
+});
+
 describe("mode Kilat", () => {
   const kilat = (theme: ThemeId, n: number, seed: number) => new Juragan(["a", "b", "c", "d"].slice(0, n), theme, 0, seeded(seed), "10");
   it("tiap pemain dapat satu petak dari tiap kelas harga, dan kekayaan awalnya sama", () => {
@@ -357,7 +401,7 @@ describe("mode Kilat", () => {
       g.players.forEach((x, p) => {
         const groups = own.filter(([, o]) => o.p === p && o.level === 0).map(([k]) => { const t = THEMES[theme].board[+k]; return t.t === "prop" ? t.group : -1; }).sort((a, b) => a - b);
         expect(groups.map((v, k) => KILAT.deal[k].includes(v))).toEqual(KILAT.deal.map(() => true));
-        expect([g.worth(p), x.cash >= KILAT.worth - 160 - 280 - 400]).toEqual([KILAT.worth, true]);
+        expect([g.worth(p), x.cash > 0]).toEqual([kilatWorth(THEMES[theme]), true]);
       });
     }
   });
@@ -373,7 +417,7 @@ describe("mode Kilat", () => {
       const g = kilat(theme, 4, 7);
       for (let k = 0; !g.winner; k++) { if (k > 2000) throw new Error("macet"); if (g.actors.length) g.bot(g.actors[0]); else g.step(); }
       const lines = g.recap(["a", "b", "c", "d"]).chart!.lines;
-      expect([g.round, ...lines.map((l) => l[0]), lines[0].length]).toEqual([KILAT.rounds, ...lines.map(() => KILAT.worth), KILAT.rounds + 1]);
+      expect([g.round, ...lines.map((l) => l[0]), lines[0].length]).toEqual([KILAT.rounds, ...lines.map(() => kilatWorth(THEMES[theme])), KILAT.rounds + 1]);
     }
   });
   it("lobby menerima tema baru dan Kilat, dan bawaannya tetap 30 putaran", () => {

@@ -1,7 +1,7 @@
 // Papan Monopoly 3D: petak bergambar, bangunan yang jatuh ke lahannya, pion berhuruf, dan dua dadu.
 import { BoxGeometry, ConeGeometry, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, type Material, Object3D, ShadowMaterial, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { LANDMARK, SIZE, TAX, type Theme } from "../../server/src/juragan-data";
+import { LANDMARK, SIZE, type Theme } from "../../server/src/juragan-data";
 import { CELLS, SIDE, spot } from "./juraganspot";
 import { canvasTexture, FONT, kit, loop, paper } from "./kit3d";
 import { COLORS, die3d, textIn, troop } from "./pieces3d";
@@ -26,8 +26,10 @@ export interface JuraganStage extends Fits { draw(s: JuraganScene): void; /** Se
 /** Lebar petak di layar kalau seluruh papan terlihat, dan letak tulisan tengah papan */
 export interface JuraganFit { cell: number; x: number; y: number }
 
-const FELT: Record<Theme["id"], string> = { normal: "#1f6b57", wni: "#8c3a2b", it: "#1f4272", corporate: "#4a4560", kos: "#7d5a1c", jakarta: "#3b4046" };
+const FELT: Record<Theme["id"], string> = { normal: "#1f6b57", wni: "#8c3a2b", sawit: "#47661c", it: "#1f4272", corporate: "#4a4560", kos: "#7d5a1c", jakarta: "#3b4046" };
 const GROUPS = ["#8a5a34", "#2f9fb8", "#c2408f", "#e07b1a", "#d9381e", "#d9a514", "#2b8449", "#2f6fc4"];
+/** Warna tumpukan kartu kedua */
+const GRIPE = "#0f6e68";
 /** Lebar petak dalam satuan three.js; papannya selalu 14 satuan */
 const S = 14 / CELLS;
 /** Pion berdiri di pinggir petak supaya nama petak dan pemiliknya tetap terbaca */
@@ -43,13 +45,18 @@ function paint(g: CanvasRenderingContext2D, theme: Theme, s: JuraganScene, far: 
   g.restore();
   g.fillStyle = "#ffe9b0"; textIn(g, "MONOPOLY", CELLS / 2, 2.1, 7, 1, 1.05);
   g.fillStyle = "#d5efe4"; textIn(g, theme.name, CELLS / 2, 3.25, 7, 1, 0.42, 700);
+  const at: [number, number, number][] = [[3.1, 4.3, -0.3], [7.9, 4.3, 0.24], [3.2, 9, 0.2], [7.8, 9, -0.26]];
+  theme.stamps?.slice(0, 4).forEach((text, i) => {
+    g.save(); g.translate(at[i][0], at[i][1]); g.rotate(at[i][2]); g.fillStyle = g.strokeStyle = "rgb(255 214 120 / .5)"; g.lineWidth = 0.05;
+    g.strokeRect(-1.2, -0.3, 2.4, 0.6); textIn(g, text, 0, -0.16, 2.1, 1, 0.36); g.restore();
+  });
   theme.board.forEach((t, i) => {
-    const [r, c] = spot(i), own = s.own.find((o) => o.tile === i), x = c + 0.5;
+    const [r, c] = spot(i), gripe = t.t === "card" && t.deck > 0, mark = theme.mark ?? "?", own = s.own.find((o) => o.tile === i), x = c + 0.5;
     g.save(); g.beginPath(); g.rect(c, r, 1, 1); g.clip();
-    const bg = { start: "#c9efc6", jail: "#f7d2c6", gotojail: "#f7d2c6", card: "#e6d8f5", tax: "#f3e3c0", free: "#cfe4f7", station: "#dfe6ee", util: "#e3eef0", prop: "#fffaf0" }[t.t];
+    const bg = { start: "#c9efc6", jail: "#f7d2c6", gotojail: "#f7d2c6", card: gripe ? "#cdeae6" : "#e6d8f5", tax: "#f3e3c0", free: "#cfe4f7", station: "#dfe6ee", util: "#e3eef0", prop: "#fffaf0" }[t.t];
     g.fillStyle = "#6d5b41"; g.fillRect(c, r, 1, 1);
     g.fillStyle = bg; g.fillRect(c + 0.012, r + 0.012, 0.976, 0.976);
-    if (far) { distant(g, t, own, r, c, s.pot); g.restore(); return; }
+    if (far) { distant(g, t, own, r, c, s.pot, theme.mark); g.restore(); return; }
     if (t.t === "prop") { g.fillStyle = GROUPS[t.group]; g.fillRect(c + 0.012, r + 0.012, 0.976, 0.21); }
     // Pita pemilik: warna dan namanya, supaya tidak tertukar dengan warna kelompok di atas petak
     if (own) {
@@ -59,11 +66,11 @@ function paint(g: CanvasRenderingContext2D, theme: Theme, s: JuraganScene, far: 
     g.fillStyle = "#172033";
     const end = textIn(g, theme.tiles[i], x, r + (t.t === "prop" ? 0.245 : 0.07), 0.93, 2, 0.18);
     const price = "price" in t ? t.price : 0;
-    const note = own ? "" : price ? String(price) : t.t === "tax" ? `bayar ${TAX}` : t.t === "free" && s.pot > 0 ? `kas ${s.pot}` : "";
+    const note = own ? "" : price ? String(price) : t.t === "tax" ? `bayar ${theme.tax}` : t.t === "free" && s.pot > 0 ? `kas ${s.pot}` : "";
     if (note) { g.fillStyle = "#5a6478"; textIn(g, note, x, r + 0.79, 0.9, 1, 0.17, 700); }
-    const icon = { start: "\u2191", jail: "", gotojail: "!", card: "?", tax: "%", free: "P", station: "", util: "", prop: "" }[t.t], mid = (end + r + (own ? 0.65 : note ? 0.79 : 0.95)) / 2;
+    const icon = { start: "\u2191", jail: "", gotojail: "!", card: "deck" in t && t.deck ? mark : "?", tax: "%", free: "P", station: "", util: "", prop: "" }[t.t], mid = (end + r + (own ? 0.65 : note ? 0.79 : 0.95)) / 2;
     if (icon) {
-      g.fillStyle = { start: "#2b8449", gotojail: "#c8321e", card: "#7a45a8", tax: "#a8721a", free: "#2359a3" }[t.t as "start"];
+      g.fillStyle = { start: "#2b8449", gotojail: "#c8321e", card: "deck" in t && t.deck ? GRIPE : "#7a45a8", tax: "#a8721a", free: "#2359a3" }[t.t as "start"];
       g.beginPath(); g.arc(x, mid, 0.17, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = `800 0.24px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(icon, x, mid + 0.012);
     }
     if (t.t === "util") { g.fillStyle = "#e0a100"; g.beginPath(); for (const [px, py] of [[0.03, -0.15], [-0.1, 0.03], [-0.01, 0.03], [-0.04, 0.15], [0.1, -0.03], [0.01, -0.03]]) g.lineTo(x + px, mid + py); g.fill(); }
@@ -73,15 +80,15 @@ function paint(g: CanvasRenderingContext2D, theme: Theme, s: JuraganScene, far: 
   });
 }
 
-function distant(g: CanvasRenderingContext2D, t: Theme["board"][number], own: JuraganScene["own"][number] | undefined, r: number, c: number, pot: number) {
+function distant(g: CanvasRenderingContext2D, t: Theme["board"][number], own: JuraganScene["own"][number] | undefined, r: number, c: number, pot: number, mark = "?") {
   const x = c + 0.5, top = t.t === "prop" ? 0.3 : 0.03;
   if (t.t === "prop") { g.fillStyle = GROUPS[t.group]; g.fillRect(c + 0.012, r + 0.012, 0.976, 0.28); }
   if (own) { g.fillStyle = COLORS[own.color]; g.fillRect(c + 0.012, r + 0.6, 0.976, 0.388); g.fillStyle = "#fff"; textIn(g, own.rent.replace("sewa ", "").replace(" dadu", ""), x, r + 0.635, 0.9, 1, 0.33); }
-  const price = "price" in t ? t.price : 0, icon = { start: "\u2191", jail: "", gotojail: "!", card: "?", tax: "%", free: "P", station: "", util: "", prop: "" }[t.t];
+  const price = "price" in t ? t.price : 0, icon = { start: "\u2191", jail: "", gotojail: "!", card: "deck" in t && t.deck ? mark : "?", tax: "%", free: "P", station: "", util: "", prop: "" }[t.t];
   if (price && !own) { g.fillStyle = "#3d475c"; textIn(g, String(price), x, r + (t.t === "prop" ? 0.48 : 0.65), 0.9, 1, 0.33); }
   const mid = icon ? r + 0.5 : r + top + 0.3;
   if (icon) {
-    g.fillStyle = { start: "#2b8449", gotojail: "#c8321e", card: "#7a45a8", tax: "#a8721a", free: "#2359a3" }[t.t as "start"];
+    g.fillStyle = { start: "#2b8449", gotojail: "#c8321e", card: "deck" in t && t.deck ? GRIPE : "#7a45a8", tax: "#a8721a", free: "#2359a3" }[t.t as "start"];
     g.beginPath(); g.arc(x, mid, 0.34, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = `800 0.5px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(icon, x, mid + 0.03);
     if (t.t === "free" && pot > 0) { g.fillStyle = "#172033"; textIn(g, String(pot), x, r + 0.75, 0.9, 1, 0.24); }
   }
@@ -101,9 +108,13 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
   g.scale(220, 220);
   const top = new Mesh(own(new PlaneGeometry(14, 14)), own(new MeshStandardMaterial({ map, roughness: 0.6 })));
   top.rotation.x = -Math.PI / 2; top.receiveShadow = true; world.add(top);
-  // Tumpukan kartu nasib di tengah papan
-  const deck = new Mesh(own(new RoundedBoxGeometry(1.5, 0.3, 2.05, 3, 0.08)), own(new MeshStandardMaterial({ color: "#7a45a8", roughness: 0.4 })));
-  deck.position.set(-3.2, 0.15, 0); deck.rotation.y = 0.4; deck.castShadow = true; world.add(deck);
+  // Tumpukan kartu di tengah papan, satu untuk tiap jenis
+  const stacks = new Group(), block = own(new RoundedBoxGeometry(1.5, 0.3, 2.05, 3, 0.08));
+  theme.decks.forEach((_, i) => {
+    const deck = new Mesh(block, own(new MeshStandardMaterial({ color: i ? GRIPE : "#7a45a8", roughness: 0.4 })));
+    deck.position.set(i ? 3.2 : -3.2, 0.15, 0); deck.rotation.y = i ? -0.4 : 0.4; deck.castShadow = true; stacks.add(deck);
+  });
+  world.add(stacks);
 
   const flat = (color: string, roughness = 0.6) => own(new MeshStandardMaterial({ color, roughness }));
   const wall = flat("#fff3dc"), glass = flat("#7fc4e8", 0.2), door = flat("#6b3f1d"), white = flat("#ffffff");
@@ -237,7 +248,8 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
     if (s.want) goal.set((col - SIDE / 2) * S, 0, (r - SIDE / 2) * S); else goal.set(0, 0, 0);
     // Di HP dadunya diperbesar selama seluruh papan terlihat
     const big = !s.want && !s.free && tall ? 2 : 1;
-    deck.visible = !s.want;
+    stacks.visible = !s.want;
+    stacks.position.z = big > 1 && theme.decks.length > 1 ? 2.8 : 0; // dadu besar menutupi tumpukan kedua
     const near = (n: number) => Math.max(2.3, Math.min(SIDE - 2.3, n));
     // Seluruh papan: dadu di tengah. Kamera dekat: dadu di samping pion yang jalan.
     const x = s.want ? (near(col) - SIDE / 2) * S : tall ? 1 : 0.5, z = s.want ? (near(r) - SIDE / 2) * S : tall ? 0.6 : -0.3;

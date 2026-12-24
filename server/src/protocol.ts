@@ -79,7 +79,8 @@ export type GameEvent =
   | { t: "roll"; p: string; dice: [number, number] }
   /** steps 0 = pindah langsung (masuk penjara) */
   | { t: "move"; p: string; from: number; steps: number }
-  | { t: "card"; p: string; text: string }
+  /** deck = nomor tumpukan di THEMES[tema].decks */
+  | { t: "card"; p: string; text: string; deck: number }
   /** Uang berpindah dari p ke q; "" = bank atau kas */
   | { t: "pay"; p: string; q: string; n: number }
   /** Kejadian papan Monopoly, nomor di THEMES[tema].news */

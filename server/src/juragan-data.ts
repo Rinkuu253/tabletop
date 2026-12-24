@@ -1,9 +1,11 @@
 // Data papan dan tema. Tanpa import runtime karena client juga memakainya.
 // Tema baru = satu entri di THEMES; aturan main tidak perlu disentuh.
-export type ThemeId = "normal" | "wni" | "it" | "corporate" | "kos" | "jakarta";
+export type ThemeId = "normal" | "wni" | "sawit" | "it" | "corporate" | "kos" | "jakarta";
 
 export type Tile =
-  | { t: "start" | "jail" | "free" | "gotojail" | "card" | "tax" }
+  | { t: "start" | "jail" | "free" | "gotojail" | "tax" }
+  /** Nomor tumpukan kartunya di Theme.decks */
+  | { t: "card"; deck: number }
   | { t: "prop"; group: number; price: number }
   | { t: "station"; price: number }
   /** Sewanya kelipatan jumlah dadu */
@@ -11,6 +13,7 @@ export type Tile =
 
 /** Empat pojok sama di semua tema: 0 start, 10 penjara, 20 parkir, 30 masuk penjara */
 export const SIZE = 40, JAIL = 10, FREE = 20;
+/** Angka bawaan; tema boleh punya angka sendiri di start, salary, tax, dan term */
 export const START_CASH = 1500, SALARY = 200, TAX = 100, /** Giliran tertahan sebelum bebas sendiri */ TERM = 2, MAX_LEVEL = 4;
 /** Tingkat 1-3 = jumlah rumah, 4 = landmark. Ambil alih biasa hanya sampai 2 rumah; sisanya butuh kartu. */
 export const LANDMARK = 4, OPEN_TAKE = 2;
@@ -76,15 +79,27 @@ export type Effect =
   /** Jalan lagi; lewat satu giliran; tukar tempat dengan pemain acak; ke lahan kosong terdekat */
   | { again: true } | { skip: true } | { swap: true } | { vacant: true }
   /** Sewa petakmu dobel sampai giliranmu berikutnya; dapat kartu aksi; kartu aksimu hilang */
-  | { boost: true } | { action: true } | { drop: true };
+  | { boost: true } | { action: true } | { drop: true }
+  /** Semua lawan lewat satu giliran; semua yang tidak tertahan pindah ke petak acak; uang tunaimu dan satu pemain acak dibagi rata; petak kosongmu yang termurah diambil negara, diganti setengah harga */
+  | { freeze: true } | { scatter: true } | { even: true } | { seize: true };
 export interface Theme {
   id: ThemeId; name: string; about: string; unit: string;
+  /** Tema yang family-nya sama tampil sebagai satu pilihan di lobby, lalu dipilih lewat nama mode-nya */
+  family?: string; mode?: string;
+  /** Modal awal, gaji tiap lewat start, pajak, dan lama tertahan */
+  start: number; salary: number; tax: number; term: number;
   board: Tile[]; tiles: string[];
-  /** Nama petak kartu */
+  /** Tumpukan kartu. Satu petak kartu mengambil dari satu tumpukan. */
+  decks: string[];
+  /** Tanda di petak dan punggung kartu tumpukan kedua */
+  mark?: string;
+  /** Nama semua petak kartu, untuk di tengah kalimat */
   chance: string;
+  /** Cap miring di kain tengah papan */
+  stamps?: string[];
   /** Sebutan satu bangunan, dan nama tingkat tertinggi */
   house: string; landmark: string;
-  cards: { text: string; fx: Effect }[];
+  cards: { text: string; fx: Effect; deck: number }[];
   news: News[];
 }
 /** Kejadian yang mengenai seluruh papan, tiap NEWS_EVERY putaran. rent, build, dan salary berlaku NEWS_LAST putaran; pay langsung selesai. */
@@ -94,25 +109,25 @@ export const NEWS_EVERY = 5, NEWS_LAST = 2;
 
 const PRICES = [[60, 60], [100, 100, 120], [140, 140, 160], [180, 180, 200], [220, 220, 240], [260, 260, 280], [300, 300, 320], [350, 400]];
 /**
- * Papan ditulis per sisi: "2 Padang" = lahan kelompok 2, "S" stasiun, "U" utilitas, "X" pajak, "C" kartu.
+ * Papan ditulis per sisi: "2 Padang" = lahan kelompok 2, "S" stasiun, "U" utilitas, "X" pajak, "C" kartu, "K" kartu dari tumpukan kedua.
  * Harga lahan mengikuti urutannya di kelompok, jadi letaknya boleh diacak sesuka tema.
  */
-function lay(corners: [string, string, string, string], chance: string, sides: [string, string, string, string]) {
-  const board: Tile[] = [], tiles: string[] = [], seen = PRICES.map(() => 0);
+function lay(corners: [string, string, string, string], names: string | string[], sides: [string, string, string, string]) {
+  const decks = [names].flat(), board: Tile[] = [], tiles: string[] = [], seen = PRICES.map(() => 0);
   sides.forEach((side, k) => {
     board.push({ t: (["start", "jail", "free", "gotojail"] as const)[k] }); tiles.push(corners[k]);
     for (const slot of side.split(", ")) {
       const kind = slot[0], name = slot.slice(2);
-      board.push(kind === "C" ? { t: "card" } : kind === "X" ? { t: "tax" } : kind === "S" ? { t: "station", price: 200 } : kind === "U" ? { t: "util", price: 150 } : { t: "prop", group: +kind, price: PRICES[+kind][seen[+kind]++] });
-      tiles.push(name || chance);
+      board.push(kind === "C" || kind === "K" ? { t: "card", deck: +(kind === "K") } : kind === "X" ? { t: "tax" } : kind === "S" ? { t: "station", price: 200 } : kind === "U" ? { t: "util", price: 150 } : { t: "prop", group: +kind, price: PRICES[+kind][seen[+kind]++] });
+      tiles.push(name || decks[+(kind === "K")]);
     }
   });
-  return { board, tiles, chance };
+  return { board, tiles, decks, chance: decks.join(" atau ") };
 }
 type Go = { go: string };
 /** Kartu "pergi ke" ditulis dengan nama petaknya */
-const theme = (x: Omit<Theme, "board" | "tiles" | "chance" | "cards" | "news">, map: ReturnType<typeof lay>, cards: [string, Effect | Go][], news: [string, NewsFx][]): Theme =>
-  ({ ...x, ...map, news: news.map(([text, fx]) => ({ text, fx })), cards: cards.map(([text, fx]) => ({ text, fx: "go" in fx ? { to: map.tiles.indexOf(fx.go) } : fx })) });
+const theme = (x: Omit<Theme, "board" | "tiles" | "decks" | "chance" | "cards" | "news" | "start" | "salary" | "tax" | "term"> & Partial<Pick<Theme, "start" | "salary" | "tax" | "term">>, map: ReturnType<typeof lay>, cards: [string, Effect | Go, deck?: number][], news: [string, NewsFx][]): Theme =>
+  ({ start: START_CASH, salary: SALARY, tax: TAX, term: TERM, ...x, ...map, news: news.map(([text, fx]) => ({ text, fx })), cards: cards.map(([text, fx, deck = 0]) => ({ text, deck, fx: "go" in fx ? { to: map.tiles.indexOf(fx.go) } : fx })) });
 
 export const THEMES: Record<ThemeId, Theme> = {
   normal: theme({ id: "normal", name: "Normal", about: "Keliling kota-kota di Indonesia. Papan paling seimbang.", unit: "jt", house: "rumah", landmark: "Landmark" },
@@ -132,22 +147,72 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Musim mudik", { rent: 2, on: "station" }], ["Libur panjang di selatan", { rent: 2, on: [5] }], ["Promo toko bangunan", { build: 0.5 }],
       ["Kereta mogok nasional", { rent: 0, on: "station" }], ["Bansos cair", { pay: 100 }], ["Pajak dadakan", { pay: -75 }],
     ]),
-  wni: theme({ id: "wni", name: "WNI Simulator", about: "Paling banyak kartu Nasib. Hidup tidak bisa ditebak.", unit: "jt", house: "lapak", landmark: "Ruko Legendaris" },
-    lay(["Gajian", "Kejebak Macet", "Tanggal Merah", "Ban Bocor"], "Nasib", [
-      "C, 0 Gerobak Cilok, 0 Angkringan, S Pangkalan Ojek, C, 1 Warkop, 1 Warteg, U Token Listrik, 1 Burjo",
-      "C, 2 Kos 3x3, 2 Kontrakan Petak, 2 Kos Eksklusif, X Iuran RT, C, 3 Laundry Kiloan, 3 Konter Pulsa, 3 Fotokopian",
-      "4 Toko Kelontong, S Terminal, 4 Bengkel Motor, C, 4 Pom Mini, 5 Lapangan Futsal, C, 5 Warnet, 5 Kafe Kopi Susu",
-      "6 Minimarket, C, 6 Rumah Makan Padang, U Galon Isi Ulang, 6 Gedung Kondangan, S Stasiun KRL, 7 Perumahan Cluster, C, 7 Ruko Pinggir Jalan",
+  sawit: theme({ id: "sawit", name: "WNI Easy", family: "WNI Simulator", mode: "Easy: Juragan Sawit", about: "Modal 2500, gaji 300, dan kartunya lebih sering untung. Cocok buat main santai.", unit: "M", house: "pabrik", landmark: "Istana Sawit", mark: "$", stamps: ["CAIR", "ACC", "ATAS NAMA KUCING", "AMAN"], start: 2500, salary: 300, tax: 50 },
+    lay(["Cair Lagi", "Sel Ber-AC", "Kapal Pesiar Dinas", "Ketahuan Juga"], ["Sawit", "Orang Dalam"], [
+      "0 Sawit Dalam Pot, C, 0 Sawit Pekarangan, S Helikopter Kebun, 1 Sawit Trotoar, K, 1 Sawit Rooftop, U Solar Entah Siapa, 1 Sawit Lapangan Golf",
+      "2 Warung Fiktif, K, 2 Yayasan Kucing, 2 PT Cuma Kop Surat, C, 3 Rapat di Puncak, 3 Studi Banding Pantai, K, 3 Dinas ke Swiss",
+      "C, 4 Jembatan di Laporan, 4 Aspal Setipis Tisu, 4 Gedung Kosong Megah, K, 5 Tambang di Halaman, 5 Kilang Rahasia, U Air Satu Kampung, 5 Pabrik Minyak",
+      "6 Vila Nama Sopir, C, 6 Ruko Nama Keponakan, S Jet Pinjaman Teman, 6 Pulau Kado Ultah, X Dana Pencitraan, 7 Rekening Luar Negeri, K, 7 Sawit Sampai Bulan",
     ]), [
-      ["THR cair", { money: 200 }], ["Nemu uang di saku celana", { money: 50 }], ["Motor turun mesin", { money: -100 }], ["Paket COD datang, lupa pernah pesan", { money: -75 }],
-      ["Arisan keluar namamu", { each: 50 }], ["Kondangan tiga kali seminggu", { each: -25 }], ["Tetangga pinjam duit, entah kapan balik", { alms: 100 }],
-      ["Diajak investasi bodong di grup keluarga", { gamble: 200 }], ["Iuran tujuhbelasan, semua ikut bayar", { all: 50 }], ["Banjir, semua kerendam", { quakeAll: true }],
-      ["Hujan deras, semua jalan macet", { jail: true }], ["Dompet ketinggalan di rumah", { back: 3 }], ["Ikut rombongan mudik", { station: true }],
-      ["Ternyata besok libur, gas lagi", { again: true }], ["Ketiduran, turun di tempat orang", { swap: true }], ["Warungmu viral", { boost: true }],
-      ["Punya kenalan orang dalam", { action: true }], ["Masuk angin", { skip: true }],
+      ["Panen sawit, duitnya pulang naik truk sendiri", { money: 200 }], ["Sawit tumbuh di sela keramik, tetap dipanen", { money: 100 }],
+      ["Harga sawit naik waktu kamu lagi tidur siang", { money: 150 }], ["Buahnya jatuh sendiri, tinggal dipungut orang lain buat kamu", { money: 75 }],
+      ["Karung pupuk isinya ternyata uang", { money: 125 }], ["Investor datang bawa koper, pulangnya lupa bawa", { money: 150 }],
+      ["Semua gorengan di negara ini pakai minyakmu", { each: 75 }], ["Mandor salah hitung, hasilnya dua kali", { salary: true }],
+      ["Sawitmu ikut lomba kecantikan dan menang", { boost: true }], ["Truk sawit parkir melintang, semua lawan tertahan", { freeze: true }],
+      ["Bibit sawitmu tumbuh di lahan yang masih kosong", { vacant: true }], ["Ngecek kebun, turunnya dari langit", { station: true }],
+      ["Panen kelar sebelum mulai, lanjut jalan", { again: true }], ["Satu meja arisan sama yang punya pabrik", { action: true }],
+      ["Dipanggil pulang, uangnya sudah kepanjangan antre", { go: "Cair Lagi" }], ["Naik pohon sawit, kebablasan sampai bulan", { go: "Sawit Sampai Bulan" }],
+      ["Tebak-tebakan harga sawit lawan tengkulak", { gamble: 150 }], ["Ketuker helikopter sama kebun sebelah", { swap: true }],
+      ["Monyet kebun mogok kerja, minta asuransi", { money: -50 }], ["Pesta panen, sapinya kamu yang traktir", { each: -25 }],
+      ["Anggaran lem kertas cair dua miliar", { money: 200 }, 1], ["Perjalanan dinas ke ruang tamu, uang hariannya penuh", { money: 100 }, 1],
+      ["Jembatannya selesai, di laporan", { money: 150 }, 1], ["Berkasnya terbakar, padahal disimpan di akuarium", { money: 75 }, 1],
+      ["Semua orang titip salam, salamnya berbentuk amplop", { each: 50 }, 1], ["Ada amplop jatuh dari orang paling kaya", { rob: 200 }, 1],
+      ["Rapat lima menit, honornya sebulan", { salary: true }, 1], ["Setiap loket ternyata dijaga sepupumu", { action: true }, 1],
+      ["Tender dimenangkan perusahaan milik kucingmu", { boost: true }, 1], ["Belanja ke pasar pakai pengawalan lengkap", { freeze: true }, 1],
+      ["Dapat bocoran lahan kosong dari teman lama", { vacant: true }, 1], ["Diaudit adik ipar, hasilnya sangat rapi", { again: true }, 1],
+      ["Studi banding cara naik kapal pesiar", { go: "Kapal Pesiar Dinas" }, 1], ["Rapat soal hemat anggaran, tempatnya jauh", { go: "Dinas ke Swiss" }, 1],
+      ["Iuran sukarela yang wajib", { all: 50 }, 1], ["Rekening bersama ternyata betulan bersama", { even: true }, 1],
+      ["Koper ketukar di bandara", { gamble: 200 }, 1], ["Ketangkap, tapi selnya ada kolam renang", { jail: true }, 1],
+      ["Mendadak masuk angin waktu diminta penjelasan", { skip: true }, 1], ["Uangnya dikembalikan sedikit, difoto dari dua belas sisi", { money: -100 }, 1],
     ], [
-      ["Lebaran, semua cari makan", { rent: 2, on: [0, 1] }], ["Gajian dobel", { salary: 2 }], ["Mati lampu se-kecamatan", { rent: 0, on: "util" }],
-      ["Tukang lagi sepi order", { build: 0.5 }], ["Mudik massal", { rent: 2, on: "station" }], ["Iuran keamanan naik", { pay: -75 }],
+      ["Gaji ketiga belas cair tiga belas kali", { salary: 3 }], ["Harga minyak goreng naik, semua senyum", { rent: 2, on: [0, 1] }],
+      ["Musim studi banding", { rent: 2, on: [3] }], ["Proyek akhir tahun, pokoknya harus habis", { build: 0.5 }],
+      ["Tagihan listrik dan air nyasar ke alamat lain", { rent: 0, on: "util" }], ["Aset atas nama orang lain lagi naik daun", { rent: 2, on: [6] }],
+      ["Dana tidak terduga, sudah diduga", { pay: 150 }], ["Ada tamu tak diundang, semua mendadak dermawan", { pay: -100 }],
+    ]),
+  wni: theme({ id: "wni", name: "WNI Hardcore", family: "WNI Simulator", mode: "Hardcore: Pejuang Tanggal Tua", about: "Modal 1000, gaji 150, dan antreannya sampai 3 giliran. Buat yang suka tantangan.", unit: "jt", house: "lapak", landmark: "Candi Mangkrak", mark: ":(", stamps: ["BESOK YA", "BERKAS KURANG", "SABAR", "KATANYA GRATIS"], start: 1000, salary: 150, tax: 150, term: 3 },
+    lay(["Gaji Numpang Lewat", "Antrean Loket 3", "Rebahan Nasional", "Berkas Kurang Satu"], ["Nasib", "Keluh Kesah"], [
+      "C, 0 Warung Utang Dulu, 0 Warkop Colokan Rusak, S Angkot Ngetem, K, 1 Parkir Gaib, 1 Polisi Tidur Bangun, U Token Bunyi Terus, 1 Lubang Abadi",
+      "K, 2 Kos Tanpa Jendela, 2 Kontrakan Angker, 2 Rumah Mertua, X Pajak Napas, C, 3 Grup WA Keluarga, 3 Arisan Bodong, 3 Kondangan Mantan",
+      "4 Toko Meterai Langka, K, 4 Loket Istirahat, 4 Kantor Besok Aja, S Ojol Muter-Muter, 5 Proyek Galian Abadi, C, 5 Jembatan Cuma Foto, 5 Flyover Buntu",
+      "6 Gym Cuma Januari, K, 6 Kafe Kopi 85 Ribu, U Wi-Fi Tetangga, 6 Mal Kosong Estetik, K, 7 5 Menit dari Tol, C, 7 Istana Pinjol",
+    ]), [
+      ["THR cair, lima menit kemudian tinggal kenangan", { money: 25 }], ["Nemu gocap di celana yang mau kamu gadaikan", { money: 50 }],
+      ["Kucingmu lolos CPNS, gajinya kamu yang pegang", { salary: true }], ["Pakai batik ke pasar, dikira pejabat, semua orang nyetor", { each: 25 }],
+      ["Punya orang dalam. Dalam mimpi, tapi tetap dihitung", { action: true }], ["Seblak rasa skripsi buatanmu viral", { boost: true }],
+      ["Akhirnya libur, disuruh lembur di hari libur", { again: true }], ["Pasang strobo di motor bebek, semua lawan minggir", { freeze: true }],
+      ["Ketiduran di angkot, bangun-bangun jadi orang lain", { swap: true }], ["Peta digital mabuk, semua orang nyasar", { scatter: true }],
+      ["Warisan tanah ketemu, suratnya ditulis di bungkus gorengan", { vacant: true }], ["Dapat duduk di angkot tanpa memangku siapa-siapa", { station: true }],
+      ["Emak nyuruh pulang, alasannya nyusul", { go: "Gaji Numpang Lewat" }], ["Rumah impian ketemu, cicilannya lunas di kehidupan berikutnya", { go: "5 Menit dari Tol" }],
+      ["Dompetmu ketukar, isinya disepakati bagi dua", { even: true }], ["Orang kaya salah transfer, gengsi minta balik", { rob: 100 }],
+      ["Beli gorengan lima, dihitung tiga", { money: 25 }], ["Menang undian kulkas, pajaknya seharga dua kulkas", { money: -100 }],
+      ["Tuyulmu resign dan minta pesangon", { money: -100 }], ["Jadi pembicara seharian, dibayar piagam", { skip: true }],
+      ["Gajiku naik dua persen, harga telur sudah lari duluan", { money: -100 }, 1], ["Paket COD-ku datang: batu bata, ongkirnya dua kali", { money: -125 }, 1],
+      ["Titip motor ke teman, baliknya jadi sepeda", { money: -150 }, 1], ["Parkir semenit, tukangnya muncul dari dalam tanah", { money: -50 }, 1],
+      ["Mau bikin KTP, syaratnya fotokopi KTP", { jail: true }, 1], ["Kondangan empat kali sebulan, yang nikah mantanku semua", { each: -50 }, 1],
+      ["Ditanya kapan nikah, padahal ini resepsiku", { skip: true }, 1], ["Temanku pinjam duit, sekarang dia yang marah", { alms: 100 }, 1],
+      ["Tanahku kena jalur tol menuju tol yang lain", { seize: true }, 1], ["Pinjol menagihku lewat grup alumni TK", { wealth: 15 }, 1],
+      ["Banjir lagi, ikan lele sudah punya nomor rumah", { quakeAll: true }, 1], ["Tetangga yang renovasi, rumahku yang roboh", { quake: true }, 1],
+      ["Iuran tujuhbelasan, lombanya balap bayar iuran", { all: 50 }, 1], ["Trotoarnya habis, terpaksa jalan mundur", { back: 3 }, 1],
+      ["Kartu saktiku kecuci bareng celana", { drop: true }, 1], ["Disuruh pasang pagar seragam, yang jual pagar Pak RT", { repair: 30 }, 1],
+      ["Om di grup keluarga bilang investasinya pasti aman", { gamble: 250 }, 1], ["Katanya ngopi bentar, dompetku ikut diseduh", { go: "Kafe Kopi 85 Ribu" }, 1],
+      ["Antre dua jam, ternyata ini antrean seblak", { go: "Loket Istirahat" }, 1], ["Curhat di medsos, netizen patungan, admin ambil separuh", { each: 25 }, 1],
+    ], [
+      ["Gaji dobel, bendaharanya lagi jatuh cinta", { salary: 2 }], ["Token bunyi se-kecamatan, semua pura-pura tidak dengar", { rent: 0, on: "util" }],
+      ["Mudik massal, tarif ikut perasaan sopir", { rent: 2, on: "station" }], ["Semua mantan nikah di hari yang sama", { rent: 2, on: [3] }],
+      ["Jembatan diresmikan ketiga kalinya, tetap belum nyambung", { rent: 2, on: [5] }], ["Akhir bulan, satu negara makan ngutang", { rent: 2, on: [0] }],
+      ["Tanggal 1 Januari, semua mendadak mau kurus", { rent: 2, on: [6] }], ["Diskon semen, semennya sudah jadi batu", { build: 0.5 }],
+      ["Bansos cair, isinya kalender", { pay: 25 }], ["Tarif napas naik, menguap kena dobel", { pay: -100 }],
     ]),
   it: theme({ id: "it", name: "IT Daily", about: "Banyak node dan utilitas, dan server bisa mati serentak.", unit: "cr", house: "server", landmark: "Region Utama" },
     lay(["Sprint Baru", "War Room", "WFH", "Prod Down"], "Tiket", [
@@ -219,6 +284,8 @@ export const THEMES: Record<ThemeId, Theme> = {
     ]),
 };
 
+/** Kekayaan awal mode Kilat, mengikuti modal temanya */
+export const kilatWorth = (t: Theme) => KILAT.worth + t.start - START_CASH;
 /** "2 rumah", "Landmark", atau "tanah" */
 export const levelName = (t: Theme, level: number) => (level === LANDMARK ? t.landmark : level ? `${level} ${t.house}` : "tanah");
 /** Nama semua petak jenis itu di tema ini */
@@ -228,12 +295,12 @@ export const named = (t: Theme, kind: Tile["t"]) => t.tiles.filter((_, i) => t.b
 export function effectText(fx: Effect, t: Theme): string {
   if ("money" in fx) return fx.money > 0 ? `Dapat ${fx.money}` : `Bayar ${-fx.money}`;
   if ("each" in fx) return fx.each > 0 ? `Dapat ${fx.each} dari tiap pemain` : `Bayar ${-fx.each} ke tiap pemain`;
-  if ("to" in fx) return fx.to === 0 ? `Maju ke ${t.tiles[0]}, dapat ${SALARY}, dan boleh bangun satu tingkat` : fx.to === FREE ? `Maju ke ${t.tiles[FREE]}, ambil semua uang kas` : `Maju ke ${t.tiles[fx.to]}`;
+  if ("to" in fx) return fx.to === 0 ? `Maju ke ${t.tiles[0]}, dapat ${t.salary}, dan boleh bangun satu tingkat` : fx.to === FREE ? `Maju ke ${t.tiles[FREE]}, ambil semua uang kas` : `Maju ke ${t.tiles[fx.to]}`;
   if ("back" in fx) return `Mundur ${fx.back} petak`;
   if ("jail" in fx) return `Masuk ${t.tiles[JAIL]}, giliran pindah`;
   if ("repair" in fx) return `Bayar ${fx.repair} untuk tiap petak dan tiap ${t.house}mu`;
   if ("wealth" in fx) return `Bayar ${fx.wealth}% dari total kekayaanmu`;
-  if ("salary" in fx) return `Dapat ${SALARY}`;
+  if ("salary" in fx) return `Dapat ${t.salary}`;
   if ("station" in fx) return `Maju ke yang terdekat di depanmu: ${named(t, "station").join(", ")}`;
   if ("quake" in fx) return `Satu ${t.house} di petakmu yang paling mahal hilang. ${t.landmark} aman`;
   if ("quakeAll" in fx) return `Semua pemain kehilangan satu ${t.house} di petak termahalnya. ${t.landmark} aman`;
@@ -247,15 +314,19 @@ export function effectText(fx: Effect, t: Theme): string {
   if ("vacant" in fx) return "Maju ke lahan kosong terdekat, boleh langsung dibeli";
   if ("boost" in fx) return "Semua sewa petakmu dobel sampai giliranmu berikutnya";
   if ("action" in fx) return "Dapat satu kartu aksi";
+  if ("freeze" in fx) return "Giliran berikutnya semua lawan dilewati";
+  if ("scatter" in fx) return "Semua pemain yang tidak tertahan pindah ke petak acak, tanpa bayar apa-apa";
+  if ("even" in fx) return "Uang tunaimu dan uang satu pemain acak digabung, lalu dibagi rata";
+  if ("seize" in fx) return "Petakmu yang termurah dan belum dibangun jadi kosong lagi, diganti setengah harganya";
   return "Kartu aksi yang kamu simpan hilang";
 }
 /** Kabar baik, buruk, atau belum tentu; untuk warna kartunya */
 export function moodOf(fx: Effect): "good" | "bad" | "maybe" {
   if ("money" in fx) return fx.money > 0 ? "good" : "bad";
   if ("each" in fx) return fx.each > 0 ? "good" : "bad";
-  if ("salary" in fx || "rob" in fx || "again" in fx || "boost" in fx || "action" in fx || "vacant" in fx) return "good";
+  if ("salary" in fx || "rob" in fx || "again" in fx || "boost" in fx || "action" in fx || "vacant" in fx || "freeze" in fx) return "good";
   if ("to" in fx) return fx.to === 0 || fx.to === FREE ? "good" : "maybe";
-  return "gamble" in fx || "swap" in fx || "station" in fx || "back" in fx ? "maybe" : "bad";
+  return "gamble" in fx || "swap" in fx || "station" in fx || "back" in fx || "scatter" in fx || "even" in fx ? "maybe" : "bad";
 }
 /** Pengali sewa petak i selama kejadian itu berlaku */
 export function newsRent(t: Theme, fx: NewsFx | null | undefined, i: number) {
@@ -271,7 +342,7 @@ export function newsText(fx: NewsFx, t: Theme): string {
     return fx.rent ? `Sewa ${fx.rent}x di ${where}` : `Gratis sewa di ${where}`;
   }
   if ("build" in fx) return "Biaya membangun setengah harga";
-  if ("salary" in fx) return `Gaji lewat ${t.tiles[0]} jadi ${SALARY * fx.salary}`;
+  if ("salary" in fx) return `Gaji lewat ${t.tiles[0]} jadi ${t.salary * fx.salary}`;
   return fx.pay > 0 ? `Semua pemain dapat ${fx.pay}` : `Semua pemain bayar ${-fx.pay} ke kas`;
 }
 export const newsGood = (fx: NewsFx) => ("pay" in fx ? fx.pay > 0 : !("rent" in fx) || fx.rent > 0);
