@@ -3,7 +3,7 @@ import type { Suit } from "../../../../../server/src/protocol";
 import { Face, name } from "../../../faces";
 import { useSize } from "../../ukuran";
 import { buzz, calm, finish, Frame, fx, jam, load, Modal, oops, play, Result, RUN, save, stats, useClock } from "../../kit";
-import { apply, canFinish, deal, finishStep, hint, legal, lifted, mv, rank, readMove, replay, search, suit, tapTo, winnable, won, type Draw, type Move, type Pile, type Solitaire } from "./rules";
+import { apply, canFinish, deal, finishStep, hint, legal, lifted, mv, rank, readMove, replay, suit, tapTo, winnable, won, type Draw, type Move, type Pile, type Solitaire } from "./rules";
 import "./style.css";
 
 const ID = "solitaire";
@@ -47,7 +47,7 @@ function layout(s: Solitaire, w: number, h: number) {
   s.waste.forEach((c, i) => { const k = Math.max(0, i - (s.waste.length - fan)); spots.push({ c, pile: "w", n: 1, x: col(5) - (fan - 1 - k) * cw * .3, y: 0, z: i, open: true }); });
   s.tab.forEach((t, i) => {
     const shut = s.down[i], up = t.length - shut, room = h - top - ch - 4;
-    let a = cw * .2, b = cw * .43;
+    let a = cw * .2, b = cw * .52;
     const need = shut * a + Math.max(0, up - 1) * b;
     if (need > room) { const f = room / need; a *= f; b *= f; }
     t.forEach((c, j) => spots.push({ c, pile: String(i), n: t.length - j, x: col(i), y: top + Math.min(j, shut) * a + Math.max(0, j - shut) * b, z: j, open: j >= shut }));
@@ -61,7 +61,7 @@ export default function Main() {
   const [end, setEnd] = useState<{ record: boolean; run: Run } | null>(null), [auto, setAuto] = useState(false);
   const [glow, setGlow] = useState<{ from: number[]; to: string } | null>(null), [lost, setLost] = useState<"" | "buntu" | "cari">("");
   const [drag, setDrag] = useState<{ pile: Pile; n: number; cards: number[]; dx: number; dy: number } | null>(null);
-  const { ref, w, h } = useSize<HTMLDivElement>();
+  const { ref, w, h } = useSize();
   const clock = useClock(!!run && !end, run?.ms), now = useRef(run); now.current = run;
   /** Rencana petunjuk yang masih berlaku, supaya petunjuk berikutnya melanjutkan jalan yang sama */
   const plan = useRef<{ moves: Move[]; at: number } | null>(null);
@@ -121,7 +121,7 @@ export default function Main() {
     setLost("cari");
     setTimeout(() => {
       let ok = 0, bad = r.moves.length;
-      while (bad - ok > 1) { const mid = (ok + bad) >> 1; if (search(replay(r.seed, r.draw, r.moves.slice(0, mid)), 1500).path) ok = mid; else bad = mid; }
+      while (bad - ok > 1) { const mid = (ok + bad) >> 1; if (hint(replay(r.seed, r.draw, r.moves.slice(0, mid)))?.sure) ok = mid; else bad = mid; }
       plan.current = null; commit({ ...r, moves: r.moves.slice(0, ok), hints: r.hints + 1 }); setLost("");
       oops(ok ? `Mundur ${r.moves.length - ok} langkah` : "Kembali ke awal");
     }, 60);
@@ -204,7 +204,7 @@ export default function Main() {
             const live = p.pile === "s" ? p.z === s.stock.length - 1 : p.pile === "w" ? p.z === s.waste.length - 1 : p.pile[0] === "f" ? p.c >> 2 === s.up[+p.pile[1]] - 1 : p.open;
             return (
               <div key={p.c} role={live ? "button" : undefined} aria-label={p.open ? nameOf(p.c) : live ? `Buka kartu, sisa ${s.stock.length}` : undefined} aria-hidden={!live || undefined}
-                className={`card sl-card${held ? " held" : ""}${hot ? (glow!.to === "no" ? " no" : " glow") : last ? " glow" : ""}${live ? "" : " idle"}`}
+                className={`card sl-card${held ? " sl-held" : ""}${hot ? (glow!.to === "no" ? " no" : " glow") : last ? " glow" : ""}${live ? "" : " sl-idle"}`}
                 style={{ transform: `translate(${p.x + (held ? drag!.dx : 0)}px, ${p.y + (held ? drag!.dy : 0)}px)`, zIndex: p.z + (held ? 200 : lift?.has(p.c) ? 100 : 0) }}
                 onPointerDown={live ? (e) => press(e, p) : undefined}>
                 {p.open ? <Face card={face(p.c)} /> : <span className="back" />}

@@ -11,7 +11,7 @@ const TAGS: Record<string, [Kind, string?]> = {
   pool: ["aksi", "biliar bilyar billiar snooker bola sodok"], bola: ["aksi", "sepak bola futsal football"],
 };
 const SOLO_WORDS: Record<string, string> = {
-  "2048": "angka geser", balok: "tetris block blast blok", kata: "wordle katla tebak", ranjau: "minesweeper bom", solitaire: "kartu klondike soliter", sudoku: "angka", ular: "snake uler", warna: "water sort tabung air",
+  "2048": "angka geser", balok: "tetris block blast blok", kata: "wordle katla tebak", ranjau: "minesweeper bom", solitaire: "kartu klondike soliter", sudoku: "angka", ular: "snake uler", warna: "water sort tabung air", menara: "poker balatro joker kartu", gua: "dungeon roguelike petualangan kartu slay spire",
 };
 
 export interface Seek { id: string; name: string; about: string; solo: boolean; /** Paling sedikit dan paling banyak pemain */ seats?: [number, number] }

@@ -9,6 +9,8 @@ import type { DatabaseSync } from "node:sqlite";
 const BEAT_MS = 2_000;
 /** Server yang diam selama ini dianggap mati, dan mejanya boleh diambil */
 const DEAD_MS = 10_000;
+/** Sesering ini dicoba dihidupkan sebelum dibuang */
+const TRIES = 5;
 /** Simpanan yang lebih tua dari ini tidak dihidupkan lagi */
 const OLD_MS = 2 * 60 * 60_000;
 
@@ -63,7 +65,12 @@ export class Store {
   run(restore: (x: Saved) => Promise<void>) {
     const every = (ms: number, fn: () => void) => this.timers.push(setInterval(() => this.quietly(fn), ms));
     const take = () => {
-      for (const x of this.claim()) restore(x).catch((e) => { console.error(`Meja ${x.code} gagal dihidupkan lagi:`, e); this.quietly(() => this.drop(x.code)); });
+      for (const x of this.claim()) restore(x).catch((e) => {
+        console.error(`Meja ${x.code} gagal dihidupkan lagi (percobaan ${x.tries}):`, e);
+        // Bisa jadi cuma gangguan sesaat: dilepas supaya dicoba lagi sedetik kemudian, dan baru dibuang kalau gagal terus
+        if (x.tries >= TRIES) this.drop(x.code);
+        else { this.tables.delete(x.code); this.dirty.delete(x.code); this.quietly(() => this.db.prepare("UPDATE meja SET owner = '' WHERE code = ? AND owner = ?").run(x.code, this.me)); }
+      });
     };
     every(BEAT_MS, () => this.beat());
     every(1000, () => { this.flush(); take(); });
