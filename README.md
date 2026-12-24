@@ -93,7 +93,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `client/src/stage3d.ts`, `stage.ts` | Panggung 3D mini soccer (three.js, diunduh hanya saat main mini soccer) dan cadangan datarnya |
 | `client/src/mjspots.ts` | Letak ubin di meja mahjong. `server/test/mjspots.test.ts` memastikan tidak ada ubin yang saling tembus di semua keadaan; jalankan lagi kalau mengubahnya |
 | `client/src/ularart.tsx`, `ularpath.ts` | Papan, ular, tangga, dan pion Ular Tangga (SVG, tanpa 3D) |
-| `client/src/pool3d.ts`, `pooltable.ts`, `SpinPad.tsx` | Panggung 3D billiard, cadangan datarnya, dan pemilih spin |
+| `client/src/pool3d.ts`, `pooltable.ts`, `SpinPad.tsx`, `poolsound.ts` | Panggung 3D billiard, cadangan datarnya, pemilih spin, dan bunyinya (dari `knocks` dan `pots` hasil `simulate()`) |
 | `server/src/table8.ts` | Fisika billiard, dipakai server dan client. Larangan sin/cos di `simulate()` sama dengan mini soccer |
 | `server/src/pitch.ts` | Fisika mini soccer, dipakai server dan client. Jangan pakai sin/cos di sini: hasilnya harus sama persis di semua browser |
 | `server/src/werewolf.ts`, `werewolf-data.ts` | Moderator Werewolf dan botnya; peran dan susunannya. Gambarnya di `client/src/wolfart.tsx`, layarnya `Werewolf.tsx` |
