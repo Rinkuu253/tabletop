@@ -8,6 +8,7 @@ import type { GameId, RoomView } from "../../server/src/protocol";
 import { CLASH, GOALS, goalOf, HOUSE, modeName, modeOf, presetOf, PRESETS, rulesOf, type RuleId, type Rules } from "../../server/src/uno-rules";
 import { GambarGuide } from "./GambarGuide";
 import { BomGuide } from "./BomGuide";
+import { BohongGuide, PasarGuide, RecehGuide } from "./PasarGuides";
 import { MahjongGuide } from "./Guide";
 import { Dot } from "./KartuMeja";
 import { Modal } from "./Modal";
@@ -49,6 +50,12 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
     { id: "4", name: "4 ronde", about: "Kira-kira 10 menit." }, { id: "8", name: "8 ronde", about: "Kira-kira 20 menit. Masih sempat mengejar ketinggalan." }, { id: "13", name: "13 ronde", about: "Permainan penuh, kira-kira setengah jam lebih." }] },
   { id: "empatsatu", name: "Empat Satu", about: "Ambil satu, buang satu. Kumpulkan empat kartu selambang sampai mendekati 41.", modeLabel: "Lama main", modes: [
     { id: "5", name: "5 ronde", about: "Nilai tangan tiap ronde dijumlahkan. Poin terbanyak menang." }, { id: "1", name: "1 ronde", about: "Sekali main, nilai tertinggi langsung menang." }, { id: "10", name: "10 ronde", about: "Nilai tangan tiap ronde dijumlahkan. Untuk yang mau main lama." }] },
+  { id: "pasar", name: "Juragan Pasar", about: "Lengkapi lapakmu dengan barang sejenis. Tagih, comot, dan tukar punya lawan.", modeLabel: "Target", modes: [
+    { id: "normal", name: "3 lapak", about: "Permainan penuh. Tiga lapak lengkap duluan menang." }, { id: "kilat", name: "2 lapak", about: "Lebih singkat. Dua lapak lengkap duluan menang." }] },
+  { id: "bohong", name: "Bohong Dong", about: "Masukkan kartu tertutup sambil mengaku isinya apa. Curiga? Tekan Bohong!", modeLabel: "Kartu", modes: [
+    { id: "normal", name: "Normal", about: "8 kartu tiap orang, 8 detik untuk menuduh." }, { id: "kilat", name: "Kilat", about: "6 kartu tiap orang, 5 detik untuk menuduh." }] },
+  { id: "receh", name: "Kartu Receh", about: "Isi kalimat rumpang dengan kartu paling konyol. Juri memilih tanpa tahu itu punya siapa.", modeLabel: "Target", modes: [
+    { id: "5", name: "5 poin", about: "Pas untuk 4-6 orang." }, { id: "3", name: "3 poin", about: "Lebih singkat, cocok kalau pemainnya banyak." }, { id: "8", name: "8 poin", about: "Panjang, untuk yang belum mau tidur." }] },
   { id: "poker", name: "Poker", about: "Texas Hold'em, 12 tangan, chip virtual." },
   { id: "werewolf", name: "Werewolf", about: "Ada serigala menyamar jadi warga. Ngobrol, saling tuduh, lalu usir. Moderatornya otomatis." },
   { id: "gambar", name: "Tebak Gambar", about: "Satu orang menggambar, yang lain rebutan menebak." },
@@ -217,6 +224,11 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
       <Picked view={view} disabled={disabled} art={art} />
       {g.id === "mahjong" && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan mahjong</button>}
       {g.id === "bom" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {(g.id === "pasar" || g.id === "bohong" || g.id === "receh") && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {guide && g.id === "pasar" && <PasarGuide onClose={() => setGuide(false)} />}
+      {guide && g.id === "bohong" && <BohongGuide onClose={() => setGuide(false)} />}
+      {guide && g.id === "receh" && <RecehGuide onClose={() => setGuide(false)} />}
+      {g.id === "receh" && <p className="muted bot-note">Paling seru dengan sesama orang. Bot memilih kartunya asal, dan juri bot ikut yang paling banyak ditertawakan.</p>}
       {guide && g.id === "bom" && <BomGuide onClose={() => setGuide(false)} />}
       {g.id === "rempah" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {(g.id === "truf" || g.id === "empatsatu") && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}

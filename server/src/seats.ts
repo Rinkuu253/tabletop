@@ -8,5 +8,6 @@ export const SEATS: Record<GameId, [number, number]> = {
   catur: [2, 2], kapal: [2, 2], halma: [2, 6],
   bom: [2, 6],
   truf: [4, 4], empatsatu: [2, 4],
+  pasar: [2, 5], bohong: [3, 6], receh: [3, 10],
 };
 export const seatsText = (id: GameId) => { const [a, b] = SEATS[id]; return a === b ? `${a}` : `${a}-${b}`; };

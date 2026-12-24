@@ -1,9 +1,9 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), dan **Empat Satu**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), dan **Empat Satu**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - **Main sendiri** (`/sendiri`), dibuat untuk HP dan satu tangan: **2048**, **Susun Balok**, **Tebak Kata**, **Ular**, **Solitaire**, **Sudoku**, **Penyapu Ranjau**, **Sortir Warna**, **Menara Kartu**, dan **Turun Gua**. Langsung main tanpa meja, progres dan rekornya disimpan di perangkat, dan tetap bisa dibuka tanpa internet setelah sekali berkunjung
-- Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
+- Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Kartu Receh 10, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
 - Host bisa mengeluarkan pemain kapan saja, dan mengizinkannya masuk lagi. Di tengah ronde kursinya diteruskan bot
 - Halaman depan berisi kotak bergambar tiap game; menekannya langsung membuat meja dengan game itu. Host bisa ganti game di lobby dan antar ronde
@@ -83,6 +83,9 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/truf.ts`, `truf-rules.ts`, `truf-bot.ts` | Truf: aturan, hitungan poin (dipakai client juga), dan botnya. Layarnya `client/src/Truf.tsx` |
 | `server/src/empatsatu.ts`, `empatsatu-rules.ts` | Empat Satu: aturan dan bot, dan hitungan nilai tangan (dipakai client juga). Layarnya `client/src/EmpatSatu.tsx` |
 | `client/src/KartuMeja.tsx`, `KartuGuides.tsx`, `kartumeja.css` | Kerangka layar, panduan, dan gaya Truf dan Empat Satu |
+| `server/src/pasar.ts`, `pasar-cards.ts` | Aturan dan bot Juragan Pasar, dan isi deknya (dipakai server dan client). Layarnya `client/src/Pasar.tsx`, gambarnya `pasarart.tsx` |
+| `server/src/bohong.ts`, `bohong-cards.ts` | Aturan dan bot Bohong Dong, dan isi kotak bekalnya. Layarnya `client/src/Bohong.tsx`, gambarnya `bohongart.tsx` |
+| `server/src/receh.ts`, `receh-cards.ts` | Aturan dan bot Kartu Receh; kalimat ada di `PROMPTS` dan jawabannya di `ANSWERS`. Layarnya `client/src/Receh.tsx`. Panduan ketiga game ini di `client/src/PasarGuides.tsx` |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
 | `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `juragan3d.ts`, `ular3d.ts`, `useStage.ts` | Panggung 3D tiap game; dadu dan pion bersama ada di `pieces3d.ts`. Hanya digambar saat ada yang bergerak |
@@ -272,6 +275,31 @@ Game orisinal bertema shift malam di gudang paket; nama kartu, teks, dan gambarn
 - Barang nyasar: 2 kembar mencuri kartu acak, 3 kembar meminta kartu yang disebut.
 - Tiap kartu menunggu 3,4 detik sebelum jalan supaya bisa diretur. Jedanya sengaja sama walau tidak ada yang memegang Retur, supaya itu tidak ketahuan.
 - Urutan tumpukan tidak pernah dikirim ke client. Hasil Sinar X dan letak bom yang kamu selipkan sendiri hanya dikirim ke kamu (`known`), dan bot memakai catatan yang sama, bukan mengintip.
+
+
+## Aturan Juragan Pasar
+
+Game orisinal bertema pasar; nama barang, teks, dan gambarnya bikinan sendiri. Bisa dimainkan tanpa ngobrol, begitu juga Bohong Dong dan Kartu Receh.
+
+- 2-5 pemain. Yang duluan punya 3 lapak lengkap menang (varian singkat: 2 lapak), dan menangnya di giliran sendiri.
+- Tiap giliran: ambil 2 kartu (5 kalau tangan kosong), mainkan sampai 3 kartu, lalu sisakan paling banyak 7.
+- Membayar dari laci atau barang di lapak, tanpa kembalian. Kalau kurang, serahkan semuanya. `payment()` di `pasar-cards.ts` mengusulkan bayaran yang paling hemat.
+- Ogah! menolak tagihan atau serangan, dan boleh dibalas Ogah lagi.
+- Isi tangan hanya dikirim ke pemiliknya. Bot berempat menyelesaikan satu permainan dalam 6-9 putaran (singkat: 4-6).
+
+## Aturan Bohong Dong
+
+- 3-6 pemain, 8 kartu tiap orang (Kilat 6). Yang kartunya habis duluan menang.
+- Pembuka kotak memilih pengakuannya, dan semua kiriman 1-4 kartu berikutnya harus mengaku sama sampai kotaknya kosong. Nasi Campur cocok untuk pengakuan apa pun.
+- Setelah tiap kiriman, siapa pun bisa menekan **Bohong!** selama 8 detik (Kilat 5). Yang salah mengangkut seisi kotak, yang benar memulai kotak berikutnya.
+- Kartu di dalam kotak tidak dikirim ke siapa pun. Yang dibuka saat ada tuduhan cuma kiriman terakhir. Bot menebak dari kartunya sendiri dan jumlah kartu, bukan mengintip.
+
+## Aturan Kartu Receh
+
+- 3-10 pemain, sampai 3, 5, atau 8 poin. Jurinya bergantian tiap ronde; yang lain mengisi kalimat rumpang dengan satu atau dua dari 7 kartunya.
+- Server mengacak urutan jawaban dan tidak mengirim pemiliknya ke siapa pun, termasuk juri, sampai pemenangnya dipilih.
+- Pemain selain juri bisa menekan muka ketawa di jawaban orang lain. Sekali tiap permainan boleh mengganti seluruh kartu di tangan.
+- Menambah kartu: hindari agama, suku, orang sungguhan, partai, dan kalimat yang bisa memancing emosi.
 
 ## Aturan Billiard 8-Ball
 
