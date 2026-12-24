@@ -5,6 +5,7 @@ import { Modal } from "./Modal";
 import { codeFromUrl, create, join, leave, oops, saveName, savedName, send, useNet } from "./net";
 import { useNotices } from "./notices";
 import { Table } from "./Table";
+import { Settings } from "./Settings";
 import { ThemeToggle } from "./theme";
 
 export function App() {
@@ -108,7 +109,7 @@ function Lobby({ view }: { view: RoomView }) {
     <main className="lobby">
       <header>
         <div><p className="muted">Kode meja</p><h1 className="code">{view.code}</h1></div>
-        <span className="top-end"><ThemeToggle /><button className="btn" onClick={async () => { if (!(await share(view.code))) setLinking(true); }}>Bagikan link</button></span>
+        <span className="top-end"><Settings /><ThemeToggle /><button className="btn" onClick={async () => { if (!(await share(view.code))) setLinking(true); }}>Bagikan link</button></span>
         {linking && <LinkModal code={view.code} onClose={() => setLinking(false)} />}
       </header>
       <section aria-label="Pemain">

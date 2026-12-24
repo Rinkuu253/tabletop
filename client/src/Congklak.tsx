@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CongklakView, GameEvent, RoomView } from "../../server/src/protocol";
 import { beatMs, beats } from "../../server/src/congklak";
+import type { CgStage, Spot } from "./congklak3d";
 import { act, oops } from "./net";
-import { away, Frame, lastLine, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
+import { useStage } from "./useStage";
+import { away, calm, Frame, lastLine, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
 
 /** Titik biji yang tersebar rapi (pola bunga matahari), jumlahnya dibatasi supaya tetap terbaca */
 const seeds = (n: number, max: number) => Array.from({ length: Math.min(n, max) }, (_, i) => {
@@ -10,27 +12,42 @@ const seeds = (n: number, max: number) => Array.from({ length: Math.min(n, max) 
   return [50 + r * Math.cos(a), 50 + r * Math.sin(a)];
 });
 
-export function Congklak({ view, game }: { view: RoomView; game: CongklakView }) {
+/** Papan untuk HP tegak dan layar lebar bentuknya beda, jadi dipasang ulang saat layar diputar. */
+export function Congklak(p: { view: RoomView; game: CongklakView }) {
   const { w, h } = useViewport();
-  const portrait = h > w;
+  return <Board key={String(h > w)} {...p} portrait={h > w} short={h < 480} />;
+}
+
+function Board({ view, game, portrait, short }: { view: RoomView; game: CongklakView; portrait: boolean; short: boolean }) {
   const [pits, setPits] = useState(game.pits);
   const [hot, setHot] = useState<number | null>(null);
+  const [spots, setSpots] = useState<Spot[]>([]);
+  const { canvas, stage, flat } = useStage<CgStage>(() => import("./congklak3d").then((m) => (el, giveUp) => m.congklak3d(el, game.side, portrait, calm(), setSpots, giveUp)));
   const busy = useQueue(view, async (e: GameEvent) => {
     if (e.t !== "sow") return;
     const ms = beatMs(e.steps);
+    // Tiap biji punya jadwal; perangkat lambat mengejar, tidak menumpuk telat sampai memakan waktu giliran
+    let due = performance.now();
     for (const [i, n] of e.steps) {
       setPits((x) => x.map((v, k) => (k === i ? n : v)));
       setHot(i);
-      await wait(ms * beats(n));
+      stage.current?.step(i, n, ms * beats(n));
+      due += ms * beats(n);
+      const left = due - performance.now();
+      if (left > 0) await wait(left);
     }
-  }, () => { setPits(game.pits); setHot(null); });
+  }, () => { setPits(game.pits); setHot(null); stage.current?.sync(game.pits); });
 
   const me = game.side, foe = 1 - me;
   const mine = game.turn === view.you && !game.winner;
   const seat = (p: number) => view.seats.find((s) => s.id === game.ids[p]);
   const holes = (p: number) => [0, 1, 2, 3, 4, 5, 6].map((k) => p * 8 + k);
   // Biji berjalan searah jarum jam, dan lumbungmu di ujung barisanmu
-  const top = portrait ? [] : holes(foe), bottom = portrait ? [] : holes(me).reverse();
+  const top = holes(foe), bottom = holes(me).reverse();
+  const can = mine && !busy ? holes(me).filter((i) => pits[i]) : [];
+  const ready = !!stage.current;
+  useEffect(() => { if (ready) stage.current?.sync(pits); }, [ready]);
+  useEffect(() => stage.current?.mark(can, hot), [can.join(), hot, ready]);
   const click = (i: number) => {
     if (busy) return;
     if (!mine) return oops("Belum giliran kamu");
@@ -58,14 +75,28 @@ export function Congklak({ view, game }: { view: RoomView; game: CongklakView })
   };
   const status = game.winner ? "Permainan selesai" : busy ? "Biji berjalan" : mine ? "Pilih lubangmu" : `Giliran ${seat(foe)?.name}`;
   return (
-    <Frame portrait={portrait} short={h < 480} cardW={80}>
+    <Frame portrait={portrait} short={short} cardW={80} room="navy">
       <div className="congklak">
         <TopBar view={view} />
         {plate(foe)}
-        <div className="cg-board">
-          {portrait ? <>{barn(foe, "top")}<div className="cg-pits">{holes(me).map((i, k) => [pit(holes(foe)[6 - k]), pit(i)])}</div>{barn(me, "low")}</>
-            : <>{barn(me, "west")}<div className="cg-pits">{top.map(pit)}{bottom.map(pit)}</div>{barn(foe, "east")}</>}
-        </div>
+        {!flat && (
+          <div className="cg-stage">
+            <canvas ref={canvas} aria-hidden="true" />
+            {spots.map((s, i) => {
+              const own = i >= me * 8 && i < me * 8 + 7, store = i % 8 === 7, whose = i < 8 === (me === 0);
+              const label = store ? `Lumbung ${whose ? "kamu" : seat(foe)?.name}, ${pits[i]} biji` : `${own ? "Lubangmu" : "Lubang lawan"}, ${pits[i]} biji`;
+              return (
+                <div key={i}>
+                  {own ? <button className={can.includes(i) ? "can" : ""} style={{ left: s.x - s.rx * 1.08, top: s.y - s.ry * 1.08, width: s.rx * 2.16, height: s.ry * 2.16 }} aria-label={label} onClick={() => click(i)} /> : <span className="sr" role="img" aria-label={label} />}
+                  <b aria-hidden="true" className={`${store ? "store" : ""}${hot === i ? " now-pit" : ""}`} style={{ left: s.tx, top: s.ty }}>{pits[i]}</b>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {flat && <div className="cg-board">
+          {barn(me, "west")}<div className="cg-pits">{top.map(pit)}{bottom.map(pit)}</div>{barn(foe, "east")}
+        </div>}
         {plate(me)}
         <div className="say" aria-live="polite"><strong>{status}</strong><span>{busy ? "" : lastLine(view)}</span></div>
       </div>

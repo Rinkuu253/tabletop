@@ -2,7 +2,7 @@
 import {
   CanvasTexture, DirectionalLight, HemisphereLight, type Object3D, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from "three";
-import { pacer } from "./pace";
+import { pacer, type Stage3D } from "./pace";
 
 export const canvasTexture = (c: HTMLCanvasElement) => { const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t; };
 export const paper = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")!]; };
@@ -106,9 +106,9 @@ export function kit(canvas: HTMLCanvasElement, reach: number, redraw: () => void
 }
 
 /** Pengulang frame yang berhenti sendiri begitu tidak ada yang bergerak. */
-export function loop(fps: number, frame: (now: number) => boolean) {
+export function loop(game: Stage3D, frame: (now: number) => boolean) {
   let id = 0;
-  const due = pacer(fps);
+  const due = pacer(game);
   const tick = (now: number) => {
     if (!due(now)) { id = requestAnimationFrame(tick); return; }
     id = frame(now) ? requestAnimationFrame(tick) : 0;

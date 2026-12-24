@@ -3,7 +3,7 @@ import { BALL, BALL_AT, clampSpot, DISC, formError, FORMS, kickoff, L, MAX_SPEED
 import type { BolaView, GameEvent, RoomView } from "../../server/src/protocol";
 import { act, oops } from "./net";
 import { away, calm, Frame, lastLine, Timer, TopBar, useQueue, useViewport } from "./parts";
-import { FPS, pacer } from "./pace";
+import { fpsOf, pacer } from "./pace";
 import { flatStage, type Stage } from "./stage";
 
 /** Tarikan sejauh ini = tenaga penuh; di dekat garis lebih pendek supaya tarikannya tidak keluar lapangan */
@@ -71,7 +71,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
     const end = () => { cancelAnimationFrame(id); stop.current = () => {}; done(); };
     stop.current = end;
     const t0 = performance.now();
-    const due = pacer(FPS.soccer);
+    const due = pacer("soccer");
     const tick = () => {
       const now = performance.now();
       if (!due(now) && !document.hidden && stage.current) { id = requestAnimationFrame(tick); return; }
@@ -135,7 +135,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
   useEffect(() => {
     // Mouse dan jari mengirim lebih dari 60 gerakan per detik; gambarnya cukup sebanyak FPS
     const go = () => { painted.current = performance.now(); paint.current(); };
-    const wait = 1000 / FPS.soccer - (performance.now() - painted.current);
+    const wait = 1000 / fpsOf("soccer") - (performance.now() - painted.current);
     if (wait <= 0) return go();
     const t = setTimeout(go, wait);
     return () => clearTimeout(t);

@@ -2,7 +2,6 @@
 import { Euler, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RingGeometry, SphereGeometry, Vector2, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { canvasTexture, kit, loop, paper } from "./kit3d";
-import { FPS } from "./pace";
 import type { Fits } from "./useStage";
 
 export interface LudoScene {
@@ -76,7 +75,7 @@ export function ludo3d(canvas: HTMLCanvasElement, paint: (g: CanvasRenderingCont
     k.render();
     return moving;
   };
-  const run = loop(FPS.ludo, frame);
+  const run = loop("ludo", frame);
   const self: LudoStage = {
     resize(width, height, portrait) {
       const e = 8.2;

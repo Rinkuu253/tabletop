@@ -4,7 +4,6 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { canvasTexture, FONT, kit, loop, paper } from "./kit3d";
-import { FPS } from "./pace";
 import { paintTile } from "./tileart";
 import type { Fits } from "./useStage";
 
@@ -151,7 +150,7 @@ export function mahjong3d(canvas: HTMLCanvasElement, calm: boolean, giveUp: () =
     k.render();
     return moving;
   };
-  const run = loop(FPS.mahjong, frame);
+  const run = loop("mahjong", frame);
   const self: MjStage = {
     resize(width, height, portrait) {
       const e = HALF + rim, c = [-e, e].flatMap((x) => [-e, e].flatMap((z) => [-0.9, z < 0 ? 1.4 : 0.4].map((y) => new Vector3(x, y, z))));

@@ -4,6 +4,7 @@ import type { GameEvent, GameView, RoomView, SeatView } from "../../server/src/p
 import { gameTitle, GamePicker } from "./GamePicker";
 import { Confirm } from "./Modal";
 import { leave, send } from "./net";
+import { Settings } from "./Settings";
 import { announce } from "./Show";
 import { ThemeToggle } from "./theme";
 
@@ -155,7 +156,7 @@ export function TopBar({ view, children }: { view: RoomView; children?: ReactNod
   return (
     <header className="topbar">
       <span><b>{view.code}</b> {gameTitle(view)}</span>
-      <span className="top-end">{children}<ThemeToggle /><button className="link" onClick={() => (playing ? setAsking(true) : leave())}>Keluar</button></span>
+      <span className="top-end">{children}<Settings /><ThemeToggle /><button className="link" onClick={() => (playing ? setAsking(true) : leave())}>Keluar</button></span>
       {asking && <Confirm title="Keluar dari meja?" text={alone ? "Tidak ada pemain lain selain bot, jadi meja ini akan bubar dan rondenya hilang." : "Ronde masih jalan. Kursimu akan dimainkan otomatis sampai ronde selesai."} no="Lanjut main" yes="Keluar" onYes={leave} onClose={() => setAsking(false)} />}
     </header>
   );
