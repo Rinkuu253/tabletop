@@ -4,11 +4,15 @@ import { Blackjack } from "./Blackjack";
 import { Bola } from "./Bola";
 import { KartuBom } from "./KartuBom";
 import { Cangkul } from "./Cangkul";
+import { Bohong } from "./Bohong";
+import { Pasar } from "./Pasar";
+import { Receh } from "./Receh";
 import { Capsa } from "./Capsa";
 import { Catur } from "./Catur";
 import { Congklak } from "./Congklak";
 import { Gallery, Gambar } from "./Gambar";
 import { Gaple } from "./Gaple";
+import { EmpatSatu, Hands } from "./EmpatSatu";
 import { Finished } from "./Finished";
 import { Halma } from "./Halma";
 import { Juragan } from "./Juragan";
@@ -22,6 +26,7 @@ import { Remi, Reveal } from "./Remi";
 import { Rempah } from "./Rempah";
 import { Uno } from "./Uno";
 import { announce, Opening, Shouts } from "./Show";
+import { Truf, TrufStory } from "./Truf";
 import { Ular } from "./Ular";
 import { Werewolf, WolfStory } from "./Werewolf";
 import { Xox } from "./Xox";
@@ -39,6 +44,11 @@ function Screen({ view }: { view: RoomView }) {
     case "remi": return <Remi view={view} game={game} />;
     case "cangkul": return <Cangkul view={view} game={game} />;
     case "bom": return <KartuBom view={view} game={game} />;
+    case "truf": return <Truf view={view} game={game} />;
+    case "empatsatu": return <EmpatSatu view={view} game={game} />;
+    case "pasar": return <Pasar view={view} game={game} />;
+    case "bohong": return <Bohong view={view} game={game} />;
+    case "receh": return <Receh view={view} game={game} />;
     case "poker": return <Poker view={view} game={game} />;
     case "werewolf": return <Werewolf view={view} game={game} />;
     case "gambar": return <Gambar view={view} game={game} />;
@@ -68,13 +78,15 @@ export function Table({ view }: { view: RoomView }) {
   const [page, setPage] = useState<"table" | "result">(over ? "result" : "table");
   useEffect(() => {
     if (!over) return setPage("table");
-    const t = setTimeout(() => setPage("result"), calm() ? 0 : ["mahjong", "remi", "kapal", "bom"].includes(game.kind) ? 2200 : 1300);
+    const t = setTimeout(() => setPage("result"), calm() ? 0 : ["mahjong", "remi", "kapal", "bom"].includes(game.kind) ? 2200 : ["truf", "empatsatu"].includes(game.kind) ? 4500 : 1300);
     return () => clearTimeout(t);
   }, [over, round.current]);
   if (over && page === "result") return (
     <Finished key={round.current} view={view} onTable={() => setPage("table")}>
       {game.kind === "mahjong" && game.result && <WinningHand result={game.result} view={view} />}
       {game.kind === "werewolf" && <WolfStory view={view} game={game} />}
+      {game.kind === "truf" && <TrufStory view={view} game={game} />}
+      {game.kind === "empatsatu" && game.result && <Hands view={view} game={game} />}
       {game.kind === "gambar" && <Gallery />}
       {game.kind === "remi" && game.reveal && <Reveal game={game} />}
     </Finished>

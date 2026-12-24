@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Art } from "./Art";
 import { LEVEL_NAME, levelsOf, NO_LEVEL, type BotLevel } from "../../server/src/bots";
 import { LEVELS } from "../../server/src/catur-rules";
@@ -9,7 +9,9 @@ import type { GameId, RoomView } from "../../server/src/protocol";
 import { CLASH, GOALS, goalOf, HOUSE, modeName, modeOf, presetOf, PRESETS, rulesOf, type RuleId, type Rules } from "../../server/src/uno-rules";
 import { GambarGuide } from "./GambarGuide";
 import { BomGuide } from "./BomGuide";
+import { BohongGuide, PasarGuide, RecehGuide } from "./PasarGuides";
 import { MahjongGuide } from "./Guide";
+import { Dot } from "./KartuMeja";
 import { Modal } from "./Modal";
 import { CardGuide } from "./MonopolyCards";
 import { send } from "./net";
@@ -18,6 +20,7 @@ import { SearchBox } from "./SearchBox";
 import { Tiles } from "./Tiles";
 import { deckOf } from "../../server/src/werewolf-data";
 import { WerewolfGuide } from "./WerewolfGuide";
+import { EmpatSatuGuide, TrufGuide } from "./KartuGuides";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
 import { RempahGuide } from "./RempahGuide";
 
@@ -46,6 +49,16 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
   { id: "cangkul", name: "Cangkulan", about: "Ikuti lambangnya; tidak punya, cangkul sampai dapat. Kartu habis duluan menang." },
   { id: "bom", name: "Kartu Bom", about: "Buka paket bergiliran. Kena bom tanpa gunting, kamu keluar. Yang tersisa terakhir menang.", modeLabel: "Tumpukan", modes: [
     { id: "normal", name: "Normal", about: "Tumpukan penuh, cukup waktu untuk mengumpulkan kartu." }, { id: "kilat", name: "Kilat", about: "Tumpukan tipis dan bomnya lebih banyak. Kira-kira separuh lebih cepat." }] },
+  { id: "truf", name: "Truf", about: "Dua lawan dua. Tebak berapa trik yang bisa timmu ambil, lalu buktikan persis segitu.", modeLabel: "Lama main", modes: [
+    { id: "4", name: "4 ronde", about: "Kira-kira 10 menit." }, { id: "8", name: "8 ronde", about: "Kira-kira 20 menit. Masih sempat mengejar ketinggalan." }, { id: "13", name: "13 ronde", about: "Permainan penuh, kira-kira setengah jam lebih." }] },
+  { id: "empatsatu", name: "Empat Satu", about: "Ambil satu, buang satu. Kumpulkan empat kartu selambang sampai mendekati 41.", modeLabel: "Lama main", modes: [
+    { id: "5", name: "5 ronde", about: "Nilai tangan tiap ronde dijumlahkan. Poin terbanyak menang." }, { id: "1", name: "1 ronde", about: "Sekali main, nilai tertinggi langsung menang." }, { id: "10", name: "10 ronde", about: "Nilai tangan tiap ronde dijumlahkan. Untuk yang mau main lama." }] },
+  { id: "pasar", name: "Juragan Pasar", about: "Lengkapi lapakmu dengan barang sejenis. Tagih, comot, dan tukar punya lawan.", modeLabel: "Target", modes: [
+    { id: "normal", name: "3 lapak", about: "Permainan penuh. Tiga lapak lengkap duluan menang." }, { id: "kilat", name: "2 lapak", about: "Lebih singkat. Dua lapak lengkap duluan menang." }] },
+  { id: "bohong", name: "Bohong Dong", about: "Masukkan kartu tertutup sambil mengaku isinya apa. Curiga? Tekan Bohong!", modeLabel: "Kartu", modes: [
+    { id: "normal", name: "Normal", about: "8 kartu tiap orang, 8 detik untuk menuduh." }, { id: "kilat", name: "Kilat", about: "6 kartu tiap orang, 5 detik untuk menuduh." }] },
+  { id: "receh", name: "Kartu Receh", about: "Isi kalimat rumpang dengan kartu paling konyol. Juri memilih tanpa tahu itu punya siapa.", modeLabel: "Target", modes: [
+    { id: "5", name: "5 poin", about: "Pas untuk 4-6 orang." }, { id: "3", name: "3 poin", about: "Lebih singkat, cocok kalau pemainnya banyak." }, { id: "8", name: "8 poin", about: "Panjang, untuk yang belum mau tidur." }] },
   { id: "poker", name: "Poker", about: "Texas Hold'em, 12 tangan, chip virtual." },
   { id: "werewolf", name: "Werewolf", about: "Ada serigala menyamar jadi warga. Ngobrol, saling tuduh, lalu usir. Moderatornya otomatis." },
   { id: "gambar", name: "Tebak Gambar", about: "Satu orang menggambar, yang lain rebutan menebak." },
@@ -77,7 +90,7 @@ export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
     const { bestOf, firstTo } = v.game?.kind === "bola" ? { bestOf: v.game.bestOf, firstTo: v.game.target } : readMode(v.mode);
     return `${g.name} · ${bestOf > 1 ? `Bo${bestOf} Ft${firstTo}` : `First to ${firstTo}`}`;
   }
-  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "rempah" ? `${v.game.goal}` : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
+  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "rempah" ? `${v.game.goal}` : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
 
@@ -181,6 +194,20 @@ const TALKS: Option[] = [["1", "1 menit", "Cepat, cocok kalau banyak bot."], ["2
 const DRAWS: Option[] = [["1", "1 putaran"], ["2", "2 putaran"], ["3", "3 putaran"]].map(([id, name]) => ({ id, name, about: `Tiap orang menggambar ${id} kali.` }));
 const PENS: Option[] = [["60", "60 detik", "Buru-buru, gambarnya pasti lucu."], ["80", "80 detik", "Pas untuk kebanyakan orang."], ["120", "120 detik", "Santai, bisa menggambar rapi."]].map(([id, name, about]) => ({ id, name, about }));
 
+/** Truf: siapa setim dengan siapa. Yang duduk berhadapan (kursi 1 dan 3, 2 dan 4) satu tim */
+function Pairs({ view, disabled }: { view: RoomView; disabled: boolean }) {
+  const full = view.seats.length >= 4;
+  const who = (i: number) => { const s = view.seats[i]; return <b key={i} className={s ? "" : "none"}>{s && <Dot view={view} id={s.id} />}<span>{s ? (s.id === view.you ? "Kamu" : s.name) : "Diisi bot"}</span></b>; };
+  return (
+    <section className="pairs" aria-label="Tim">
+      <h3>Tim, yang duduk berhadapan</h3>
+      <div><span style={{ "--c": "var(--kunyit)" } as CSSProperties}>{who(0)}{who(2)}</span>lawan<span style={{ "--c": "var(--cabai)" } as CSSProperties}>{who(1)}{who(3)}</span></div>
+      {!disabled && <button type="button" className="btn" disabled={!full} onClick={() => send("pairs")}>Tukar pasangan</button>}
+      {!disabled && !full && <p>Isi dulu keempat kursinya, dengan teman atau bot, untuk menukar pasangan.</p>}
+    </section>
+  );
+}
+
 /** Game yang sedang dipilih, dan rak untuk menggantinya */
 function Picked({ view, disabled, art }: { view: RoomView; disabled: boolean; art: boolean }) {
   const [open, setOpen] = useState(false);
@@ -219,8 +246,17 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
       <Picked view={view} disabled={disabled} art={art} />
       {g.id === "mahjong" && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan mahjong</button>}
       {g.id === "bom" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {(g.id === "pasar" || g.id === "bohong" || g.id === "receh") && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {guide && g.id === "pasar" && <PasarGuide onClose={() => setGuide(false)} />}
+      {guide && g.id === "bohong" && <BohongGuide onClose={() => setGuide(false)} />}
+      {guide && g.id === "receh" && <RecehGuide onClose={() => setGuide(false)} />}
+      {g.id === "receh" && <p className="muted bot-note">Paling seru dengan sesama orang. Bot memilih kartunya asal, dan juri bot ikut yang paling banyak ditertawakan.</p>}
       {guide && g.id === "bom" && <BomGuide onClose={() => setGuide(false)} />}
       {g.id === "rempah" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {(g.id === "truf" || g.id === "empatsatu") && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {guide && g.id === "truf" && <TrufGuide onClose={() => setGuide(false)} />}
+      {guide && g.id === "empatsatu" && <EmpatSatuGuide onClose={() => setGuide(false)} />}
+      {g.id === "truf" && <Pairs view={view} disabled={disabled} />}
       {(g.id === "catur" || g.id === "kapal" || g.id === "halma") && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan {g.name}</button>}
       {guide && g.id === "catur" && <CaturGuide onClose={() => setGuide(false)} />}
       {guide && g.id === "kapal" && <KapalGuide onClose={() => setGuide(false)} />}

@@ -373,3 +373,26 @@ it("perang kapal: letak armada lawan tidak pernah terkirim, dan susunan tetap ad
   expect(seas(b2).players.find((p) => p.id === b2.view!.you)!.ships.map((s) => s.spot)).toEqual(ships);
   await a.room.leave(); await b2.room.leave();
 }, 20000);
+
+it("truf: host menukar pasangan sebelum main, dan yang berhadapan satu tim", async () => {
+  const a = track(await client().create("kartu", { pid: pid("ta"), name: "Ani", game: "truf" }));
+  await until(() => a.view);
+  a.room.send("game", "truf");
+  const b = track(await client().joinById(a.view!.code, { pid: pid("tb"), name: "Budi" }));
+  await until(() => b.view && a.view!.seats.length === 2);
+  a.room.send("pairs");
+  await until(() => a.oops.length);
+  expect(a.oops[0]).toContain("keempat kursi");
+  a.room.send("addBot"); a.room.send("addBot");
+  await until(() => a.view!.seats.length === 4);
+  const mate = () => a.view!.seats[2].name, seen = new Set([mate()]);
+  for (let i = 0; i < 2; i++) { const old = mate(); a.room.send("pairs"); await until(() => mate() !== old); seen.add(mate()); expect(a.view!.host).toBe(a.view!.you); }
+  expect(seen.size).toBe(3); // tiap orang sempat jadi pasangan host
+  while (mate() !== "Budi") { const old = mate(); a.room.send("pairs"); await until(() => mate() !== old); }
+  a.room.send("start");
+  await until(() => a.view!.game?.kind === "truf" && b.view!.game?.kind === "truf");
+  const g = a.view!.game as Extract<RoomView["game"], { kind: "truf" }>, team = (id: string) => g.players.find((p) => p.id === id)!.team;
+  expect(team(a.view!.you)).toBe(team(b.view!.you));
+  for (const c of hand(b)) expect(a.raw).not.toContain(`"${c.id}"`);
+  await a.room.leave(); await b.room.leave();
+});
