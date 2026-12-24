@@ -85,3 +85,4 @@
 @media (max-width: 379px) { .mk-head { gap: 5px; padding-left: 10px; padding-right: 10px; } .mk-head p b { font-size: 15.500px; } .mk-head p span { font-size: 13px; } .mk-head .mk-look { padding: 0 8px; font-size: 13px; } .mk-head .mk-coin { padding: 5px 8px; } .sn-menara .sn-tools { gap: 8px; } .sn-menara .sn-tools .btn { padding: 0 6px; font-size: 15px; } .sn-menara .sn-tools small { font-size: 12.500px; } }
 @media (max-width: 639px) { .mk-charms .mk-charm b, .mk-charms li b { font-size: 11.500px; letter-spacing: -.02em; overflow-wrap: normal; word-break: normal; hyphens: none; } }
 @media (max-height: 500px) and (min-width: 640px) { .mk-side > p:not(.storm) { display: none; } }
+@media (max-width: 379px) { .mk-charms .mk-charm b { font-size: 10.500px; } }
