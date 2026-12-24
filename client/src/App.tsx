@@ -3,7 +3,7 @@ import type { RoomView } from "../../server/src/protocol";
 import { GamePicker } from "./GamePicker";
 import { Kick, Kicked } from "./Kick";
 import { Modal } from "./Modal";
-import { codeFromUrl, create, join, leave, oops, saveName, savedName, send, useNet } from "./net";
+import { codeFromUrl, create, join, lastTable, leave, oops, saveName, savedName, send, useNet } from "./net";
 import { useNotices } from "./notices";
 import { StickerButton, Stickers } from "./Stickers";
 import { Table } from "./Table";
@@ -38,6 +38,13 @@ function Home() {
   const [code, setCode] = useState(codeFromUrl);
   const invited = !!codeFromUrl();
   const busy = net.status === "connecting";
+  const [back, setBack] = useState<string | null>(null);
+  useEffect(() => {
+    if (invited) return;
+    let on = true;
+    void lastTable().then((c) => { if (on) setBack(c); });
+    return () => { on = false; };
+  }, [invited, net.error]);
 
   const go = (fn: () => void) => {
     if (!name.trim()) { oops("Isi nama dulu"); document.getElementById("name")?.focus(); return; }
@@ -53,6 +60,7 @@ function Home() {
       <h1>Meja</h1>
       <p className="lead">{invited ? `Kamu diajak main di meja ${codeFromUrl()}.` : "Main game meja bareng, langsung dari browser."}</p>
       {net.error && <p className="error" role="alert">{net.error}</p>}
+      {back && <button className="btn primary" disabled={busy} onClick={() => go(() => join(name, back))}>Kembali ke meja {back}</button>}
       <form onSubmit={(e) => { e.preventDefault(); go(() => (joining ? join(name, code) : create(name))); }}>
         <label htmlFor="name">Nama kamu</label>
         <input id="name" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />

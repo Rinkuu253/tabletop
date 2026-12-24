@@ -73,6 +73,17 @@ async function reclaim(code: string): Promise<OldSeat | null> {
   return null;
 }
 
+/** Meja terakhir yang ditinggal tanpa pamit, masih ada, dan tidak sedang dibuka di tab lain. */
+export async function lastTable(): Promise<string | null> {
+  try {
+    const held = new Set((await navigator.locks?.query())?.held?.map((l) => l.name));
+    const s = oldSeats().find((x) => !x.left && (x.pid === pid || !held.has(`meja:${x.pid}`)));
+    if (!s) return null;
+    const res = await fetch(`${url}/meja/${encodeURIComponent(s.code)}`);
+    return (await res.json()).ok === true ? s.code : null;
+  } catch { return null; }
+}
+
 export const codeFromUrl = () => location.pathname.match(/^\/r\/([A-Za-z0-9]{4})$/)?.[1].toUpperCase() ?? "";
 
 function message(e: unknown) {

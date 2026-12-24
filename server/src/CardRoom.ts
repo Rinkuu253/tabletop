@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { Room, ServerError, matchMaker, type Client, type Deferred } from "@colyseus/core";
+import { CloseCode, Room, ServerError, matchMaker, type Client, type Deferred } from "@colyseus/core";
 import { RuleError, type Game } from "./game.js";
 import { GAMES } from "./games.js";
 import { Recap } from "./recap.js";
@@ -10,6 +10,8 @@ import type { GameEvent, GameId, OpeningView, RoomView } from "./protocol.js";
 const SHOW_MS = { dice: 3_400, coin: 1_600, cards: 1_200 }, READ_MS = 6_000;
 const OFFLINE_TURN_MS = 6_000;
 const RECONNECT_SECONDS = 60;
+/** Meja kosong menunggu selama ini kalau ada yang hilang tanpa pamit (browser ditutup, sinyal putus) */
+const EMPTY_MS = 10 * 60_000;
 /** Banyaknya stiker, dan jarak minimal antar stiker dari orang yang sama */
 const STICKERS = 6, STICKER_MS = 900;
 const BOT_NAMES = ["Ujang", "Sari", "Bagas", "Wulan", "Togar", "Made"];
@@ -55,6 +57,9 @@ export class CardRoom extends Room {
   private openMs = 0;
   private opening: (Omit<OpeningView, "leftMs" | "ready"> & { until: number; ready: Set<string> }) | null = null;
   private openTimer?: NodeJS.Timeout;
+  /** Sampai kapan meja kosong ditunggu, dan timer untuk membubarkannya */
+  private waitUntil = 0;
+  private emptyTimer?: NodeJS.Timeout;
   private lag = 0;
   private events: { n: number; e: GameEvent }[] = [];
   private eventNo = 0;
@@ -140,6 +145,8 @@ export class CardRoom extends Room {
       this.bind(seat, client);
       this.seats.push(seat);
     }
+    clearTimeout(this.emptyTimer);
+    this.autoDispose = true;
     this.changed();
   }
 
@@ -161,7 +168,9 @@ export class CardRoom extends Room {
     this.changed();
   }
 
-  onLeave(client: Client) {
+  onLeave(client: Client, code?: number) {
+    if (code !== CloseCode.CONSENTED) this.waitUntil = Date.now() + EMPTY_MS;
+    this.waitIfEmpty();
     const seat = this.seats.find((s) => s.sessionId === client.sessionId);
     if (!seat) return; // kursinya sudah diambil koneksi baru
     seat.client = null;
@@ -169,6 +178,15 @@ export class CardRoom extends Room {
     seat.gone = true;
     if (this.phase !== "playing") this.seats = this.seats.filter((s) => s !== seat);
     this.changed();
+  }
+
+  /** Semua orang hilang: meja jangan langsung bubar, supaya yang browsernya tertutup bisa kembali. */
+  private waitIfEmpty() {
+    const ms = this.waitUntil - Date.now();
+    if (this.clients.length || ms <= 0) return;
+    this.autoDispose = false;
+    clearTimeout(this.emptyTimer);
+    this.emptyTimer = setTimeout(() => { this.autoDispose = true; }, ms);
   }
 
   private kick(id: unknown) {
@@ -188,6 +206,7 @@ export class CardRoom extends Room {
   onDispose() {
     this.stopTimers();
     clearTimeout(this.openTimer);
+    clearTimeout(this.emptyTimer);
   }
 
   // ---------- kursi ----------
@@ -325,7 +344,8 @@ export class CardRoom extends Room {
 
   private schedule() {
     const g = this.game;
-    if (this.phase !== "playing" || !g) return this.stopTimers();
+    // Tidak ada orang yang tersambung: ronde dijeda, bot tidak main sendirian
+    if (this.phase !== "playing" || !g || !this.seats.some((s) => s.client)) return this.stopTimers();
     clearTimeout(this.reactTimer);
     this.scheduleReaction();
     const now = Date.now();

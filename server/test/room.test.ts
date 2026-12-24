@@ -298,3 +298,33 @@ it("UNO sampai 200 poin: menang ronde bukan akhir, ronde berikutnya mulai sendir
   expect(match()).toMatchObject({ last: null, scores: { [you]: 57 } }); expect(hand(a)).toHaveLength(7);
   await a.room.leave();
 }, 25000);
+
+it("semua orang hilang: ronde dijeda, meja ditunggu, dan pemiliknya dapat kursinya lagi", async () => {
+  const a = track(await client().create("kartu", { pid: pid("hl"), name: "H" }));
+  await until(() => a.view);
+  const code = a.room.roomId, room = () => matchMaker.getLocalRoomById(code) as any;
+  a.room.send("addBot"); a.room.send("start");
+  await until(() => a.view!.game);
+  const you = a.view!.you, seq = () => room().game.seq;
+  const real = room().allowReconnection.bind(room());
+  room().allowReconnection = (c: unknown) => real(c, 0.2); // jatah 60 detik dipersingkat
+  a.room.reconnection.enabled = false;
+  (a.room.connection.transport as any).ws.close(4010);
+  await until(() => room().seats[0].gone);
+  const before = seq();
+  await new Promise((r) => setTimeout(r, 3000));
+  expect(room()).toBeTruthy(); expect(seq()).toBe(before);
+  await expect(client().joinById(code, { pid: pid("orang"), name: "H" })).rejects.toThrow(/berjalan/);
+  const back = track(await client().joinById(code, { pid: pid("hl"), name: "H" }));
+  await until(() => back.view?.game);
+  expect(back.view!.you).toBe(you);
+  expect(room().timers.size).toBeGreaterThan(0); // jalan lagi
+  await back.room.leave();
+
+  // Pamit dari meja yang tidak ditunggu siapa-siapa: langsung bubar
+  const b = track(await client().create("kartu", { pid: pid("pm"), name: "P" }));
+  await until(() => b.view);
+  const gone = b.room.roomId;
+  await b.room.leave();
+  await until(() => !matchMaker.getLocalRoomById(gone));
+}, 20000);
