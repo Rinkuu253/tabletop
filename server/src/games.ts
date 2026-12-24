@@ -42,6 +42,8 @@ interface Entry {
   opener?: string;
   /** Untuk game yang kartunya sendiri menunjuk siapa yang mulai: alasannya */
   why?: string;
+  /** Naikkan kalau ronde yang sedang jalan tidak boleh diteruskan dengan aturan atau data yang baru; rondenya dibatalkan, mejanya tetap ada */
+  rev?: number;
   /** first = kursi yang ditunjuk dadu */
   create(ids: string[], mode: string, first: number, rng: Rng): Game;
 }
@@ -240,3 +242,6 @@ class Capsa implements Game {
     };
   }
 }
+
+/** Semua class game, supaya ronde yang disimpan bisa dibaca lagi (snapshot.ts) */
+export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, Pool, Bola, Catur, Kapal, Halma];
