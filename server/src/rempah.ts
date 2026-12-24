@@ -191,7 +191,7 @@ export class Rempah implements Game {
     const d = (this.dice = [1 + Math.floor(this.rng() * 6), 1 + Math.floor(this.rng() * 6)]), n = d[0] + d[1];
     this.rolls[n]++;
     const ev: GameEvent[] = [{ t: "roll", p: id, dice: d }];
-    this.lagMs = 1000;
+    this.lagMs = 1200;
     if (n === 7) {
       ev.push(say("{p} lempar 7, perompak datang", id));
       this.back = "main";

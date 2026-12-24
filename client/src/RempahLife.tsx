@@ -1,0 +1,167 @@
+// Yang membuat meja Jalur Rempah terasa hidup: ombak, awan, pedagang yang lewat, hewan laut, dadu besar, dan suasana hari.
+// Semua yang bergerak terus adalah elemen HTML yang cuma digeser atau dipudarkan, jadi cukup ditangani GPU dan papannya tidak digambar ulang.
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import type { RempahView } from "../../server/src/protocol";
+import { GRID, type RempahMap } from "../../server/src/rempah-map";
+import { Die } from "./Die";
+import { calm } from "./parts";
+
+export interface XY { x: number; y: number }
+/** Bidang gambar papan, dalam satuan sisi segi enam */
+export const VIEW = { x: -0.45, y: -0.55, w: GRID.w + 0.9, h: GRID.h + 1.2 };
+/** Tanpa sentuhan selama ini, semua gerakan suasana berhenti supaya baterai tidak terbuang */
+const SLEEP_MS = 120_000;
+const EDGE_MS = 1700, REST_MS = 1400;
+
+/** 0 pagi, 1 siang, 2 sore, 3 malam. Makin dekat ada yang menang, makin larut */
+export const hourOf = (game: RempahView) => {
+  const p = Math.max(...game.players.map((x) => x.points)) / game.goal;
+  return p >= 0.85 ? 3 : p >= 0.65 ? 2 : p >= 0.4 ? 1 : 0;
+};
+
+export function useAsleep() {
+  const [asleep, set] = useState(false);
+  useEffect(() => {
+    let t = 0;
+    const wake = () => { clearTimeout(t); set(false); t = window.setTimeout(() => set(true), SLEEP_MS); };
+    wake();
+    for (const e of ["pointerdown", "pointermove", "keydown"]) addEventListener(e, wake, { passive: true });
+    return () => { clearTimeout(t); for (const e of ["pointerdown", "pointermove", "keydown"]) removeEventListener(e, wake); };
+  }, []);
+  return asleep;
+}
+
+/** Laut di belakang papan dan warna langitnya */
+export const Water = memo(() => <div className="rp-water" aria-hidden="true"><i className="wave a" /><i className="wave b" /><i className="glow dawn" /><i className="glow dusk" /><i className="glow night" /></div>);
+
+const Puff = () => <svg viewBox="0 0 200 80"><path d="M30 70a24 24 0 0 1 2-48 36 36 0 0 1 66-10 30 30 0 0 1 48 16 22 22 0 0 1 14 42z" /></svg>;
+/** Awan dan bayangannya, serta burung camar; lewat di atas papan */
+export const Sky = memo(() => (
+  <div className="rp-sky" aria-hidden="true">
+    {[0, 1, 2].map((i) => <span key={i} className={`cloud c${i}`}><Puff /></span>)}
+    <span className="gulls"><svg viewBox="0 0 90 40"><path d="M4 14q8-9 14 0 6-9 14 0M36 27q8-9 14 0 6-9 14 0M58 10q7-8 12 0 5-8 12 0" /></svg></span>
+  </div>
+));
+
+/** Rangkaian jalur terpanjang seorang pemain, dari ujung ke ujung */
+export function pathOf(game: RempahView, p: string): { at: XY[]; sea: boolean[] } {
+  const mine = new Set(game.routes.filter((r) => r.p === p).map((r) => r.e)), block = new Set(game.towns.filter((t) => t.p !== p).map((t) => t.v));
+  let best: { v: number[]; e: number[] } = { v: [], e: [] };
+  const used = new Set<number>();
+  const walk = (v: number, vs: number[], es: number[]) => {
+    if (es.length > best.e.length) best = { v: vs, e: es };
+    if (es.length && block.has(v)) return;
+    for (const e of GRID.verts[v].edges) {
+      if (!mine.has(e) || used.has(e)) continue;
+      const w = GRID.edges[e].a === v ? GRID.edges[e].b : GRID.edges[e].a;
+      used.add(e); walk(w, [...vs, w], [...es, e]); used.delete(e);
+    }
+  };
+  for (const v of new Set([...mine].flatMap((e) => [GRID.edges[e].a, GRID.edges[e].b]))) walk(v, [v], []);
+  return { at: best.v.map((v) => GRID.verts[v]), sea: best.e.map((e) => GRID.edges[e].cells.every((c) => game.map.island[c] < 0)) };
+}
+
+/** Pedagang yang bolak-balik di jalurnya: gerobak di darat, perahu di laut */
+function Trader({ path, seat, u, asleep }: { path: { at: XY[]; sea: boolean[] }; seat: number; u: number; asleep: boolean }) {
+  const box = useRef<HTMLDivElement>(null), face = useRef<HTMLDivElement>(null), boat = useRef<HTMLElement>(null), cart = useRef<HTMLElement>(null);
+  const runs = useRef<Animation[]>([]), key = `${path.at.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ")}`;
+  useLayoutEffect(() => {
+    const n = path.sea.length;
+    if (!n || !u || !box.current) return;
+    // Berhenti sedikit sebelum ujung, supaya tidak menutupi kampungnya
+    const near = (a: XY, b: XY): XY => ({ x: a.x + (b.x - a.x) * 0.36, y: a.y + (b.y - a.y) * 0.36 });
+    const at = path.at.map((p, i) => (i === 0 ? near(p, path.at[1]) : i === n ? near(p, path.at[n - 1]) : p));
+    const go = [...at, ...at.slice(0, -1).reverse()], sea = [...path.sea, ...[...path.sea].reverse()];
+    const total = 2 * (n * EDGE_MS + REST_MS), spot = (p: XY) => `translate(${(p.x - VIEW.x) * u}px, ${(p.y - VIEW.y) * u}px)`;
+    const move: Keyframe[] = [], turn: Keyframe[] = [], sail: Keyframe[] = [], roll: Keyframe[] = [];
+    let t = 0;
+    sea.forEach((s, i) => {
+      const a = t / total, b = (t + EDGE_MS) / total, dir = `scaleX(${go[i + 1].x < go[i].x ? -1 : 1})`;
+      move.push({ transform: spot(go[i]), offset: a }, { transform: spot(go[i + 1]), offset: b });
+      // Berbalik dan berganti kendaraan langsung, tanpa bentuk di antaranya
+      turn.push({ transform: dir, offset: a, easing: "step-end" });
+      sail.push({ opacity: s ? 1 : 0, offset: a, easing: "step-end" }); roll.push({ opacity: s ? 0 : 1, offset: a, easing: "step-end" });
+      t += EDGE_MS + (i === n - 1 || i === 2 * n - 1 ? REST_MS : 0);
+    });
+    for (const k of [move, turn, sail, roll]) k.push({ ...k.at(-1)!, offset: 1 });
+    const opt = { duration: total, iterations: calm() ? 1 : Infinity };
+    runs.current = ([[box, move], [face, turn], [boat, sail], [cart, roll]] as const).map(([el, k]) => el.current!.animate(k, opt));
+    if (calm()) runs.current.forEach((r) => { r.pause(); r.currentTime = EDGE_MS / 2; });
+    return () => runs.current.forEach((r) => r.cancel());
+  }, [key, u]);
+  useEffect(() => { if (!calm()) runs.current.forEach((r) => (asleep ? r.pause() : r.play())); }, [asleep, key, u]);
+  return (
+    <div className="rp-trader" ref={box} style={{ "--pc": `var(--s${seat})`, "--u": `${u}px` } as CSSProperties}><div ref={face}>
+      <i ref={boat}><svg viewBox="0 0 40 40"><path className="hull" d="M3 25h34l-6 10H10z" /><path className="sail" d="M19 23V3c10 4 14 12 13 20zM16 23V9C9 12 6 18 7 23z" /></svg></i>
+      <i ref={cart}><svg viewBox="0 0 40 40"><path className="hull" d="M2 24h26l8-9 2 2-8 11H5z" /><path className="sail" d="M6 24c-3-6 0-11 5-12l-1-4h6l-1 4c5 1 8 6 6 12z" /><circle cx="15" cy="30" r="7" /><path d="M15 24v12M9 30h12" /></svg></i>
+    </div></div>
+  );
+}
+
+const CRITTERS = {
+  paus: <svg viewBox="0 0 80 50"><path className="spray" d="M24 18C22 8 14 8 12 12M24 18C26 8 34 8 36 12" /><path d="M6 44C6 26 16 20 30 20c18 0 24 14 34 14 4 0 5-5 3-10 6 1 9 5 8 11-1 6-6 9-9 9z" fill="#3b5f86" /><circle cx="17" cy="33" r="2" fill="#fff" /></svg>,
+  lumba: <svg viewBox="0 0 80 50"><path d="M6 44C10 18 34 6 58 18l10-4-3 10 9 8-14-2C48 22 30 26 18 46z" fill="#7fa3b8" /><path d="M36 12l6-9 5 11z" fill="#7fa3b8" /></svg>,
+  penyu: <svg viewBox="0 0 80 50"><path d="M16 30L4 40l16-3zM56 30l14 9-16-2zM22 16L12 8l16 4zM52 16l10-8-16 4z" fill="#7fae5b" /><ellipse cx="66" cy="23" rx="8" ry="6" fill="#7fae5b" /><ellipse cx="38" cy="25" rx="23" ry="16" fill="#4d7a3a" /><path d="M28 15l10 7 10-7M28 35l10-7 10 7M38 22v6" fill="none" stroke="#a9cc7c" strokeWidth="2.500" /></svg>,
+  botol: <svg viewBox="0 0 80 50"><path d="M16 24h30c4 0 6-4 10-4h8v12h-8c-4 0-6-4-10-4" fill="#a9d9c0" /><rect x="12" y="17" width="38" height="18" rx="8" fill="#a9d9c0" /><rect x="22" y="21" width="18" height="10" rx="2" fill="#fff3d0" /><rect x="63" y="22" width="6" height="8" fill="#9a6233" /></svg>,
+};
+type Kind = keyof typeof CRITTERS;
+/** Sesekali ada yang muncul di petak laut. Cuma hiasan, tidak berpengaruh ke permainan */
+function Critters({ map, u, asleep }: { map: RempahMap; u: number; asleep: boolean }) {
+  const [now, setNow] = useState<{ n: number; kind: Kind; x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (asleep || calm()) { setNow(null); return; }
+    const sea = GRID.cells.filter((c, i) => map.island[i] < 0 && map.ports.every((p) => Math.hypot(p.x - c.x, p.y - c.y) > 0.8));
+    if (!sea.length) return;
+    let t = 0;
+    const next = (first: boolean) => {
+      t = window.setTimeout(() => {
+        const c = sea[Math.floor(Math.random() * sea.length)], kinds = Object.keys(CRITTERS) as Kind[];
+        if (!document.hidden) setNow((o) => ({ n: (o?.n ?? 0) + 1, kind: kinds[Math.floor(Math.random() * kinds.length)], x: c.x, y: c.y }));
+        next(false);
+      }, first ? 5000 : 11_000 + Math.random() * 11_000);
+    };
+    next(true);
+    return () => clearTimeout(t);
+  }, [asleep, map.name]);
+  return now && <div key={now.n} className={`rp-critter ${now.kind}`} style={{ left: (now.x - VIEW.x) * u, top: (now.y - VIEW.y) * u, "--u": `${u}px` } as CSSProperties}>{CRITTERS[now.kind]}<i /></div>;
+}
+
+/** Nama pembangun muncul di atas bangunan barunya, supaya giliran orang lain gampang diikuti */
+function Banners({ game, u, seatOf, nameOf }: { game: RempahView; u: number; seatOf: (id: string) => number; nameOf: (id: string) => string }) {
+  const known = useRef<Set<string> | null>(null), count = useRef(0);
+  const [list, setList] = useState<{ n: number; v: number; p: string; big: boolean }[]>([]);
+  useEffect(() => {
+    const keys = game.towns.map((t) => `${t.v}${t.big}`), old = known.current;
+    known.current = new Set(keys);
+    if (!old) return;
+    const fresh = game.towns.filter((_, i) => !old.has(keys[i])).map((t) => ({ ...t, n: ++count.current }));
+    if (!fresh.length) return;
+    setList((x) => [...x.slice(-3), ...fresh]);
+    const last = count.current;
+    setTimeout(() => setList((x) => x.filter((b) => b.n > last)), 2000);
+  }, [game.towns.map((t) => `${t.v}${t.big}`).join()]);
+  return <>{list.map((b) => <div key={b.n} className="rp-banner" style={{ left: (GRID.verts[b.v].x - VIEW.x) * u, top: (GRID.verts[b.v].y - VIEW.y) * u, "--pc": `var(--s${seatOf(b.p)})`, "--u": `${u}px` } as CSSProperties}><i /><b>{nameOf(b.p)}{b.big ? ": bandar!" : ""}</b></div>)}</>;
+}
+
+export interface Throw { n: number; dice: [number, number]; seat: number; still: boolean }
+/** Dadu dilempar ke tengah papan dari sisi pemainnya */
+const Dice = ({ roll }: { roll: Throw }) => (
+  <div key={roll.n} className={`rp-throw from${roll.seat}${roll.dice[0] + roll.dice[1] === 7 ? " seven" : ""}`}>
+    {roll.dice.map((d, i) => <span key={i} className={`d${i}`}><Die n={d} rolling={!roll.still} /></span>)}
+    {roll.still && <b>{roll.dice[0] + roll.dice[1]}</b>}
+  </div>
+);
+
+export function Life({ game, u, asleep, roll, seatOf, nameOf }: { game: RempahView; u: number; asleep: boolean; roll: Throw | null; seatOf: (id: string) => number; nameOf: (id: string) => string }) {
+  const routes = game.routes.map((r) => `${r.e}${r.p}`).join() + game.towns.map((t) => t.v).join();
+  const [paths, setPaths] = useState<{ p: string; path: ReturnType<typeof pathOf> }[]>([]);
+  useEffect(() => { setPaths(game.round > 0 ? game.players.map((x) => ({ p: x.id, path: pathOf(game, x.id) })) : []); }, [routes, game.round > 0]);
+  return (
+    <div className="rp-life" aria-hidden="true">
+      <Critters map={game.map} u={u} asleep={asleep} />
+      {paths.map(({ p, path }) => path.sea.length > 0 && <Trader key={p} path={path} seat={seatOf(p)} u={u} asleep={asleep} />)}
+      <Banners game={game} u={u} seatOf={seatOf} nameOf={nameOf} />
+      {roll && <Dice roll={roll} />}
+    </div>
+  );
+}
