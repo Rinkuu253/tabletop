@@ -51,6 +51,10 @@ it("main berdua: kode room, tangan rahasia, hak host, dan refresh", async () => 
   expect(hand(b)).toHaveLength(7);
   for (const c of hand(b)) expect(a.raw).not.toContain(`"${c.id}"`);
   expect(a.raw).not.toContain(pid("bb"));
+  // Berdua: koin, bukan dadu, dan kedua layar melihat hasil yang sama
+  const coin = a.view!.events.map((x) => x.e).find((e) => e.t === "opener");
+  expect(coin).toMatchObject({ dice: null, p: a.view!.game!.turn });
+  expect(b.view!.events.map((x) => x.e)).toContainEqual(coin);
 
   // refresh: koneksi baru dengan pid yang sama mendapat tangan yang sama
   const before = hand(b).map((c) => c.id);
@@ -159,7 +163,7 @@ it("satu meja bergiliran memainkan game baru, dan kursi kosong mahjong diisi bot
   expect(b.view!.seats).toHaveLength(4);
   // Dadu pembuka menunjuk bandar, dan bandar memegang 14 ubin
   const opener = b.view!.events.map((x) => x.e).find((e) => e.t === "opener")!;
-  if (opener.t !== "opener") throw new Error("tidak ada dadu");
+  if (opener.t !== "opener" || !opener.dice) throw new Error("tidak ada dadu");
   expect(opener.p).toBe(b.view!.seats[(opener.dice[0] + opener.dice[1] - 1) % 4].id);
   expect(b.view!.game!.turn).toBe(opener.p);
   expect(b.view!.game!.remainingMs).toBeGreaterThan(b.view!.game!.totalMs);

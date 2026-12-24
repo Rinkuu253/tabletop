@@ -70,6 +70,10 @@ button { cursor: pointer; }
 @keyframes band { 0% { opacity: 0; transform: translateX(-30%) scaleY(.2); } 14% { opacity: 1; transform: none; } 78% { opacity: 1; transform: translateX(1%); } 100% { opacity: 0; transform: translateX(26%); } }
 .opening { position: fixed; inset: 0; z-index: 80; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; text-align: center; color: #fff; background: rgb(8 11 20 / .82); animation: fadein .2s; }
 .opening-dice { display: flex; gap: 22px; } .opening .die { width: clamp(76px, 20vw, 116px); height: clamp(76px, 20vw, 116px); }
+.flip-box { perspective: 800px; display: grid; place-items: center; height: 190px; } .flip { --d: 148px; position: relative; width: var(--d); height: var(--d); transform-style: preserve-3d; animation: toss 1s cubic-bezier(.3, .1, .45, 1) both; } .flip.side0 { --end: 1800deg; } .flip.side1 { --end: 1980deg; transform: rotateX(180deg); }
+.flip > * { position: absolute; inset: 0; border-radius: 50%; } .flip .edge { background: #a87414; } .flip-face { display: grid; place-content: center; justify-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 9px solid #f2b01e; box-shadow: inset 0 0 0 3px #a87414, inset 0 10px 22px rgb(255 255 255 / .28); } .flip-face.f0 { background: #c8321e; transform: translateZ(6px); } .flip-face.f1 { background: #2359a3; transform: rotateX(180deg) translateZ(6px); }
+.flip-face b { font-size: 62px; line-height: 1; font-weight: 800; } .flip-face span { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; line-height: 1.3; }
+@keyframes toss { from { transform: translateY(30px) rotateX(0); } 45% { transform: translateY(-46px) rotateX(calc(var(--end) * .6)) scale(1.150); } 88% { transform: translateY(6px) rotateX(var(--end)); } to { transform: rotateX(var(--end)); } }
 .opening ol { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .opening li { padding: 6px 14px; border-radius: 10px; background: rgb(255 255 255 / .12); font-weight: 700; } .opening li.on { background: var(--kunyit); color: #1b1726; }
 .opening strong { font-size: clamp(28px, 7vw, 48px); line-height: 1.1; } .opening small { font-size: 15px; }
 
@@ -616,5 +620,5 @@ button { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition: none !important; }
-  .call, .call::after, .btn, .btn::after, .claims, .scrim, .shout-band, .opening, .hand .card, .bj-cards .card, .room .bj-cards .card, .room .pk-board .card, .deck.hint, .pile.can, .die.rolling, .hit, .chain > span, .sheet[open], .xo-grid .mk { animation: none; }
+  .call, .call::after, .btn, .btn::after, .claims, .scrim, .shout-band, .opening, .flip, .hand .card, .bj-cards .card, .room .bj-cards .card, .room .pk-board .card, .deck.hint, .pile.can, .die.rolling, .hit, .chain > span, .sheet[open], .xo-grid .mk { animation: none; }
 }

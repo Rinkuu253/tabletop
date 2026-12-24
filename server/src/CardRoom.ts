@@ -212,8 +212,9 @@ export class CardRoom extends Room {
     if (this.seats.length < min) throw new RuleError(`Butuh minimal ${min} pemain. Ajak teman atau tambah bot.`);
     const { create, opener } = GAMES[this.gameId];
     // Seperti di meja sungguhan: jumlah dadu dihitung berurutan mulai dari kursi pertama
-    const dice: [number, number] = [1 + randomInt(6), 1 + randomInt(6)];
-    const first = (dice[0] + dice[1] - 1) % this.seats.length;
+    // Berdua cukup lempar koin
+    const dice: [number, number] | null = this.seats.length === 2 ? null : [1 + randomInt(6), 1 + randomInt(6)];
+    const first = dice ? (dice[0] + dice[1] - 1) % this.seats.length : randomInt(2);
     this.game = create(this.seats.map((s) => s.id), this.mode, first, rng);
     this.openMs = opener ? OPENER_MS : 0;
     this.phase = "playing";

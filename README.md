@@ -3,7 +3,7 @@
 Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Juragan** (papan properti, 4 tema), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **Unlimited XOX**, **Ular Tangga**, dan **Mini Soccer**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - Sampai 6 pemain tergantung gamenya, bisa diisi bot. Kursi kosong Mahjong, Congklak, XOX, dan Mini Soccer otomatis diisi bot
-- Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
+- Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
 - Host memilih game di lobby, dan bisa ganti antar ronde
 - Satu! punya tiga mode: Normal, Reverse, Attack
 - Dua layout: landscape (laptop/tablet) dan portrait (HP)

@@ -43,7 +43,7 @@ export type CapsaAction = { t: "play"; cards: string[] } | { t: "pass" };
 export type GameEvent =
   | { t: "start" }
   /** Dadu pembuka menunjuk siapa yang mulai */
-  | { t: "opener"; p: string; dice: [number, number]; role: string }
+  | { t: "opener"; p: string; /** null = lempar koin, untuk ronde yang cuma diikuti 2 orang */ dice: [number, number] | null; role: string }
   | { t: "play"; p: string; card: Card; color: Color }
   | { t: "draw"; p: string; n: number; why: "ambil" | "hukuman" | "mesin" }
   | { t: "pass"; p: string }

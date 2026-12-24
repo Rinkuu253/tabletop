@@ -46,7 +46,19 @@ export function Shouts() {
   return s && <div key={s.n} className={`shout-band ${s.tone}`} aria-hidden="true"><span>{s.who}</span><strong>{s.word}</strong></div>;
 }
 
-/** Dua dadu menunjuk siapa yang mulai. Hanya tampil di awal ronde, sebelum ada yang jalan. */
+/** Koin dua sisi, satu sisi per pemain; mendarat di sisi pemenang */
+function Coin({ names, side }: { names: string[]; side: number }) {
+  return (
+    <div className="flip-box" aria-hidden="true">
+      <div className={`flip side${side}`}>
+        {[-4, -2, 0, 2, 4].map((z) => <i key={z} className="edge" style={{ transform: `translateZ(${z}px)` }} />)}
+        {names.map((n, k) => <div key={k} className={`flip-face f${k}`}><b>{n[0]?.toUpperCase()}</b><span>{n}</span></div>)}
+      </div>
+    </div>
+  );
+}
+
+/** Dua dadu, atau koin kalau cuma berdua, menunjuk siapa yang mulai. Hanya tampil di awal ronde, sebelum ada yang jalan. */
 export function Opening({ view }: { view: RoomView }) {
   const last = view.events.at(-1);
   const game = view.game!;
@@ -66,10 +78,11 @@ export function Opening({ view }: { view: RoomView }) {
   const i = view.seats.findIndex((s) => s.id === e.p);
   return (
     <div className="opening" role="status">
-      <div className="opening-dice">{e.dice.map((d, k) => <Die key={k} n={d} rolling={rolling} />)}</div>
+      {e.dice ? <div className="opening-dice">{e.dice.map((d, k) => <Die key={k} n={d} rolling={rolling} />)}</div>
+        : <Coin key={open!.n} names={view.seats.map((s) => nameIn(view, s.id))} side={i} />}
       <ol>{view.seats.map((s, k) => <li key={s.id} className={!rolling && k === i ? "on" : ""}>{nameIn(view, s.id)}</li>)}</ol>
-      <strong>{rolling ? "Kocok dadu…" : `${nameIn(view, e.p)} ${e.role}`}</strong>
-      <small>{rolling ? "\u00a0" : `Jumlah ${e.dice[0] + e.dice[1]}, dihitung berurutan mulai dari ${nameIn(view, view.seats[0].id)}`}</small>
+      <strong>{rolling ? (e.dice ? "Kocok dadu…" : "Lempar koin…") : `${nameIn(view, e.p)} ${e.role}`}</strong>
+      <small>{rolling || !e.dice ? "\u00a0" : `Jumlah ${e.dice[0] + e.dice[1]}, dihitung berurutan mulai dari ${nameIn(view, view.seats[0].id)}`}</small>
     </div>
   );
 }
