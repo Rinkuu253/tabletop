@@ -20,6 +20,7 @@ const ROWS: Record<GameId, [string, Count][]> = {
   gaple: [["Batu dimainkan", log(/ main \d/)], ["Lewat", log(/ lewat$/)]],
   remi: [["Ambil dari tumpukan", log(/ ambil dari tumpukan/)], ["Pungut buangan", log(/ pungut buangan/)]],
   cangkul: [["Kartu hasil cangkul", log(/ cangkul (\d+)/)], ["Kartu meja diangkut", log(/ ambil (\d+) kartu di meja/)]],
+  bom: [["Kartu dimainkan", (e) => (e.t === "bom" && e.do === "play" ? [e.p, 1] : null)], ["Paket dibuka", (e) => (e.t === "bom" && e.do === "open" ? [e.p, 1] : null)], ["Bom dijinakkan", log(/ menjinakkan bom/)], ["Kartu diretur", log(/ meretur kartu/)], ["Kartu didapat dari lawan", (e) => (e.t === "bom" && e.do === "take" ? [e.p, 1] : null)]],
   poker: [["Pot dimenangkan", log(/ ambil \d/)], ["Fold", log(/ fold$/)], ["All-in", log(/ all-in/)]],
   werewolf: [], gambar: [],
   ludo: [["Dapat angka 6", (e) => (e.t === "die" && e.n === 6 ? [e.p, 1] : null)], ["Makan pion lawan", log(/ makan pion/)], ["Pion dimakan", log(/ makan pion/, "q")]],
@@ -28,6 +29,7 @@ const ROWS: Record<GameId, [string, Count][]> = {
   ular: [["Lempar dadu", on("hop")], ["Naik tangga", log(/ naik tangga/)], ["Digigit ular", log(/ digigit ular/)]],
   pool: [["Sodokan", on("shot")], ["Bola masuk", log(/ masukkan (\d+) bola/)], ["Pelanggaran", log(/ pelanggaran:/)]],
   bola: [["Tendangan", on("kick")], ["Gol", log(/ GOL,/)], ["Gol bunuh diri", log(/ bunuh diri/)]],
+  catur: [], kapal: [], halma: [],
 };
 /** Skor yang menarik dilihat naik turunnya. low = makin kecil makin bagus */
 const SCORE: Partial<Record<GameId, { label: string; low?: boolean }>> = {
@@ -35,6 +37,7 @@ const SCORE: Partial<Record<GameId, { label: string; low?: boolean }>> = {
   remi: { label: "Kartu mati", low: true }, blackjack: { label: "Chip" }, poker: { label: "Chip" }, congklak: { label: "Biji di lumbung" }, ular: { label: "Petak" }, ludo: { label: "Pion sampai" },
   gambar: { label: "Poin" },
   xox: { label: "Poin" }, rempah: { label: "Poin" }, bola: { label: "Skor" }, pool: { label: "Skor" }, juragan: { label: "Total" },
+  catur: { label: "Nilai buah" }, kapal: { label: "Kapal tersisa" }, halma: { label: "Pion sampai" },
 };
 const MAX_POINTS = 120;
 

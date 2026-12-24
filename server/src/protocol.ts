@@ -2,12 +2,15 @@
 import type { ActionId, ThemeId } from "./juragan-data.js";
 import type { ArtOp } from "./gambar-data.js";
 import type { Role } from "./werewolf-data.js";
+import type { Ship } from "./kapal-map.js";
+import type { BomKind } from "./bom-cards.js";
 import type { CardId, Goods, RempahMap } from "./rempah-map.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang"
   /* sisi gelap UNO Flip */ | "mawar" | "toska" | "jingga" | "lembayung";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
-  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah" | "werewolf" | "gambar";
+  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah"
+  | "catur" | "kapal" | "halma" | "bom" | "werewolf" | "gambar";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -90,7 +93,15 @@ export type GameEvent =
   | { t: "news"; i: number }
   /** Jalur Rempah: hasil panen satu lemparan; dry = yang tidak dapat apa-apa dan menerima 1 kepeng */
   | { t: "yield"; got: { p: string; good: number; n: number; tile: number }[]; dry: string[] }
+  /** Catur: satu buah berpindah; take = memakan */
+  | { t: "place"; p: string; take: boolean }
+  /** Perang Kapal: tembakan p ke laut lawan */
+  | { t: "fire"; p: string; at: number; hit: boolean }
+  /** Halma: lubang yang diinjak pion, termasuk asalnya */
+  | { t: "leap"; p: string; pawn: number; path: number[] }
   | { t: "discard"; p: string; tile: MjTile }
+  /** Kartu Bom. take = p menerima satu kartu dari q, tanpa menyebut kartunya */
+  | { t: "bom"; do: "play" | "retur" | "open" | "tick" | "safe" | "hide" | "boom" | "take" | "mix"; p: string; q: string }
   | { t: "toss"; p: string; card: PCard }
   | { t: "die"; p: string; n: number }
   /** Posisi seperti di ludo.ts; to -1 = dimakan */
@@ -404,6 +415,33 @@ export interface PoolView extends BaseView {
   shots: number;
 }
 
+export interface BomCard { id: string; kind: BomKind }
+export interface BomView extends BaseView {
+  kind: "bom";
+  /** window = kartu yang baru dimainkan masih bisa diretur; boom = bom terbuka tanpa gunting, sebentar lagi meledak */
+  phase: "turn" | "window" | "give" | "bom" | "hide" | "boom";
+  /** Pemilik giliran; turn bisa orang lain yang sedang ditunggu */
+  cur: string;
+  left: number;
+  next: string;
+  deck: number;
+  bombs: number;
+  /** Peluang paket teratas berisi bom menurut yang kamu tahu, 0 sampai 1 */
+  risk: number;
+  hand: BomCard[];
+  /** Kartu buangan terakhir, yang teratas paling belakang */
+  pile: { kind: BomKind; p: string }[];
+  /** off = sedang diretur; last = pemain kartu terakhir di rangkaian ini */
+  pending: { what: "card" | "pair" | "trio"; kind: BomKind; p: string; q: string; want: BomKind | null; off: boolean; last: string } | null;
+  canRetur: boolean;
+  /** Paket yang kamu tahu isinya; at 0 = paling atas */
+  known: { at: number; kind: BomKind }[];
+  /** Yang sudah meledak, berurutan */
+  out: string[];
+  /** Kartu yang baru kamu dapat atau hilang; cuma dikirim ke kamu */
+  news: { n: number; how: "open" | "got" | "lost"; kind: BomKind; who: string; id: string | null } | null;
+}
+
 export interface CangkulView extends BaseView {
   kind: "cangkul";
   deck: number;
@@ -517,9 +555,54 @@ export interface GambarView extends BaseView {
 /** Paket goresan; n = nomor goresan pertama di dalamnya. all = isi lengkap, menggantikan yang ada di layar */
 export interface ArtPacket { pic: number; n: number; ops: ArtOp[]; all?: boolean }
 
+export type CaturEnd = "mat" | "menyerah" | "sepakat" | "pat" | "ulang" | "limapuluh" | "kurang";
+/** Petak 0 = a1, 63 = h8 */
+export interface CaturView extends BaseView {
+  kind: "catur";
+  /** [putih, hitam] */
+  ids: string[];
+  /** k: 1 pion, 2 kuda, 3 gajah, 4 benteng, 5 menteri, 6 raja */
+  men: { id: number; k: number; side: 0 | 1; at: number }[];
+  /** [asal, tujuan, promosi atau 0]; kosong kalau bukan giliranmu */
+  moves: [number, number, number][];
+  last: [number, number] | null;
+  /** Petak raja yang sedang diskak */
+  check: number | null;
+  notes: string[];
+  /** Buah yang dimakan tiap sisi */
+  taken: number[][];
+  /** Yang sedang menawar seri */
+  offer: string | null;
+  canOffer: boolean;
+  end: CaturEnd | null;
+}
+
+export type KapalMode = "beruntun" | "klasik" | "salvo";
+export interface KapalView extends BaseView {
+  kind: "kapal";
+  mode: KapalMode;
+  phase: "setup" | "fire";
+  /** Banyaknya petak yang harus dipilih di giliran ini */
+  rounds: number;
+  /** Laut tiap pemain. shots = tembakan lawan ke sana; spot null = letaknya masih rahasia */
+  players: { id: string; ready: boolean; shots: { at: number; hit: boolean }[]; ships: { spot: Ship | null; sunk: boolean }[] }[];
+}
+
+/** Nomor lubang dan sudutnya ada di halma-board.ts */
+export interface HalmaView extends BaseView {
+  kind: "halma";
+  /** Pion tiap pemain, 6 atau 10 */
+  men: number;
+  round: number;
+  /** Urut giliran. home = pion yang sudah masuk sudut tujuan */
+  players: { id: string; corner: number; pawns: number[]; home: number }[];
+  last: { p: string; pawn: number; path: number[] } | null;
+}
+
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
-  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView | WerewolfView | GambarView;
+  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView
+  | CaturView | KapalView | HalmaView | BomView | WerewolfView | GambarView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {

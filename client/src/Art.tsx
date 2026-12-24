@@ -3,6 +3,9 @@
 import type { CSSProperties, FC, ReactNode } from "react";
 import type { GameId } from "../../server/src/protocol";
 import { Wolf } from "./wolfart";
+import { Man } from "./caturart";
+import { Hull } from "./kapalart";
+import { BomTile } from "./bomart";
 
 const INK = "#10141c", PAPER = "#fffdf7", RED = "#d9381e", YELLOW = "#f2b01e", GREEN = "#2b8449", BLUE = "#2b5c9e", SHADE = "rgb(0 0 0 / .24)";
 type P = { children?: ReactNode };
@@ -338,6 +341,52 @@ const Gambar = () => <>
   <Mv to="translate(-26px, 4px) rotate(-6deg)" o="146px 170px"><g transform="translate(146 172) rotate(40)"><path d="M-12-26H12V-150H-12z" fill={SHADE} transform="translate(7 3)" /><path d="M0 0L-12-26H12z" fill="#f3c9a0" /><path d="M0 0L-5-11H5z" fill={INK} /><path d="M-12-26H-4V-150H-12z" fill="#e5533a" /><path d="M-4-26H4V-150H-4z" fill={RED} /><path d="M4-26H12V-150H4z" fill="#a82812" /></g></Mv>
 </>;
 
+/* ---------- Catur: kuda putih menjatuhkan raja hitam ---------- */
+const Catur = () => {
+  const row = (y: number) => 96 + 130 * (y / 5) ** 1.45, x = (c: number, y: number) => 100 + (c - 4) * (24 + y * 9.5);
+  return <>
+    <circle cx="128" cy="66" r="58" fill="#4b566b" />
+    <path d="M0 96H200V200H0z" fill="#efe3cb" />
+    {Array.from({ length: 50 }, (_, i) => { const c = i % 10 - 1, y = Math.floor(i / 10); return (c + y) % 2 === 0 && <path key={i} d={`M${x(c, y)} ${row(y)}L${x(c + 1, y)} ${row(y)} ${x(c + 1, y + 1)} ${row(y + 1)} ${x(c, y + 1)} ${row(y + 1)}z`} fill="#7d93ad" />; })}
+    <Mv to="translate(10px, 6px) rotate(24deg)" o="170px 136px" d={90}><ellipse cx="152" cy="138" rx="34" ry="9" fill={SHADE} /><g transform="translate(106 44) scale(.98)"><Man k={6} side={1} /></g></Mv>
+    <ellipse cx="66" cy="184" rx="58" ry="13" fill={SHADE} />
+    <Mv to="translate(12px, -8px) rotate(7deg)" o="60px 180px"><g transform="translate(142 16) scale(-1.75 1.75)"><Man k={2} side={0} /></g></Mv>
+  </>;
+};
+
+/* ---------- Perang Kapal ---------- */
+const Kapal = () => <>
+  <circle cx="150" cy="50" r="30" fill="#ffe3a0" /><path d="M0 92H200V200H0z" fill="#1b5f86" />
+  <Mv to="translate(-8px, 2px) rotate(-2deg)" o="100px 120px">
+    <path d="M60 44H66V84H60zM54 52H74" stroke="#17212c" strokeWidth="3" fill="#8492a2" />
+    <path d="M44 84V66H82V56H104V84z" fill="#8492a2" stroke="#17212c" strokeWidth="4" strokeLinejoin="round" /><path d="M86 65H100M50 75H76" stroke="#ffe3a0" strokeWidth="5" strokeDasharray="5 4" />
+    <path d="M108 84V72Q108 66 114 66H130L134 84z" fill="#5f6d7d" stroke="#17212c" strokeWidth="4" strokeLinejoin="round" /><path d="M132 72L166 60" stroke="#17212c" strokeWidth="8" strokeLinecap="round" />
+    <path d="M8 84H184L162 122H26z" fill="#c3ccd6" stroke="#17212c" strokeWidth="4.5" strokeLinejoin="round" /><path d="M19 104H172L162 122H26z" fill={RED} /><g fill="#17212c"><circle cx="48" cy="95" r="3.5" /><circle cx="68" cy="95" r="3.5" /><circle cx="88" cy="95" r="3.5" /></g>
+  </Mv>
+  <Mv to="translate(12px, -8px) scale(1.5)" o="170px 58px" d={120}><path d="M170 40L176 52 188 47 183 59 194 66 181 69 180 82 171 73 160 80 162 67 152 60 164 56z" fill={YELLOW} /><circle cx="173" cy="61" r="7" fill="#fff" /></Mv>
+  <path d="M0 116Q12 108 25 116T50 116 75 116 100 116 125 116 150 116 175 116 200 116V200H0z" fill="#2c7fb0" />
+  <g transform="translate(-6 128)"><path d="M0 0H212M0 26H212M0 52H212M26 -8V72M52 -8V72M78 -8V72M104 -8V72M130 -8V72M156 -8V72M182 -8V72" stroke="#fff" strokeOpacity=".4" strokeWidth="2" /></g>
+  <g transform="translate(46 154) scale(26)"><g opacity=".9"><Hull k={2} /></g></g>
+  <g transform="translate(59 167)"><path d="M0-13L4-5 12-9 8-1 14 4 6 5 5 13 0 7-5 13-6 5-14 4-8-1-12-9-4-5z" fill={RED} stroke="#fff" strokeWidth="2" /></g>
+  <circle cx="137" cy="141" r="7" fill="none" stroke="#fff" strokeWidth="3.5" /><circle cx="163" cy="167" r="7" fill="none" stroke="#fff" strokeWidth="3.5" />
+  <Mv to="translate(-78px, 26px)" d={60}><g fill="none" stroke={YELLOW} strokeWidth="5" strokeLinecap="round"><circle cx="163" cy="141" r="15" /><path d="M163 118V131M163 151V164M140 141H153M173 141H186" /></g></Mv>
+</>;
+
+/* ---------- Halma ---------- */
+const Gundu = ({ x, y, c, r = 14 }: { x: number; y: number; c: [string, string]; r?: number }) => <g transform={`translate(${x} ${y})`}><ellipse cx="3" cy="5" rx={r} ry={r * .95} fill={SHADE} /><circle r={r} fill={c[1]} /><circle cx={-r * .1} cy={-r * .12} r={r * .84} fill={c[0]} /><ellipse cx={-r * .36} cy={-r * .42} rx={r * .28} ry={r * .18} fill="#fff" opacity=".85" transform={`rotate(-30 ${-r * .36} ${-r * .42})`} /></g>;
+const Halma = () => {
+  const g = 31, at = (c: number, r: number): [number, number] => [100 + (c - r / 2) * g, 26 + r * g * .866], red: [string, string] = [RED, "#8a1b08"], blue: [string, string] = ["#2a6fd0", "#123f82"], yellow: [string, string] = [YELLOW, "#a06a00"];
+  const tri = (cy: number, flip: number) => `M100 ${cy - flip * 128}L${100 + 111} ${cy + flip * 64}H${100 - 111}z`;
+  return <g transform="rotate(-9 100 100)">
+    {[["#5d2f12", 20], ["#e2ab6a", 8]].map(([c, w]) => <g key={c} fill={c as string} stroke={c as string} strokeWidth={w} strokeLinejoin="round"><path d={tri(107, 1)} /><path d={tri(107, -1)} /></g>)}
+    <path d="M100-21L137 43H63z" fill={RED} opacity=".35" /><path d="M100 235L137 171H63z" fill="#2a6fd0" opacity=".35" />
+    {Array.from({ length: 7 }, (_, r) => Array.from({ length: 9 }, (_, c) => { const [x, y] = at(c - 4 + Math.ceil(r / 2), r); const up = Math.abs(x - 100) < (y + 24) * .58, low = Math.abs(x - 100) < (238 - y) * .58; return ((up && y < 176) || (low && y > 38)) && <circle key={`${r}${c}`} cx={x} cy={y} r="7.5" fill="#8d5524" />; }))}
+    <Gundu x={at(0, 0)[0]} y={at(0, 0)[1]} c={red} /><Gundu x={at(1, 1)[0]} y={at(1, 1)[1]} c={red} /><Gundu x={at(1, 3)[0]} y={at(1, 3)[1]} c={blue} /><Gundu x={at(3, 4)[0]} y={at(3, 4)[1]} c={yellow} /><Gundu x={at(4, 3)[0]} y={at(4, 3)[1]} c={blue} /><Gundu x={at(5, 5)[0]} y={at(5, 5)[1]} c={yellow} />
+    <path d={`M${at(0, 2).join(" ")}Q${at(1, 3)[0] - 6} ${at(1, 3)[1] - 56} ${at(2, 4).join(" ")}Q${at(3, 4)[0]} ${at(3, 4)[1] - 62} ${at(4, 4).join(" ")}`} fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeDasharray="1 11" />
+    <Mv to={`translate(${2 * g}px, 0)`} d={80}><Gundu x={at(2, 4)[0]} y={at(2, 4)[1]} c={red} r={18} /></Mv>
+  </g>;
+};
+
 /** g: warna latar gambar, b: warna pita nama, t: warna tulisannya, room: warna ruangan lobby kalau bukan g */
 export const ART: Record<GameId, { g: string; room?: string; b: string; t: string; Draw: FC }> = {
   satu: { g: "#d9381e", b: "#8d1d0a", t: "#fff", Draw: Satu },
@@ -349,6 +398,7 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   gaple: { g: "#e09a2b", room: "#a4541c", b: "#6b3115", t: "#fff", Draw: Gaple },
   remi: { g: "#6c3483", b: "#3f1b50", t: "#fff", Draw: Remi },
   cangkul: { g: "#f0a05a", room: "#a4541c", b: "#43200d", t: "#fff", Draw: Cangkul },
+  bom: { g: "#33446a", room: "#33446a", b: "#c8321e", t: "#fff", Draw: BomTile },
   poker: { g: "#7d1733", b: "#4b0a1c", t: "#fff", Draw: Poker },
   werewolf: { g: "#2a2f6b", room: "#2a2f6b", b: "#141a3d", t: "#fff", Draw: Werewolf },
   gambar: { g: "#6ec1e4", room: "#1f5fa8", b: "#174a85", t: "#fff", Draw: Gambar },
@@ -358,6 +408,9 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   ular: { g: "#c5da82", room: "#6c3483", b: "#6c3483", t: "#fff", Draw: Ular },
   pool: { g: "#1d6fa8", b: "#0f3f63", t: "#fff", Draw: Pool },
   bola: { g: "#4b9b3e", b: "#fffdf7", t: INK, Draw: Bola },
+  catur: { g: "#353d4d", b: "#efe3cb", t: INK, Draw: Catur },
+  kapal: { g: "#f0896a", room: "#1b5f86", b: "#0f2f47", t: "#fff", Draw: Kapal },
+  halma: { g: "#c8456b", b: "#66162f", t: "#fff", Draw: Halma },
 };
 
 export function Art({ id }: { id: GameId }) {

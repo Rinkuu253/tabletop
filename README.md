@@ -1,8 +1,8 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Werewolf** (moderator otomatis), dan **Tebak Gambar**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Werewolf** (moderator otomatis), dan **Tebak Gambar**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
-- Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, dan Billiard otomatis diisi bot
+- Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
 - Host bisa mengeluarkan pemain kapan saja, dan mengizinkannya masuk lagi. Di tengah ronde kursinya diteruskan bot
 - Halaman depan berisi kotak bergambar tiap game; menekannya langsung membuat meja dengan game itu. Host bisa ganti game di lobby dan antar ronde
@@ -49,7 +49,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | File | Isi |
 |---|---|
 | `server/src/game.ts` | Kontrak yang dipenuhi tiap game |
-| `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `rempah.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts`, `cangkul.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
+| `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `rempah.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts`, `cangkul.ts`, `catur.ts`, `kapal.ts`, `halma.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
 | `server/src/recap.ts` | Hitungan untuk halaman hasil. Game baru: tambah barisnya di `ROWS` dan `SCORE`, atau isi `recap()` sendiri seperti Monopoly |
 | `client/src/Finished.tsx`, `Chart.tsx` | Halaman hasil dan grafiknya |
 | `client/src/sound.ts`, `Stickers.tsx`, `fly.ts`, `Tips.tsx` | Suara, stiker, uang terbang, dan tips pertama Monopoly |
@@ -58,6 +58,10 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/seats.ts` | Jumlah pemain tiap game, dipakai room dan menu |
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Monopoly (di kode namanya `juragan`) |
 | `server/src/rempah-map.ts` | Peta, harga, dan kartu Jalur Rempah, dipakai server dan client. Gambarnya di `client/src/rempahart.tsx`, panduannya di `RempahGuide.tsx` |
+| `server/src/catur-rules.ts` | Langkah catur dan mesin berpikir botnya, tingkatnya di `LEVELS`. Batas `nodes` menjaga server tidak tertahan: tingkat Sulit paling lama sekitar 0,2 detik tiap langkah |
+| `server/src/kapal-map.ts`, `halma-board.ts` | Armada dan laut Perang Kapal, papan bintang dan lompatan Halma; dipakai server dan client |
+| `client/src/Papan.tsx`, `papan.css`, `PapanGuides.tsx` | Kerangka layar, gaya, dan panduan Catur, Perang Kapal, dan Halma. Gambarnya di `caturart.tsx`, `kapalart.tsx`, `halmaart.tsx` |
+| `server/src/bom.ts`, `bom-cards.ts` | Aturan dan bot Kartu Bom, dan isi deknya (dipakai server dan client). Layarnya `client/src/KartuBom.tsx`, gambarnya `bomart.tsx`, panduannya `BomGuide.tsx`, gayanya `bom.css` |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
 | `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `juragan3d.ts`, `ular3d.ts`, `useStage.ts` | Panggung 3D tiap game; dadu dan pion bersama ada di `pieces3d.ts`. Hanya digambar saat ada yang bergerak |
@@ -219,6 +223,18 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 - Tumpukan habis: yang tidak punya harus mengangkut semua kartu di meja, dan pemain berikutnya bebas membuka.
 - Kartu tertinggi memimpin putaran berikutnya dengan kartu bebas. Yang kartunya habis duluan menang. Setelah tumpukan habis, ronde dibatasi 24 putaran; yang kartunya paling sedikit menang.
 
+## Aturan Kartu Bom
+
+Game orisinal bertema shift malam di gudang paket; nama kartu, teks, dan gambarnya bikinan sendiri.
+
+- 2-6 pemain. Tiap orang mulai dengan 1 Gunting Kabel dan 5 kartu acak. Isi kartu ada di `BOM_CARDS`, tebal tumpukan dan jumlah bom di `pileOf()` (`server/src/bom-cards.ts`).
+- Di giliranmu: mainkan kartu sebanyak yang kamu mau, lalu buka satu paket. Bom tanpa gunting berarti keluar. Dengan gunting, bomnya diselipkan lagi ke urutan pilihanmu, dan yang lain tidak tahu letaknya.
+- Bom di tumpukan selalu paling sedikit sejumlah pemain dikurangi satu, jadi ronde pasti selesai. **Kilat**: tumpukan lebih tipis dan bom tambah satu. Di simulasi bot berempat sekitar 18 paket dibuka, Normal sekitar 34.
+- Oper Shift menumpuk: yang kena 2 giliran lalu mengoper lagi membuat pemain berikutnya kena 4.
+- Barang nyasar: 2 kembar mencuri kartu acak, 3 kembar meminta kartu yang disebut.
+- Tiap kartu menunggu 3,4 detik sebelum jalan supaya bisa diretur. Jedanya sengaja sama walau tidak ada yang memegang Retur, supaya itu tidak ketahuan.
+- Urutan tumpukan tidak pernah dikirim ke client. Hasil Sinar X dan letak bom yang kamu selipkan sendiri hanya dikirim ke kamu (`known`), dan bot memakai catatan yang sama, bukan mengintip.
+
 ## Aturan Billiard 8-Ball
 
 - Bola pertama yang masuk setelah break menentukan kelompok: polos (1-7) atau belang (9-15). Habiskan kelompokmu, lalu masukkan bola 8.
@@ -226,6 +242,24 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 - Pelanggaran: bola putih masuk, tidak kena bola, atau salah bola duluan. Kehabisan waktu juga dihitung. Lawan boleh menaruh bola putih di mana saja.
 - Bola 8 masuk terlalu cepat atau sambil pelanggaran = kalah. Kalau masuk saat break, bola 8 ditaruh lagi.
 - Aturan "harus kena bantalan" dan "sebut lubang" sengaja tidak dipakai.
+
+## Aturan Catur
+
+- Aturan lengkap: rokade, en passant, promosi pilihan sendiri. Putih ditentukan lempar koin.
+- Host memilih kekuatan bot (Pemula, Mudah, Sedang, Sulit) dan waktu tiap langkah (20 detik, 1 menit, 3 menit). Waktu habis: langkahnya dipilihkan.
+- Seri: pat, posisi yang sama tiga kali, 50 langkah tanpa makan atau pion jalan, buah tidak cukup, atau sepakat. Tawaran seri berikutnya menunggu 5 langkah; bot setuju kalau posisinya tidak lebih baik.
+
+## Aturan Perang Kapal
+
+- Laut 10x10, armada 5, 4, 3, 3, 2. Kapal boleh bersebelahan. Menyusun paling lama 90 detik, lalu yang belum siap memakai susunan terakhirnya.
+- Mode: **Beruntun** (kena = tembak lagi), **Klasik** (bergantian), **Salvo** (tembakan sebanyak kapal yang tersisa).
+- Letak kapal lawan baru dikirim ke browser setelah kapalnya tenggelam atau permainan selesai.
+
+## Aturan Halma
+
+- Papan bintang 121 lubang, 2-6 pemain, 6 atau 10 pion. Geser satu lubang atau lompat beruntun, tidak ada yang dimakan.
+- Pion yang sudah di sudut tujuan tidak boleh keluar lagi. Mulai putaran 30, pion lawan yang belum pernah keluar dari sudut tujuanmu tidak menghalangi kemenangan.
+- Setelah 200 putaran yang paling dekat ke tujuannya menang. Di simulasi bot selesai di putaran 23-45.
 
 ## Aturan Mini Soccer
 

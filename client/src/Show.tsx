@@ -21,6 +21,9 @@ const LOUD: [RegExp, string, string][] = [
   [/ pinjam,/, "Pinjam!", "red"], [/ ambil alih /, "Ambil alih!", "violet"], [/ sepakat tukar /, "Sepakat!", "green"], [/ bangun (?!\d).* di /, "Landmark!", "gold"], [/ sewanya dobel/, "Sewa dobel!", "gold"], [/ untung \d/, "Cuan!", "green"], [/ rugi \d/, "Boncos!", "red"], [/ tukar tempat/, "Tukar tempat!", "blue"], [/ MENOLAK /, "Ditolak!", "red"], [/ palak \d/, "Dipalak!", "red"], [/ gusur satu /, "Digusur!", "red"], [/ pakai kartu /, "Pakai kartu!", "violet"], [/^Putaran terakhir/, "Putaran terakhir!", "gold"], [/^Gaji berhenti/, "Sewa 2x!", "red"], [/^Sewa naik jadi/, "Sewa naik!", "red"],
   [/, perompak datang/, "Perompak!", "red"], [/ jalur terpanjang,/, "Jalur terpanjang!", "gold"], [/ jadi Laksamana/, "Laksamana!", "gold"], [/ merintis pulau/, "Perintis!", "green"], [/ sepakat barter/, "Sepakat!", "green"], [/ panen raya/, "Panen raya!", "green"], [/ terima upeti/, "Upeti!", "violet"],
   [/ diusir dari kampung/, "Diusir!", "red"], [/ tidak bangun pagi/, "Gugur!", "red"], [/^Panah terakhir/, "Kena panah!", "red"], [/ mengaku penerawang/, "Penerawang?", "violet"], [/ berhasil menebak!/, "Benar!", "green"],
+  [/ skakmat$/, "Skakmat!", "red"], [/ skak$/, "Skak!", "gold"], [/ promosi jadi /, "Promosi!", "green"], [/ rokade$/, "Rokade!", "blue"], [/ menyerah$/, "Menyerah!", "violet"],
+  [/ menenggelamkan /, "Tenggelam!", "red"], [/ lompat (?:[4-9]|\d\d) kali/, "Lompat jauh!", "green"],
+  [/ membuka bom/, "Bom!", "red"], [/ menjinakkan bom/, "Jinak!", "green"], [/ meledak!/, "Duar!", "red"], [/ meretur kartu/, "Retur!", "violet"], [/ oper shift,/, "Oper shift!", "gold"],
   [/ jalan lagi/, "Jalan lagi!", "blue"], [/ dapat 6 tiga kali/, "Hangus!", "red"],
 ];
 const COMBO: Record<string, string> = { straight: "Straight!", flush: "Flush!", fullhouse: "Full house!", four: "Four of a kind!", straightflush: "Straight flush!" };
@@ -40,11 +43,14 @@ function shoutOf(e: GameEvent): [string, string, string] | null {
     default: return null;
   }
 }
-const NOISE: Partial<Record<GameEvent["t"], SoundId>> = { roll: "dice", die: "dice", play: "card", combo: "card", toss: "card", discard: "card", draw: "card", card: "flip", news: "news", pay: "coin", kick: "hit", shot: "hit", call: "shout", catch: "shout", bounce: "shout", dare: "shout", jump: "shout", swap: "flip", shift: "flip", flip: "news", skip: "hit", purge: "flip", out: "bad", points: "coin", yield: "coin" };
+const NOISE: Partial<Record<GameEvent["t"], SoundId>> = { roll: "dice", die: "dice", play: "card", combo: "card", toss: "card", discard: "card", draw: "card", card: "flip", news: "news", pay: "coin", kick: "hit", shot: "hit", call: "shout", catch: "shout", bounce: "shout", dare: "shout", jump: "shout", swap: "flip", shift: "flip", flip: "news", skip: "hit", purge: "flip", out: "bad", points: "coin", yield: "coin", leap: "step" };
+const BOM_NOISE: Record<Extract<GameEvent, { t: "bom" }>["do"], SoundId> = { play: "card", retur: "shout", open: "flip", tick: "tick", safe: "build", hide: "card", boom: "boom", take: "flip", mix: "dice" };
 const soundOf = (e: GameEvent, view: RoomView): SoundId | undefined => {
   if (e.t === "win" && view.game?.kind === "werewolf") return view.game.winners.includes(view.you) ? "win" : "lose";
   if (e.t === "win") return e.p === view.you ? "win" : "lose";
+  if (e.t === "bom") return BOM_NOISE[e.do];
   if (e.t === "log") return / bangkrut| pinjam,| diusir | tidak bangun |^Panah| gusur | digigit | kehilangan | rampas /.test(e.text) ? "bad" : / bangun .* di | bangun (?:kampung|bandar)| buka jalur/.test(e.text) ? "build" : / menang \d| ambil \d+$| ambil \d+,/.test(e.text) ? "coin" : / main \d-\d/.test(e.text) ? "card" : LOUD.some(([re]) => re.test(e.text)) ? "shout" : undefined;
+  if (e.t === "place") return e.take ? "hit" : "step";
   return NOISE[e.t];
 };
 

@@ -10,9 +10,12 @@ import { calm, nameIn, TopBar } from "./parts";
 const time = (ms: number) => { const s = Math.max(1, Math.round(ms / 1000)); return s < 60 ? `${s} detik` : `${Math.floor(s / 60)} menit${s % 60 ? ` ${s % 60} detik` : ""}`; };
 const WHY: Partial<Record<GameView["kind"], string>> = {
   satu: "Kartunya habis duluan.", capsa: "Kartunya habis duluan.", cangkul: "Kartunya habis duluan.", ludo: "Semua pionnya sampai duluan.", ular: "Sampai di petak 100 duluan.", congklak: "Biji di lumbungnya paling banyak.", gaple: "Batunya habis duluan.",
+  halma: "Semua pionnya sampai di seberang duluan.", kapal: "Semua kapal lawan tenggelam.",
+  bom: "Satu-satunya yang tidak meledak.",
   gambar: "Poinnya paling banyak setelah semua putaran.", blackjack: "Chipnya paling banyak setelah semua tangan.", poker: "Chipnya paling banyak di akhir.",
 };
 function why(view: RoomView, game: GameView): string {
+  if (game.kind === "catur" && game.end) return { mat: "Skakmat.", menyerah: "Lawannya menyerah.", sepakat: "Kedua pemain sepakat seri.", pat: "Pat: tidak ada langkah yang sah, tapi rajanya tidak diskak.", ulang: "Posisi yang sama muncul tiga kali.", limapuluh: "50 langkah tanpa ada yang makan dan tanpa pion jalan.", kurang: "Buah yang tersisa tidak cukup untuk skakmat." }[game.end];
   if (game.winner === "draw") return "Tidak ada yang menang kali ini.";
   if (game.kind === "werewolf") return game.winner === "warga" ? `Semua serigala tersingkir setelah ${game.day} malam.` : `Kampung jatuh setelah ${game.day} malam.`;
   if (game.kind === "juragan") return game.players.filter((p) => !p.out).length === 1 ? "Semua lawan bangkrut." : `Paling kaya setelah ${game.round} putaran.`;

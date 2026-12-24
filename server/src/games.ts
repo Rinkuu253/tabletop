@@ -2,21 +2,25 @@
 // satu baris di GAMES, dan satu layar di client.
 import { Bola } from "./bola.js";
 import { Blackjack } from "./blackjack.js";
+import { Bom } from "./bom.js";
 import { Cangkul } from "./cangkul.js";
 import { applyCapsa, capsaBot, capsaTimeout, newCapsa, type CapsaState } from "./capsa.js";
+import { Catur, CATUR_MODES } from "./catur.js";
 import { Congklak } from "./congklak.js";
 import { RuleError, type Game, type Rng } from "./game.js";
 import { Gambar } from "./gambar.js";
 import { GAMBAR_MODES } from "./gambar-data.js";
 import { Gaple } from "./gaple.js";
+import { Halma } from "./halma.js";
 import { Holdem } from "./holdem.js";
 import { LENGTHS, THEMES, type Length, type ThemeId } from "./juragan-data.js";
 import { Juragan } from "./juragan.js";
+import { Kapal, KAPAL_MODES } from "./kapal.js";
 import { Ludo } from "./ludo.js";
 import { Mahjong } from "./mahjong.js";
 import { MATCH_MODES, readMode } from "./pitch.js";
 import { Pool } from "./pool.js";
-import type { Color, GameEvent, GameId, SatuMatch, XoxMode } from "./protocol.js";
+import type { Color, GameEvent, GameId, KapalMode, SatuMatch, XoxMode } from "./protocol.js";
 import { Remi } from "./remi.js";
 import { Rempah, REMPAH_GOALS } from "./rempah.js";
 import {
@@ -48,6 +52,7 @@ export const GAMES: Record<GameId, Entry> = {
   gaple: { modes: [], why: "Pemegang balak tertinggi jalan duluan", create: (ids, _m, _r, rng) => new Gaple(ids, rng) },
   remi: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Remi(ids, first, rng) },
   cangkul: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Cangkul(ids, first, rng) },
+  bom: { modes: ["normal", "kilat"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Bom(ids, mode, first, rng) },
   poker: { modes: [], opener: "jadi dealer", create: (ids, _m, first, rng) => new Holdem(ids, first + 1, rng) },
   werewolf: { modes: WEREWOLF_MODES, create: (ids, mode, _r, rng) => new Werewolf(ids, mode, rng) },
   gambar: { modes: GAMBAR_MODES, opener: "menggambar duluan", create: (ids, mode, first, rng) => new Gambar(ids, mode, first, rng) },
@@ -57,6 +62,9 @@ export const GAMES: Record<GameId, Entry> = {
   ular: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Ular(ids, first, rng) },
   pool: { modes: ["bo1", "bo3", "bo5"], opener: "break", create: (ids, mode, first, rng) => new Pool(ids, first, rng, Number(mode.slice(2)) || 1) },
   bola: { modes: MATCH_MODES, opener: "tendang duluan", create: (ids, mode, first, rng) => new Bola(ids, readMode(mode).firstTo, first, rng, readMode(mode).bestOf) },
+  catur: { modes: CATUR_MODES, opener: "pegang putih", create: (ids, mode, first, rng) => new Catur(ids, mode, first, rng) },
+  kapal: { modes: KAPAL_MODES, opener: "menembak duluan", create: (ids, mode, first, rng) => new Kapal(ids, mode as KapalMode, first, rng) },
+  halma: { modes: ["6", "10"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Halma(ids, Number(mode) || 6, first, rng) },
 };
 
 const indexOf = (players: { id: string }[], id: string) => {

@@ -2,13 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import type { RoomView } from "../../server/src/protocol";
 import { Blackjack } from "./Blackjack";
 import { Bola } from "./Bola";
+import { KartuBom } from "./KartuBom";
 import { Cangkul } from "./Cangkul";
 import { Capsa } from "./Capsa";
+import { Catur } from "./Catur";
 import { Congklak } from "./Congklak";
 import { Gallery, Gambar } from "./Gambar";
 import { Gaple } from "./Gaple";
 import { Finished } from "./Finished";
+import { Halma } from "./Halma";
 import { Juragan } from "./Juragan";
+import { Kapal } from "./Kapal";
 import { Ludo } from "./Ludo";
 import { Mahjong, WinningHand } from "./Mahjong";
 import { calm, useNewEvents, useTurnSound } from "./parts";
@@ -34,6 +38,7 @@ function Screen({ view }: { view: RoomView }) {
     case "gaple": return <Gaple view={view} game={game} />;
     case "remi": return <Remi view={view} game={game} />;
     case "cangkul": return <Cangkul view={view} game={game} />;
+    case "bom": return <KartuBom view={view} game={game} />;
     case "poker": return <Poker view={view} game={game} />;
     case "werewolf": return <Werewolf view={view} game={game} />;
     case "gambar": return <Gambar view={view} game={game} />;
@@ -43,6 +48,9 @@ function Screen({ view }: { view: RoomView }) {
     case "ular": return <Ular view={view} game={game} />;
     case "pool": return <Pool view={view} game={game} />;
     case "bola": return <Bola view={view} game={game} />;
+    case "catur": return <Catur view={view} game={game} />;
+    case "kapal": return <Kapal view={view} game={game} />;
+    case "halma": return <Halma view={view} game={game} />;
   }
 }
 
@@ -52,7 +60,7 @@ export function Table({ view }: { view: RoomView }) {
   const round = useRef(0);
   round.current = view.events.findLast((x) => x.e.t === "start")?.n ?? round.current;
   // Game dengan antrean animasi (useQueue) berteriak sendiri tepat saat animasinya sampai
-  const queued = ["juragan", "ludo", "congklak", "ular", "bola", "pool", "rempah"].includes(game.kind);
+  const queued = ["juragan", "ludo", "congklak", "ular", "bola", "pool", "rempah", "kapal"].includes(game.kind);
   useNewEvents(view, (e) => { if (!queued) announce(e, view); });
   useTurnSound(view, queued);
   // Langkah terakhir dan teriakannya sempat terlihat dulu, baru pindah ke halaman hasil
@@ -60,7 +68,7 @@ export function Table({ view }: { view: RoomView }) {
   const [page, setPage] = useState<"table" | "result">(over ? "result" : "table");
   useEffect(() => {
     if (!over) return setPage("table");
-    const t = setTimeout(() => setPage("result"), calm() ? 0 : ["mahjong", "remi"].includes(game.kind) ? 2200 : 1300);
+    const t = setTimeout(() => setPage("result"), calm() ? 0 : ["mahjong", "remi", "kapal", "bom"].includes(game.kind) ? 2200 : 1300);
     return () => clearTimeout(t);
   }, [over, round.current]);
   if (over && page === "result") return (
