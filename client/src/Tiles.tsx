@@ -4,7 +4,7 @@ import type { GameId } from "../../server/src/protocol";
 import { ART, Art } from "./Art";
 
 /** Di layar sentuh tidak ada hover, jadi tiap gambar bergerak sekali saat kotaknya masuk layar */
-function useWake() {
+export function useWake() {
   const ref = useRef<HTMLUListElement>(null);
   useEffect(() => {
     if (!matchMedia("(hover: none)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -22,16 +22,18 @@ function useWake() {
   return ref;
 }
 
-export function Tiles({ games, value, people = 1, busy, disabled = false, onPick }: {
+export function Tiles({ games, value, people = 1, busy, disabled = false, className = "", onPick }: {
   games: { id: GameId; name: string }[]; value?: GameId;
   /** Jumlah orang di meja; game yang tidak muat tidak bisa dipilih */
   people?: number;
   /** Game yang mejanya sedang dibuat */
-  busy?: GameId | null; disabled?: boolean; onPick: (id: GameId) => void;
+  busy?: GameId | null; disabled?: boolean;
+  /** glide: satu baris yang digeser; dense: tiga sebaris */
+  className?: string; onPick: (id: GameId) => void;
 }) {
   const ref = useWake();
   return (
-    <ul className="gboxes" ref={ref}>
+    <ul className={`gboxes ${className}`} ref={ref}>
       {games.map(({ id, name }) => {
         const max = SEATS[id][1], off = people > max;
         return (

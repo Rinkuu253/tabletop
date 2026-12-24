@@ -1,0 +1,12 @@
+.tk-touch { width: 100%; height: 100%; display: grid; place-items: center; touch-action: none; }
+.tk-board { --s: min(100cqw - 24px, 100cqh - 8px); position: relative; width: var(--s); height: var(--s); padding: calc(var(--s) * .015); display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); border-radius: calc(var(--s) * .05); background: #1d3f3c; container-type: inline-size; box-shadow: 0 6px 0 #0f2624, 0 16px 30px rgb(0 0 0 / .25); }
+.tk-board > i { margin: 1.5cqw; border-radius: 3.5cqw; background: #295552; }
+.tk-layer { position: absolute; inset: 1.5cqw; }
+.tk-layer .tk-tile { position: absolute; left: 0; top: 0; width: 25%; height: 25%; transition: transform .11s ease-out; }
+.tk-tile > span { position: absolute; inset: 1.5cqw; display: grid; place-items: center; border-radius: 3.5cqw; background: var(--c, #fff1cf); color: var(--i, #fff); font-size: 11.5cqw; font-weight: 800; letter-spacing: -.05em; box-shadow: inset 0 -1.2cqw 0 rgb(0 0 0 / .14); }
+.tk-tile.d3 > span { font-size: 9.5cqw; } .tk-tile.d4 > span { font-size: 7.6cqw; } .tk-tile.d5 > span, .tk-tile.d6 > span { font-size: 6.2cqw; }
+.tk-tile.made { z-index: 2; } .tk-tile.made > span { animation: tk-made .18s .09s backwards; } .tk-tile.fresh > span { animation: tk-fresh .16s .1s backwards; } .tk-tile.ghost { z-index: 0; animation: tk-gone 0s .12s forwards; }
+@keyframes tk-made { from { scale: 0; } 60% { scale: 1.14; } } @keyframes tk-fresh { from { scale: 0; } } @keyframes tk-gone { to { visibility: hidden; } }
+.v2 { --c: #fff1cf; --i: #10141c; } .v4 { --c: #ffdf9a; --i: #10141c; } .v8 { --c: #ffc35c; --i: #10141c; } .v16 { --c: #ff9f45; --i: #10141c; } .v32 { --c: #f47a3a; --i: #10141c; } .v64 { --c: #dc4b27; }
+.v128 { --c: #c02a4e; } .v256 { --c: #9a2c7e; } .v512 { --c: #6b37a6; } .v1024 { --c: #3f4fc0; } .v2048 { --c: #f2b01e; --i: #10141c; } .v4096 { --c: #10141c; --i: #ffd75e; }
+.tk-demo { display: grid; grid-template-columns: repeat(4, 56px); gap: 6px; width: max-content; margin: 10px auto; padding: 6px; border-radius: 12px; background: #1d3f3c; container-type: normal; } .tk-demo > div { position: relative; height: 56px; border-radius: 9px; background: #295552; } .tk-demo .tk-tile > span { inset: 0; border-radius: 9px; font-size: 26px; }
