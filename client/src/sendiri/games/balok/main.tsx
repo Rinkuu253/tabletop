@@ -114,7 +114,7 @@ export default function Main() {
           </div>}
         </div>
         <div className="bl-tray">
-          {run.tray.map((p, i) => <button key={i} disabled={!p} className={`${held === i ? "held" : ""}${picked === i ? " picked" : ""}${p && !spots(run.grid, p.s).length ? " no" : ""}`}
+          {run.tray.map((p, i) => <button key={i} disabled={!p} className={`${held === i ? "lifted" : ""}${picked === i ? " chosen" : ""}${p && !spots(run.grid, p.s).length ? " no" : ""}`}
             aria-label={p ? `Balok ${i + 1}, ${SHAPES[p.s].cells.length} petak` : "Sudah dipakai"} aria-pressed={picked === i}
             onPointerDown={(e) => down(e, i)} onPointerMove={move} onPointerUp={(e) => up(e, true)} onPointerCancel={(e) => up(e, false)}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPicked((x) => (x === i ? null : i)); } }}>{p && <Blocks p={p} />}</button>)}

@@ -22,7 +22,7 @@ const GUIDE = [
     <p>Angka 1 yang cuma menempel ke satu petak tertutup? Petak itu pasti ranjau.</p>
     <p>Pola <b>1-2-1</b> di tepi: ranjaunya di bawah kedua angka 1, dan yang di bawah angka 2 aman.</p>
     <Pic rows={["000", "121", "F!F"]} />
-    <p>Mentok? <b>Petunjuk</b> membuka satu petak yang pasti aman, atau menunjuk bendera yang salah. Permainan yang memakai petunjuk tidak masuk rekor waktu.</p>
+    <p>Mentok? <b>Petunjuk</b> membuka satu petak yang pasti aman, atau mencabut bendera yang salah. Permainan yang memakai petunjuk tidak masuk rekor waktu.</p>
     <p>Di laptop, klik kanan untuk bendera.</p>
   </> },
 ];
@@ -82,13 +82,13 @@ export default function Main() {
     const x = hint(run);
     if (!x) return;
     const r = { ...run, hints: run.hints + 1 };
-    if (x.wrong) { oops("Bendera ini salah tempat"); put(r); } else put(dig({ ...r, flag: r.flag.with(x.at, false) }, x.at));
+    if (x.wrong) { oops("Bendera itu salah tempat, sudah dicabut"); put(mark(r, x.at)); } else put(dig({ ...r, flag: r.flag.with(x.at, false) }, x.at));
     setLit(x.at); buzz(15);
   };
   const best = stats(ID, run.level).best;
   return (
     <Frame id={ID} guide={GUIDE} onNew={() => again()} ask={started && !over}
-      nums={[{ label: "Sisa ranjau", value: mines - run.flag.filter((f, k) => f && !run.open[k]).length }, { label: "Waktu", value: jam(over ? run.ms : clock.now()) }, { label: "Tercepat", value: best === null ? "-" : jam(best) }]}
+      nums={[{ label: "Ranjau", value: mines - run.flag.filter((f, k) => f && !run.open[k]).length }, { label: "Waktu", value: jam(over ? run.ms : clock.now()) }, { label: "Tercepat", value: best === null ? "-" : jam(best) }]}
       tools={!started
         ? <div className="rj-levels" role="group" aria-label="Tingkat">{LEVELS.map((l) => <button key={l} aria-pressed={l === run.level} onClick={() => again(l)}><b>{LEVEL[l].name}</b><small>{LEVEL[l].mines} ranjau</small></button>)}</div>
         : !end && <><button className="btn rj-mode" aria-pressed={flagging} disabled={over} onClick={() => setFlagging(!flagging)}><Icon of="flag" />{flagging ? "Bendera nyala" : "Bendera"}</button><button className="btn" disabled={over} onClick={help}>Petunjuk</button></>}>
@@ -97,7 +97,7 @@ export default function Main() {
         onContextMenu={(e) => { e.preventDefault(); const k = cellOf(e); if (k >= 0 && (e.nativeEvent as unknown as PointerEvent).pointerType !== "touch" && !press.current) flag(k); }}>
         {run.open.map((o, k) => {
           const bomb = bombs.has(k), show = run.boom >= 0 && bomb, wrong = run.boom >= 0 && run.flag[k] && !bomb, x = k % w, y = Math.floor(k / w);
-          const cls = o ? `pit n${num[k]}${(x + y) % 2 ? " alt" : ""}` : show && !run.flag[k] ? `pit mine${k === run.boom ? " hit" : ""}` : `lid${(x + y) % 2 ? " alt" : ""}`;
+          const cls = o ? `dug n${num[k]}${(x + y) % 2 ? " alt" : ""}` : show && !run.flag[k] ? `dug mine${k === run.boom ? " hit" : ""}` : `lid${(x + y) % 2 ? " alt" : ""}`;
           return (
             <button key={k} data-k={k} className={`${cls}${lit === k ? " lit" : ""}`} style={show ? { "--d": `${run.boom >= 0 ? Math.hypot(x - run.boom % w, y - Math.floor(run.boom / w)) * 70 : 0}ms` } as CSSProperties : undefined}
               aria-label={`Baris ${y + 1} kolom ${x + 1}, ${o ? num[k] || "kosong" : run.flag[k] ? "bendera" : "tertutup"}`}
