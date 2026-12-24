@@ -5,6 +5,8 @@ export interface Scene {
   spots: Spots;
   /** Pion tim ini boleh ditendang sekarang; null = bukan giliranmu */
   can: 0 | 1 | null;
+  /** Sedang menyusun formasi: tim ini disembunyikan dan separuh lapangannya digelapkan */
+  hide: 0 | 1 | null;
   aim: { disc: number; /** arah tendangan, panjang 1 */ dx: number; dy: number; /** 0-1 */ power: number; tip: [number, number] } | null;
 }
 export interface Stage {
@@ -61,12 +63,13 @@ export function flatStage(canvas: HTMLCanvasElement, side: 0 | 1): Stage {
       g.setTransform(); g.clearRect(0, 0, canvas.width, canvas.height); g.setTransform(m);
       g.fillStyle = "#c9d2de"; g.fillRect(-NET, GOAL[0], NET, 30); g.fillRect(L, GOAL[0], NET, 30);
       g.drawImage(field, 0, 0, L, W);
+      if (s.hide !== null) { g.fillStyle = "rgb(8 14 28 / .55)"; g.fillRect(s.hide ? L / 2 : 0, 0, L / 2, W); }
       const dot = (x: number, y: number, r: number, fill: string, stroke: string) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = fill; g.fill(); g.lineWidth = 0.8; g.strokeStyle = stroke; g.stroke(); };
       if (s.aim) {
         const { disc, tip } = s.aim;
         g.setLineDash([2, 2]); g.strokeStyle = "#fff"; g.beginPath(); g.moveTo(s.spots[disc * 2], s.spots[disc * 2 + 1]); g.lineTo(...tip); g.stroke(); dot(...tip, DISC, "rgb(255 255 255 / .2)", "#fff"); g.setLineDash([]);
       }
-      for (let i = 0; i < BALL_AT; i++) { const t = i < TEAM ? 0 : 1; dot(s.spots[i * 2], s.spots[i * 2 + 1], DISC - 0.4, t ? BLUE : RED, s.can === t ? "#ffd75e" : "#fff"); }
+      for (let i = 0; i < BALL_AT; i++) { const t = i < TEAM ? 0 : 1; if (s.hide !== t) dot(s.spots[i * 2], s.spots[i * 2 + 1], DISC - 0.4, t ? BLUE : RED, s.can === t ? "#ffd75e" : "#fff"); }
       dot(s.spots[BALL_AT * 2], s.spots[BALL_AT * 2 + 1], BALL, "#fff", "#10141c");
     },
     dispose() {},

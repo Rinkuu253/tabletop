@@ -118,6 +118,9 @@ export function stage3d(canvas: HTMLCanvasElement, side: 0 | 1): Stage {
     return { g, spin, ring };
   });
 
+  const shade = put(new Mesh(own(new PlaneGeometry(L / 2, W)), own(new MeshBasicMaterial({ color: "#080e1c", transparent: true, opacity: 0.55, depthWrite: false }))), 0, 0.1, W / 2, false, false);
+  shade.rotation.x = -Math.PI / 2;
+
   // Bola
   const ball = put(new Mesh(own(new SphereGeometry(BALL, 40, 28)), own(new MeshStandardMaterial({ map: own(ballTexture()), roughness: 0.38 }))), L / 2, BALL, W / 2);
   const roll = new Quaternion(), axis = new Vector3();
@@ -178,8 +181,10 @@ export function stage3d(canvas: HTMLCanvasElement, side: 0 | 1): Stage {
       discs.forEach((d, i) => {
         d.g.position.set(s.spots[i * 2], 0, s.spots[i * 2 + 1]);
         const mine = s.can === (i < TEAM ? 0 : 1);
+        d.g.visible = s.hide !== (i < TEAM ? 0 : 1);
         d.ring.visible = mine && (!s.aim || s.aim.disc === i);
       });
+      shade.visible = s.hide !== null; shade.position.x = s.hide ? L * 0.75 : L * 0.25;
       const x = s.spots[BALL_AT * 2], z = s.spots[BALL_AT * 2 + 1];
       if (was) {
         const dx = x - was[0], dz = z - was[1], d = Math.hypot(dx, dz);

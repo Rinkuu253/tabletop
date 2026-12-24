@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Bola, MAX_KICKS } from "../src/bola.js";
-import { BALL_AT, kickoff, L, simulate, W } from "../src/pitch.js";
+import { BALL_AT, clampSpot, formError, FORMS, kickoff, L, simulate, W } from "../src/pitch.js";
 import { END, land, makeBoard, pace, Ular } from "../src/ular.js";
 import { seeded } from "./rng.js";
 
@@ -58,6 +58,13 @@ describe("ular tangga", () => {
   });
 });
 
+/** Pertandingan yang formasinya sudah siap */
+const match = (target: number, first: number, seed: number) => {
+  const g = new Bola(["a", "b"], target, first, seeded(seed));
+  for (const id of ["a", "b"]) g.timeout(id);
+  return g;
+};
+
 describe("mini soccer", () => {
   const ball = (s: number[]) => [s[BALL_AT * 2], s[BALL_AT * 2 + 1]];
   it("tendangan lurus ke gawang kosong jadi gol, dan gerakannya selalu sama", () => {
@@ -89,7 +96,7 @@ describe("mini soccer", () => {
     expect(longest).toBeLessThan(7000);
   });
   it("menolak tendangan aneh dan membatasi tenaga", () => {
-    const g = new Bola(["a", "b"], 3, 0, seeded(1));
+    const g = match(3, 0, 1);
     for (const m of [null, { t: "kick" }, { t: "kick", disc: 7, vx: 90, vy: 0 }, { t: "kick", disc: 1, vx: NaN, vy: 0 }, { t: "kick", disc: 1, vx: Infinity, vy: 0 }, { t: "kick", disc: 1, vx: 1e300, vy: 1e300 }, { t: "kick", disc: 1, vx: 2, vy: 0 }]) expect(() => g.act("a", m)).toThrow();
     expect(() => g.act("b", { t: "kick", disc: 1, vx: 90, vy: 0 })).toThrow("Belum giliran");
     const e = g.act("a", { t: "kick", disc: 1, vx: 9000, vy: 0 })[0];
@@ -97,7 +104,7 @@ describe("mini soccer", () => {
     expect(g.turn).toBe("b");
   });
   it("gol: yang kebobolan mulai dari tengah, dan target mengakhiri pertandingan", () => {
-    const g = new Bola(["a", "b"], 1, 0, seeded(1));
+    const g = match(1, 0, 1);
     for (let i = 5; i < 10; i++) { g.spots[i * 2] = 80 + i * 4; g.spots[i * 2 + 1] = 6; }
     g.spots[6] = 60; g.spots[7] = 45;
     g.act("a", { t: "kick", disc: 3, vx: 170, vy: 0 });
@@ -123,5 +130,41 @@ describe("mini soccer", () => {
     const g = new Bola(["a", "b"], 3, 0, seeded(1));
     while (!g.winner) if (g.actors.length) g.timeout(g.actors[0]); else g.step();
     expect(g.winner).toBe("draw");
+  });
+  it("formasi: siap bersamaan, rahasia sampai keduanya siap, dan dipakai untuk kick-off", () => {
+    const g = new Bola(["a", "b"], 3, 1, seeded(1)), attack = FORMS[1].form;
+    expect([g.turn, g.actors]).toEqual(["", ["a", "b"]]);
+    g.act("a", { t: "place", form: attack });
+    expect(g.actors).toEqual(["a", "b"]);
+    g.act("a", { t: "place", form: attack, ready: true });
+    expect(g.actors).toEqual(["b"]);
+    expect(() => g.act("a", { t: "place", form: attack })).toThrow("sudah siap");
+    expect(JSON.stringify(g.view("b"))).not.toContain(JSON.stringify(attack).slice(1, -1));
+    expect(g.view("b").setup!.ready).toEqual(["a"]);
+    g.act("b", { t: "place", form: FORMS[2].form, ready: true });
+    expect([g.turn, g.view("b").setup]).toEqual(["b", null]);
+    expect(g.spots).toEqual(kickoff(attack, FORMS[2].form));
+  });
+  it("menolak formasi curang; semua formasi siap pakai sah", () => {
+    for (const f of FORMS) expect(formError(f.form)).toBe("");
+    const base = FORMS[0].form, put = (...xs: number[]) => [...xs, ...base.slice(xs.length)];
+    expect(formError(put(90, 45))).toMatch(/wilayahmu/);
+    expect(formError(put(65, 45))).toMatch(/tengah/);
+    expect(formError(put(32, 26))).toMatch(/bertumpuk/);
+    expect(formError(put(6, 34, 6, 45.5, 6, 57))).toMatch(/kotak penalti/);
+    for (const bad of [null, "x", [1], put(NaN, 45), put(1e999, 45), [...base, 1]]) expect(formError(bad)).not.toBe("");
+    const rng = seeded(3);
+    for (let i = 0; i < 3000; i++) { const [x, y] = clampSpot(rng() * 200 - 25, rng() * 140 - 25); expect(formError([x, y, ...base.slice(2)])).not.toMatch(/wilayahmu|tengah/); }
+  });
+  it("habis gol formasi bisa diatur lagi, dan yang diam memakai susunan terakhirnya", () => {
+    const g = match(3, 0, 1);
+    for (let i = 5; i < 10; i++) { g.spots[i * 2] = 80 + i * 4; g.spots[i * 2 + 1] = 6; }
+    g.spots[6] = 60; g.spots[7] = 45;
+    g.act("a", { t: "kick", disc: 3, vx: 150, vy: 0 });
+    g.step();
+    expect(g.actors).toEqual(["a", "b"]);
+    g.act("b", { t: "place", form: FORMS[3].form });
+    g.timeout("a"); g.timeout("b");
+    expect([g.turn, g.spots]).toEqual(["b", kickoff(undefined, FORMS[3].form)]);
   });
 });

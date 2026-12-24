@@ -1,6 +1,6 @@
 // Mini soccer: bergantian menyentil satu pion untuk menendang bola sampai gol.
 import { need, say, type Game, type Rng } from "./game.js";
-import { BALL, BALL_AT, DISC, GOAL, kickoff, L, MAX_SPEED, MIN_SPEED, simulate, TEAM, W, type Spots } from "./pitch.js";
+import { BALL, BALL_AT, DISC, formError, FORMS, GOAL, kickoff, L, MAX_SPEED, MIN_SPEED, simulate, TEAM, W, type Form, type Spots } from "./pitch.js";
 import type { BolaView, GameEvent } from "./protocol.js";
 
 export const MAX_KICKS = 80;
@@ -16,7 +16,11 @@ export class Bola implements Game {
   shots = 0;
   lagMs = 0;
   pauseMs = 0;
-  readonly clockMs = 25_000;
+  /** setup: kedua pemain menyusun formasi bersamaan, di awal dan setiap habis gol */
+  phase: "setup" | "play" = "setup";
+  forms: Form[] = [FORMS[0].form, FORMS[0].form];
+  ready = [false, false];
+  get clockMs() { return this.phase === "play" ? 25_000 : this.shots ? 25_000 : 45_000; }
   /** Gol atau waktu habis: hasilnya baru berlaku setelah bolanya berhenti di layar */
   private pending: "goal" | "end" | null = null;
 
@@ -24,10 +28,31 @@ export class Bola implements Game {
     need(ids.length === 2, "Mini soccer untuk 2 pemain");
     this.cur = first % 2;
   }
-  get turn() { return this.pending || this.winner ? "" : this.ids[this.cur]; }
-  get actors() { return this.turn ? [this.turn] : []; }
+  get turn() { return this.pending || this.winner || this.phase === "setup" ? "" : this.ids[this.cur]; }
+  get actors() {
+    if (this.phase === "setup" && !this.winner) return this.ids.filter((_, p) => !this.ready[p]);
+    return this.turn ? [this.turn] : [];
+  }
+  private setReady(p: number): GameEvent[] {
+    this.ready[p] = true;
+    if (!this.ready.every(Boolean)) return [];
+    this.phase = "play";
+    this.seq++;
+    this.lagMs = 600; // pion lawan muncul dulu
+    this.spots = kickoff(...(this.forms as [Form, Form]));
+    return [say("{p} mulai dari tengah", this.ids[this.cur])];
+  }
 
   act(id: string, m: any): GameEvent[] {
+    if (this.phase === "setup") {
+      const p = this.ids.indexOf(id);
+      need(p >= 0 && m?.t === "place", "Atur posisi dulu");
+      need(!this.ready[p], "Kamu sudah siap");
+      const wrong = formError(m.form);
+      need(!wrong, wrong);
+      this.forms[p] = m.form.map((v: number) => Math.round(v * 100) / 100);
+      return m.ready === true ? this.setReady(p) : [];
+    }
     need(this.actors.includes(id), "Belum giliran kamu");
     need(m?.t === "kick" && Number.isInteger(m.disc) && m.disc >= 0 && m.disc < TEAM, "Pilih pionmu dulu");
     need(Number.isFinite(m.vx) && Number.isFinite(m.vy), "Arah tendangan tidak dikenal");
@@ -69,10 +94,13 @@ export class Bola implements Game {
       this.winner = this.ids[a > b ? 0 : 1];
       return [{ t: "win", p: this.winner }];
     }
-    this.spots = kickoff();
-    return [say("{p} mulai dari tengah", this.ids[this.cur])];
+    this.phase = "setup";
+    this.ready = [false, false];
+    this.spots = kickoff(...(this.forms as [Form, Form]));
+    return [say("Atur posisi lagi")];
   }
   timeout(id: string) {
+    if (this.phase === "setup") return this.setReady(this.ids.indexOf(id));
     this.seq++;
     this.kicks++;
     this.lagMs = 0;
@@ -81,6 +109,11 @@ export class Bola implements Game {
 
   /** Mencoba beberapa puluh tendangan dan memilih yang terbaik, lalu bidikannya dibuat sedikit meleset. */
   bot(id: string) {
+    if (this.phase === "setup") {
+      const p = this.ids.indexOf(id);
+      this.forms[p] = FORMS[Math.floor(this.rng() * FORMS.length)].form;
+      return this.setReady(p);
+    }
     const me = this.cur, own = me * TEAM, s = this.spots;
     const bx = s[BALL_AT * 2], by = s[BALL_AT * 2 + 1], gx = me ? 0 : L;
     // Makin besar makin bagus untuk tim ini
@@ -106,9 +139,12 @@ export class Bola implements Game {
   }
   seat(id: string) { return { cards: 0, called: false, score: `${this.score[this.ids.indexOf(id)] ?? 0} gol` }; }
   view(id: string): Omit<BolaView, "remainingMs" | "totalMs"> {
+    const me = this.ids.indexOf(id), setup = this.phase === "setup" && !this.winner;
     return {
       kind: "bola", turn: this.turn, winner: this.winner, ids: this.ids, side: this.ids.indexOf(id) === 1 ? 1 : 0,
-      spots: this.spots, score: this.score, target: this.target, left: MAX_KICKS - this.kicks, shots: this.shots,
+      // Formasi lawan dirahasiakan sampai keduanya siap
+      setup: setup ? { form: this.forms[Math.max(0, me)], ready: this.ids.filter((_, p) => this.ready[p]) } : null,
+      spots: setup ? kickoff() : this.spots, score: this.score, target: this.target, left: MAX_KICKS - this.kicks, shots: this.shots,
     };
   }
 }

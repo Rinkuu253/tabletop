@@ -9,11 +9,46 @@ export const TEAM = 5;
 const DT = 1 / 120;
 /** Indeks 0-4 tim kiri, 5-9 tim kanan, 10 bola */
 export const BALL_AT = TEAM * 2;
-const START: [number, number][] = [[9, 45], [32, 24], [32, 66], [55, 34], [55, 56]];
 
 /** [x0, y0, x1, y1, ...] */
 export type Spots = number[];
-export const kickoff = (): Spots => [...START.flat(), ...START.flatMap(([x, y]) => [L - x, W - y]), L / 2, W / 2];
+/** Formasi satu tim [x0, y0, ...] dilihat dari sisi kiri; tim kanan dicerminkan */
+export type Form = number[];
+export const FORMS: { id: string; name: string; form: Form }[] = [
+  { id: "seimbang", name: "Seimbang", form: [9, 45, 32, 24, 32, 66, 55, 34, 55, 56] },
+  { id: "menyerang", name: "Menyerang", form: [9, 45, 34, 45, 50, 20, 54, 38, 50, 70] },
+  { id: "bertahan", name: "Bertahan", form: [9, 45, 27, 28, 27, 62, 32, 45, 54, 45] },
+  { id: "sayap", name: "Sayap", form: [9, 45, 30, 45, 46, 13, 46, 77, 54, 45] },
+];
+export const mirror = (f: Form): Form => f.map((v, i) => (i % 2 ? W : L) - v);
+export const kickoff = (a: Form = FORMS[0].form, b: Form = FORMS[0].form): Spots => [...a, ...mirror(b), L / 2, W / 2];
+
+/** Jarak pion dari titik tengah saat kick-off */
+const CIRCLE = 14 + DISC;
+const inBox = (x: number, y: number) => x < 22 && y > 20 && y < 70;
+/** Alasan formasi ditolak, atau "" kalau sah. Batas kotak penalti mencegah gawang ditembok penuh. */
+export function formError(f: unknown): string {
+  if (!Array.isArray(f) || f.length !== TEAM * 2 || !f.every((v) => typeof v === "number" && Number.isFinite(v))) return "Formasi tidak dikenal";
+  let box = 0;
+  for (let i = 0; i < TEAM; i++) {
+    const x = f[i * 2], y = f[i * 2 + 1];
+    if (x < DISC || x > L / 2 - DISC || y < DISC || y > W - DISC) return "Pion harus di wilayahmu sendiri";
+    if (Math.hypot(x - L / 2, y - W / 2) < CIRCLE - 0.01) return "Lingkaran tengah harus kosong";
+    if (inBox(x, y) && ++box > 2) return "Paling banyak 2 pion di kotak penalti";
+    for (let j = 0; j < i; j++) if (Math.hypot(x - f[j * 2], y - f[j * 2 + 1]) < DISC * 2 - 0.01) return "Pion tidak boleh bertumpuk";
+  }
+  return "";
+}
+/** Titik sah terdekat untuk pion yang sedang digeser: di wilayah sendiri dan di luar lingkaran tengah */
+export function clampSpot(x: number, y: number): [number, number] {
+  x = Math.max(DISC, Math.min(L / 2 - DISC, x)); y = Math.max(DISC, Math.min(W - DISC, y));
+  const dx = x - L / 2, dy = y - W / 2, d = Math.hypot(dx, dy) || 1;
+  if (d < CIRCLE) {
+    x = L / 2 + (dx / d) * CIRCLE; y = W / 2 + (dy / d) * CIRCLE;
+    if (x > L / 2 - DISC) { x = L / 2 - DISC; y = W / 2 + Math.sign(dy || 1) * Math.sqrt(CIRCLE * CIRCLE - DISC * DISC); }
+  }
+  return [Math.round(x * 100) / 100, Math.round(y * 100) / 100];
+}
 
 export interface Run {
   spots: Spots;

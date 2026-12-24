@@ -138,4 +138,5 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 ## Aturan Mini Soccer
 
 - 5 pion per tim. Bergantian menyentil satu pion sendiri: tarik ke belakang, lepas. 25 detik per giliran.
+- Sebelum kick-off dan setiap habis gol, kedua pemain menyusun formasi bersamaan (45 detik di awal, lalu 25 detik). Hanya di wilayah sendiri, lingkaran tengah kosong, paling banyak 2 pion di kotak penalti. Susunan lawan baru terlihat setelah keduanya siap.
 - Duluan 3 gol, atau gol pertama. Yang kebobolan mulai dari tengah. Setelah 80 tendangan, gol terbanyak menang.
