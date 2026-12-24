@@ -4,6 +4,7 @@ import { END } from "../../server/src/ular";
 import { Die } from "./Die";
 import { act } from "./net";
 import { Frame, lastLine, presence, schedule, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
+import { RollButton } from "./RollButton";
 import { play as sound } from "./sound";
 import { Pawn, UlarBoard } from "./ularart";
 import { along, mid, type XY } from "./ularpath";
@@ -81,7 +82,7 @@ export function Ular({ view, game }: { view: RoomView; game: UlarView }) {
       <div className="say" aria-live="polite"><strong>{status}</strong><span>{busy ? "" : lastLine(view) === "Ronde dimulai" ? `${ups.length} tangga dan ${downs.length} ular di papan ini` : lastLine(view)}</span></div>
     </div>
   );
-  const button = <div className="jr-actions one"><button className="btn primary" disabled={!game.canRoll || busy} onClick={() => act({ t: "roll" })}>{mine || !game.turn || game.winner ? "Lempar dadu" : `Tunggu ${nameOf(game.turn)}`}</button></div>;
+  const button = <div className="jr-actions one"><RollButton ready={game.canRoll && !busy} turn={view.events.at(-1)?.n ?? 0}>{mine || !game.turn || game.winner ? "Lempar dadu" : `Tunggu ${nameOf(game.turn)}`}</RollButton></div>;
   return (
     <Frame portrait={portrait} short={h < 480} cardW={80} room="blue">
       <div className={"juragan ludo ular"}>

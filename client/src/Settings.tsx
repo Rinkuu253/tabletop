@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Modal } from "./Modal";
 import { CHOICES, fpsChoice } from "./pace";
+import { autoRoll } from "./RollButton";
 import { play, sound, volume } from "./sound";
 import { setTheme, useTheme } from "./theme";
 import { forgetTips } from "./Tips";
@@ -17,7 +18,7 @@ function Volume({ label, dial, onMove }: { label: string; dial: (typeof volume)[
 /** Tombol roda gigi: pengaturan tampilan untuk perangkat ini */
 export function Settings() {
   const [open, setOpen] = useState(false);
-  const fps = useSyncExternalStore(fpsChoice.watch, fpsChoice.get), loud = useSyncExternalStore(sound.watch, sound.get), theme = useTheme();
+  const fps = useSyncExternalStore(fpsChoice.watch, fpsChoice.get), loud = useSyncExternalStore(sound.watch, sound.get), theme = useTheme(), rolls = useSyncExternalStore(autoRoll.watch, autoRoll.get);
   const [reset, setReset] = useState(false);
   return (
     <>
@@ -30,6 +31,11 @@ export function Settings() {
           <fieldset className="modes"><legend>Suara</legend><div className="chips">{[true, false].map((x) => <label key={String(x)} className={loud === x ? "on" : ""}><input type="radio" name="sound" checked={loud === x} onChange={() => sound.set(x)} />{x ? "Nyala" : "Mati"}</label>)}</div></fieldset>
           <fieldset className="volumes" disabled={!loud}><legend>Volume</legend><Volume label="Musik" dial={volume.music} /><Volume label="Efek suara" dial={volume.effects} onMove={() => play("step")} /></fieldset>
           <fieldset className="modes"><legend>Tema</legend><div className="chips">{(["light", "dark"] as const).map((x) => <label key={x} className={theme === x ? "on" : ""}><input type="radio" name="look" checked={theme === x} onChange={() => setTheme(x)} />{x === "light" ? "Terang" : "Gelap"}</label>)}</div></fieldset>
+          <fieldset className="modes">
+            <legend>Lempar dadu</legend>
+            <div className="chips">{[false, true].map((x) => <label key={String(x)} className={rolls === x ? "on" : ""}><input type="radio" name="dice" checked={rolls === x} onChange={() => autoRoll.set(x)} />{x ? "Otomatis" : "Tekan sendiri"}</label>)}</div>
+            <p>{rolls ? "Dadunya terlempar sendiri sebentar setelah giliranmu mulai. Membuka Tukar atau kartu menundanya." : "Untuk Monopoly, Jalur Rempah, Ludo, dan Ular Tangga."}</p>
+          </fieldset>
           <fieldset className="modes">
             <legend>Batas fps</legend>
             <div className="chips">

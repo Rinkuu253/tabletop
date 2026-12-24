@@ -941,3 +941,7 @@ button.face2 { position: relative; touch-action: manipulation; } button.face2::a
 .rp-sample { display: block; width: min(100%, 380px); } .rp-sample .cap { fill: #fff; font-size: .2px; font-weight: 700; text-anchor: middle; } .g-body .rp-legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; } .g-body .rp-legend li { display: flex; align-items: center; gap: 6px; font-weight: 700; } .rp-inline .rp-good { display: inline-block; vertical-align: -5px; }
 .rp-odds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 6px; } .rp-odds span { display: grid; justify-items: center; gap: 2px; font-size: 13px; } .rp-odds svg { width: 48px; }
 @media (prefers-reduced-motion: reduce) { .ghost, .rp-hot { animation: none; } }
+
+/* ---------- lempar dadu otomatis: tombolnya terisi selama menunggu ---------- */
+.btn.primary.rolling-soon { background-image: linear-gradient(rgb(255 255 255 / .28), rgb(255 255 255 / .28)); background-repeat: no-repeat; animation: rolling-soon 1.200s linear both; } @keyframes rolling-soon { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { .btn.primary.rolling-soon { animation: none; background-image: none; } }

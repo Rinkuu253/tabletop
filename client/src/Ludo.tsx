@@ -5,6 +5,7 @@ import { act } from "./net";
 import type { LudoStage } from "./ludo3d";
 import { useStage } from "./useStage";
 import { calm, Frame, lastLine, presence, schedule, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
+import { RollButton } from "./RollButton";
 import { play as sound } from "./sound";
 
 const HOME = 56, SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
@@ -145,7 +146,7 @@ export function Ludo({ view, game }: { view: RoomView; game: LudoView }) {
       <div className="say" aria-live="polite"><strong>{status}</strong><span>{busy ? "" : lastLine(view)}</span></div>
     </div>
   );
-  const button = <div className="jr-actions one"><button className="btn primary" disabled={!game.canRoll || busy} onClick={() => act({ t: "roll" })}>{mine || game.winner ? "Lempar dadu" : `Tunggu ${nameOf(game.turn)}`}</button></div>;
+  const button = <div className="jr-actions one"><RollButton ready={game.canRoll && !busy} turn={view.events.at(-1)?.n ?? 0}>{mine || game.winner ? "Lempar dadu" : `Tunggu ${nameOf(game.turn)}`}</RollButton></div>;
   return (
     <Frame portrait={portrait} short={h < 480} cardW={80} room="blue">
       <div className={`juragan ludo${flat ? "" : " solid"}`}>

@@ -9,6 +9,7 @@ import { Modal } from "./Modal";
 import { CardGuide, ChanceCard, Defend, isFull, MyCard, NewsCard, newsOf, PickSite, Steps, SwapCard } from "./MonopolyCards";
 import { act } from "./net";
 import { calm, Frame, lastLine, nameIn, presence, sayLog, schedule, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
+import { RollButton } from "./RollButton";
 import { play as sound } from "./sound";
 import { Tip } from "./Tips";
 import { TradeAnswer, TradeSheet, tradeText } from "./Trade";
@@ -431,7 +432,7 @@ function Buttons({ view, game, play, theme, nameOf, pick, trade }: Shared) {
   return (
     <div className={`jr-actions${game.canTrade ? "" : " one"}`}>
       {game.canTrade && <button className="btn" onClick={trade}>Tukar</button>}
-      <button className="btn primary" disabled={!game.canRoll} onClick={() => act({ t: "roll" })}>{game.trade ? "Menunggu jawaban" : mine || game.winner ? "Lempar dadu" : `Tunggu ${nameOf(game.turn)}`}</button>
+      <RollButton ready={game.canRoll} turn={view.events.at(-1)?.n ?? 0}>{game.trade ? "Menunggu jawaban" : mine || game.winner ? "Lempar dadu" : `Tunggu ${nameOf(game.turn)}`}</RollButton>
     </div>
   );
 }
