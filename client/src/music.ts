@@ -21,6 +21,9 @@ export function songOf(view: RoomView | null): string | null {
   return id && id in SONGS ? id : null;
 }
 
+/** Nama lagunya kalau filenya ada, selain itu null */
+export const songNamed = (id: string) => (id in SONGS ? id : null);
+
 let want: string | null = null;
 let ready: { id: string; buffer: AudioBuffer } | null = null, loading: string | null = null, retryAt = 0;
 let now: { id: string; node: AudioBufferSourceNode; fade: GainNode; from: number } | null = null;

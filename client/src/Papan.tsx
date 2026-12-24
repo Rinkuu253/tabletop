@@ -50,7 +50,7 @@ export function Papan({ view, game, room, rows, board, title, hint, side, guide,
 
 export interface Chapter { id: string; name: string; body: ReactNode }
 /** Buku panduan berbab. `alert`: meja sedang menunggu pemain, padahal panduan menutupi papannya */
-export function Book({ title, chapters, onClose, alert = "" }: { title: string; chapters: Chapter[]; onClose: () => void; alert?: string }) {
+export function Book({ title, chapters, onClose, alert = "", done = "Tutup" }: { title: string; chapters: Chapter[]; onClose: () => void; alert?: string; done?: string }) {
   const [tab, setTab] = useState(chapters[0].id);
   return (
     <Modal label={title} onClose={onClose} className="guide">
@@ -59,7 +59,7 @@ export function Book({ title, chapters, onClose, alert = "" }: { title: string; 
         <div className="chips" role="group" aria-label="Bab">{chapters.map((t) => <button key={t.id} aria-pressed={t.id === tab} onClick={() => setTab(t.id)}>{t.name}</button>)}</div>
       </header>
       <div className="g-body" key={tab} tabIndex={0}>{chapters.find((t) => t.id === tab)!.body}</div>
-      <footer><button className={`btn${alert ? " primary" : ""}`} onClick={onClose}>{alert ? `${alert} Kembali ke meja` : "Tutup"}</button></footer>
+      <footer><button className={`btn${alert || done !== "Tutup" ? " primary" : ""}`} onClick={onClose}>{alert ? `${alert} Kembali ke meja` : done}</button></footer>
     </Modal>
   );
 }

@@ -13,12 +13,16 @@ import { Table } from "./Table";
 import { Settings } from "./Settings";
 import { ThemeToggle } from "./theme";
 import { Tiles } from "./Tiles";
+import { showTab, soloOf, usePath } from "./sendiri/route";
+import { Solo, SoloTiles } from "./sendiri/Sendiri";
 
 export function App() {
   const net = useNet();
   const notice = useNotices(net.view);
+  const solo = soloOf(usePath());
   const song = songOf(net.view);
-  useEffect(() => setSong(song), [song]);
+  // Di game sendirian, lagunya diatur halamannya sendiri
+  useEffect(() => { if (net.view || !solo) setSong(song); }, [song, net.view, solo]);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!net.oops) return;
@@ -29,7 +33,7 @@ export function App() {
 
   return (
     <>
-      {!net.view ? <Front /> : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
+      {!net.view ? (solo ? <Solo id={solo} /> : <Front />) : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
       {net.view && <Stickers view={net.view} />}
       {net.status === "reconnecting" && <div className="banner" role="status">Koneksi putus, menyambung lagi…</div>}
       <div className="notices" role="status">{notice && !toast && <div className="toast">{notice}</div>}</div>
@@ -73,6 +77,7 @@ function Home({ gone }: { gone: string }) {
     if (name.trim()) go(() => create(name, id)); else setAsking(true);
   };
   const joining = code.length === 4;
+  const solo = soloOf(usePath()) !== undefined;
 
   return (
     <main className="home">
@@ -80,10 +85,14 @@ function Home({ gone }: { gone: string }) {
       <div className="door">
         <a className="lockup" href="https://satuinti.my.id" target="_blank" rel="noopener"><img src="/logo.png" alt="" width="52" height="52" /><span>SATU <b>INTI</b></span></a>
         <h1>Meja</h1>
-        <p className="lead">Main game meja bareng, langsung dari browser.</p>
+        <p className="lead">{solo ? "Main sendiri, di mana saja. Bisa juga tanpa internet." : "Main game meja bareng, langsung dari browser."}</p>
+        <div className="sides" role="group" aria-label="Cara main">
+          <button type="button" aria-pressed={!solo} onClick={() => showTab(false)}>Bareng teman</button>
+          <button type="button" aria-pressed={solo} onClick={() => showTab(true)}>Main sendiri</button>
+        </div>
         {(net.error || gone) && <p className="error" role="alert">{net.error ?? `Meja ${gone} sudah bubar. Minta link baru, atau buka meja sendiri di sini.`}</p>}
         {back && <button className="btn primary" disabled={busy} onClick={() => go(() => join(name, back))}>Kembali ke meja {back}</button>}
-        <form onSubmit={(e) => { e.preventDefault(); if (joining) go(() => join(name, code)); }}>
+        {!solo && <form onSubmit={(e) => { e.preventDefault(); if (joining) go(() => join(name, code)); }}>
           <label htmlFor="name">Nama kamu</label>
           <input id="name" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
           <label htmlFor="code">Punya kode meja?</label>
@@ -92,12 +101,12 @@ function Home({ gone }: { gone: string }) {
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
             <button className={back ? "btn" : "btn primary"} disabled={busy || !joining}>{busy && !game ? "Menyambung…" : "Masuk"}</button>
           </div>
-        </form>
+        </form>}
       </div>
       <section className="shelf" aria-labelledby="shelf">
         <h2 id="shelf">Mau main apa?</h2>
-        <p className="muted">Pilih satu, mejanya langsung dibuat. Ajak teman atau isi dengan bot.</p>
-        <Tiles games={GAMES} busy={busy ? game : null} disabled={busy} onPick={play} />
+        <p className="muted">{solo ? "Langsung main tanpa meja. Progres dan rekormu tersimpan di perangkat ini." : "Pilih satu, mejanya langsung dibuat. Ajak teman atau isi dengan bot."}</p>
+        {solo ? <SoloTiles /> : <Tiles games={GAMES} busy={busy ? game : null} disabled={busy} onPick={play} />}
       </section>
       {asking && game && (
         <Modal label="Nama kamu" className="ask" onClose={() => setAsking(false)}>
