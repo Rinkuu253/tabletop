@@ -12,7 +12,7 @@ Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly*
 - Tema terang dan gelap, mengikuti perangkat atau dipilih manual
 - Layar pembuka tiap ronde: dadu, koin, atau kartu menunjuk siapa yang mulai, lalu daftar pemain disusun menurut urutan main. Ronde jalan setelah semua orang menekan siap, paling lama sekitar 9 detik
 - Halaman hasil penuh setelah tiap ronde: peringkat, grafik jalannya ronde, rincian per pemain, dan pilihan ronde berikutnya. "Lihat meja" membuka lagi posisi terakhirnya
-- Suara (dibuat di browser, tanpa file audio) dengan tombol mute, dan 6 stiker reaksi
+- Efek suara (dibuat di browser, tanpa file audio), musik latar per game dan per tema Monopoly (yang belum punya file lagu tetap hening), volume musik dan efek yang terpisah, tombol mute untuk semuanya, dan 6 stiker reaksi
 - Refresh, koneksi putus, atau tab ditutup: buka lagi link meja dari browser yang sama untuk kembali ke kursi dan kartu yang sama. Membuka halaman depan juga menawarkan "Kembali ke meja". Kalau semua orang hilang, ronde dijeda dan mejanya ditunggu sekitar 10 menit
 
 ## Jalankan lokal
@@ -53,6 +53,8 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/recap.ts` | Hitungan untuk halaman hasil. Game baru: tambah barisnya di `ROWS` dan `SCORE`, atau isi `recap()` sendiri seperti Monopoly |
 | `client/src/Finished.tsx`, `Chart.tsx` | Halaman hasil dan grafiknya |
 | `client/src/sound.ts`, `Stickers.tsx`, `fly.ts`, `Tips.tsx` | Suara, stiker, uang terbang, dan tips pertama Monopoly |
+| `client/src/music.ts`, `client/src/musik/` | Pemutar musik latar dan lagunya: `lobby.mp3`, `<game>.mp3` (nama game di kode, misalnya `satu` untuk UNO), dan `juragan-<tema>.mp3` untuk Monopoly |
+| `tools/pasang-musik.ts`, `tools/loop.ts` | Memasang lagu jadi: `node tools/pasang-musik.ts lagu.mp3 ludo --bpm=112` memotongnya jadi loop, menyamakan volumenya, dan mencatat panjangnya di `panjang.json`. Butuh Node 22.18 ke atas dan ffmpeg |
 | `server/src/seats.ts` | Jumlah pemain tiap game, dipakai room dan menu |
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Monopoly (di kode namanya `juragan`) |
 | `server/src/rempah-map.ts` | Peta, harga, dan kartu Jalur Rempah, dipakai server dan client. Gambarnya di `client/src/rempahart.tsx`, panduannya di `RempahGuide.tsx` |

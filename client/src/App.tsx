@@ -7,7 +7,8 @@ import { Modal } from "./Modal";
 import { codeFromUrl, create, join, lastTable, leave, oops, saveName, savedName, send, useNet } from "./net";
 import { useNotices } from "./notices";
 import { RoundTable, Stage } from "./RoundTable";
-import { StickerButton, Stickers } from "./Stickers";
+import { setSong, songOf } from "./music";
+import { SoundButton, StickerButton, Stickers } from "./Stickers";
 import { Table } from "./Table";
 import { Settings } from "./Settings";
 import { ThemeToggle } from "./theme";
@@ -16,6 +17,8 @@ import { Tiles } from "./Tiles";
 export function App() {
   const net = useNet();
   const notice = useNotices(net.view);
+  const song = songOf(net.view);
+  useEffect(() => setSong(song), [song]);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!net.oops) return;
@@ -161,7 +164,7 @@ function Lobby({ view }: { view: RoomView }) {
       <Stage id={view.gameId}>
         <header>
           <div><p>Kode meja</p><h1 className="code">{view.code}</h1></div>
-          <span className="top-end"><StickerButton /><Settings /><ThemeToggle /></span>
+          <span className="top-end"><StickerButton /><SoundButton /><Settings /><ThemeToggle /></span>
         </header>
         <div className="invite-row">
           <button className="btn" onClick={async () => { if (!(await share(view.code))) setLinking(true); }}>Bagikan link</button>
