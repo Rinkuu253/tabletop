@@ -118,7 +118,7 @@ Host memilih **Mudah**, **Sedang** (bawaan), atau **Sulit** di lobby, berlaku un
 
 - Bot Sulit lebih banyak berpikir, bukan mengintip: yang tidak terlihat olehnya diacak ulang dulu (`blur`), baru tiap pilihan dicoba di banyak salinan permainan (`ponder`). Jumlah langkah yang dicoba dibatasi supaya server tidak tertahan; di simulasi keputusan terlama sekitar 0,3 detik.
 - Di game yang banyak untung-untungannya bedanya tipis. Di simulasi berempat (25% kalau sama kuat) satu bot Sulit di antara tiga Sedang menang sekitar 31% di UNO dan 29% di Ludo, tapi 55% di Halma.
-- `server/test/duel.ts` mengadu dua tingkat di game apa saja; `duel.test.ts` memastikan Sulit mengalahkan Mudah di semua game.
+- `server/test/duel.ts` mengadu dua tingkat di game apa saja; `duel.test.ts` memastikan Sulit mengalahkan Mudah (di UNO: Mudah kalah dari Sedang, karena bedanya tipis).
 
 Menambah game: terima tingkatnya di `bot(id, level)` (juga `react` dan `crew` kalau ada). Mudah biasanya cukup `if (slips(level, this.rng, 0.6))` lalu pilih langkah acak. Untuk Sulit, tulis `blur(id, rng)` yang mengacak semua yang tidak terlihat oleh pemain itu, lalu `ponder(this, id, pilihan, this.rng, { steps })`. Tesnya ikut jalan sendiri untuk game baru. Kalau tingkatnya memang tidak ada artinya, daftarkan alasannya di `NO_LEVEL`.
 
