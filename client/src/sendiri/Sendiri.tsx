@@ -7,11 +7,12 @@ import { closeSolo, openSolo } from "./route";
 import { RUN, running, save } from "./save";
 import "./sendiri.css";
 
-export function SoloTiles() {
+/** `only`: id yang ditampilkan, sesuai urutannya */
+export function SoloTiles({ only, className = "" }: { only?: string[]; className?: string }) {
   const ref = useWake();
   return (
-    <ul className="gboxes" ref={ref}>
-      {SOLO.map(({ id, name, about, g, b, t, Draw, best }) => (
+    <ul className={`gboxes ${className}`} ref={ref}>
+      {(only ? only.flatMap((id) => infoOf(id) ?? []) : SOLO).map(({ id, name, about, g, b, t, Draw, best }) => (
         <li key={id}>
           <button type="button" className="gbox" style={{ "--b": b, "--t": t } as CSSProperties} onClick={() => openSolo(id)}>
             <svg className="gart" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style={{ background: g }}><Draw /></svg>

@@ -78,6 +78,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/protocol.ts` | Tipe pesan yang dipakai server dan client |
 | `client/src/Uno.tsx`, `Capsa.tsx`, `Blackjack.tsx`, dan seterusnya | Layar tiap game, masing-masing punya layout `Landscape` dan `Portrait` |
 | `client/src/Art.tsx`, `Tiles.tsx` | Ilustrasi tiap game dan kotak 2x3 di halaman depan serta pemilih game. Game baru: tambah satu baris di `ART` |
+| `client/src/Rak.tsx`, `SearchBox.tsx`, `cari.ts` | Rak game di halaman depan: pencarian, baris per jenis, dan "Terakhir dimainkan" (localStorage `meja.baru`). Game baru: tambah jenis dan kata pencariannya di `TAGS` (`cari.ts`); tanpa itu gamenya muncul di baris "Lainnya" |
 | `client/src/RoundTable.tsx`, `Invite.tsx` | Meja bundar di lobby, dan halaman undangan. Datanya dari `GET /meja/:code` |
 | `client/src/parts.tsx` | Bagian meja yang dipakai bersama |
 | `client/src/net.ts` | Koneksi dan state client |

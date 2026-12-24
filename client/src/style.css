@@ -103,6 +103,7 @@ button { cursor: pointer; }
 .home input { width: 100%; min-width: 0; min-height: 52px; padding: 0 16px; border: 1.5px solid var(--edge); border-radius: 12px; background: var(--paper); font-size: 18px; }
 .code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .home .code-input { font-weight: 800; letter-spacing: .3em; text-transform: uppercase; }
+.home .code-input::placeholder { font-weight: 500; letter-spacing: 0; text-transform: none; }
 .home ::placeholder { color: var(--muted); opacity: .75; }
 .ask > form { display: grid; gap: 14px; }
 .shelf h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.05; font-weight: 800; letter-spacing: -.03em; }
@@ -133,6 +134,31 @@ button { cursor: pointer; }
 @media (hover: hover) {
   .gbox:hover:not(:disabled) { translate: 0 -4px; box-shadow: 0 14px 26px rgb(16 20 28 / .3); }
   .gbox:hover:not(:disabled) .mv { transform: var(--to); } .gbox:hover:not(:disabled) .ln { stroke-dashoffset: 0; }
+}
+
+@media (max-width: 359px) { .stage2 .code { font-size: 36px; } .stage2 .theme { width: 36px; } .desk > footer .primary { font-size: 15px; line-height: 1.15; white-space: normal; } .desk > footer .link { font-size: 15px; padding: 8px 0; } .chair { font-size: 13px; } }
+/* Rak game: cari, saringan, dan baris geser */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.seek { position: relative; } .seek > svg { position: absolute; left: 14px; top: 50%; translate: 0 -50%; width: 22px; height: 22px; } .seek svg { fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; pointer-events: none; }
+.seek input { appearance: none; width: 100%; min-width: 0; min-height: 50px; padding: 0 50px 0 46px; border: 1.5px solid var(--edge); border-radius: 12px; background: var(--paper); font-size: 18px; } .seek input::-webkit-search-cancel-button { display: none; }
+.seek button { position: absolute; right: 3px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; } .seek button svg { width: 20px; height: 20px; }
+.rak-bar { position: sticky; top: 0; z-index: 5; display: grid; gap: 12px; margin: 0 -8px 8px; padding: calc(10px + var(--safe-t)) 8px 10px; background: var(--floor); }
+.sift { display: flex; flex-wrap: wrap; gap: 8px; } .sift button { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--edge); border-radius: 99px; background: var(--paper); font-weight: 700; } .sift button:hover { border-color: var(--brand); } .sift button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--floor); }
+.lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; } .lane { min-width: 0; } .lane > header { display: flex; align-items: center; justify-content: space-between; min-height: 40px; } .lane h3, .found h3 { font-size: 21px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; } .lane .link { min-height: 40px; padding: 0 0 0 12px; font-size: 15px; }
+.found { min-height: 100dvh; } .found section + section { margin-top: 24px; } .found h3 { margin-bottom: 10px; } .none { padding: 14px 0; font-size: 17px; } .none .link { display: block; padding: 12px 0; }
+.gboxes.dense { grid-template-columns: repeat(auto-fill, minmax(min(100px, 30%), 1fr)); gap: 10px; }
+.gboxes.glide { display: flex; gap: 10px; margin: 0 -20px; padding: 2px 20px 6px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 20px; scrollbar-width: none; } .gboxes.glide::-webkit-scrollbar { display: none; }
+.glide > li { flex: 0 0 clamp(104px, 30vw, 150px); scroll-snap-align: start; }
+:is(.dense, .glide) .gbox { border-radius: 11px; } :is(.dense, .glide) .gbox small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rack .seek { margin-bottom: 14px; } .as { display: none; }
+/* HP: pintu masuknya diringkas supaya gamenya langsung kelihatan */
+@media (max-width: 899px) {
+  .home { max-width: 720px; gap: 10px; padding: calc(12px + var(--safe-t)) 20px calc(24px + var(--safe-b)); }
+  .home .door { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 10px; } .home .door > * { grid-column: 1 / -1; }
+  .home .door > .lockup { grid-column: 1; } .lockup img { width: 40px; height: 40px; } .home .lockup span { display: none; } .home .door > h1 { grid-column: 2; font-size: 40px; line-height: 1; } .home .corner-end { top: calc(10px + var(--safe-t)); }
+  .home .lead, .home .wide-only, .shelf > h2, .shelf > p { display: none; }
+  .home .code-row { grid-template-columns: minmax(0, 1fr) auto; } .home .code-row :is(input, .btn) { min-height: 48px; } .home .btn.primary { margin-top: 0; }
+  .as { display: block; font-size: 15px; color: var(--muted); } .as b { color: var(--ink); } .as .link { padding: 4px 6px; }
 }
 
 /* Game yang dipilih di lobby dan halaman hasil */
@@ -169,7 +195,7 @@ button.face2 { position: relative; touch-action: manipulation; } button.face2::a
 .desk { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .desk-body { flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 20px; }
 .desk > footer { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 2px; padding: 12px 20px calc(8px + var(--safe-b)); text-align: center; align-items: center; background: var(--floor); border-top: 1.5px solid var(--edge); } .desk > footer .primary { min-height: 56px; font-size: 19px; } .desk > footer .link { padding: 8px; }
-@media (max-width: 699px) { .desk > footer:has(.primary) { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; } .desk > footer .primary { padding: 0 10px; font-size: 17px; } .guest .theme { color: #fff; } .picked.plain > div { grid-template-columns: minmax(0, 1fr) auto; } .picked.plain > div > :not(h2, .btn, dialog) { grid-column: 1 / -1; } .picked.plain > div > .btn { grid-area: 1 / 2; margin: 0; align-self: center; } .picked.plain > div > h2 { font-size: 30px; } .others { display: none !important; } }
+@media (max-width: 699px) { .desk > footer:has(.primary) { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; } .desk > footer .primary { padding: 0 10px; font-size: 17px; line-height: 1.15; white-space: normal; } .guest .theme { color: #fff; } .picked.plain > div { grid-template-columns: minmax(0, 1fr) auto; } .picked.plain > div > :not(h2, .btn, dialog) { grid-column: 1 / -1; } .picked.plain > div > .btn { grid-area: 1 / 2; margin: 0; align-self: center; } .picked.plain > div > h2 { font-size: 30px; } .others { display: none !important; } }
 .others { display: grid; gap: 10px; } .others h2 { font-size: 18px; font-weight: 800; } .others .gboxes { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; } .others .gbox { border-radius: 10px; } .others .gbox small { display: none; }
 .picked.plain { display: block !important; border: 0; border-radius: 0; background: none; overflow: visible; } .picked.plain > div { padding: 0; } .picked.plain > div > h2 { font-size: 40px; } .picked.plain > div > p { font-size: 17px; }
 /* Undangan */
