@@ -37,7 +37,12 @@ export function Camera({ view, spots, stay, over, children }: { view: Box; spots
   const home: Cam = { u: Math.min(size.w / view.w, size.h / view.h), cx: view.x + view.w / 2, cy: view.y + view.h / 2 };
   const clamp = (c: Cam): Cam => {
     const u = Math.min(Math.max(c.u, home.u), Math.max(MAX_U, home.u));
-    const keep = (v: number, start: number, len: number, half: number) => (len <= half * 2 ? start + len / 2 : Math.min(Math.max(v, start + half), start + len - half));
+    // Setelah diperbesar, petak ujung boleh digeser sampai dekat tengah layar. Ruangnya tumbuh pelan-pelan supaya tidak melompat saat dicubit
+    const room = 0.62 * Math.min(1, (u / home.u - 1) * 3);
+    const keep = (v: number, start: number, len: number, half: number) => {
+      const mid = start + len / 2, slack = Math.max(0, len / 2 - half) + half * room;
+      return Math.min(Math.max(v, mid - slack), mid + slack);
+    };
     return { u, cx: keep(c.cx, view.x, view.w, size.w / 2 / u), cy: keep(c.cy, view.y, view.h, size.h / 2 / u) };
   };
   /** Letak bidang yang digambar pada ukuran `drawn` supaya terlihat seperti kamera c */
