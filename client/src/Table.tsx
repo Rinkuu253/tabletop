@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { RoomView } from "../../server/src/protocol";
 import { Blackjack } from "./Blackjack";
 import { Bola } from "./Bola";
@@ -5,7 +6,7 @@ import { Cangkul } from "./Cangkul";
 import { Capsa } from "./Capsa";
 import { Congklak } from "./Congklak";
 import { Gaple } from "./Gaple";
-import { Juragan } from "./Juragan";
+import { Juragan, MonopolyEnd } from "./Juragan";
 import { Ludo } from "./Ludo";
 import { Mahjong, WinningHand } from "./Mahjong";
 import { Result, useNewEvents } from "./parts";
@@ -40,17 +41,21 @@ function Screen({ view }: { view: RoomView }) {
 
 export function Table({ view }: { view: RoomView }) {
   const game = view.game!;
+  // Ronde baru = layar baru, supaya posisi pion dan pilihan dari ronde lama tidak terbawa
+  const round = useRef(0);
+  round.current = view.events.findLast((x) => x.e.t === "start")?.n ?? round.current;
   // Game dengan antrean animasi (useQueue) berteriak sendiri tepat saat animasinya sampai
   const queued = ["juragan", "ludo", "congklak", "ular", "bola", "pool"].includes(game.kind);
   useNewEvents(view, (e) => { if (!queued) announce(e, view); });
   return (
     <>
-      <Screen view={view} />
+      <Screen key={round.current} view={view} />
       <Shouts />
       <Opening view={view} />
       {view.phase === "over" && (
         <Result view={view}>
           {game.kind === "mahjong" && game.result && <WinningHand result={game.result} view={view} />}
+          {game.kind === "juragan" && <MonopolyEnd view={view} game={game} />}
           {game.kind === "remi" && <Reveal game={game} />}
         </Result>
       )}

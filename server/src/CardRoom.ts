@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { Room, ServerError, matchMaker, type Client, type Deferred } from "@colyseus/core";
 import { RuleError, type Game } from "./game.js";
 import { GAMES } from "./games.js";
+import { SEATS } from "./seats.js";
 import type { GameEvent, GameId, RoomView } from "./protocol.js";
 
 const OPENER_MS = 2_800;
@@ -74,8 +75,10 @@ export class CardRoom extends Room {
     }));
     this.onMessage("game", (c, m) => this.asHost(c, () => {
       if (this.phase === "playing" || typeof m !== "string" || !Object.hasOwn(GAMES, m)) return;
-      const { max } = GAMES[m as GameId];
-      if (this.seats.length > max) throw new RuleError(`Game ini maksimal ${max} pemain. Keluarkan bot dulu.`);
+      const [, max] = SEATS[m as GameId];
+      if (this.seats.filter((s) => !s.bot).length > max) throw new RuleError(`Game ini maksimal ${max} pemain`);
+      // Bot yang kelebihan mengalah, dari yang terakhir masuk
+      while (this.seats.length > max) this.seats.splice(this.seats.findLastIndex((s) => s.bot), 1);
       this.gameId = m as GameId;
     }));
     this.onMessage("addBot", (c) => this.asHost(c, () => {
@@ -195,7 +198,7 @@ export class CardRoom extends Room {
   }
 
   private get maxSeats() {
-    return GAMES[this.gameId].max;
+    return SEATS[this.gameId][1];
   }
 
   private get mode() {
@@ -231,7 +234,7 @@ export class CardRoom extends Room {
   private start() {
     if (this.phase === "playing") return;
     this.seats = this.seats.filter((s) => s.bot || !s.gone);
-    const { min } = GAMES[this.gameId];
+    const [min] = SEATS[this.gameId];
     if (min === this.maxSeats) while (this.seats.length < min) this.addBot(); // mahjong: kursi kosong diisi bot
     if (this.seats.length < min) throw new RuleError(`Butuh minimal ${min} pemain. Ajak teman atau tambah bot.`);
     const { create, opener } = GAMES[this.gameId];
@@ -356,7 +359,7 @@ export class CardRoom extends Room {
     const g = this.game;
     return {
       code: this.roomId, phase: this.phase, gameId: this.gameId, mode: this.mode, you: seat.id,
-      host: this.host?.id ?? null, minSeats: GAMES[this.gameId].min, maxSeats: this.maxSeats,
+      host: this.host?.id ?? null, minSeats: SEATS[this.gameId][0], maxSeats: this.maxSeats,
       seats: this.seats.map((s) => {
         return {
           id: s.id, name: s.name, bot: s.bot, online: s.bot || !!s.client, autopilot: !s.bot && s.gone,

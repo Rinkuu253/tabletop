@@ -6,6 +6,7 @@ export function Modal({ label, onClose, className = "", children }: { label: str
   const opened = useRef(0);
   useEffect(() => {
     ref.current?.showModal();
+    ref.current?.scrollTo(0, 0); // fokus otomatis ke tombol di bawah bisa menggulung isinya
     opened.current = performance.now();
   }, []);
   return (

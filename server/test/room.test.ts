@@ -108,14 +108,11 @@ it("capsa: ganti game di lobby, batas 4 kursi, dan tangan rahasia", async () => 
   await until(() => a.view);
   for (let i = 0; i < 4; i++) a.room.send("addBot");
   await until(() => a.view!.seats.length === 5);
+  // Bot yang kelebihan mengalah
   a.room.send("game", "capsa");
-  await until(() => a.oops.length);
-  expect(a.view!.gameId).toBe("satu");
-  a.room.send("removeBot", a.view!.seats[4].id);
+  await until(() => a.view!.gameId === "capsa" && a.view!.seats.length === 4);
   a.room.send("removeBot", a.view!.seats[3].id);
   await until(() => a.view!.seats.length === 3);
-  a.room.send("game", "capsa");
-  await until(() => a.view!.gameId === "capsa");
   const b = track(await client().joinById(a.view!.code, { pid: pid("ii"), name: "I" }));
   await expect(client().joinById(a.view!.code, { pid: pid("jj"), name: "J" })).rejects.toThrow(/penuh/);
   a.room.send("game", "__proto__");
@@ -127,7 +124,7 @@ it("capsa: ganti game di lobby, batas 4 kursi, dan tangan rahasia", async () => 
   const table = a.view!.game!.kind === "capsa" ? a.view!.game!.table?.cards.map((c) => c.id) ?? [] : [];
   for (const c of g.hand) if (!table.includes(c.id)) expect(a.raw).not.toContain(`"${c.id}"`);
   a.room.send("action", { t: "play", cards: { length: 1 } });
-  await until(() => a.oops.length > 1);
+  await until(() => a.oops.length);
   await a.room.leave();
   await b.room.leave();
 }, 20000);
@@ -143,7 +140,7 @@ it("satu meja bergiliran memainkan game baru, dan kursi kosong mahjong diisi bot
   await until(() => a.view!.game?.kind === "blackjack");
   const g = () => a.view!.game as Extract<NonNullable<RoomView["game"]>, { kind: "blackjack" }>;
   a.room.send("action", { t: "bet", n: 15 });
-  await until(() => a.oops.length > 1);
+  await until(() => a.oops.length);
   a.room.send("action", { t: "bet", n: 100 });
   await until(() => g().phase !== "bet");
   expect(g().players[0].hands[0].cards).toHaveLength(2);
@@ -155,8 +152,8 @@ it("satu meja bergiliran memainkan game baru, dan kursi kosong mahjong diisi bot
   await until(() => b.view);
   b.room.send("game", "juragan");
   await until(() => b.view!.mode === "normal");
-  b.room.send("mode", "wni");
-  await until(() => b.view!.mode === "wni");
+  b.room.send("mode", "wni-20");
+  await until(() => b.view!.mode === "wni-20");
   b.room.send("game", "mahjong");
   b.room.send("start");
   await until(() => b.view!.game?.kind === "mahjong");
@@ -220,3 +217,14 @@ it("host mengeluarkan pemain: lobby, tengah ronde, larangan masuk, dan izin", as
   expect(c2.view!.seats).toHaveLength(3);
   for (const t of [a, b2, c2]) await t.room.leave();
 }, 20_000);
+
+it("game yang tidak muat untuk orang di meja ditolak", async () => {
+  const a = track(await client().create("kartu", { pid: pid("m1"), name: "M1" }));
+  await until(() => a.view);
+  const rest = await Promise.all([2, 3, 4, 5].map((n) => client().joinById(a.view!.code, { pid: pid(`m${n}`), name: `M${n}` }).then(track)));
+  await until(() => a.view!.seats.length === 5);
+  a.room.send("game", "juragan");
+  await until(() => a.oops.length);
+  expect(a.oops[0]).toContain("maksimal 4"); expect(a.view!.gameId).toBe("satu"); expect(a.view!.seats).toHaveLength(5);
+  for (const t of [a, ...rest]) await t.room.leave();
+});

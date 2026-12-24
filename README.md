@@ -2,7 +2,7 @@
 
 Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 4 tema), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, dan **Cangkulan**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
-- Sampai 6 pemain tergantung gamenya, bisa diisi bot. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, dan Billiard otomatis diisi bot
+- Sampai 6 pemain tergantung gamenya, bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, dan Billiard otomatis diisi bot
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
 - Host bisa mengeluarkan pemain kapan saja, dan mengizinkannya masuk lagi. Di tengah ronde kursinya diteruskan bot
 - Host memilih game di lobby, dan bisa ganti antar ronde
@@ -46,6 +46,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 |---|---|
 | `server/src/game.ts` | Kontrak yang dipenuhi tiap game |
 | `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts`, `cangkul.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
+| `server/src/seats.ts` | Jumlah pemain tiap game, dipakai room dan menu |
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Monopoly (di kode namanya `juragan`) |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
@@ -89,10 +90,16 @@ Aturan tiap mode Satu! ada di `RULES` di `satu.ts`. Isi tangan pemain lain tidak
 
 ## Aturan Monopoly
 
-- 24 petak, modal 1500, gaji 150 tiap lewat start. Selesai setelah 20 putaran atau tinggal satu pemain; kekayaan total terbesar menang.
-- Satu warna lengkap: sewa dobel dan boleh membangun sampai 3 tingkat, sebelum lempar dadu.
-- Setelah bayar sewa di lahan kosong milik lawan, kamu boleh mengambil alih dengan 2x harga. Ini pengganti tukar-menukar dan lelang.
-- Kurang uang? Aset dijual otomatis setengah harga, dari yang termurah.
+- 40 petak: 22 lahan dalam 8 warna, 4 stasiun, 2 utilitas (sewanya kelipatan dadu). Modal 1500, gaji 200 tiap lewat start.
+- Host memilih akhirnya: **20 putaran**, **30 putaran** (bawaan), atau **Sampai bangkrut**. Yang berbatas putaran dimenangkan total kekayaan terbesar: uang + harga petak + biaya bangunan. Kalau tinggal satu pemain, dia langsung menang.
+- Sampai bangkrut: mulai putaran 12 gaji berhenti dan sewa jadi 2x, lalu naik lagi tiap 5 putaran. Di simulasi bot rata-rata selesai di putaran 30-45.
+- 2-4 pemain. Membangun: berhenti di lahan sendiri = boleh naik satu tingkat di petak itu: 1, 2, 3 rumah, lalu landmark. Satu giliran satu tingkat, dan lahan yang baru dibeli menunggu singgah berikutnya. Berhenti pas di Start: pilih satu lahan sendiri untuk naik satu tingkat.
+- Satu warna lengkap: semua sewanya dobel.
+- Berhenti di petak penjara menghanguskan angka kembar.
+- Setelah bayar sewa, lahan lawan boleh langsung diambil alih seharga 1,5x sewa tadi, dan bangunannya ikut pindah. Hanya sampai 2 rumah; 3 rumah dan landmark butuh kartu.
+- Kartu aksi: mulai dengan 1, paling banyak menyimpan 1, isinya rahasia. Daftarnya di `ACTIONS` (`server/src/juragan-data.ts`): Tolak, Bebas Sewa, Diskon, Akuisisi, Rebut Landmark, Bangun Kilat, Bebas Penjara, Langkah Pilihan, Gusur, Palak, Lapor. Panduan kartu per tema (`CardGuide`) bisa dibuka dari lobby, petak kartu, dan "Cara menang". Dapat dari petak kartu, atau saat lewat Start dengan tangan kosong.
+- Kartu pasif langsung berlaku: dapat atau bayar uang, patungan, pajak kekayaan, gaji, pindah petak, penjara, rumah roboh.
+- Tagihan lebih besar dari uang: pemain memilih menjual petak (0,8x sewanya) atau pinjam. Pinjam cuma sekali seumur permainan: semua uangnya jadi milik penagih, sisa tagihan lunas, uangnya 0. Kalau menjual semua petak pun tidak cukup dan pinjaman sudah dipakai, dia bangkrut: uangnya ke penagih, petaknya kembali ke bank. Kalau waktunya habis, petak dijual otomatis.
 - Tema baru: tambah satu entri di `THEMES`.
 
 ## Aturan Mahjong

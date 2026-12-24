@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { BOARD, SALARY, SIZE, START_CASH, THEMES, type ThemeId } from "../src/juragan-data.js";
+import { BOARD, DRY, effectText, heat, LENGTHS, SALARY, SIZE, START_CASH, THEMES, type ThemeId } from "../src/juragan-data.js";
 import { Juragan } from "../src/juragan.js";
 import { seeded } from "./rng.js";
 
 /** rng yang mengeluarkan dadu tertentu */
 const dice = (...ds: number[]) => () => ((ds.length ? ds.shift()! : 1) - 0.5) / 6;
-const game = (ds: number[], n = 2) => new Juragan(["a", "b", "c"].slice(0, n), "normal", 0, dice(...ds));
+const game = (ds: number[], n = 2) => {
+  const g = new Juragan(["a", "b", "c"].slice(0, n), "normal", 0, seeded(1)) as any;
+  g.rng = dice(...ds); // kartu awal sudah dibagi; sekarang dadunya ditentukan
+  for (const p of g.players) p.card = null;
+  return g as Juragan & Record<string, any>;
+};
 
 it.each(Object.values(THEMES))("tema $name lengkap dan namanya unik", (t) => {
   expect(t.tiles).toHaveLength(SIZE);
-  expect(t.cards).toHaveLength(14);
+  expect(t.cards).toHaveLength(18);
   expect(t.cards.every((c) => c.text)).toBe(true);
+  for (const c of t.cards) expect(effectText(c.fx, t)).not.toMatch(/undefined|NaN/);
+  expect(new Set(t.cards.map((c) => c.text)).size).toBe(18);
   const names = t.tiles.filter((_, i) => "price" in BOARD[i]);
   expect(new Set(names).size).toBe(names.length);
   for (const n of t.tiles) expect(n.length).toBeLessThanOrEqual(20);
@@ -19,63 +26,232 @@ it.each(Object.values(THEMES))("tema $name lengkap dan namanya unik", (t) => {
 describe("jalannya game", () => {
   it("beli, sewa, lalu ambil alih", () => {
     const g = game([1, 2, 1, 2]);
-    g.act("a", { t: "roll" }); // petak 3, harga 80
-    expect(g.view("a").offer).toEqual({ tile: 3, price: 80, from: null });
+    g.act("a", { t: "roll" }); // petak 3, harga 60
+    expect(g.view("a").offer).toEqual({ tile: 3, price: 60, from: null, build: 0, card: false, sites: [] });
     expect(() => g.act("b", { t: "buy" })).toThrow("giliran");
     g.act("a", { t: "buy" });
-    expect([g.players[0].cash, g.turn]).toEqual([1420, "b"]);
+    expect([g.players[0].cash, g.turn]).toEqual([1440, "b"]);
     g.act("b", { t: "roll" });
-    expect(g.players.map((p) => p.cash)).toEqual([1430, 1490]);
-    expect(g.view("b").offer).toEqual({ tile: 3, price: 160, from: "a" });
+    expect(g.players.map((p) => p.cash)).toEqual([1465, 1475]);
+    expect(g.view("b").offer).toEqual({ tile: 3, price: 40, from: "a", build: 0, card: false, sites: [] });
     g.act("b", { t: "buy" });
     expect(g.own[3]).toEqual({ p: 1, level: 0 });
-    expect(g.players.map((p) => p.cash)).toEqual([1590, 1330]);
+    expect(g.players.map((p) => p.cash)).toEqual([1505, 1435]);
   });
-  it("sewa dobel kalau satu warna lengkap, dan bangun hanya kalau lengkap", () => {
+  it("bangun hanya di lahan sendiri tempat berhenti, satu tingkat tiap singgah", () => {
+    const g = game([1, 2, 1, 2]);
+    g.own[3] = { p: 0, level: 0 }; g.own[1] = { p: 0, level: 0 };
+    expect(() => g.act("a", { t: "build", tile: 1 })).toThrow();
+    const single = g.rent(3);
+    g.act("a", { t: "roll" });
+    expect(g.view("a").offer).toEqual({ tile: 3, price: 30, from: null, build: 1, card: false, sites: [] });
+    g.act("a", { t: "buy" });
+    expect([g.own[3].level, g.own[1].level, g.players[0].cash, g.turn]).toEqual([1, 0, 1470, "b"]);
+    expect(g.rent(3)).toBeGreaterThan(single);
+    g.act("b", { t: "roll" }); // bayar sewa, lalu ambil alih 1,5x sewa (dobel, satu warna lengkap); rumahnya ikut
+    expect(g.view("b").offer).toMatchObject({ price: 145, from: "a" });
+    g.act("b", { t: "buy" }); expect(g.own[3]).toEqual({ p: 1, level: 1 });
+  });
+  it("satu tingkat tiap giliran: baru beli belum boleh dibangun, dan angka kembar tidak menambah jatah", () => {
+    const g = game([1, 1, 1, 1]);
+    g.players[0].pos = 1; g.own[5] = { p: 0, level: 0 };
+    g.act("a", { t: "roll" }); g.act("a", { t: "buy" }); // kembar, beli petak 3
+    g.players[0].pos = 1;
+    g.act("a", { t: "roll" }); expect(g.phase).toBe("roll"); // berhenti lagi di 3, tidak ditawari bangun
+    const h = game([1, 1, 1, 1]) as any;
+    h.own[3] = { p: 0, level: 0 }; h.own[5] = { p: 0, level: 0 }; h.own[6] = { p: 0, level: 0 }; h.players[0].pos = 1;
+    h.act("a", { t: "roll" }); h.act("a", { t: "buy" }); expect([h.own[3].level, h.turn]).toEqual([1, "a"]);
+    h.players[0].pos = 4; h.act("a", { t: "roll" }); expect(h.phase).toBe("roll");
+  });
+  it("berhenti pas di Start: pilih satu lahan sendiri untuk dibangun", () => {
+    const g = game([1, 2]);
+    g.players[0].pos = 37; g.own[3] = { p: 0, level: 1 }; g.own[39] = { p: 0, level: 0 }; g.own[1] = { p: 1, level: 0 };
+    g.act("a", { t: "roll" });
+    expect(g.view("a").offer).toMatchObject({ sites: [3, 39] });
+    for (const tile of [1, 0, undefined, "3"]) expect(() => g.act("a", { t: "buy", tile })).toThrow("Pilih lahanmu");
+    g.act("a", { t: "buy", tile: 39 });
+    expect([g.own[39].level, g.own[3].level, g.turn]).toEqual([1, 1, "b"]);
+  });
+  it("angka kembar lalu berhenti di petak penjara: giliran pindah", () => {
+    for (const pos of [6, 26]) { const g = game([2, 2]); g.players[0].pos = pos; g.act("a", { t: "roll" }); expect([g.players[0].pos, g.turn]).toEqual([10, "b"]); }
+  });
+  it("satu warna lengkap: sewa dobel", () => {
     const g = game([]);
+    g.own[39] = { p: 0, level: 2 };
+    const single = g.rent(39);
+    g.own[37] = { p: 0, level: 0 };
+    expect(Math.abs(g.rent(39) - single * 2)).toBeLessThanOrEqual(5);
+  });
+  it("tingkat tertinggi atau uang kurang: tidak ada tawaran bangun", () => {
+    for (const [level, cash] of [[4, 1000], [0, 20]]) {
+      const g = game([1, 2]); g.own[3] = { p: 0, level }; g.players[0].cash = cash;
+      g.act("a", { t: "roll" }); expect([g.phase, g.turn]).toEqual(["roll", "b"]);
+    }
+  });
+  /** a mendarat di petak 3 milik b yang bangunannya tingkat 2 */
+  const broke = (cash: number) => {
+    const g = game([1, 2]);
+    g.players[0].cash = cash; g.own[3] = { p: 1, level: 2 };
+    return g;
+  };
+  it("uang kurang: jual petak 0,8x sewa sampai cukup, lalu boleh ambil alih", () => {
+    const g = broke(30);
+    g.own[39] = { p: 0, level: 1 }; g.own[1] = { p: 0, level: 0 }; g.own[6] = { p: 1, level: 0 };
+    g.act("a", { t: "roll" });
+    expect(g.view("b").debt).toMatchObject({ n: 80, to: "b", loan: true, sell: [{ tile: 1, price: 20 }, { tile: 39, price: 255 }] });
+    for (const m of [{ t: "roll" }, { t: "skip" }, { t: "sell", tile: 6 }, { t: "sell" }]) expect(() => g.act("a", m)).toThrow();
+    g.act("a", { t: "sell", tile: 1 }); expect([g.phase, g.players[0].cash]).toEqual(["debt", 50]);
+    g.act("a", { t: "sell", tile: 39 });
+    expect([g.players[0].cash, g.players[1].cash, g.view("a").debt]).toEqual([225, 1580, null]);
+    expect(g.view("a").offer).toMatchObject({ tile: 3, price: 120, from: "b" });
+  });
+  it("pinjam: semua uang ke lawan, sisanya lunas, dan cuma sekali", () => {
+    const g = broke(50);
     g.own[1] = { p: 0, level: 0 };
-    expect(() => g.act("a", { t: "build", tile: 1 })).toThrow("Belum bisa");
-    const single = g.rent(1);
-    g.own[3] = { p: 0, level: 0 };
-    expect(g.rent(1)).toBeGreaterThanOrEqual(single * 2 - 5);
-    g.act("a", { t: "build", tile: 1 });
-    expect([g.own[1].level, g.players[0].cash]).toEqual([1, 1470]);
-    expect(() => g.act("a", { t: "build", tile: 6 })).toThrow("Belum bisa");
+    g.act("a", { t: "roll" }); g.act("a", { t: "loan" });
+    expect([g.players[0].cash, g.players[1].cash, g.players[0].out, g.own[1], g.turn]).toEqual([0, 1550, false, { p: 0, level: 0 }, "b"]);
+    const h = broke(50); h.players[0].loaned = true; h.own[1] = { p: 0, level: 0 };
+    h.act("a", { t: "roll" }); // dijual pun tidak cukup: langsung bangkrut, petaknya hilang, uangnya ke b
+    expect([h.players[0].out, h.players[0].cash, h.own[1], h.players[1].cash]).toEqual([true, 0, undefined, 1550]);
+    h.step(); expect(h.winner).toBe("b");
+    const k = broke(50); k.players[0].loaned = true; k.own[1] = { p: 0, level: 0 }; k.own[39] = { p: 0, level: 0 };
+    k.act("a", { t: "roll" }); expect(() => k.act("a", { t: "loan" })).toThrow("sekali");
+    k.act("a", { t: "sell", tile: 1 }); expect(k.phase).toBe("debt"); // masih kurang, pilih lagi
+    k.act("a", { t: "sell", tile: 39 }); expect([k.players[0].out, k.players[1].cash]).toEqual([false, 1580]);
+  });
+  it("waktu habis saat menunggak: dijual otomatis dan permainan jalan terus", () => {
+    const g = broke(30);
+    for (const i of [1, 5, 39]) g.own[i] = { p: 0, level: 0 };
+    g.act("a", { t: "roll" }); g.timeout("a");
+    expect(g.view("a").debt).toBe(null); expect([!!g.own[1], !!g.own[5], !!g.own[39]]).toEqual([true, true, false]); expect(g.players[1].cash).toBe(1580);
   });
   it("angka kembar jalan lagi, tiga kali masuk penjara", () => {
     const g = game([2, 2, 2, 2, 5, 5]);
     for (let i = 0; i < 2; i++) { g.act("a", { t: "roll" }); if (g.phase === "offer") g.act("a", { t: "skip" }); expect(g.turn).toBe("a"); }
     g.act("a", { t: "roll" });
-    expect([g.players[0].pos, g.players[0].jailed, g.turn]).toEqual([6, true, "b"]);
+    expect([g.players[0].pos, g.players[0].jailed, g.turn]).toEqual([10, true, "b"]);
   });
   it("lewat start dapat gaji", () => {
     const g = game([1, 2]);
-    g.players[0].pos = 22;
+    g.players[0].pos = 38;
     g.act("a", { t: "roll" });
     expect(g.players[0].cash).toBe(START_CASH + SALARY);
   });
-  it("tidak sanggup bayar: aset dijual dulu, baru bangkrut", () => {
+});
+
+describe("kartu aksi dan landmark", () => {
+  /** a mendarat di petak 3 milik b */
+  const at3 = (level: number, card: string | null, foe: string | null = null) => {
     const g = game([1, 2]);
-    g.players[0].cash = 10;
-    g.own[1] = { p: 0, level: 0 };
-    for (const i of [3]) g.own[i] = { p: 1, level: 3 };
+    g.own[3] = { p: 1, level }; g.players[0].card = card as any; g.players[1].card = foe as any;
     g.act("a", { t: "roll" });
-    expect([g.players[0].out, g.own[1], g.winner]).toEqual([true, undefined, "b"]);
-    expect(g.players[1].cash).toBe(1540); // 10 tunai + 30 hasil jual
+    return g;
+  };
+  it("bebas sewa dan diskon: bisa dipakai atau disimpan", () => {
+    const free = at3(1, "gratis"); expect(free.view("a").rent).toEqual({ n: 50, to: "b" }); expect(free.view("b").rent).toBe(null);
+    free.act("a", { t: "card" }); expect([free.players[0].cash, free.players[0].card]).toEqual([1500, null]);
+    const half = at3(1, "diskon"); half.act("a", { t: "card" }); expect(half.players[0].cash).toBe(1475);
+    const keep = at3(1, "gratis"); keep.act("a", { t: "pay" }); expect([keep.players[0].cash, keep.players[0].card]).toEqual([1450, "gratis"]);
+  });
+  it("3 rumah dan landmark hanya bisa diambil dengan kartunya", () => {
+    expect(at3(3, null).phase).toBe("roll"); expect(at3(4, "ambil3").phase).toBe("roll"); expect(at3(3, "ambilmark").phase).toBe("roll");
+    for (const [level, card] of [[3, "ambil3"], [4, "ambilmark"]] as const) {
+      const g = at3(level, card), before = g.players[0].cash;
+      expect(g.view("a").offer).toMatchObject({ price: null, card: true }); expect(g.view("b").offer).toMatchObject({ card: false });
+      expect(() => g.act("a", { t: "buy" })).toThrow("uang");
+      g.act("a", { t: "card" }); expect([g.own[3], g.players[0].cash, g.players[0].card]).toEqual([{ p: 0, level }, before, null]);
+    }
+  });
+  it("Tolak: korbannya ditanya, bisa menolak atau membiarkan", () => {
+    for (const block of [true, false]) {
+      const g = at3(1, null, "tolak"), cash = g.players[0].cash;
+      g.act("a", { t: "buy" });
+      expect([g.phase, g.actors]).toEqual(["react", ["b"]]);
+      expect(g.view("b").attack).toEqual({ by: "a", kind: "takeover", tile: 3 }); expect(g.view("a").attack).toBe(null);
+      expect(() => g.act("a", { t: "roll" })).toThrow("giliran");
+      g.act("b", { t: block ? "block" : "allow" });
+      expect([g.own[3].p, g.players[1].card, g.turn, g.players[0].cash === cash]).toEqual(block ? [1, null, "b", true] : [0, "tolak", "b", false]);
+    }
+    const quiet = at3(1, null, "palak"); quiet.act("a", { t: "buy" }); expect(quiet.own[3].p).toBe(0);
+  });
+  it("palak, lapor, gusur, langkah, dan bebas dipakai sebelum lempar dadu", () => {
+    const hold = (card: string, f = (_: any) => {}) => { const g = game([1, 2]); g.players[0].card = card as any; f(g); return g; };
+    const palak = hold("palak"); expect(palak.view("a").canPlay).toBe(true);
+    for (const target of ["a", "z", undefined]) expect(() => palak.act("a", { t: "card", target })).toThrow("pemainnya");
+    palak.act("a", { t: "card", target: "b" }); expect([palak.players[0].cash, palak.players[1].cash, palak.view("a").canRoll]).toEqual([1700, 1300, true]);
+    const lapor = hold("lapor"); lapor.act("a", { t: "card", target: "b" }); expect([lapor.players[1].jailed, lapor.players[1].pos, lapor.turn]).toEqual([true, 10, "a"]);
+    const gusur = hold("gusur", (g) => { g.own[3] = { p: 1, level: 2 }; g.own[39] = { p: 1, level: 4 }; });
+    expect(() => gusur.act("a", { t: "card", tile: 39 })).toThrow(); gusur.act("a", { t: "card", tile: 3 }); expect(gusur.own[3].level).toBe(1);
+    const step = hold("langkah"); expect(() => step.act("a", { t: "card", steps: 7 })).toThrow(); step.act("a", { t: "card", steps: 5 }); expect([step.players[0].pos, step.phase]).toEqual([5, "offer"]);
+    const free = hold("bebas", (g) => { g.players[0].jailed = true; }); free.act("a", { t: "card" }); expect([free.players[0].jailed, free.view("a").canRoll]).toEqual([false, true]);
+    expect(hold("bebas").view("a").canPlay).toBe(false); expect(() => hold("tolak").act("a", { t: "card" })).toThrow("belum bisa");
+  });
+  it("Bangun Kilat naik dua tingkat, tapi tidak melewati landmark", () => {
+    const g = game([1, 2]); g.own[3] = { p: 0, level: 2 }; g.players[0].card = "kilat";
+    g.act("a", { t: "roll" }); g.act("a", { t: "card" }); expect([g.own[3].level, g.players[0].cash]).toEqual([4, 1470]);
+    const h = game([1, 2]); h.own[3] = { p: 0, level: 3 }; h.players[0].card = "kilat";
+    h.act("a", { t: "roll" }); expect(h.view("a").offer).toMatchObject({ build: 4, price: 60, card: false }); expect(() => h.act("a", { t: "card" })).toThrow();
+  });
+  it("cuma boleh menyimpan satu kartu, dan isinya rahasia", () => {
+    const g = game([1, 1]); g.deck = ["palak"]; g.players[0].card = "tolak";
+    g.act("a", { t: "roll" });
+    expect(g.view("a")).toMatchObject({ phase: "swap", hand: "tolak", swap: "palak" });
+    expect(g.view("b")).toMatchObject({ swap: null, hand: null }); expect(JSON.stringify(g.view("b"))).not.toContain("palak");
+    g.act("a", { t: "keep", fresh: true }); expect([g.players[0].card, g.turn]).toEqual(["palak", "a"]);
+  });
+  it("lewat Start: dapat kartu kalau tangannya kosong", () => {
+    const g = game([1, 2]); g.players[0].pos = 38; g.act("a", { t: "roll" }); expect(g.players[0].card).toBeTruthy();
+  });
+});
+
+describe("akhir permainan", () => {
+  it("papan 40 petak dengan susunan lengkap", () => {
+    expect(BOARD).toHaveLength(40);
+    const count = (t: string) => BOARD.filter((x) => x.t === t).length;
+    expect([count("prop"), count("station"), count("util")]).toEqual([22, 4, 2]);
+  });
+  it("listrik dan air: sewa kelipatan dadu", () => {
+    const g = game([5, 5, 1, 1]);
+    g.own[12] = { p: 1, level: 0 }; g.players[0].pos = 2;
+    g.act("a", { t: "roll" });
+    expect(g.players[1].cash).toBe(START_CASH + 40); expect(g.view("a").own[0].rent).toBe(4);
+    g.own[28] = { p: 1, level: 0 }; expect(g.rent(12)).toBe(100);
+  });
+  it("putaran habis: berhenti dulu, baru yang paling kaya diumumkan", () => {
+    const g = game([1, 2, 1, 2]);
+    (g as any).rounds = 20;
+    g.round = 20; g.players[1].cash = 5000;
+    g.act("a", { t: "roll" }); g.act("a", { t: "skip" }); g.act("b", { t: "roll" }); g.act("b", { t: "skip" });
+    expect([g.winner, g.actors.length]).toEqual([null, 0]);
+    expect(() => g.act("a", { t: "roll" })).toThrow();
+    g.step(); expect(g.winner).toBe("b");
+  });
+  it("sampai bangkrut: gaji berhenti dan sewa naik", () => {
+    expect([heat(DRY - 1), heat(DRY), heat(DRY + 5)]).toEqual([1, 2, 3]);
+    const g = game([1, 2]);
+    (g as any).rounds = null;
+    g.round = DRY; g.players[0].pos = 38; g.own[5] = { p: 1, level: 0 };
+    expect(g.rent(5)).toBe(100);
+    g.act("a", { t: "roll" }); expect(g.players[0].cash).toBe(START_CASH);
   });
 });
 
 it("simulasi bot di semua tema selesai tanpa uang negatif", () => {
   let rounds = 0, ko = 0, n = 0;
   for (const theme of Object.keys(THEMES) as ThemeId[]) for (let i = 0; i < 100; i++) {
-    const g = new Juragan(["a", "b", "c", "d", "e", "f"].slice(0, 2 + (i % 5)), theme, i, seeded(i * 13 + 5));
+    const g = new Juragan(["a", "b", "c", "d"].slice(0, 2 + (i % 3)), theme, i, seeded(i * 13 + 5), LENGTHS[i % 3]);
     for (let k = 0; !g.winner; k++) {
       if (k > 5000) throw new Error("macet");
-      g.bot(g.turn);
+      if (g.actors.length) { if (k % 11 === 5) g.timeout(g.actors[0]); else g.bot(g.actors[0]); } else g.step();
+      if (Object.values(g.own).some((o) => o.level < 0 || o.level > 4)) throw new Error("tingkat aneh");
+      for (const p of g.players) { const v = JSON.stringify({ ...g.view(p.id), hand: null }); if (/"hand":"/.test(v)) throw new Error("kartu bocor"); }
       if (g.players.some((p) => p.cash < 0 || !Number.isInteger(p.cash))) throw new Error("uang aneh");
       if (Object.values(g.own).some((o) => g.players[o.p].out)) throw new Error("milik pemain bangkrut");
     }
+    if (g.rounds) expect(g.round).toBeLessThanOrEqual(g.rounds); else expect(g.players.filter((p) => !p.out)).toHaveLength(1);
+    const w = g.players.findIndex((p) => p.id === g.winner);
+    expect(g.worth(w)).toBe(Math.max(...g.players.map((p, k) => (p.out ? 0 : g.worth(k)))));
     rounds += g.round; ko += g.players.filter((p) => p.out).length; n++;
   }
   console.log("rata-rata putaran", rounds / n, "bangkrut per game", ko / n);
-});
+}, 40_000);

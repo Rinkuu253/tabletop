@@ -1,42 +1,51 @@
 import { useState } from "react";
 import { BEST_OF, FIRST_TO, matchMode, readMode } from "../../server/src/pitch";
-import { THEMES } from "../../server/src/juragan-data";
+import { SEATS, seatsText } from "../../server/src/seats";
+import { THEMES, type ThemeId } from "../../server/src/juragan-data";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { MODES } from "./cards";
 import { MahjongGuide } from "./Guide";
+import { CardGuide } from "./MonopolyCards";
 import { send } from "./net";
 
-interface Option { id: string; name: string; about: string }
+interface Option { id: string; name: string; about: string; /** Jumlah pemain */ seats?: string; off?: boolean }
+/** Akhir permainan Monopoly */
+const ENDS: Option[] = [
+  { id: "20", name: "20 putaran", about: "Berhenti setelah 20 putaran, yang paling kaya menang. Paling cepat." },
+  { id: "30", name: "30 putaran", about: "Berhenti setelah 30 putaran, yang paling kaya menang." },
+  { id: "x", name: "Sampai bangkrut", about: "Main terus sampai tinggal satu pemain. Mulai putaran 12 gaji berhenti dan sewa terus naik." },
+];
 const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string })[] = [
-  { id: "satu", name: "Satu!", about: "2-6 pemain. Cocokkan warna atau angka, habiskan kartu.", modes: MODES, modeLabel: "Mode" },
-  { id: "capsa", name: "Capsa", about: "2-4 pemain. Capsa banting, 3 wajik jalan duluan." },
-  { id: "blackjack", name: "Blackjack", about: "1-6 pemain lawan bandar. 8 tangan, chip terbanyak menang." },
-  { id: "juragan", name: "Monopoly", about: "2-6 pemain. Beli petak, tagih sewa, 20 putaran.", modes: Object.values(THEMES), modeLabel: "Tema" },
-  { id: "mahjong", name: "Mahjong", about: "4 pemain, kursi kosong diisi bot. Aturan sederhana." },
-  { id: "gaple", name: "Gaple", about: "2-4 pemain. Domino, 7 batu, yang tidak punya otomatis lewat." },
-  { id: "remi", name: "Remi", about: "2-4 pemain. Susun 7 kartu jadi seri atau kembar, lalu tutup." },
-  { id: "cangkul", name: "Cangkulan", about: "2-5 pemain. Ikuti lambangnya; tidak punya, cangkul sampai dapat. Kartu habis duluan menang." },
-  { id: "poker", name: "Poker", about: "2-6 pemain. Texas Hold'em, 12 tangan, chip virtual." },
-  { id: "ludo", name: "Ludo", about: "2-4 pemain. Pulangkan semua pion duluan.", modeLabel: "Pion", modes: [
+  { id: "satu", name: "Satu!", about: "Cocokkan warna atau angka, habiskan kartu.", modes: MODES, modeLabel: "Mode" },
+  { id: "capsa", name: "Capsa", about: "Capsa banting, 3 wajik jalan duluan." },
+  { id: "blackjack", name: "Blackjack", about: "Lawan bandar. 8 tangan, chip terbanyak menang." },
+  { id: "juragan", name: "Monopoly", about: "Beli petak, tagih sewa, jadi yang paling kaya." },
+  { id: "mahjong", name: "Mahjong", about: "Kursi kosong diisi bot. Aturan sederhana." },
+  { id: "gaple", name: "Gaple", about: "Domino, 7 batu, yang tidak punya otomatis lewat." },
+  { id: "remi", name: "Remi", about: "Susun 7 kartu jadi seri atau kembar, lalu tutup." },
+  { id: "cangkul", name: "Cangkulan", about: "Ikuti lambangnya; tidak punya, cangkul sampai dapat. Kartu habis duluan menang." },
+  { id: "poker", name: "Poker", about: "Texas Hold'em, 12 tangan, chip virtual." },
+  { id: "ludo", name: "Ludo", about: "Pulangkan semua pion duluan.", modeLabel: "Pion", modes: [
     { id: "cepat", name: "Cepat", about: "2 pion per orang, sekitar 5-10 menit." }, { id: "normal", name: "Normal", about: "4 pion per orang, bisa lebih dari 15 menit." }] },
-  { id: "congklak", name: "Congklak", about: "2 pemain, atau sendirian lawan bot." },
-  { id: "xox", name: "XOX", about: "2 pemain, atau sendirian lawan bot.", modeLabel: "Mode", modes: [
+  { id: "congklak", name: "Congklak", about: "Bisa sendirian lawan bot." },
+  { id: "xox", name: "XOX", about: "Bisa sendirian lawan bot.", modeLabel: "Mode", modes: [
     { id: "normal", name: "Normal", about: "Papan 3x3 biasa, 3 berjajar dapat poin. Duluan 3 poin menang, paling banyak 9 papan." },
     { id: "hilang", name: "Tanda hilang", about: "Papan 3x3, maksimal 3 tanda per orang. Begitu menaruh yang ke-4, tandamu yang paling lama hilang. Duluan 3 poin menang." },
     { id: "luas", name: "Unlimited 5 row", about: "Papan tumbuh terus tanpa batas. 5 berjajar menang." }] },
-  { id: "ular", name: "Ular Tangga", about: "2-6 pemain. Jumlah, letak, dan arah ular serta tangga diacak tiap ronde." },
-  { id: "pool", name: "Billiard 8-Ball", about: "2 pemain, atau sendirian lawan bot. Habiskan bolamu, lalu masukkan bola 8.", modeLabel: "Babak", modes: [
+  { id: "ular", name: "Ular Tangga", about: "Jumlah, letak, dan arah ular serta tangga diacak tiap ronde." },
+  { id: "pool", name: "Billiard 8-Ball", about: "Bisa sendirian lawan bot. Habiskan bolamu, lalu masukkan bola 8.", modeLabel: "Babak", modes: [
     { id: "bo1", name: "Satu babak", about: "Sekali main, langsung ketahuan pemenangnya." }, { id: "bo3", name: "Best of 3", about: "Duluan menang 2 babak." }, { id: "bo5", name: "Best of 5", about: "Duluan menang 3 babak." }] },
-  { id: "bola", name: "Mini Soccer", about: "2 pemain, atau sendirian lawan bot. Tarik pion, lepas, dan bidik bola ke gawang." },
+  { id: "bola", name: "Mini Soccer", about: "Bisa sendirian lawan bot. Tarik pion, lepas, dan bidik bola ke gawang." },
 ];
 
 export const gameTitle = (v: RoomView) => {
   const g = GAMES.find((x) => x.id === (v.game?.kind ?? v.gameId))!;
+  if (g.id === "juragan") return `${g.name} · ${THEMES[v.game?.kind === "juragan" ? v.game.theme : (v.mode.split("-")[0] as ThemeId)].name}`;
   if (g.id === "bola") {
     const { bestOf, firstTo } = v.game?.kind === "bola" ? { bestOf: v.game.bestOf, firstTo: v.game.target } : readMode(v.mode);
     return `${g.name} · ${bestOf > 1 ? `Bo${bestOf} Ft${firstTo}` : `First to ${firstTo}`}`;
   }
-  const mode = v.game?.kind === "juragan" ? v.game.theme : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
+  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
 
@@ -48,8 +57,8 @@ function Choice({ legend, name, options, value, onPick, disabled }: {
       <legend>{legend}</legend>
       <div className="chips">
         {options.map((o) => (
-          <label key={o.id} className={o.id === value ? "on" : ""}>
-            <input type="radio" name={name} checked={o.id === value} onChange={() => onPick(o.id)} />{o.name}
+          <label key={o.id} className={`${o.id === value ? "on" : ""}${o.off ? " off" : ""}`} title={o.off ? "Pemain di meja terlalu banyak untuk game ini" : undefined}>
+            <input type="radio" name={name} checked={o.id === value} disabled={o.off} onChange={() => onPick(o.id)} />{o.name}{o.seats && <small aria-label={`${o.seats} pemain`}>{o.seats}</small>}
           </label>
         ))}
       </div>
@@ -86,11 +95,18 @@ export function GamePicker({ view }: { view: RoomView }) {
   const disabled = view.host !== view.you;
   const g = GAMES.find((x) => x.id === view.gameId)!;
   const [guide, setGuide] = useState(false);
+  const people = view.seats.filter((s) => !s.bot).length;
   return (
     <>
-      <Choice legend="Game" name="game" options={GAMES} value={view.gameId} disabled={disabled} onPick={(x) => send("game", x)} />
+      <Choice legend="Game" name="game" options={GAMES.map((x) => ({ ...x, seats: seatsText(x.id), off: people > SEATS[x.id][1] }))} value={view.gameId} disabled={disabled} onPick={(x) => send("game", x)} />
       {g.id === "mahjong" && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan mahjong</button>}
-      {guide && <MahjongGuide onClose={() => setGuide(false)} />}
+      {g.id === "juragan" && <button className="link guide-link" onClick={() => setGuide(true)}>Lihat semua kartu dan efeknya</button>}
+      {guide && g.id === "juragan" && <CardGuide theme={view.mode.split("-")[0] as ThemeId} onClose={() => setGuide(false)} />}
+      {guide && g.id === "mahjong" && <MahjongGuide onClose={() => setGuide(false)} />}
+      {g.id === "juragan" && (([theme, end]) => <>
+        <Choice legend="Tema" name="theme" options={Object.values(THEMES)} value={theme} disabled={disabled} onPick={(x) => send("mode", `${x}-${end}`)} />
+        <Choice legend="Selesai" name="end" options={ENDS} value={end} disabled={disabled} onPick={(x) => send("mode", `${theme}-${x}`)} />
+      </>)(view.mode.split("-"))}
       {g.id === "bola" && <MatchPicker mode={view.mode} disabled={disabled} />}
       {g.modes && <Choice legend={g.modeLabel!} name="mode" options={g.modes} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
     </>

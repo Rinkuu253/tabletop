@@ -1,5 +1,5 @@
 // Tipe yang dipakai bersama server dan client (client hanya import type).
-import type { ThemeId } from "./juragan-data.js";
+import type { ActionId, ThemeId } from "./juragan-data.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
@@ -167,17 +167,36 @@ export interface BlackjackView extends BaseView {
 export interface JuraganView extends BaseView {
   kind: "juragan";
   theme: ThemeId;
-  phase: "roll" | "offer";
+  /** react = pemain yang diserang memutuskan mau menolak atau tidak */
+  phase: "roll" | "offer" | "debt" | "rent" | "swap" | "react";
   round: number;
-  rounds: number;
+  /** null = main sampai tinggal satu pemain */
+  rounds: number | null;
+  /** Pengali sewa; naik terus di akhir mode sampai bangkrut */
+  heat: number;
   dice: [number, number] | null;
   pot: number;
   card: string | null;
-  players: { id: string; pos: number; cash: number; worth: number; jailed: boolean; out: boolean }[];
+  players: { id: string; pos: number; cash: number; /** cash + land + build */ worth: number; land: number; build: number; jailed: boolean; out: boolean; loaned: boolean; /** Menyimpan kartu aksi; isinya rahasia */ holding: boolean }[];
+  /** rent untuk listrik/air = pengali jumlah dadu */
   own: { tile: number; p: string; level: number; rent: number }[];
-  /** from terisi = ambil alih dari pemain itu */
-  offer: { tile: number; price: number; from: string | null } | null;
-  buildable: number[];
+  /**
+   * from terisi = ambil alih dari pemain itu; build > 0 = membangun sampai tingkat itu di lahan sendiri.
+   * price null = tidak bisa dibeli dengan uang; card = bisa diambil dengan kartu yang disimpan
+   */
+  offer: { tile: number; price: number | null; from: string | null; build: number; card: boolean; /** Terisi saat berhenti di Start: lahan yang boleh dibangun, pilih satu */ sites: number[] } | null;
+  /** Pemain di giliran ini tidak sanggup bayar n; pilih jual petak atau pinjam (sekali) */
+  debt: { n: number; to: string | null; loan: boolean; sell: { tile: number; price: number }[] } | null;
+  /** Kartu aksimu */
+  hand: ActionId | null;
+  /** Kartu di tanganmu bisa dipakai sekarang, sebelum lempar dadu */
+  canPlay: boolean;
+  /** Kena sewa dan kamu punya kartu yang bisa meringankannya */
+  rent: { n: number; to: string } | null;
+  /** Dapat kartu aksi baru padahal sudah menyimpan satu */
+  swap: ActionId | null;
+  /** Kamu diserang dan punya kartu Tolak */
+  attack: { by: string; kind: "takeover" | ActionId; tile: number | null } | null;
   canRoll: boolean;
   canBail: boolean;
 }
