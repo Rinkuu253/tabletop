@@ -81,6 +81,10 @@ const SOUNDS = {
   win: () => { for (const [i, f] of [523, 659, 784, 1046].entries()) tone(i * 0.12, f, i === 3 ? 0.6 : 0.18, 0.22, "triangle"); tone(0.36, 784, 0.6, 0.12, "triangle"); },
   lose: () => { for (const [i, f] of [440, 392, 349].entries()) tone(i * 0.17, f, 0.3, 0.16, "triangle"); },
 };
+/** Bunyi racikan game sendiri: fx((tone, noise) => { tone(0, 440, .1, .2); }) */
+export function fx(make: (t: typeof tone, n: typeof noise) => void) {
+  if (on && ctx && ctx.state === "running" && !document.hidden) make(tone, noise);
+}
 export type SoundId = keyof typeof SOUNDS;
 const last = new Map<SoundId, number>();
 export function play(id: SoundId) {
