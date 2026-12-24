@@ -106,7 +106,7 @@ export default function Main() {
       <div className="bl-all">
         <div className="bl-board">
           <div className="bl-grid" ref={board}>
-            {run.grid.map((v, k) => <i key={k} className={`${v ? `bl b${v}` : ""}${!v && ghost?.cells.has(k) ? ` ghost b${piece!.c}` : ""}${ghost?.lit.has(k) ? ` lit b${piece!.c}` : ""}`} onClick={() => tap(k)} />)}
+            {run.grid.map((v, k) => <i key={k} className={`${v ? `bl b${v}` : ""}${!v && ghost?.cells.has(k) ? ` shade b${piece!.c}` : ""}${ghost?.lit.has(k) ? ` lit b${piece!.c}` : ""}`} onClick={() => tap(k)} />)}
           </div>
           {boom && <div className="bl-boom" key={boom.n} aria-hidden="true">
             {boom.cells.map(([k, c]) => <i key={k} className={`bl b${c}`} style={{ left: `${(k % N) * 12.5}%`, top: `${Math.floor(k / N) * 12.5}%`, animationDelay: `${(k % N + Math.floor(k / N)) * 14}ms` }} />)}

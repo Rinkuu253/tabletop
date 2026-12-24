@@ -1,0 +1,31 @@
+.sn-sudoku { --mark: #cfdcf5; --near: #e9effb; --same: #b3c9f1; --pen: #23478a; --line: #10141c; }
+:root[data-theme="dark"] .sn-sudoku { --mark: #35507f; --near: #232f47; --same: #3b5c96; --pen: #a9c7ff; --line: #8d9ab0; }
+.sd { width: 100%; height: 100%; display: grid; grid-template-rows: 44px auto; align-content: center; justify-items: center; gap: 4px; }
+.sd-tip { display: grid; place-items: center; max-width: 500px; padding: 0 14px; font-size: 15px; line-height: 1.25; font-weight: 600; text-align: center; text-wrap: balance; }
+.sd-grid { --s: min(100cqw - 16px, 100cqh - 54px, 540px); width: var(--s); height: var(--s); display: grid; grid-template: repeat(9, 1fr) / repeat(9, 1fr); border: 2.5px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--paper); container-type: inline-size; }
+.sd-grid button { position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; border-right: 1px solid var(--edge); border-bottom: 1px solid var(--edge); border-radius: 0; background: none; color: var(--pen); font-size: 6.9cqw; line-height: 1; font-weight: 600; touch-action: manipulation; }
+.sd-grid .r { border-right: 2.5px solid var(--line); } .sd-grid .b { border-bottom: 2.5px solid var(--line); } .sd-grid button:nth-child(9n) { border-right: 0; } .sd-grid button:nth-child(n + 73) { border-bottom: 0; }
+.sd-grid .given { color: var(--ink); font-weight: 800; }
+.sd-grid .near { background: var(--near); } .sd-grid .same { background: var(--same); } .sd-grid .at { background: var(--mark); box-shadow: inset 0 0 0 3px var(--pen); }
+.sd-grid .bad { color: var(--bad); background: var(--stop); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.sd-grid .tip { background: var(--kunyit); box-shadow: inset 0 0 0 3px var(--ink); }
+.sd-grid button:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--pen); }
+.sd-grid span { position: absolute; inset: 1px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; } .sd-grid span i { font-style: normal; font-size: 2.9cqw; line-height: 1; font-weight: 600; color: var(--muted); } .sd-grid span .on { color: var(--pen); font-weight: 800; }
+.sd-grid.done button { animation: sd-wave .5s backwards; } @keyframes sd-wave { 40% { background: var(--kunyit); color: var(--pitch); } }
+.sd-pad { flex: 1; min-width: 0; display: grid; gap: 10px; }
+.sd-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.sd-acts button { display: grid; justify-items: center; gap: 2px; min-height: 52px; padding: 4px 0; border: 0; border-radius: 12px; background: none; font-size: 14px; font-weight: 600; touch-action: manipulation; white-space: nowrap; }
+.sd-acts svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sd-acts button:disabled { opacity: .4; } .sd-acts [aria-pressed="true"] { background: var(--brand); color: #fff; } .sd-acts .go { background: var(--kunyit); color: var(--pitch); }
+.sd-nums { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; }
+.sd-nums button { display: grid; justify-items: center; align-content: center; height: clamp(54px, 8.4dvh, 66px); padding: 0; border: 0; border-radius: 10px; background: var(--paper); box-shadow: 0 2px 0 rgb(16 20 28 / .22); color: var(--pen); touch-action: manipulation; }
+.sd-nums b { font-size: 27px; line-height: 1; font-weight: 700; } .sd-nums small { height: 14px; font-size: 12.5px; line-height: 14px; color: var(--muted); } .sd-nums button:active { translate: 0 2px; box-shadow: none; } .sd-nums button:disabled { opacity: .25; box-shadow: none; } .sd-nums .pen b { font-size: 19px; }
+.sd-pick { width: min(100% - 32px, 400px); display: grid; gap: 12px; } .sd-pick h2 { font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em; }
+.sd-pick .btn { display: flex; align-items: center; gap: 16px; min-height: 74px; text-align: left; border-radius: 16px; white-space: normal; } .sd-pick b { display: block; font-size: 20px; line-height: 1.2; font-weight: 800; } .sd-pick small { font-size: 14.5px; font-weight: 500; color: var(--muted); }
+.sd-dots { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .sd-dots i { width: 13px; height: 13px; border-radius: 4px; background: var(--pale); } .sd-dots .on { background: var(--brand); }
+.sd-mini { display: grid; grid-template-columns: repeat(3, 44px); width: max-content; margin: 14px auto; border: 2.5px solid var(--ink); border-radius: 6px; overflow: hidden; } .sd-mini i { display: grid; place-items: center; height: 44px; border: .5px solid var(--edge); font-style: normal; font-size: 23px; font-weight: 800; } .sd-mini .key { background: var(--kunyit); color: #23478a; }
+@media (max-height: 700px) and (max-width: 639px) { .sd { grid-template-rows: 36px auto; gap: 2px; } .sd-grid { --s: min(100cqw - 16px, 100cqh - 40px); } .sd-pad { gap: 4px; } }
+@media (max-height: 500px) and (min-width: 640px) { .sd-nums button { height: 44px; } .sd-nums { grid-template-columns: repeat(5, 1fr); } .sd-acts { grid-template-columns: repeat(4, 1fr); } .sd-acts button { font-size: 12px; } .sd { grid-template-rows: 32px auto; } .sd-tip { font-size: 13px; } .sd-grid { --s: min(100cqw - 12px, 100cqh - 42px); } .sd-pick { gap: 6px; grid-template-columns: 1fr 1fr; width: min(100% - 32px, 560px); } .sd-pick h2 { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .sd-grid.done button { animation: none; } }
+@media (max-width: 380px), (max-height: 500px) { .sn-sudoku .sn-nums dd { font-size: 17px; line-height: 23px; } }
+@media (max-height: 500px) and (min-width: 640px) { .sn-sudoku .sn-nums dd { font-size: 15px; } }
