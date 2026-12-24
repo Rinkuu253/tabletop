@@ -4,7 +4,7 @@
 @media (min-width: 700px) and (min-height: 501px) { .sn-solitaire .sn-board { max-width: 900px; } }
 .sl { position: relative; width: 100%; height: 100%; touch-action: none; }
 .sl .card, .sl-demo .card { --ar: 1.42; }
-.sl-card, .sl-base { position: absolute; left: 0; top: 0; } .sl-card { cursor: pointer; transition: transform .2s cubic-bezier(.3, .8, .4, 1); will-change: transform; } .sl-card.idle { pointer-events: none; } .sl-card.held { transition: none; filter: drop-shadow(0 10px 10px rgb(0 0 0 / .4)); cursor: grabbing; }
+.sl-card, .sl-base { position: absolute; left: 0; top: 0; } .sl-card { cursor: pointer; transition: transform .2s cubic-bezier(.3, .8, .4, 1); will-change: transform; } .sl-card.sl-idle { pointer-events: none; } .sl-card.sl-held { transition: none; filter: drop-shadow(0 10px 10px rgb(0 0 0 / .4)); cursor: grabbing; }
 .sl-card .back { width: 100%; height: 100%; --brand: #b02a14; background-color: #b02a14; }
 .sl .face.poker, .sl-demo .face.poker { box-shadow: 0 0 0 1px rgb(16 20 28 / .4), 0 1px 3px rgb(0 0 0 / .3); }
 .sl .corner, .sl-demo .corner { left: 7%; right: 7%; top: 4%; display: flex; justify-content: space-between; align-items: center; font-size: calc(var(--cw) * .4); letter-spacing: -.05em; } .sl .corner .shape, .sl-demo .corner .shape { font-size: .72em; } .sl .pip, .sl-demo .pip { right: 0; left: 0; bottom: 7%; text-align: center; font-size: calc(var(--cw) * .62); } .sl .pip .shape, .sl-demo .pip .shape { margin: auto; }

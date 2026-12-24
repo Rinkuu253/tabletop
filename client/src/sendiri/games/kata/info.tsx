@@ -10,7 +10,7 @@ const Box = ({ c, l, s = 34 }: { c: string; l: string; s?: number }) => <>
 const Draw = () => <>
   <path d="M0 120L200 60V200H0z" fill="#f7cf72" />
   <g transform="rotate(-6 100 100)">
-    {[["KASUR", [N, G, N, Y, N]], ["RAJUT", [N, G, Y, G, N]]].map(([w, m], y) => [...(w as string)].map((l, x) => <At key={`${y}${x}`} x={24 + x * 38} y={34 + y * 40}><Box c={(m as string[])[x]} l={l} /></At>))}
+    {[["KASUR", [N, G, N, G, G]], ["RAJUT", [Y, G, Y, G, N]]].map(([w, m], y) => [...(w as string)].map((l, x) => <At key={`${y}${x}`} x={24 + x * 38} y={34 + y * 40}><Box c={(m as string[])[x]} l={l} /></At>))}
     {[..."JAMUR"].map((l, x) => <Mv key={x} to="translate(0, -9px) scale(1.06)" o={`${24 + x * 38}px 122px`} d={x * 70}><At x={24 + x * 38} y={122}><Box c={G} l={l} s={37} /></At></Mv>)}
   </g>
   <Mv to="translate(-6px, -8px) rotate(-8deg)" o="150px 190px" d={120}>

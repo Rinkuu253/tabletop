@@ -21,7 +21,7 @@ const INKS: [string, string][] = [["#e5352b", "M10 3l7.500 13.500h-15z"], ["#237
 
 const Glass = ({ t, hid = 0, mark = false, gone = [], fresh = 0 }: { t: number[]; hid?: number; mark?: boolean; gone?: number[]; fresh?: number }) => (
   <span className="wr-glass">
-    {[...t, ...gone].map((c, i) => <i key={i} className={`${i < hid ? "hid" : ""}${i >= t.length ? " out" : i >= t.length - fresh ? " in" : ""}`} style={{ "--c": INKS[c][0], bottom: `${i * 25}%` } as CSSProperties}>
+    {[...t, ...gone].map((c, i) => <i key={i} className={`${i < hid ? "hid" : ""}${i >= t.length ? " out" : i >= t.length - fresh ? " in" : ""}`} style={{ "--c": INKS[c][0], bottom: `${i * 23.4}%` } as CSSProperties}>
       {i < hid ? "?" : mark && <svg viewBox="0 0 20 20" aria-hidden="true"><path d={INKS[c][1]} /></svg>}
     </i>)}
   </span>
@@ -50,7 +50,7 @@ export default function Main() {
   const [mark, setMark] = useState(() => load<number>(ID, "tanda", (x) => x === 1) === 1), [end, setEnd] = useState(false), [no, setNo] = useState(-1);
   /** Tuangan terakhir, selama animasinya jalan */
   const [pour, setPour] = useState<{ a: number; b: number; n: number; c: number; key: number } | null>(null);
-  const { ref, w, h } = useSize<HTMLDivElement>(), plan = useRef<{ moves: Pour[]; at: number } | null>(null);
+  const { ref, w, h } = useSize(), plan = useRef<{ moves: Pour[]; at: number } | null>(null);
   const finished = done(s);
   useEffect(() => { if (pour) { const t = setTimeout(() => setPour(null), 520); return () => clearTimeout(t); } }, [pour]);
   useEffect(() => { if (no >= 0) { const t = setTimeout(() => setNo(-1), 320); return () => clearTimeout(t); } }, [no]);
@@ -71,7 +71,7 @@ export default function Main() {
     if (held < 0) {
       if (!t.length) return;
       if (whole(t)) { setNo(i); return; }
-      setHeld(i); setTip(null); buzz(6); fx((tone) => tone(0, 520, .05, .1, "sine", 640)); return;
+      setHeld(i); if (tip?.[0] !== i) setTip(null); buzz(6); fx((tone) => tone(0, 520, .05, .1, "sine", 640)); return;
     }
     if (held === i) { setHeld(-1); fx((tone) => tone(0, 600, .05, .08, "sine", 480)); return; }
     if (!legal(s, held, i)) { setNo(i); buzz([15, 30, 15]); setHeld(t.length && !whole(t) ? i : -1); return; }
