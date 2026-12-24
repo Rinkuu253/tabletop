@@ -25,6 +25,8 @@ interface Seat {
   reconnection: Deferred<Client> | null;
   /** Pemain sudah pergi; kursinya dimainkan otomatis sampai ronde selesai */
   gone: boolean;
+  /** Penanda browser, supaya yang dikeluarkan tidak masuk lagi lewat tab baru */
+  device: string | null;
   wins: number;
 }
 
@@ -36,6 +38,8 @@ export class CardRoom extends Room {
   private gameId: GameId = "satu";
   /** Mode terakhir yang dipilih untuk tiap game */
   private modes: Partial<Record<GameId, string>> = {};
+  /** Yang dikeluarkan host, sampai diizinkan lagi */
+  private kicked: { id: string; name: string; pid: string; device: string | null }[] = [];
   private phase: RoomView["phase"] = "lobby";
   private seats: Seat[] = [];
   private game: Game | null = null;
@@ -83,6 +87,8 @@ export class CardRoom extends Room {
       if (this.phase === "playing") return;
       this.seats = this.seats.filter((s) => !(s.bot && s.id === id));
     }));
+    this.onMessage("kick", (c, id) => this.asHost(c, () => this.kick(id)));
+    this.onMessage("unkick", (c, id) => this.asHost(c, () => { this.kicked = this.kicked.filter((k) => k.id !== id); }));
     this.onMessage("start", (c) => this.asHost(c, () => this.start()));
   }
 
@@ -90,7 +96,11 @@ export class CardRoom extends Room {
     const pid = typeof opts?.pid === "string" && /^[\w-]{16,64}$/.test(opts.pid) ? opts.pid : null;
     if (!pid) throw new ServerError(4400, "Identitas pemain tidak valid");
 
+    const device = typeof opts?.device === "string" && /^[\w-]{16,64}$/.test(opts.device) ? opts.device : null;
+
     const mine = this.seats.find((s) => s.pid === pid);
+    // Tab lain di browser yang sama boleh kembali ke kursinya sendiri
+    if (this.kicked.some((k) => k.pid === pid || (!mine && device && k.device === device))) throw new ServerError(4403, "Kamu dikeluarkan host dari meja ini.");
     if (mine) { // refresh atau buka lagi: ambil alih kursi lama
       const old = mine.client;
       mine.name = this.uniqueName(cleanName(opts.name), mine);
@@ -101,7 +111,7 @@ export class CardRoom extends Room {
     } else {
       if (this.phase === "playing") throw new ServerError(4403, "Ronde sedang berjalan. Coba lagi setelah selesai.");
       if (this.seats.length >= this.maxSeats) throw new ServerError(4403, "Meja sudah penuh");
-      const seat = this.seat({ name: this.uniqueName(cleanName(opts.name)), pid });
+      const seat = this.seat({ name: this.uniqueName(cleanName(opts.name)), pid, device });
       this.bind(seat, client);
       this.seats.push(seat);
     }
@@ -136,6 +146,20 @@ export class CardRoom extends Room {
     this.changed();
   }
 
+  private kick(id: unknown) {
+    const seat = this.seats.find((s) => s.id === id && !s.bot);
+    if (!seat) return;
+    if (seat === this.host) throw new RuleError("Kamu tidak bisa mengeluarkan diri sendiri");
+    this.kicked = [...this.kicked.filter((k) => k.id !== seat.id), { id: seat.id, name: seat.name, pid: seat.pid!, device: seat.device }].slice(-20);
+    const { client, reconnection } = seat;
+    seat.client = seat.sessionId = seat.reconnection = null; // onLeave tidak perlu mengurusnya lagi
+    seat.gone = true;
+    // Di tengah ronde kursinya diteruskan bot, sama seperti orang yang keluar sendiri
+    if (this.phase !== "playing") this.seats = this.seats.filter((s) => s !== seat);
+    reconnection?.reject(new Error("dikeluarkan"));
+    client?.leave(4002);
+  }
+
   onDispose() {
     this.stopTimers();
   }
@@ -145,7 +169,7 @@ export class CardRoom extends Room {
   private seat(x: Partial<Seat>): Seat {
     return {
       id: randomUUID().slice(0, 8), pid: null, name: "Tamu", bot: false, client: null,
-      sessionId: null, reconnection: null, gone: false, wins: 0, ...x,
+      sessionId: null, reconnection: null, gone: false, device: null, wins: 0, ...x,
     };
   }
 
@@ -342,6 +366,7 @@ export class CardRoom extends Room {
       game: g && this.phase !== "lobby"
         ? { ...g.view(seat.id), remainingMs: Math.max(0, this.deadline - Date.now()), totalMs: g.clockMs }
         : null,
+      kicked: this.kicked.map(({ id, name }) => ({ id, name })),
       events: this.events,
     };
   }

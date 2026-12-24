@@ -1,9 +1,10 @@
 # Meja
 
-Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Juragan** (papan properti, 4 tema), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, dan **Cangkulan**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 4 tema), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, dan **Cangkulan**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - Sampai 6 pemain tergantung gamenya, bisa diisi bot. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, dan Billiard otomatis diisi bot
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
+- Host bisa mengeluarkan pemain kapan saja, dan mengizinkannya masuk lagi. Di tengah ronde kursinya diteruskan bot
 - Host memilih game di lobby, dan bisa ganti antar ronde
 - Satu! punya tiga mode: Normal, Reverse, Attack
 - Dua layout: landscape (laptop/tablet) dan portrait (HP)
@@ -45,7 +46,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 |---|---|
 | `server/src/game.ts` | Kontrak yang dipenuhi tiap game |
 | `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts`, `cangkul.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
-| `server/src/juragan-data.ts` | Papan, harga, dan tema Juragan |
+| `server/src/juragan-data.ts` | Papan, harga, dan tema Monopoly (di kode namanya `juragan`) |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
 | `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `juragan3d.ts`, `ular3d.ts`, `useStage.ts` | Panggung 3D tiap game; dadu dan pion bersama ada di `pieces3d.ts`. Hanya digambar saat ada yang bergerak |
@@ -86,7 +87,7 @@ Aturan tiap mode Satu! ada di `RULES` di `satu.ts`. Isi tangan pemain lain tidak
 - Chip virtual, modal 1000. Satu ronde 8 tangan, taruhan 10-500, chip terbanyak menang.
 - Bandar berhenti di 17. Blackjack dibayar 3:2. Bisa double dan split sekali. Tidak ada asuransi.
 
-## Aturan Juragan
+## Aturan Monopoly
 
 - 24 petak, modal 1500, gaji 150 tiap lewat start. Selesai setelah 20 putaran atau tinggal satu pemain; kekayaan total terbesar menang.
 - Satu warna lengkap: sewa dobel dan boleh membangun sampai 3 tingkat, sebelum lempar dadu.

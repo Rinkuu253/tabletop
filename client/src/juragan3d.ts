@@ -1,4 +1,4 @@
-// Papan Juragan 3D: petak bergambar, bangunan yang jatuh ke lahannya, pion berhuruf, dan dua dadu.
+// Papan Monopoly 3D: petak bergambar, bangunan yang jatuh ke lahannya, pion berhuruf, dan dua dadu.
 import { BoxGeometry, ConeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, type Material, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { BOARD, TAX, type Theme } from "../../server/src/juragan-data";
@@ -33,7 +33,7 @@ function paint(g: CanvasRenderingContext2D, theme: Theme, s: JuraganScene) {
   g.save(); g.translate(3.5, 3.5); g.fillStyle = "rgb(255 255 255 / .07)";
   for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.ellipse(0, -1.15, 0.34, 0.85, 0, 0, 7); g.fill(); }
   g.restore();
-  g.fillStyle = "#ffe9b0"; textIn(g, "JURAGAN", 3.5, 1.42, 4, 1, 0.62);
+  g.fillStyle = "#ffe9b0"; textIn(g, "MONOPOLY", 3.5, 1.42, 4, 1, 0.62);
   g.fillStyle = "#d5efe4"; textIn(g, theme.name, 3.5, 2.08, 4, 1, 0.24, 700);
   BOARD.forEach((t, i) => {
     const [r, c] = spot(i), own = s.own.find((o) => o.tile === i), x = c + 0.5;

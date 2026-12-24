@@ -30,16 +30,17 @@ export function useNotices(view: RoomView | null): string | null {
     const old = seen.current?.code === view.code ? seen.current.who : null;
     seen.current = { code: view.code, who };
     if (!old) return;
+    const out = (id: string) => view.kicked.some((k) => k.id === id);
     const say = (text: string) => setQueue((q) => [...q, text]);
     for (const [id, s] of who) {
       const was = old.get(id);
       if (!was) say(`${s.name} masuk`);
-      else if (s.auto && !was.auto) { settle(id); say(`${s.name} keluar, kursinya dimainkan otomatis`); }
+      else if (s.auto && !was.auto) { settle(id); say(`${s.name} ${out(id) ? "dikeluarkan host" : "keluar"}, kursinya dimainkan otomatis`); }
       else if (was.online && !s.online) {
         drops.current.set(id, setTimeout(() => { drops.current.delete(id); say(`${s.name} terputus`); }, GRACE_MS));
       } else if (!was.online && s.online && !settle(id)) say(`${s.name} kembali`);
     }
-    for (const [id, s] of old) if (!who.has(id)) { settle(id); if (!s.auto) say(`${s.name} keluar`); }
+    for (const [id, s] of old) if (!who.has(id)) { settle(id); if (!s.auto) say(`${s.name} ${out(id) ? "dikeluarkan host" : "keluar"}`); }
   }, [view]);
 
   const shown = visible && queue.length ? queue.slice(-3).join(", ") : null;

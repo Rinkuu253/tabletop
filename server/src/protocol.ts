@@ -359,5 +359,7 @@ export interface RoomView {
   maxSeats: number;
   seats: SeatView[];
   game: GameView | null;
+  /** Yang dikeluarkan host dan belum diizinkan masuk lagi */
+  kicked: { id: string; name: string }[];
   events: { n: number; e: GameEvent }[];
 }

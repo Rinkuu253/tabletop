@@ -11,7 +11,7 @@ const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string })[] =
   { id: "satu", name: "Satu!", about: "2-6 pemain. Cocokkan warna atau angka, habiskan kartu.", modes: MODES, modeLabel: "Mode" },
   { id: "capsa", name: "Capsa", about: "2-4 pemain. Capsa banting, 3 wajik jalan duluan." },
   { id: "blackjack", name: "Blackjack", about: "1-6 pemain lawan bandar. 8 tangan, chip terbanyak menang." },
-  { id: "juragan", name: "Juragan", about: "2-6 pemain. Beli petak, tagih sewa, 20 putaran.", modes: Object.values(THEMES), modeLabel: "Tema" },
+  { id: "juragan", name: "Monopoly", about: "2-6 pemain. Beli petak, tagih sewa, 20 putaran.", modes: Object.values(THEMES), modeLabel: "Tema" },
   { id: "mahjong", name: "Mahjong", about: "4 pemain, kursi kosong diisi bot. Aturan sederhana." },
   { id: "gaple", name: "Gaple", about: "2-4 pemain. Domino, 7 batu, yang tidak punya otomatis lewat." },
   { id: "remi", name: "Remi", about: "2-4 pemain. Susun 7 kartu jadi seri atau kembar, lalu tutup." },

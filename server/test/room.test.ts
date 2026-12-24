@@ -181,3 +181,42 @@ it("satu meja bergiliran memainkan game baru, dan kursi kosong mahjong diisi bot
   }, 25000);
   await b.room.leave();
 }, 50000);
+
+it("host mengeluarkan pemain: lobby, tengah ronde, larangan masuk, dan izin", async () => {
+  const device = (x: string) => x.padEnd(20, "d");
+  const a = track(await client().create("kartu", { pid: pid("k1"), device: device("d1"), name: "Host" }));
+  await until(() => a.view);
+  const code = a.view!.code, enter = (p: string, d: string) => client().joinById(code, { pid: pid(p), device: device(d), name: p });
+  const b = track(await enter("k2", "d2")), c = track(await enter("k3", "d3"));
+  await until(() => a.view!.seats.length === 3 && b.view && c.view);
+  const idOf = (n: string) => a.view!.seats.find((s) => s.name === n)!.id;
+
+  b.room.send("kick", idOf("k3")); // bukan host
+  await until(() => b.oops.length); expect(a.view!.seats).toHaveLength(3);
+  a.room.send("kick", a.view!.you); // diri sendiri
+  await until(() => a.oops.length); expect(a.view!.seats).toHaveLength(3);
+
+  let bye = 0; b.room.onLeave((x) => { bye = x; });
+  a.room.send("kick", idOf("k2"));
+  await until(() => bye && a.view!.seats.length === 2);
+  expect(bye).toBe(4002); expect(a.view!.kicked).toMatchObject([{ name: "k2" }]);
+  expect(a.raw).not.toContain(pid("k2"));
+  await expect(enter("k2", "zz")).rejects.toThrow(/dikeluarkan/); // identitas yang sama
+  await expect(enter("k9", "d2")).rejects.toThrow(/dikeluarkan/); // tab baru di browser yang sama
+  a.room.send("unkick", a.view!.kicked[0].id);
+  await until(() => !a.view!.kicked.length);
+  const b2 = track(await enter("k2", "d2"));
+  await until(() => a.view!.seats.length === 3 && b2.view);
+
+  // Tengah ronde: kursinya tetap ada dan ronde jalan terus tanpa dia
+  a.room.send("start"); await until(() => a.view!.phase === "playing");
+  let out = 0; c.room.onLeave((x) => { out = x; });
+  a.room.send("kick", idOf("k3")); await until(() => out);
+  expect(a.view!.seats).toHaveLength(3);
+  await until(() => a.view!.seats.find((s) => s.name === "k3")!.autopilot);
+  await expect(enter("k3", "d3")).rejects.toThrow(/dikeluarkan/);
+  a.room.send("unkick", a.view!.kicked[0].id); await until(() => !a.view!.kicked.length);
+  const c2 = track(await enter("k3", "d3")); await until(() => c2.view?.game); // diizinkan: dapat kursinya lagi
+  expect(c2.view!.seats).toHaveLength(3);
+  for (const t of [a, b2, c2]) await t.room.leave();
+}, 20_000);

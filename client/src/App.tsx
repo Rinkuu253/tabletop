@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RoomView } from "../../server/src/protocol";
 import { GamePicker } from "./GamePicker";
+import { Kick, Kicked } from "./Kick";
 import { Modal } from "./Modal";
 import { codeFromUrl, create, join, leave, oops, saveName, savedName, send, useNet } from "./net";
 import { useNotices } from "./notices";
@@ -119,10 +120,12 @@ function Lobby({ view }: { view: RoomView }) {
             <li key={s.id} className={s.online ? "" : "off"}>
               <span>{s.name}{s.id === view.you && " (kamu)"}</span>
               <span className="muted">{s.id === view.host ? "Host" : s.bot ? "Bot" : s.online ? "" : "Terputus"}</span>
+              {host && !s.bot && s.id !== view.you && <Kick seat={s} />}
               {host && s.bot && <button className="link" onClick={() => send("removeBot", s.id)} aria-label={`Keluarkan ${s.name}`}>Keluarkan</button>}
             </li>
           ))}
         </ul>
+        {host && <Kicked view={view} />}
         {host && !full && <button className="btn" onClick={() => send("addBot")}>Tambah bot</button>}
       </section>
       <GamePicker view={view} />

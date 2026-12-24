@@ -32,6 +32,9 @@ export const saveName = (n: string) => write(local, "meja.name", n);
 let pid = read(session, "meja.pid")
   ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 write(session, "meja.pid", pid);
+// Sama untuk semua tab di browser ini; hanya dipakai server untuk menolak yang dikeluarkan host
+const device = read(local, "meja.device") ?? pid;
+write(local, "meja.device", device);
 
 // Browser juga ingat kursi di tiap meja, supaya tab yang ditutup bisa duduk lagi lewat link-nya.
 // Kunci "meja:<pid>" dipegang selama tab hidup, jadi tab kedua tidak merebut kursi tab pertama.
@@ -101,15 +104,16 @@ function attach(r: Room) {
 async function lost(code: string, reason: number) {
   room = null;
   if (reason === 4001) return reset("Meja ini dibuka di tab lain.");
+  if (reason === 4002) { remember(code, true); return reset("Kamu dikeluarkan host dari meja ini."); }
   set({ status: "reconnecting" });
   for (const ms of [500, 2000, 5000]) {
     await wait(ms);
     if (net.status !== "reconnecting") return;
     try {
-      const r = await client.joinById(code, { pid, name: savedName() });
+      const r = await client.joinById(code, { pid, device, name: savedName() });
       if (net.status !== "reconnecting") { void r.leave(); return; }
       return attach(r);
-    } catch { /* coba lagi */ }
+    } catch (e) { if (/dikeluarkan/.test(message(e))) { remember(code, true); return reset(message(e)); } }
   }
   reset("Koneksi ke meja terputus.");
 }
@@ -126,10 +130,10 @@ async function open(fn: () => Promise<Room>) {
   try { attach(await fn()); } catch (e) { reset(message(e)); }
 }
 
-export const create = (name: string) => open(() => client.create("kartu", { pid, name }));
+export const create = (name: string) => open(() => client.create("kartu", { pid, device, name }));
 export const join = (name: string, code: string) => open(async () => {
   await reclaim(code.toUpperCase());
-  return client.joinById(code.toUpperCase(), { pid, name });
+  return client.joinById(code.toUpperCase(), { pid, device, name });
 });
 export function leave() {
   const r = room;
