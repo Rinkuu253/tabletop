@@ -35,7 +35,8 @@ export function App() {
     <>
       {!net.view ? (solo ? <Solo id={solo} /> : <Front />) : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
       {net.view && <Stickers view={net.view} />}
-      {net.status === "reconnecting" && <div className="banner" role="status">Koneksi putus, menyambung lagi…</div>}
+      {net.status === "reconnecting" && <div className={net.updating ? "banner calm" : "banner"} role="status">{net.updating ? "Server lagi diperbarui, mejamu sebentar lagi lanjut…" : "Koneksi putus, menyambung lagi…"}</div>}
+      {net.status === "on" && net.view?.resuming && <div className="banner calm" role="status">Meja dilanjutkan, menunggu yang lain kembali…</div>}
       <div className="notices" role="status">{notice && !toast && <div className="toast">{notice}</div>}</div>
       {toast && <div className="toast" role="alert">{toast}</div>}
     </>
