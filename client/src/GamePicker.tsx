@@ -172,7 +172,7 @@ const PENS: Option[] = [["60", "60 detik", "Buru-buru, gambarnya pasti lucu."], 
 /** Truf: siapa setim dengan siapa. Yang duduk berhadapan (kursi 1 dan 3, 2 dan 4) satu tim */
 function Pairs({ view, disabled }: { view: RoomView; disabled: boolean }) {
   const full = view.seats.length >= 4;
-  const who = (i: number) => { const s = view.seats[i]; return <b key={i} className={s ? "" : "none"}>{s && <Dot view={view} id={s.id} />}<span>{s ? (s.id === view.you ? "Kamu" : s.name) : "Kosong, diisi bot"}</span></b>; };
+  const who = (i: number) => { const s = view.seats[i]; return <b key={i} className={s ? "" : "none"}>{s && <Dot view={view} id={s.id} />}<span>{s ? (s.id === view.you ? "Kamu" : s.name) : "Diisi bot"}</span></b>; };
   return (
     <section className="pairs" aria-label="Tim">
       <h3>Tim, yang duduk berhadapan</h3>
