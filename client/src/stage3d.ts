@@ -156,16 +156,18 @@ export function stage3d(canvas: HTMLCanvasElement, side: 0 | 1, giveUp: () => vo
       was = [x, z];
       ball.position.set(x, BALL, z);
       aiming.visible = !!s.aim;
+      if (!s.aim) gold.color.copy(cool);
       if (s.aim) {
-        const { disc, dx, dy, power, tip } = s.aim, ax = s.spots[disc * 2], az = s.spots[disc * 2 + 1], far = Math.hypot(tip[0] - ax, tip[1] - az);
+        const { disc, dx, dy, power, pull, tip } = s.aim, ax = s.spots[disc * 2], az = s.spots[disc * 2 + 1], far = Math.hypot(tip[0] - ax, tip[1] - az);
         let n = 0;
         for (let q = DISC + 2.5; q < far - DISC && n < DOTS; q += 3.4) dots.setMatrixAt(n++, at.copy(flat).setPosition(ax + dx * q, 0.2, az + dy * q));
         dots.count = n; dots.instanceMatrix.needsUpdate = true;
         ghost.position.set(tip[0], 0.22, tip[1]);
-        const len = 6 + power * 26, from = DISC * 0.8, mid = from + len / 2;
+        const from = DISC * 0.8, len = Math.max(0.01, pull - from), mid = from + len / 2;
+        band.visible = knob.visible = pull > from; // tarikan pendek masih di bawah pion; warna cincin yang bicara
         band.position.set(ax - dx * mid, 1.6, az - dy * mid); band.scale.x = len; band.rotation.y = -Math.atan2(dy, dx);
         knob.position.set(ax - dx * (from + len), 2, az - dy * (from + len));
-        bandMat.color.copy(cool).lerp(hot, power);
+        bandMat.color.copy(cool).lerp(hot, power); gold.color.copy(bandMat.color);
       }
       k.render();
     },

@@ -3,11 +3,23 @@ import { BALL, BALL_AT, clampSpot, DISC, formError, FORMS, kickoff, L, MAX_SPEED
 import type { BolaView, GameEvent, RoomView } from "../../server/src/protocol";
 import { act, oops } from "./net";
 import { away, calm, Frame, lastLine, Timer, TopBar, useQueue, useViewport } from "./parts";
-import { due, FRAME_MS } from "./pace";
+import { pacer } from "./pace";
 import { flatStage, type Stage } from "./stage";
 
-/** Tarikan sejauh ini = tenaga penuh */
-const PULL = 42;
+/** Tarikan sejauh ini = tenaga penuh; di dekat garis lebih pendek supaya tarikannya tidak keluar lapangan */
+const PULL = 34, SHORTEST = 9;
+/** Kurva tenaga: pelan sekali di awal, baru melonjak di ujung. t dan hasilnya 0-1. */
+const curve = (t: number) => t ** 2.4;
+/** Tarikan (x, y) = arah tendangan dikali jarak tarik */
+function strength(spots: Spots, disc: number, x: number, y: number) {
+  const d = Math.hypot(x, y) || 1, dx = x / d, dy = y / d, px = spots[disc * 2], py = spots[disc * 2 + 1];
+  // Jarak dari pion ke garis lapangan di arah tarikan
+  const room = Math.min(dx > 0 ? px / dx : dx < 0 ? (px - L) / dx : 1e9, dy > 0 ? py / dy : dy < 0 ? (py - W) / dy : 1e9);
+  const full = Math.max(SHORTEST, Math.min(PULL, room - 2)), t = Math.min(1, d / full);
+  return { dx, dy, t, full, power: curve(t), ready: t > 0.12, speed: MIN_SPEED + (MAX_SPEED - MIN_SPEED) * curve(t), pull: Math.min(t * full, room - 2) };
+}
+/** Bola bergerak cepat, jadi batasnya lebih tinggi daripada Mahjong dan Ludo */
+const FPS = 45;
 interface Aim { disc: number; x: number; y: number }
 
 /** Garis lurus sampai benda pertama yang disentuh pion */
@@ -36,7 +48,8 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
   const live = useRef<Spots>(game.spots);
   /** Tendangan terakhir yang animasinya sudah selesai di layar ini */
   const played = useRef(game.shots);
-  const job = useRef(0);
+  /** Menghentikan animasi yang sedang jalan; janjinya tetap ditepati supaya antrean tidak macet */
+  const stop = useRef(() => {});
   const [aim, setAim] = useState<Aim | null>(null);
   // Formasi yang sedang disusun, selalu dilihat dari sisi kiri
   const [form, setForm] = useState<Form>(() => {
@@ -54,15 +67,17 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
 
   /** Memanggil f(ms) tiap frame sampai f mengembalikan true */
   const run = (f: (ms: number) => boolean) => new Promise<void>((done) => {
-    cancelAnimationFrame(job.current);
+    stop.current();
+    let id = 0;
+    const end = () => { cancelAnimationFrame(id); stop.current = () => {}; done(); };
+    stop.current = end;
     const t0 = performance.now();
-    let last = 0;
+    const due = pacer(FPS);
     const tick = () => {
       const now = performance.now();
-      if (!due(now, last) && !document.hidden && stage.current) { job.current = requestAnimationFrame(tick); return; }
-      last = now;
-      if (document.hidden || !stage.current || f(now - t0)) return done();
-      job.current = requestAnimationFrame(tick);
+      if (!due(now) && !document.hidden && stage.current) { id = requestAnimationFrame(tick); return; }
+      if (document.hidden || !stage.current || f(now - t0)) return end();
+      id = requestAnimationFrame(tick);
     };
     tick();
   });
@@ -70,7 +85,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
   const settle = () => {
     const from = live.current, to = target;
     const far = Math.max(...from.map((v, i) => Math.abs(v - to[i])));
-    if (far < 0.5 || calm() || document.hidden) { cancelAnimationFrame(job.current); return show(to); }
+    if (far < 0.5 || calm() || document.hidden) { stop.current(); return show(to); }
     // Kembali ke formasi awal setelah gol
     void run((ms) => { const t = Math.min(1, ms / 550); show(t === 1 ? to : mix(from, to, t * t * (3 - 2 * t))); return t === 1; });
   };
@@ -101,7 +116,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
     [f[k * 2], f[k * 2 + 1]] = clampSpot(x, y);
     if (formError(f)) return false; // menabrak pion lain atau kotak penalti penuh: tetap di tempat terakhir yang sah
     setForm(f);
-    cancelAnimationFrame(job.current);
+    stop.current();
     show(game.side ? kickoff(undefined, f) : kickoff(f));
     return true;
   };
@@ -109,21 +124,21 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
   const own = game.side * TEAM;
   const seat = (p: number) => view.seats.find((s) => s.id === game.ids[p]);
 
-  const pull = aim ? Math.min(PULL, Math.hypot(aim.x, aim.y)) : 0;
-  const speed = (pull / PULL) * MAX_SPEED, ready = speed >= MIN_SPEED;
+  const shot = aim && strength(live.current, own + aim.disc, aim.x, aim.y), ready = !!shot?.ready;
   paint.current = () => {
-    const s = live.current, len = aim ? Math.hypot(aim.x, aim.y) || 1 : 1;
+    const s = live.current;
     stage.current?.draw({
       spots: s, can: mine || arrange ? game.side : null, hide: game.setup && !moving ? ((1 - game.side) as 0 | 1) : null,
-      aim: aim && ready ? { disc: own + aim.disc, dx: aim.x / len, dy: aim.y / len, power: pull / PULL, tip: reach(s, own + aim.disc, aim.x / len, aim.y / len) } : null,
+      aim: aim && shot?.ready ? { disc: own + aim.disc, dx: shot.dx, dy: shot.dy, power: shot.power, pull: shot.pull, tip: reach(s, own + aim.disc, shot.dx, shot.dy) } : null,
     });
   };
   const painted = useRef(0);
   useEffect(() => {
-    // Mouse dan jari mengirim lebih dari 60 gerakan per detik; gambarnya cukup 30
+    // Mouse dan jari mengirim lebih dari 60 gerakan per detik; gambarnya cukup sebanyak FPS
     const go = () => { painted.current = performance.now(); paint.current(); };
-    if (due(performance.now(), painted.current)) return go();
-    const t = setTimeout(go, FRAME_MS - (performance.now() - painted.current));
+    const wait = 1000 / FPS - (performance.now() - painted.current);
+    if (wait <= 0) return go();
+    const t = setTimeout(go, wait);
     return () => clearTimeout(t);
   }, [aim, mine, arrange, !game.setup, moving]);
 
@@ -146,7 +161,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
       if (k.tooSlow()) throw new Error("perangkat terlalu lambat");
       if (!gone) start((c, s) => m.stage3d(c, s, () => { if (!gone) setSolid(false); }));
     })().catch((e) => { console.warn("Tampilan 3D tidak tersedia", e); if (!gone) setSolid(false); });
-    return () => { gone = true; cancelAnimationFrame(job.current); watch?.disconnect(); stage.current?.dispose(); stage.current = null; };
+    return () => { gone = true; stop.current(); watch?.disconnect(); stage.current?.dispose(); stage.current = null; };
   }, [solid]);
 
   const down = (e: PointerEvent) => {
@@ -173,7 +188,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
   };
   const kick = () => {
     if (held !== null) { setHeld(null); return place(form); }
-    if (aim && ready) { const s = Math.hypot(aim.x, aim.y); act({ t: "kick", disc: aim.disc, vx: (aim.x / s) * speed, vy: (aim.y / s) * speed }); }
+    if (aim && shot?.ready) act({ t: "kick", disc: aim.disc, vx: shot.dx * shot.speed, vy: shot.dy * shot.speed });
     setAim(null);
   };
   const picked = useRef(0);
@@ -188,20 +203,21 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
     }
     if (!mine) return;
     const n = Number(e.key);
-    if (n >= 1 && n <= TEAM) return setAim({ disc: n - 1, x: (game.side ? -1 : 1) * PULL * 0.6, y: 0 });
+    if (n >= 1 && n <= TEAM) { const x = game.side ? -1 : 1; return setAim({ disc: n - 1, x: x * strength(live.current, own + n - 1, x, 0).full * 0.6, y: 0 }); }
     if (e.key === "Escape") return setAim(null);
     if (!aim) return;
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); return kick(); }
     const turn = { ArrowLeft: -1, ArrowRight: 1 }[e.key] ?? 0, more = { ArrowUp: 1, ArrowDown: -1 }[e.key] ?? 0;
     if (!turn && !more) return;
     e.preventDefault();
-    const a = Math.atan2(aim.y, aim.x) + turn * 0.04, d = Math.max(6, Math.min(PULL, Math.hypot(aim.x, aim.y) + more * 2));
-    setAim({ ...aim, x: Math.cos(a) * d, y: Math.sin(a) * d });
+    const a = Math.atan2(aim.y, aim.x) + turn * 0.04, x = Math.cos(a), y = Math.sin(a);
+    const d = strength(live.current, own + aim.disc, x, y).full * Math.max(0.15, Math.min(1, shot!.t + more * 0.05));
+    setAim({ ...aim, x: x * d, y: y * d });
   };
 
-  const line = lastLine(view), power = Math.round((pull / PULL) * 100);
+  const line = lastLine(view), power = Math.max(1, Math.round((shot?.power ?? 0) * 100));
   const status = game.winner ? "Pertandingan selesai" : !moving && ready0 ? `Menunggu ${seat(1 - game.side)?.name}` : moving ? "" : mine ? (aim ? (ready ? `Tenaga ${power}%` : "Tarik lebih jauh") : "Tarik pionmu ke belakang") : game.turn ? `Giliran ${seat(game.ids.indexOf(game.turn))?.name}` : "";
-  const hint = ready0 ? "Formasimu sudah terkunci" : aim ? "Lepas untuk menendang" : line === "Ronde dimulai" ? `${game.target === 1 ? "Gol pertama menang" : `Duluan ${game.target} gol menang`}. Serang ke ${portrait ? "atas" : "kanan"}` : game.left <= 20 && !game.winner ? `Sisa ${game.left} tendangan` : line;
+  const hint = ready0 ? "Formasimu sudah terkunci" : line === "Ronde dimulai" ? `${game.target === 1 ? "Gol pertama menang" : `Duluan ${game.target} gol menang`}. Serang ke ${portrait ? "atas" : "kanan"}` : game.left <= 20 && !game.winner ? `Sisa ${game.left} tendangan` : line;
   const team = (p: number) => {
     const on = !moving && (game.setup ? !game.setup.ready.includes(game.ids[p]) : game.turn === game.ids[p]);
     return <div className={`bo-team p${p}${on ? " on" : ""}`}><span className="who">{seat(p)?.name}{away(seat(p))}</span>{on && <Timer game={game} />}</div>;
@@ -226,7 +242,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
             </div>
             <div className="jr-actions one"><button className="btn primary" onClick={() => place(form, true)}>Siap</button></div>
           </div>
-        ) : <div className="bo-say" aria-live="polite">{status && <><strong>{status}</strong><span>{hint}</span></>}</div>}
+        ) : <div className="bo-say" aria-live="polite">{status && <><strong>{status}</strong>{aim ? <i className="bo-power"><i style={{ width: `${ready ? power : 0}%` }} /></i> : <span>{hint}</span>}</>}</div>}
       </div>
     </Frame>
   );

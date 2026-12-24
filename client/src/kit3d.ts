@@ -2,7 +2,7 @@
 import {
   CanvasTexture, DirectionalLight, HemisphereLight, type Object3D, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from "three";
-import { due } from "./pace";
+import { pacer } from "./pace";
 
 export const canvasTexture = (c: HTMLCanvasElement) => { const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t; };
 export const paper = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")!]; };
@@ -11,7 +11,7 @@ export const FONT = '"Bricolage Grotesque Variable", system-ui, sans-serif';
 /** Dari paling bagus ke paling ringan */
 const LEVELS = [{ dpr: 2, shadow: 2048 }, { dpr: 1.5, shadow: 1024 }, { dpr: 1.25, shadow: 1024 }, { dpr: 1, shadow: 0 }];
 const KEY = "meja.kualitas30", FLAT = LEVELS.length, DAYS = 7 * 24 * 60 * 60 * 1000;
-/** Gambar dikunci 30 fps (33 ms). Di bawah 25 fps kualitas turun; di bawah 20 fps di tingkat paling ringan, 3D ditinggalkan. */
+/** Gambar dikunci 30 fps, mini soccer 45. Di bawah 25 fps kualitas turun; di bawah 20 fps di tingkat paling ringan, 3D ditinggalkan. */
 const SLOW_MS = 40, HOPELESS_MS = 50, SAMPLE = 12;
 const saved = () => {
   try { const [level, at] = (localStorage.getItem(KEY) ?? "").split("@").map(Number); return Date.now() - at < DAYS ? Math.max(0, Math.min(FLAT, level || 0)) : 0; } catch { return 0; }
@@ -107,10 +107,10 @@ export function kit(canvas: HTMLCanvasElement, reach: number, redraw: () => void
 
 /** Pengulang frame yang berhenti sendiri begitu tidak ada yang bergerak. */
 export function loop(frame: (now: number) => boolean) {
-  let id = 0, last = 0;
+  let id = 0;
+  const due = pacer(30);
   const tick = (now: number) => {
-    if (!due(now, last)) { id = requestAnimationFrame(tick); return; }
-    last = now;
+    if (!due(now)) { id = requestAnimationFrame(tick); return; }
     id = frame(now) ? requestAnimationFrame(tick) : 0;
   };
   return { wake: () => { if (!id) id = requestAnimationFrame(tick); }, stop: () => { cancelAnimationFrame(id); id = 0; } };

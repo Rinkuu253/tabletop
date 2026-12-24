@@ -47,7 +47,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Juragan |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
-| `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Gambar dikunci 30 fps (`pace.ts`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
+| `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Gambar dikunci 30 fps, mini soccer 45 (`pace.ts`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
 | `client/src/mahjong3d.ts`, `ludo3d.ts`, `useStage.ts` | Panggung 3D Mahjong dan Ludo. Hanya digambar saat ada yang bergerak |
 | `client/src/stage3d.ts`, `stage.ts` | Panggung 3D mini soccer (three.js, diunduh hanya saat main mini soccer) dan cadangan datarnya |
 | `server/src/pitch.ts` | Fisika mini soccer, dipakai server dan client. Jangan pakai sin/cos di sini: hasilnya harus sama persis di semua browser |
@@ -139,6 +139,6 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 
 ## Aturan Mini Soccer
 
-- 5 pion per tim. Bergantian menyentil satu pion sendiri: tarik ke belakang, lepas. 25 detik per giliran.
-- Sebelum kick-off dan setiap habis gol, kedua pemain menyusun formasi bersamaan (45 detik di awal, lalu 25 detik). Hanya di wilayah sendiri, lingkaran tengah kosong, paling banyak 2 pion di kotak penalti. Susunan lawan baru terlihat setelah keduanya siap.
+- 5 pion per tim. Bergantian menyentil satu pion sendiri: tarik ke belakang, lepas. 25 detik per giliran. Tenaganya melengkung: setengah tarikan baru sekitar 19%.
+- Sebelum pertandingan, kedua pemain menyusun formasi bersamaan (45 detik). Habis gol semua kembali ke susunan itu. Hanya di wilayah sendiri, lingkaran tengah kosong, paling banyak 2 pion di kotak penalti. Susunan lawan baru terlihat setelah keduanya siap.
 - Duluan 3 gol, atau gol pertama. Yang kebobolan mulai dari tengah. Setelah 80 tendangan, gol terbanyak menang.

@@ -16,11 +16,11 @@ export class Bola implements Game {
   shots = 0;
   lagMs = 0;
   pauseMs = 0;
-  /** setup: kedua pemain menyusun formasi bersamaan, di awal dan setiap habis gol */
+  /** setup: kedua pemain menyusun formasi bersamaan, sekali di awal */
   phase: "setup" | "play" = "setup";
   forms: Form[] = [FORMS[0].form, FORMS[0].form];
   ready = [false, false];
-  get clockMs() { return this.phase === "play" ? 25_000 : this.shots ? 25_000 : 45_000; }
+  get clockMs() { return this.phase === "play" ? 25_000 : 45_000; }
   /** Gol atau waktu habis: hasilnya baru berlaku setelah bolanya berhenti di layar */
   private pending: "goal" | "end" | null = null;
 
@@ -94,10 +94,10 @@ export class Bola implements Game {
       this.winner = this.ids[a > b ? 0 : 1];
       return [{ t: "win", p: this.winner }];
     }
-    this.phase = "setup";
-    this.ready = [false, false];
+    // Formasi hanya disusun sekali di awal; habis gol semua kembali ke susunan itu
+    this.lagMs = 600;
     this.spots = kickoff(...(this.forms as [Form, Form]));
-    return [say("Atur posisi lagi")];
+    return [say("{p} mulai dari tengah", this.ids[this.cur])];
   }
   timeout(id: string) {
     if (this.phase === "setup") return this.setReady(this.ids.indexOf(id));

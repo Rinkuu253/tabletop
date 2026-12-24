@@ -156,15 +156,16 @@ describe("mini soccer", () => {
     const rng = seeded(3);
     for (let i = 0; i < 3000; i++) { const [x, y] = clampSpot(rng() * 200 - 25, rng() * 140 - 25); expect(formError([x, y, ...base.slice(2)])).not.toMatch(/wilayahmu|tengah/); }
   });
-  it("habis gol formasi bisa diatur lagi, dan yang diam memakai susunan terakhirnya", () => {
-    const g = match(3, 0, 1);
+  it("habis gol langsung main lagi dengan formasi awal masing-masing", () => {
+    const g = new Bola(["a", "b"], 3, 0, seeded(1));
+    g.act("a", { t: "place", form: FORMS[1].form, ready: true });
+    g.act("b", { t: "place", form: FORMS[3].form });
+    g.timeout("b"); // waktu habis: susunan terakhirnya yang dipakai
     for (let i = 5; i < 10; i++) { g.spots[i * 2] = 80 + i * 4; g.spots[i * 2 + 1] = 6; }
     g.spots[6] = 60; g.spots[7] = 45;
     g.act("a", { t: "kick", disc: 3, vx: 150, vy: 0 });
+    expect(g.score).toEqual([1, 0]);
     g.step();
-    expect(g.actors).toEqual(["a", "b"]);
-    g.act("b", { t: "place", form: FORMS[3].form });
-    g.timeout("a"); g.timeout("b");
-    expect([g.turn, g.spots]).toEqual(["b", kickoff(undefined, FORMS[3].form)]);
+    expect([g.turn, g.view("b").setup, g.spots]).toEqual(["b", null, kickoff(FORMS[1].form, FORMS[3].form)]);
   });
 });
