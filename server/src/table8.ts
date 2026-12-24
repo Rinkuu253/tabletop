@@ -48,11 +48,15 @@ export const free = (b: Balls, x: number, y: number, skip = 0) => {
 };
 
 export interface Pot { ball: number; pocket: number; /** Nomor frame saat masuk */ at: number }
+/** Benturan untuk bunyi: bola dengan bola atau dengan bantalan, sekeras apa, dan di frame berapa (pecahan) */
+export interface Knock { rail: boolean; speed: number; at: number }
 export interface Roll {
   balls: Balls;
   /** Posisi tiap 1/60 detik */
   frames: Balls[];
   pots: Pot[];
+  /** Hanya diisi kalau direkam */
+  knocks: Knock[];
   /** Bola pertama yang disentuh bola putih */
   first: number | null;
   ms: number;
@@ -64,6 +68,8 @@ export function simulate(from: Balls, vx: number, vy: number, record = true, spi
   v[0] = vx; v[1] = vy;
   const frames: Balls[] = record ? [[...p]] : [];
   let first: number | null = null, step = 0;
+  const knocks: Knock[] = [];
+  const knock = (rail: boolean, speed: number) => { if (record) knocks.push({ rail, speed, at: step / 4 }); };
   const live: number[] = [];
   // Hanya bola putih yang berputar: ux, uy = kelebihan putaran maju atau mundur, twist = putaran samping
   const s0 = Math.sqrt(vx * vx + vy * vy);
@@ -106,6 +112,7 @@ export function simulate(from: Balls, vx: number, vy: number, record = true, spi
       if (i === 0 && first === null) first = j;
       const vn = (v[b] - v[a]) * nx + (v[b + 1] - v[a + 1]) * ny;
       if (vn >= 0) continue;
+      knock(false, -vn);
       const k = -0.965 * vn; // massa sama, pantulan 0,93
       v[a] -= k * nx; v[a + 1] -= k * ny; v[b] += k * nx; v[b + 1] += k * ny;
       moving = true;
@@ -122,23 +129,23 @@ export function simulate(from: Balls, vx: number, vy: number, record = true, spi
         continue;
       }
       const nearX = y > CORNER && y < WIDE - CORNER, nearY = (x > CORNER && x < LONG / 2 - SIDE) || (x > LONG / 2 + SIDE && x < LONG - CORNER);
-      if (nearX && x < R) { p[a] = R; if (v[a] < 0) { v[a] *= -0.78; v[a + 1] *= 0.94; if (i === 0) cushion(1, 0); } }
-      else if (nearX && x > LONG - R) { p[a] = LONG - R; if (v[a] > 0) { v[a] *= -0.78; v[a + 1] *= 0.94; if (i === 0) cushion(-1, 0); } }
-      if (nearY && y < R) { p[a + 1] = R; if (v[a + 1] < 0) { v[a + 1] *= -0.78; v[a] *= 0.94; if (i === 0) cushion(0, 1); } }
-      else if (nearY && y > WIDE - R) { p[a + 1] = WIDE - R; if (v[a + 1] > 0) { v[a + 1] *= -0.78; v[a] *= 0.94; if (i === 0) cushion(0, -1); } }
+      if (nearX && x < R) { p[a] = R; if (v[a] < 0) { knock(true, -v[a]); v[a] *= -0.78; v[a + 1] *= 0.94; if (i === 0) cushion(1, 0); } }
+      else if (nearX && x > LONG - R) { p[a] = LONG - R; if (v[a] > 0) { knock(true, v[a]); v[a] *= -0.78; v[a + 1] *= 0.94; if (i === 0) cushion(-1, 0); } }
+      if (nearY && y < R) { p[a + 1] = R; if (v[a + 1] < 0) { knock(true, -v[a + 1]); v[a + 1] *= -0.78; v[a] *= 0.94; if (i === 0) cushion(0, 1); } }
+      else if (nearY && y > WIDE - R) { p[a + 1] = WIDE - R; if (v[a + 1] > 0) { knock(true, v[a + 1]); v[a + 1] *= -0.78; v[a] *= 0.94; if (i === 0) cushion(0, -1); } }
       for (const [qx, qy] of POSTS) {
         const dx = p[a] - qx, dy = p[a + 1] - qy, d2 = dx * dx + dy * dy;
         if (d2 >= R * R || d2 === 0) continue;
         const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, vn = v[a] * nx + v[a + 1] * ny;
         p[a] = qx + nx * R; p[a + 1] = qy + ny * R;
-        if (vn < 0) { v[a] -= 1.6 * vn * nx; v[a + 1] -= 1.6 * vn * ny; }
+        if (vn < 0) { knock(true, -vn); v[a] -= 1.6 * vn * nx; v[a + 1] -= 1.6 * vn * ny; }
       }
     }
     if (record && step % 4 === 3) frames.push([...p]);
     if (!moving) break;
   }
   if (record) frames.push([...p]);
-  return { balls: p.map((x) => Math.round(x * 1000) / 1000), frames, pots, first, ms: (step * 1000) / 240 };
+  return { balls: p.map((x) => Math.round(x * 1000) / 1000), frames, pots, knocks, first, ms: (step * 1000) / 240 };
 }
 
 export interface Sight {

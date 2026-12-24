@@ -5,6 +5,7 @@ import { act, oops } from "./net";
 import { fpsOf } from "./pace";
 import { away, clamp, Frame, lastLine, Timer, TopBar, useQueue, useViewport } from "./parts";
 import { CueBall, SpinPad, spinName } from "./SpinPad";
+import { poolSounds } from "./poolsound";
 import { flatPool, inkOf, type PoolScene, type PoolStage } from "./pooltable";
 import { useReel, useStage } from "./useStage";
 
@@ -35,7 +36,7 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
 
   const busy = useQueue(view, async (e: GameEvent) => {
     if (e.t !== "shot") return;
-    const { frames, pots } = simulate(e.from, e.vx, e.vy, true, [e.sx, e.sy]), speed = Math.hypot(e.vx, e.vy), dx = e.vx / speed, dy = e.vy / speed, back = REST + tOf(speed) * DRAW;
+    const roll = simulate(e.from, e.vx, e.vy, true, [e.sx, e.sy]), { frames, pots } = roll, speed = Math.hypot(e.vx, e.vy), hear = poolSounds(roll, speed / MAX_POWER), dx = e.vx / speed, dy = e.vy / speed, back = REST + tOf(speed) * DRAW;
     // Penyodoknya sudah menarik stik sendiri; penonton melihat tarikannya dulu
     const lead = e.p === view.you ? 0 : 420, HIT = 70, ends = Math.max(frames.length - 1, ...pots.map((p) => p.at + FALL));
     await run((ms) => {
@@ -45,7 +46,9 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
         paint.current();
         return false;
       }
-      const f = Math.min(ends, ((ms - lead - HIT) * 60) / 1000), i = Math.min(frames.length - 1, Math.floor(f)), a = frames[i], b = frames[Math.min(frames.length - 1, i + 1)], t = Math.min(1, f - i);
+      const f = Math.min(ends, ((ms - lead - HIT) * 60) / 1000);
+      hear(f);
+      const i = Math.min(frames.length - 1, Math.floor(f)), a = frames[i], b = frames[Math.min(frames.length - 1, i + 1)], t = Math.min(1, f - i);
       live.current = {
         cue: null, balls: a.map((v, k) => (v === OUT || b[k] === OUT ? v : v + (b[k] - v) * t)),
         falling: pots.filter((p) => f >= p.at && f < p.at + FALL).map((p) => { const from = frames.slice(0, p.at + 1).findLast((q) => !isOut(q, p.ball)) ?? e.from; return { ball: p.ball, pocket: p.pocket, u: (f - p.at) / FALL, x: from[p.ball * 2], y: from[p.ball * 2 + 1] }; }),

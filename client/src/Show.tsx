@@ -46,7 +46,7 @@ function shoutOf(e: GameEvent): [string, string, string] | null {
     default: return null;
   }
 }
-const NOISE: Partial<Record<GameEvent["t"], SoundId>> = { roll: "dice", die: "dice", play: "card", combo: "card", toss: "card", discard: "card", draw: "card", card: "flip", news: "news", pay: "coin", kick: "hit", shot: "hit", call: "shout", catch: "shout", bounce: "shout", dare: "shout", jump: "shout", swap: "flip", shift: "flip", flip: "news", skip: "hit", purge: "flip", out: "bad", points: "coin", yield: "coin", leap: "step" };
+const NOISE: Partial<Record<GameEvent["t"], SoundId>> = { roll: "dice", die: "dice", play: "card", combo: "card", toss: "card", discard: "card", draw: "card", card: "flip", news: "news", pay: "coin", kick: "hit", call: "shout", catch: "shout", bounce: "shout", dare: "shout", jump: "shout", swap: "flip", shift: "flip", flip: "news", skip: "hit", purge: "flip", out: "bad", points: "coin", yield: "coin", leap: "step" };
 const BOM_NOISE: Record<Extract<GameEvent, { t: "bom" }>["do"], SoundId> = { play: "card", retur: "shout", open: "flip", tick: "tick", safe: "build", hide: "card", boom: "boom", take: "flip", mix: "dice" };
 const PASAR_NOISE: Record<Extract<GameEvent, { t: "pasar" }>["do"], SoundId | undefined> = { draw: "card", put: "card", bank: "coin", use: "flip", ogah: undefined, pay: "coin" };
 const BOHONG_NOISE: Record<Extract<GameEvent, { t: "bohong" }>["do"], SoundId> = { play: "card", open: "flip", take: "dice", clear: "flip" };
