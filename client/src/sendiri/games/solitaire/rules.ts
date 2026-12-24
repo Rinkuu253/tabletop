@@ -85,8 +85,9 @@ export function tapTo(s: Solitaire, from: Pile, n: number): Move | null {
 export const canFinish = (s: Solitaire) => !won(s) && s.down.every((n) => !n) && (s.draw === 1 || !(s.stock.length + s.waste.length));
 export const finishStep = (s: Solitaire): Move => ["w", ..."0123456"].map((p) => mv(p, 1, "f")).find((m) => legal(s, m)) ?? "d";
 
-/** Langkah yang masuk akal untuk dicoba pencari jalan. Tiap langkah boleh didahului beberapa kali buka tumpukan. */
-function tries(s: Solitaire): Move[][] {
+/** Langkah yang dicoba pencari jalan. Tiap langkah boleh didahului beberapa kali buka tumpukan.
+ *  `full`: ikutkan juga langkah yang jarang berguna (memecah barisan, menurunkan kartu), untuk memastikan benar-benar buntu */
+function tries(s: Solitaire, full = false): Move[][] {
   const out: Move[][] = [], low = [Math.min(s.up[1], s.up[3]), Math.min(s.up[0], s.up[2])];
   // Kartu yang tidak akan dibutuhkan lagi di kolom langsung naik
   const safe = (c: number) => s.up[suit(c)] === rank(c) && rank(c) <= low[black(c)] + 1;
@@ -104,10 +105,11 @@ function tries(s: Solitaire): Move[][] {
       const c = t[t.length - n];
       if (n === t.length && rank(c) === 12) continue;
       // Memecah barisan hanya berguna kalau kartu di bawahnya jadi bisa naik
-      if (n < open) { const under = t[t.length - n - 1]; if (s.up[suit(under)] !== rank(under)) continue; }
+      if (n < open && !full) { const under = t[t.length - n - 1]; if (s.up[suit(under)] !== rank(under)) continue; }
       for (const to of targets(c)) if (to !== i) out.push([mv(String(i), n, String(to))]);
     }
   }
+  if (full) for (let k = 0; k < 4; k++) if (s.up[k]) for (const to of targets((s.up[k] - 1) * 4 + k)) out.push([mv(`f${k}`, 1, String(to))]);
   const total = s.stock.length + s.waste.length, seen = new Set<number>();
   let x = s; const lead: Move[] = [];
   for (let k = 0; total && k <= 2 * Math.ceil(total / s.draw) + 2; k++) {
@@ -133,8 +135,8 @@ const far = (s: Solitaire) => {
   return v;
 };
 
-/** Mencari jalan menang. `stuck` = semua kemungkinan yang masuk akal sudah habis dicoba. */
-export function search(s: Solitaire, limit: number): { path: Move[] | null; stuck: boolean } {
+/** Mencari jalan menang. `stuck` = semua kemungkinannya sudah habis dicoba. */
+export function search(s: Solitaire, limit: number, full = false): { path: Move[] | null; stuck: boolean } {
   type Node = { s: Solitaire; up: Node | null; by: Move[] };
   const heap: { v: number; n: Node }[] = [], seen = new Set([keyOf(s)]);
   const push = (v: number, n: Node) => {
@@ -154,7 +156,7 @@ export function search(s: Solitaire, limit: number): { path: Move[] | null; stuc
     if (n >= limit) return { path: null, stuck: false };
     const at = pop();
     if (won(at.s)) { const path: Move[][] = []; for (let x: Node | null = at; x; x = x.up) path.unshift(x.by); return { path: path.flat(), stuck: false }; }
-    for (const by of tries(at.s)) {
+    for (const by of tries(at.s, full)) {
       const x = by.reduce(apply, at.s), k = keyOf(x);
       if (seen.has(k)) continue;
       seen.add(k);
@@ -166,7 +168,8 @@ export function search(s: Solitaire, limit: number): { path: Move[] | null; stuc
 
 /** Petunjuk: `plan` = rencana sampai menang kalau ketemu. Kalau tidak, langkah yang paling masuk akal. */
 export function hint(s: Solitaire, limit = 6000): { plan: Move[]; sure: boolean } | null {
-  const { path, stuck } = search(s, limit);
+  let { path, stuck } = search(s, limit);
+  if (stuck) ({ path, stuck } = search(s, limit, true));
   if (path) return { plan: path, sure: true };
   if (stuck) return null;
   const t = tries(s).sort((a, b) => far(b.reduce(apply, s)) - far(a.reduce(apply, s))).at(-1);

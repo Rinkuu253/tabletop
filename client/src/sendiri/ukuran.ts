@@ -1,13 +1,15 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
-/** Ukuran elemen dalam piksel, ikut berubah saat layar diputar. Untuk papan yang letak isinya dihitung */
-export function useSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null), [size, set] = useState({ w: 0, h: 0 });
-  useLayoutEffect(() => {
-    const el = ref.current!, read = () => set({ w: el.clientWidth, h: el.clientHeight });
+/** Ukuran elemen dalam piksel, ikut berubah saat layar diputar. Untuk papan yang letak isinya dihitung.
+ *  Elemennya boleh baru muncul belakangan, misalnya setelah memilih tingkat */
+export function useSize() {
+  const [size, set] = useState({ w: 0, h: 0 }), watch = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: HTMLElement | null) => {
+    watch.current?.disconnect(); watch.current = null;
+    if (!el) return;
+    const read = () => set({ w: el.clientWidth, h: el.clientHeight });
     read();
-    const o = new ResizeObserver(read); o.observe(el);
-    return () => o.disconnect();
+    watch.current = new ResizeObserver(read); watch.current.observe(el);
   }, []);
   return { ref, ...size };
 }

@@ -7,7 +7,7 @@
 .wr-glass::before { content: ""; position: absolute; z-index: 2; left: 50%; top: 0; translate: -50% -50%; width: 124%; height: calc(var(--u, 34px) * .16); border-radius: 9px; background: color-mix(in oklab, var(--ink) 72%, var(--wash, var(--floor))); }
 .wr-glass::after { content: ""; position: absolute; z-index: 2; left: 14%; top: 14%; bottom: 14%; width: 9%; border-radius: 9px; background: rgb(255 255 255 / .42); pointer-events: none; }
 .wr-glass { background-clip: padding-box; }
-.wr-glass > i { --h: 23.2%; position: absolute; left: 0; right: 0; height: 23.4%; margin-bottom: 0; background: var(--c); display: grid; place-items: center; font-style: normal; transform-origin: bottom; }
+.wr-glass > i { position: absolute; left: 0; right: 0; height: 23.9%; background: var(--c); display: grid; place-items: center; font-style: normal; transform-origin: bottom; }
 .wr-glass > i:first-child { border-radius: 0 0 calc(var(--u, 34px) * .43) calc(var(--u, 34px) * .43); }
 .wr-glass > i.hid { background: #3b4354; color: #fff; font-size: calc(var(--u, 34px) * .5); font-weight: 800; box-shadow: inset 0 1px 0 rgb(255 255 255 / .22); }
 .wr-glass svg { width: 44%; fill: #fff; stroke: #10141c; stroke-width: 1.5; paint-order: stroke; stroke-linejoin: round; }
@@ -24,3 +24,4 @@
 .sheet.wr-list { display: grid; gap: 14px; } .wr-list > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; max-height: 52dvh; overflow-y: auto; padding: 3px; } .wr-list > div button { height: 50px; padding: 0; border: 1.5px solid var(--edge); border-radius: 11px; background: var(--paper); font-weight: 800; font-size: 17px; } .wr-list > div .won { background: var(--go); border-color: transparent; } .wr-list > div .mis::after { content: "?"; margin-left: 2px; font-size: 13px; color: var(--accent-text); } .wr-list > div button:disabled { opacity: .4; } .wr-list > div [aria-current] { outline: 3px solid var(--brand); }
 .wr-mark { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; } .wr-mark input { width: 22px; height: 22px; accent-color: var(--brand); }
 @media (prefers-reduced-motion: reduce) { .wr-tube, .wr-tube *, .wr-tube::before { animation: none !important; } .wr-glass > .out { display: none; } }
+@media (max-height: 500px) and (min-width: 640px) { .sn-warna .sn-tools .btn { flex: 1 1 45%; min-height: 48px; } }

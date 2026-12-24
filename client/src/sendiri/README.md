@@ -18,6 +18,8 @@ Tiap game satu folder di `games/<id>/`. Tidak ada daftar yang perlu diubah: fold
 - `useSwipe(ref, arah, { chain })`: geser jari dan tombol panah. `useClock(jalan, mulai)`: jam yang berhenti saat tab ditinggal. `rng(benih)`, `today()`: acak harian.
 - `fx((tone, noise) => ...)` dan `play("win")` untuk bunyi, `buzz(ms)` untuk getar, `shareText(teks)`, `Confirm`, `Modal`, `oops(pesan)`, `angka(n)`, `jam(ms)`, `calm()`.
 
+Alat kecil lain: `shuffle` di `acak.ts`, `useSize` (ukuran papan dalam piksel) di `ukuran.ts`.
+
 Lagu: taruh `client/src/musik/sendiri-<id>.mp3` lewat `tools/pasang-musik.ts`. Musik tidak ikut disimpan untuk dipakai tanpa internet.
 
 ## Tanpa internet
