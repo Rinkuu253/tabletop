@@ -226,6 +226,18 @@ describe("xox", () => {
     g.step();
     expect([g.turn, g.moves.length]).toEqual(["b", 0]);
   });
+  it("normal: tidak ada yang hilang, papan penuh diulang, dan berhenti setelah 9 papan", () => {
+    const g = new Xox(ids(2), "normal", 0, seeded(1));
+    go(g, "00 11 20 10 12 02 01 21"); // sudah 4 tanda per orang
+    expect([g.moves.length, g.view().fading, g.phase]).toEqual([8, null, "play"]);
+    go(g, "22"); // kotak terakhir, tanpa garis
+    expect([g.phase, g.score]).toEqual(["show", [0, 0]]);
+    g.step();
+    expect([g.moves.length, g.board]).toEqual([0, 2]);
+    g.board = 9; g.score = [1, 0];
+    go(g, "00 11 20 10 12 02 01 21 22");
+    expect(g.winner).toBe("a");
+  });
   it("papan luas tumbuh, 5 berjajar menang", () => {
     const g = new Xox(ids(2), "luas", 0, seeded(1));
     expect(() => g.act("a", { t: "put", x: 9, y: 0 })).toThrow("Di luar");
@@ -236,7 +248,7 @@ describe("xox", () => {
     expect(g.winner).toBe("a");
   });
   it("bot menutup ancaman dan simulasi selesai", () => {
-    for (const mode of ["hilang", "luas"] as const) {
+    for (const mode of ["normal", "hilang", "luas"] as const) {
       const len: number[] = [], w: Record<string, number> = {};
       const t0 = Date.now();
       for (let i = 0; i < 40; i++) { const g = new Xox(ids(2), mode, i, seeded(i)); len.push(play(g)); w[g.winner!] = (w[g.winner!] ?? 0) + 1; }

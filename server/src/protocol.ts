@@ -262,9 +262,10 @@ export interface CongklakView extends BaseView {
   options: number[];
 }
 
+export type XoxMode = "normal" | "hilang" | "luas";
 export interface XoxView extends BaseView {
   kind: "xox";
-  mode: "hilang" | "luas";
+  mode: XoxMode;
   ids: string[];
   moves: { x: number; y: number; p: number }[];
   line: [number, number][];

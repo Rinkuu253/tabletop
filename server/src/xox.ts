@@ -1,11 +1,14 @@
-// Unlimited XOX, dua mode:
+// XOX, tiga mode:
+// "normal": papan 3x3 klasik; papan penuh diulang tanpa poin.
 // "hilang": papan 3x3, tiap pemain cuma punya 3 tanda; tanda ke-4 menghapus yang paling lama.
 // "luas": papan tumbuh terus, 5 berjajar menang.
 import { need, say, type Game, type Rng } from "./game.js";
-import type { GameEvent, XoxView } from "./protocol.js";
+import type { GameEvent, XoxMode, XoxView } from "./protocol.js";
 
 type Cell = [number, number];
 const DIRS: Cell[] = [[1, 0], [0, 1], [1, 1], [1, -1]];
+/** Mode normal gampang seri, jadi dibatasi sekian papan; setelah itu poin terbanyak menang */
+export const MAX_BOARDS = 9;
 const key = (x: number, y: number) => `${x},${y}`;
 
 export class Xox implements Game {
@@ -25,7 +28,7 @@ export class Xox implements Game {
   readonly clockMs = 20_000;
   readonly pauseMs = 2200;
 
-  constructor(readonly ids: string[], readonly mode: "hilang" | "luas", private first: number, private rng: Rng) {
+  constructor(readonly ids: string[], readonly mode: XoxMode, private first: number, private rng: Rng) {
     need(ids.length === 2, "XOX untuk 2 pemain");
     this.cur = this.first %= 2;
     this.need = mode === "luas" ? 5 : 3;
@@ -36,7 +39,7 @@ export class Xox implements Game {
 
   /** Batas papan yang boleh diisi: 3x3, atau 3 petak di luar tanda terluar */
   bounds() {
-    if (this.mode === "hilang") return { x0: 0, y0: 0, x1: 2, y1: 2 };
+    if (this.mode !== "luas") return { x0: 0, y0: 0, x1: 2, y1: 2 };
     const xs = this.moves.map((m) => m.x), ys = this.moves.map((m) => m.y);
     return { x0: Math.min(-4, ...xs.map((x) => x - 3)), y0: Math.min(-4, ...ys.map((y) => y - 3)), x1: Math.max(4, ...xs.map((x) => x + 3)), y1: Math.max(4, ...ys.map((y) => y + 3)) };
   }
@@ -69,6 +72,12 @@ export class Xox implements Game {
       if (this.score[p] >= this.target) { this.winner = id; return [{ t: "win", p: id }]; }
       this.phase = "show";
       return [say(`{p} dapat poin, ${this.score[0]}-${this.score[1]}`, id)];
+    }
+    if (this.mode === "normal" && this.count === 9) {
+      if (this.board < MAX_BOARDS) { this.phase = "show"; return [say("Papan penuh, seri")]; }
+      const [a, b] = this.score;
+      this.winner = a === b ? "draw" : this.ids[a > b ? 0 : 1];
+      return [say(`Sudah ${MAX_BOARDS} papan`), ...(a === b ? [] : [{ t: "win" as const, p: this.winner }])];
     }
     if (this.count >= (this.mode === "hilang" ? 60 : 300)) {
       if (this.mode === "luas") { this.winner = "draw"; return [say("Terlalu lama, seri")]; }
@@ -112,11 +121,13 @@ export class Xox implements Game {
     }
     return v;
   }
+  /** Tanda yang tersisa setelah pemain ini menaruh satu lagi */
+  private keep(mine: Cell[]) { return this.mode === "hilang" && mine.length === 3 ? mine.slice(1) : mine; }
   private search(mine: Cell[], foe: Cell[], depth: number): number {
     // mine = tanda pemain yang jalan, urut dari yang paling lama
-    if (!depth) return 0;
+    if (!depth || mine.length + foe.length === 9) return 0;
     let best = -100;
-    const after = mine.length === 3 ? mine.slice(1) : mine;
+    const after = this.keep(mine);
     for (let i = 0; i < 9; i++) {
       const c: Cell = [i % 3, Math.floor(i / 3)];
       if ([...mine, ...foe].some(([x, y]) => x === c[0] && y === c[1])) continue;
@@ -135,7 +146,7 @@ export class Xox implements Game {
       rated = this.free().map((c) => ({ c, v: this.shape(...c, p) * 1.1 + this.shape(...c, 1 - p) - Math.hypot(...c) * 0.01 + this.rng() }));
     } else {
       const of = (q: number) => this.moves.filter((m) => m.p === q).map((m): Cell => [m.x, m.y]);
-      const mine = of(p), foe = of(1 - p), after = mine.length === 3 ? mine.slice(1) : mine;
+      const mine = of(p), foe = of(1 - p), after = this.keep(mine);
       rated = this.free().map((c) => {
         const next = [...after, c];
         const win = this.run(new Map(next.map(([x, y]) => [key(x, y), 1])), c[0], c[1], 1).length;

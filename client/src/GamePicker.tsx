@@ -19,9 +19,10 @@ const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string })[] =
   { id: "ludo", name: "Ludo", about: "2-4 pemain. Pulangkan semua pion duluan.", modeLabel: "Pion", modes: [
     { id: "cepat", name: "Cepat", about: "2 pion per orang, sekitar 5-10 menit." }, { id: "normal", name: "Normal", about: "4 pion per orang, bisa lebih dari 15 menit." }] },
   { id: "congklak", name: "Congklak", about: "2 pemain, atau sendirian lawan bot." },
-  { id: "xox", name: "Unlimited XOX", about: "2 pemain, atau sendirian lawan bot.", modeLabel: "Mode", modes: [
-    { id: "hilang", name: "Tanda hilang", about: "Papan 3x3, cuma 3 tanda. Yang ke-4 menghapus yang paling lama. Sampai 3 poin." },
-    { id: "luas", name: "Tanpa batas", about: "Papan tumbuh terus. 5 berjajar menang." }] },
+  { id: "xox", name: "XOX", about: "2 pemain, atau sendirian lawan bot.", modeLabel: "Mode", modes: [
+    { id: "normal", name: "Normal", about: "Papan 3x3 biasa, 3 berjajar dapat poin. Duluan 3 poin menang, paling banyak 9 papan." },
+    { id: "hilang", name: "Tanda hilang", about: "Papan 3x3, maksimal 3 tanda per orang. Begitu menaruh yang ke-4, tandamu yang paling lama hilang. Duluan 3 poin menang." },
+    { id: "luas", name: "Unlimited 5 row", about: "Papan tumbuh terus tanpa batas. 5 berjajar menang." }] },
   { id: "ular", name: "Ular Tangga", about: "2-6 pemain. Jumlah, letak, dan arah ular serta tangga diacak tiap ronde." },
   { id: "bola", name: "Mini Soccer", about: "2 pemain, atau sendirian lawan bot. Tarik pion, lepas, dan bidik bola ke gawang." },
 ];

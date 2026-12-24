@@ -1,6 +1,6 @@
 # Meja
 
-Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Juragan** (papan properti, 4 tema), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **Unlimited XOX**, **Ular Tangga**, dan **Mini Soccer**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Juragan** (papan properti, 4 tema), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, dan **Mini Soccer**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - Sampai 6 pemain tergantung gamenya, bisa diisi bot. Kursi kosong Mahjong, Congklak, XOX, dan Mini Soccer otomatis diisi bot
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
@@ -127,10 +127,11 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 - 7 biji per lubang, searah jarum jam. Berhenti di lubang berisi: ambil dan lanjut. Di lumbung sendiri: jalan lagi. Di lubang kosong sendiri: nembak seberang.
 - Langkah pembuka tidak dapat giliran tambahan, dan maksimal 2 tambahan per giliran. Tanpa batas ini, simulasi menunjukkan yang jalan duluan selalu menang.
 
-## Aturan Unlimited XOX
+## Aturan XOX
 
+- **Normal**: papan 3x3 klasik. Papan penuh diulang tanpa poin. Duluan 3 poin; setelah 9 papan, poin terbanyak menang.
 - **Tanda hilang**: papan 3x3, tiap pemain cuma punya 3 tanda, yang ke-4 menghapus yang paling lama. Duluan 3 poin.
-- **Tanpa batas**: papan tumbuh terus, 5 berjajar menang.
+- **Unlimited 5 row**: papan tumbuh terus, 5 berjajar menang.
 
 ## Aturan Ular Tangga
 

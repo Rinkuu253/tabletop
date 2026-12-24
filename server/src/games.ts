@@ -12,7 +12,7 @@ import { Juragan } from "./juragan.js";
 import { Ludo } from "./ludo.js";
 import { Mahjong } from "./mahjong.js";
 import { MATCH_MODES, readMode } from "./pitch.js";
-import type { Color, GameId, Mode } from "./protocol.js";
+import type { Color, GameId, Mode, XoxMode } from "./protocol.js";
 import { Remi } from "./remi.js";
 import {
   apply, botAction, canCall, canCatch, canDraw, canPass, canPlay, newGame, topCard, type State,
@@ -40,7 +40,7 @@ export const GAMES: Record<GameId, Entry> = {
   poker: { min: 2, max: 6, modes: [], opener: "jadi dealer", create: (ids, _m, first, rng) => new Holdem(ids, first + 1, rng) },
   ludo: { min: 2, max: 4, modes: ["cepat", "normal"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Ludo(ids, mode === "normal" ? 4 : 2, first, rng) },
   congklak: { min: 2, max: 2, modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Congklak(ids, first, rng) },
-  xox: { min: 2, max: 2, modes: ["hilang", "luas"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Xox(ids, mode as "hilang" | "luas", first, rng) },
+  xox: { min: 2, max: 2, modes: ["normal", "hilang", "luas"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Xox(ids, mode as XoxMode, first, rng) },
   ular: { min: 2, max: 6, modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Ular(ids, first, rng) },
   bola: { min: 2, max: 2, modes: MATCH_MODES, opener: "tendang duluan", create: (ids, mode, first, rng) => new Bola(ids, readMode(mode).firstTo, first, rng, readMode(mode).bestOf) },
 };
