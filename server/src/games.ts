@@ -2,6 +2,7 @@
 // satu baris di GAMES, dan satu layar di client.
 import { Bola } from "./bola.js";
 import { Blackjack } from "./blackjack.js";
+import { Bohong } from "./bohong.js";
 import { Bom } from "./bom.js";
 import { Cangkul } from "./cangkul.js";
 import { applyCapsa, capsaBot, capsaTimeout, newCapsa, type CapsaState } from "./capsa.js";
@@ -18,9 +19,11 @@ import { Juragan } from "./juragan.js";
 import { Kapal, KAPAL_MODES } from "./kapal.js";
 import { Ludo } from "./ludo.js";
 import { Mahjong } from "./mahjong.js";
+import { Pasar } from "./pasar.js";
 import { MATCH_MODES, readMode } from "./pitch.js";
 import { Pool } from "./pool.js";
 import type { Color, GameEvent, GameId, KapalMode, SatuMatch, XoxMode } from "./protocol.js";
+import { Receh } from "./receh.js";
 import { Remi } from "./remi.js";
 import { Rempah, REMPAH_GOALS } from "./rempah.js";
 import {
@@ -53,6 +56,9 @@ export const GAMES: Record<GameId, Entry> = {
   remi: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Remi(ids, first, rng) },
   cangkul: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Cangkul(ids, first, rng) },
   bom: { modes: ["normal", "kilat"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Bom(ids, mode, first, rng) },
+  pasar: { modes: ["normal", "kilat"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Pasar(ids, mode, first, rng) },
+  bohong: { modes: ["normal", "kilat"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Bohong(ids, mode, first, rng) },
+  receh: { modes: ["5", "3", "8"], opener: "jadi juri duluan", create: (ids, mode, first, rng) => new Receh(ids, Number(mode) || 5, first, rng) },
   poker: { modes: [], opener: "jadi dealer", create: (ids, _m, first, rng) => new Holdem(ids, first + 1, rng) },
   werewolf: { modes: WEREWOLF_MODES, create: (ids, mode, _r, rng) => new Werewolf(ids, mode, rng) },
   gambar: { modes: GAMBAR_MODES, opener: "menggambar duluan", create: (ids, mode, first, rng) => new Gambar(ids, mode, first, rng) },

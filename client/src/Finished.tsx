@@ -12,6 +12,7 @@ const WHY: Partial<Record<GameView["kind"], string>> = {
   satu: "Kartunya habis duluan.", capsa: "Kartunya habis duluan.", cangkul: "Kartunya habis duluan.", ludo: "Semua pionnya sampai duluan.", ular: "Sampai di petak 100 duluan.", congklak: "Biji di lumbungnya paling banyak.", gaple: "Batunya habis duluan.",
   halma: "Semua pionnya sampai di seberang duluan.", kapal: "Semua kapal lawan tenggelam.",
   bom: "Satu-satunya yang tidak meledak.",
+  bohong: "Kartunya habis, dan tidak ada yang bisa membuktikan dia bohong.", receh: "Kartunya paling sering dipilih juri.",
   gambar: "Poinnya paling banyak setelah semua putaran.", blackjack: "Chipnya paling banyak setelah semua tangan.", poker: "Chipnya paling banyak di akhir.",
 };
 function why(view: RoomView, game: GameView): string {
@@ -25,6 +26,7 @@ function why(view: RoomView, game: GameView): string {
   // Kalimat terakhir dari game yang menutup rondenya dengan cara tertentu, misalnya menang karena waktu habis
   const last = view.events.findLast((x) => x.e.t === "log" && /TSUMO|RON|TUTUP|Tumpukan habis|Terlalu lama|bola 8/.test(x.e.text))?.e;
   if (last?.t === "log") return `${last.text.replace("{p}", nameIn(view, last.p)).replace("{q}", nameIn(view, last.q)).replace(/!$/, "")}.`;
+  if (game.kind === "pasar") return `${game.goal} lapak lengkap duluan, di putaran ke-${game.round}.`;
   if (game.kind === "bola") return game.bestOf > 1 ? `Menang ${Math.max(...game.sets)} babak.` : `Skor akhir ${[...game.score].sort((a, b) => b - a).join("-")}.`;
   if (game.kind === "rempah") return `Mengumpulkan ${game.players.find((p) => p.id === game.winner)?.points ?? game.goal} poin di putaran ke-${game.round}.`;
   if (game.kind === "xox") return game.target > 1 ? `Skor akhir ${[...game.score].sort((a, b) => b - a).join("-")}.` : "Lima berjajar duluan.";
