@@ -5,6 +5,7 @@ import type { CgStage, Spot } from "./congklak3d";
 import { act, oops } from "./net";
 import { useStage } from "./useStage";
 import { away, calm, Frame, lastLine, Timer, TopBar, useQueue, useViewport, schedule } from "./parts";
+import { play as sound } from "./sound";
 
 /** Titik biji yang tersebar rapi (pola bunga matahari), jumlahnya dibatasi supaya tetap terbaca */
 const seeds = (n: number, max: number) => Array.from({ length: Math.min(n, max) }, (_, i) => {
@@ -31,6 +32,7 @@ function Board({ view, game, portrait, short }: { view: RoomView; game: Congklak
       setPits((x) => x.map((v, k) => (k === i ? n : v)));
       setHot(i);
       stage.current?.step(i, n, ms * beats(n));
+      sound("step");
       await beat(ms * beats(n));
     }
   }, () => { setPits(game.pits); setHot(null); stage.current?.sync(game.pits); });
@@ -67,7 +69,7 @@ function Board({ view, game, portrait, short }: { view: RoomView; game: Congklak
   const plate = (p: number) => {
     const active = game.turn === game.ids[p] && !game.winner;
     return (
-      <div className={active ? "active" : ""}><div className="plate"><span className="who">{seat(p)?.name}{p === me ? " (kamu)" : ""}{away(seat(p))}</span><b>{pits[p * 8 + 7]}</b>{active && <Timer game={game} />}</div></div>
+      <div className={active ? "active" : ""} data-seat={seat(p)?.id}><div className="plate"><span className="who">{seat(p)?.name}{p === me ? " (kamu)" : ""}{away(seat(p))}</span><b>{pits[p * 8 + 7]}</b>{active && <Timer game={game} />}</div></div>
     );
   };
   const status = game.winner ? "Permainan selesai" : busy ? "Biji berjalan" : mine ? "Pilih lubangmu" : `Giliran ${seat(foe)?.name}`;

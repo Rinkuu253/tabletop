@@ -154,7 +154,7 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
     const active = !moving && game.turn === game.ids[p], g = shown.groups[p];
     const all = g === null ? [] : Array.from({ length: BALLS }, (_, i) => i).filter((i) => groupOf(i) === g), left = all.filter((i) => !isOut(shown.balls, i));
     return (
-      <div className={`pl-team${active ? " on" : ""}`}>
+      <div className={`pl-team${active ? " on" : ""}`} data-seat={seat(p)?.id}>
         <span className="who">{seat(p)?.name}{away(seat(p))}{game.bestOf > 1 && <span className="bo-sets" role="img" aria-label={`${shown.sets[p]} babak`}>{Array.from({ length: (game.bestOf + 1) / 2 }, (_, i) => <i key={i} className={i < shown.sets[p] ? "won-set" : ""} />)}</span>}</span>
         <span className="pl-pips" role="img" aria-label={g === null ? "Belum ada kelompok" : `Bola ${NAMES[g]}, sisa ${left.length}`}>
           {g === null ? <small>polos atau belang</small> : left.length ? all.map((i) => <i key={i} className={`${i > 8 ? "half" : ""}${left.includes(i) ? "" : " gone"}`} style={{ "--b": inkOf(i) } as React.CSSProperties} />) : <><i className="eight" /><small>tinggal bola 8</small></>}

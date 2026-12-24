@@ -5,6 +5,7 @@ import { act } from "./net";
 import type { LudoStage } from "./ludo3d";
 import { useStage } from "./useStage";
 import { calm, Frame, lastLine, presence, schedule, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
+import { play as sound } from "./sound";
 
 const HOME = 56, SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
 type XY = [number, number];
@@ -60,7 +61,7 @@ export function Ludo({ view, game }: { view: RoomView; game: LudoView }) {
     else if (e.t === "pawn") {
       const beat = schedule();
       if (e.to === -1 || e.from === -1) { put(e.p, e.pawn, e.to); await beat(220); }
-      else for (let at = e.from + 1; at <= e.to; at++) { put(e.p, e.pawn, at); await beat(105); }
+      else for (let at = e.from + 1; at <= e.to; at++) { put(e.p, e.pawn, at); sound("step"); await beat(105); }
     }
   }, () => { setPos(real()); setDie(game.die); });
 
@@ -130,7 +131,7 @@ export function Ludo({ view, game }: { view: RoomView; game: LudoView }) {
       {game.players.map((p) => {
         const s = view.seats.find((x) => x.id === p.id), active = game.turn === p.id && !game.winner;
         return (
-          <li key={p.id} className={active ? "active" : ""}>
+          <li key={p.id} data-seat={p.id} className={active ? "active" : ""}>
             <i className={`dot p${p.color}`} /><span className="who">{nameOf(p.id)}</span><b>{p.pawns.filter((x) => x === HOME).length}/{p.pawns.length}</b>
             <small>{presence(s)}</small>{active && <Timer game={game} />}
           </li>

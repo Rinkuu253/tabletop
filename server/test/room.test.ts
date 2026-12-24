@@ -228,3 +228,34 @@ it("game yang tidak muat untuk orang di meja ditolak", async () => {
   expect(a.oops[0]).toContain("maksimal 4"); expect(a.view!.gameId).toBe("satu"); expect(a.view!.seats).toHaveLength(5);
   for (const t of [a, ...rest]) await t.room.leave();
 });
+
+it("stiker sampai ke semua orang dan dibatasi, rekap baru dikirim setelah selesai", async () => {
+  const a = track(await client().create("kartu", { pid: pid("s1"), name: "Ani" }));
+  await until(() => a.view);
+  const b = track(await client().joinById(a.view!.code, { pid: pid("s2"), name: "Budi" }));
+  await until(() => b.view && a.view!.seats.length === 2);
+  const got: { p: string; k: number }[] = [];
+  a.room.onMessage("sticker", (m) => got.push(m)); b.room.onMessage("sticker", (m) => got.push(m));
+  for (const k of [2, 3, 99, -1, "x"]) b.room.send("sticker", k);
+  await until(() => got.length === 2);
+  await new Promise((r) => setTimeout(r, 150));
+  expect(got).toEqual([{ p: b.view!.you, k: 2 }, { p: b.view!.you, k: 2 }]);
+
+  a.room.send("game", "xox"); a.room.send("mode", "luas"); a.room.send("start");
+  await until(() => a.view!.phase === "playing" && b.view!.game);
+  expect(a.view!.recap).toBeNull();
+  for (let n = 0; a.view!.phase === "playing"; n++) {
+    await until(() => a.view!.game!.turn === b.view!.game!.turn);
+    const t = a.view!.game!.turn === a.view!.you ? a : b, moves = (a.view!.game as any).moves.length, x = Math.floor(moves / 2);
+    t.room.send("action", { t: "put", x, y: t === a ? 0 : 1 });
+    await until(() => (a.view!.game as any).moves.length > moves || a.view!.phase === "over");
+    if (n > 30) throw new Error("tidak selesai: " + a.oops.concat(b.oops).join());
+  }
+  await until(() => a.view!.phase === "over");
+  const r = a.view!.recap!;
+  expect(r.players[0].id).toBe(a.view!.game!.winner);
+  expect(r.players.map((p) => p.name).sort()).toEqual(["Ani", "Budi"]);
+  expect(r.rows.at(-1)!.label).toBe("Rata-rata mikir");
+  a.room.send("start"); await until(() => a.view!.phase === "playing"); expect(a.view!.recap).toBeNull();
+  await a.room.leave(); await b.room.leave();
+}, 20000);

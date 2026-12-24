@@ -1,0 +1,64 @@
+// Semua suara dibuat langsung di browser dengan WebAudio, tanpa file. Dipanggil lewat announce() dan langkah pion.
+const KEY = "meja.suara";
+let on = (() => { try { return localStorage.getItem(KEY) !== "mati"; } catch { return true; } })();
+const subs = new Set<() => void>();
+export const sound = {
+  get: () => on,
+  watch: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; },
+  set(x: boolean) { on = x; try { localStorage.setItem(KEY, x ? "nyala" : "mati"); } catch { /* mode privat */ } subs.forEach((f) => f()); if (x) { wake(); play("turn"); } },
+};
+
+let ctx: AudioContext | null = null, master: GainNode, hiss: AudioBuffer;
+/** Browser baru mengizinkan suara setelah layarnya disentuh */
+function wake() {
+  if (!ctx) {
+    if (typeof AudioContext === "undefined") return;
+    ctx = new AudioContext();
+    master = ctx.createGain(); master.gain.value = 0.5;
+    const limit = ctx.createDynamicsCompressor(); master.connect(limit).connect(ctx.destination);
+    hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ctx.state === "suspended") void ctx.resume();
+}
+for (const e of ["pointerdown", "keydown"]) addEventListener(e, () => { if (on) wake(); }, { passive: true });
+
+/** Nada; `to` = nada akhirnya kalau meluncur */
+function tone(at: number, f: number, len: number, vol: number, type: OscillatorType = "sine", to = f) {
+  const t = ctx!.currentTime + at, o = ctx!.createOscillator(), g = ctx!.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(master); o.start(t); o.stop(t + len + 0.02);
+}
+/** Desis yang disaring di sekitar nada f: ketukan, gesekan kartu, kocokan dadu */
+function noise(at: number, f: number, len: number, vol: number, q = 1) {
+  const t = ctx!.currentTime + at, n = ctx!.createBufferSource(), b = ctx!.createBiquadFilter(), g = ctx!.createGain();
+  n.buffer = hiss; b.type = "bandpass"; b.frequency.value = f; b.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  n.connect(b).connect(g).connect(master); n.start(t, Math.random() * 0.7); n.stop(t + len + 0.02);
+}
+const SOUNDS = {
+  step: () => { tone(0, 520, 0.05, 0.16, "triangle", 390); noise(0, 1800, 0.03, 0.12, 2); },
+  dice: () => { for (let i = 0; i < 6; i++) noise(i * 0.075, 1500 + Math.random() * 1500, 0.045, 0.5, 3); noise(0.52, 900, 0.09, 0.7, 2); },
+  card: () => noise(0, 3200, 0.09, 0.32, 0.8),
+  flip: () => { noise(0, 2400, 0.16, 0.3, 0.7); tone(0.12, 660, 0.18, 0.12, "triangle", 880); },
+  coin: () => { tone(0, 1320, 0.09, 0.14, "square"); tone(0.07, 1760, 0.22, 0.14, "square"); },
+  build: () => { for (const t of [0, 0.13, 0.26]) { noise(t, 700, 0.06, 0.6, 3); tone(t, 190, 0.08, 0.3, "triangle", 120); } },
+  hit: () => { noise(0, 420, 0.07, 0.7, 1.5); tone(0, 170, 0.12, 0.4, "sine", 80); },
+  shout: () => { tone(0, 300, 0.2, 0.2, "sawtooth", 620); noise(0, 1200, 0.2, 0.2, 0.6); },
+  news: () => { for (const [i, f] of [784, 784, 1046].entries()) tone(i * 0.13, f, 0.14, 0.2, "triangle"); },
+  bad: () => { for (const [i, f] of [392, 330, 262].entries()) tone(i * 0.16, f, 0.24, 0.18, "sawtooth", f * 0.94); },
+  turn: () => { tone(0, 660, 0.14, 0.2); tone(0.11, 990, 0.26, 0.2); },
+  sticker: () => tone(0, 480, 0.12, 0.2, "sine", 960),
+  win: () => { for (const [i, f] of [523, 659, 784, 1046].entries()) tone(i * 0.12, f, i === 3 ? 0.6 : 0.18, 0.22, "triangle"); tone(0.36, 784, 0.6, 0.12, "triangle"); },
+  lose: () => { for (const [i, f] of [440, 392, 349].entries()) tone(i * 0.17, f, 0.3, 0.16, "triangle"); },
+};
+export type SoundId = keyof typeof SOUNDS;
+const last = new Map<SoundId, number>();
+export function play(id: SoundId) {
+  if (!on || !ctx || ctx.state !== "running" || (document.hidden && id !== "turn")) return;
+  const now = performance.now();
+  if (now - (last.get(id) ?? -99) < 45) return; // beberapa event sekaligus cukup satu bunyi
+  last.set(id, now);
+  SOUNDS[id]();
+}

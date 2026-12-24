@@ -1,4 +1,4 @@
-import type { GameEvent, GameView } from "./protocol.js";
+import type { GameEvent, GameView, RecapView } from "./protocol.js";
 
 type Bare<T> = T extends unknown ? Omit<T, "remainingMs" | "totalMs"> : never;
 export type BareView = Bare<GameView>;
@@ -31,6 +31,8 @@ export interface Game {
   bot(id: string): GameEvent[];
   /** Kesempatan bot bereaksi di luar giliran */
   react?(botIds: string[]): (() => GameEvent[]) | null;
+  /** Rekap khusus game ini; angkanya berurutan sesuai ids. Tanpa ini room memakai hitungan umum di recap.ts */
+  recap?(ids: string[]): Pick<RecapView, "chart" | "rows" | "facts">;
 }
 
 export const say = (text: string, p = "", q = ""): GameEvent => ({ t: "log", text, p, q });

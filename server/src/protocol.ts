@@ -61,6 +61,10 @@ export type GameEvent =
   /** steps 0 = pindah langsung (masuk penjara) */
   | { t: "move"; p: string; from: number; steps: number }
   | { t: "card"; p: string; text: string }
+  /** Uang berpindah dari p ke q; "" = bank atau kas */
+  | { t: "pay"; p: string; q: string; n: number }
+  /** Kejadian papan Monopoly, nomor di THEMES[tema].news */
+  | { t: "news"; i: number }
   | { t: "discard"; p: string; tile: MjTile }
   | { t: "toss"; p: string; card: PCard }
   | { t: "die"; p: string; n: number }
@@ -168,7 +172,7 @@ export interface JuraganView extends BaseView {
   kind: "juragan";
   theme: ThemeId;
   /** react = pemain yang diserang memutuskan mau menolak atau tidak */
-  phase: "roll" | "offer" | "debt" | "rent" | "swap" | "react";
+  phase: "roll" | "offer" | "debt" | "rent" | "swap" | "react" | "trade";
   round: number;
   /** null = main sampai tinggal satu pemain */
   rounds: number | null;
@@ -198,7 +202,13 @@ export interface JuraganView extends BaseView {
   /** Kamu diserang dan punya kartu Tolak */
   attack: { by: string; kind: "takeover" | ActionId; tile: number | null } | null;
   canRoll: boolean;
+  canTrade: boolean;
+  /** Tawaran tukar petak yang sedang dijawab `to`. cash > 0 = penawar menambah uang, < 0 = meminta uang */
+  trade: Trade | null;
+  /** Kejadian papan yang sedang berlaku, sampai putaran `until` selesai */
+  news: { i: number; until: number } | null;
 }
+export interface Trade { by: string; to: string; give: number[]; get: number[]; cash: number }
 
 export interface MahjongView extends BaseView {
   kind: "mahjong";
@@ -365,6 +375,19 @@ export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
   | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView;
 
+/** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
+export interface RecapView {
+  ms: number;
+  /** seat = nomor kursi, supaya warnanya sama dengan di meja */
+  players: { id: string; name: string; score: string; seat: number }[];
+  /** Satu garis per pemain, urutannya sama dengan players */
+  chart: { label: string; x: string; lines: number[][] } | null;
+  /** Satu angka per pemain; null = tidak ada datanya */
+  rows: { label: string; v: (number | null)[]; unit?: string }[];
+  /** {p} dan {q} diganti nama pemain di client */
+  facts: { label: string; text: string; p: string; q: string }[];
+}
+
 export interface RoomView {
   code: string;
   phase: "lobby" | "playing" | "over";
@@ -380,4 +403,6 @@ export interface RoomView {
   /** Yang dikeluarkan host dan belum diizinkan masuk lagi */
   kicked: { id: string; name: string }[];
   events: { n: number; e: GameEvent }[];
+  /** Terisi begitu ronde selesai */
+  recap: RecapView | null;
 }

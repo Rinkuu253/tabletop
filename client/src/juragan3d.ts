@@ -20,7 +20,7 @@ export interface JuraganScene {
   /** Petak di tengah kamera, dan lebar petak yang diinginkan di layar (0 = seluruh papan) */
   look: number; want: number;
 }
-export interface JuraganStage extends Fits { draw(s: JuraganScene): void; /** Petak di titik itu */ pick(x: number, y: number): number | null }
+export interface JuraganStage extends Fits { draw(s: JuraganScene): void; /** Petak di titik itu */ pick(x: number, y: number): number | null; /** Titik layar tumpukan uang pemain ke-i di `money`, null = tengah papan; null kalau tidak sedang terlihat */ purse(i: number | null): { x: number; y: number } | null }
 /** Lebar petak di layar kalau seluruh papan terlihat, dan letak tulisan tengah papan */
 export interface JuraganFit { cell: number; x: number; y: number }
 
@@ -215,6 +215,11 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
       placed = false;
       onFit({ cell, x, y });
       frame(performance.now()); run.wake();
+    },
+    purse(i) {
+      if (!last || last.want) return null;
+      const at = i === null ? new Vector3(0, 0, 0) : (({ x, z, flat: side }: Side) => new Vector3(side ? x + 3 : x, 0, z))(sidesFor(last.money.length)[i]), p = at.project(k.camera), r = canvas.getBoundingClientRect();
+      return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
     },
     pick(clientX, clientY) {
       const p = k.pick(clientX, clientY, 0, board);

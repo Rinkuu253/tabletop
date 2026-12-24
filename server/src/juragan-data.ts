@@ -33,7 +33,7 @@ export const utilRent = (owned: number) => (owned > 1 ? 10 : 4);
 export const stepMs = (steps: number) => Math.min(130, 1800 / Math.max(1, Math.abs(steps)));
 
 /** Lama kartu terbuka di tengah layar kalau tidak ditutup sendiri */
-export const CARD_MS = 3200;
+export const CARD_MS = 3200, /** Jeda tiap uang berpindah */ PAY_MS = 350;
 
 /** Akhir permainan. "x" = sampai tinggal satu pemain */
 export const LENGTHS = ["30", "20", "x"] as const;
@@ -80,7 +80,12 @@ export interface Theme {
   /** Sebutan satu bangunan, dan nama tingkat tertinggi */
   house: string; landmark: string;
   cards: { text: string; fx: Effect }[];
+  news: News[];
 }
+/** Kejadian yang mengenai seluruh papan, tiap NEWS_EVERY putaran. rent, build, dan salary berlaku NEWS_LAST putaran; pay langsung selesai. */
+export type NewsFx = { rent: number; on: number[] | "station" | "util" } | { build: number } | { salary: number } | { pay: number };
+export interface News { text: string; fx: NewsFx }
+export const NEWS_EVERY = 5, NEWS_LAST = 2;
 
 const PRICES = [[60, 60], [100, 100, 120], [140, 140, 160], [180, 180, 200], [220, 220, 240], [260, 260, 280], [300, 300, 320], [350, 400]];
 /**
@@ -101,8 +106,8 @@ function lay(corners: [string, string, string, string], chance: string, sides: [
 }
 type Go = { go: string };
 /** Kartu "pergi ke" ditulis dengan nama petaknya */
-const theme = (x: Omit<Theme, "board" | "tiles" | "chance" | "cards">, map: ReturnType<typeof lay>, cards: [string, Effect | Go][]): Theme =>
-  ({ ...x, ...map, cards: cards.map(([text, fx]) => ({ text, fx: "go" in fx ? { to: map.tiles.indexOf(fx.go) } : fx })) });
+const theme = (x: Omit<Theme, "board" | "tiles" | "chance" | "cards" | "news">, map: ReturnType<typeof lay>, cards: [string, Effect | Go][], news: [string, NewsFx][]): Theme =>
+  ({ ...x, ...map, news: news.map(([text, fx]) => ({ text, fx })), cards: cards.map(([text, fx]) => ({ text, fx: "go" in fx ? { to: map.tiles.indexOf(fx.go) } : fx })) });
 
 export const THEMES: Record<ThemeId, Theme> = {
   normal: theme({ id: "normal", name: "Normal", about: "Keliling kota-kota di Indonesia. Papan paling seimbang.", unit: "jt", house: "rumah", landmark: "Landmark" },
@@ -118,6 +123,9 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Ketinggalan kereta, naik yang berikutnya", { station: true }], ["Salah jalan", { back: 3 }], ["Razia malam", { jail: true }],
       ["Renovasi semua bangunan", { repair: 25 }], ["Musim liburan, kotamu ramai", { boost: true }], ["Survei lahan baru", { vacant: true }],
       ["Gempa kecil", { quake: true }], ["Pajak kekayaan", { wealth: 10 }], ["Bangun kesiangan", { skip: true }],
+    ], [
+      ["Musim mudik", { rent: 2, on: "station" }], ["Libur panjang di selatan", { rent: 2, on: [5] }], ["Promo toko bangunan", { build: 0.5 }],
+      ["Kereta mogok nasional", { rent: 0, on: "station" }], ["Bansos cair", { pay: 100 }], ["Pajak dadakan", { pay: -75 }],
     ]),
   wni: theme({ id: "wni", name: "WNI Simulator", about: "Paling banyak kartu Nasib. Hidup tidak bisa ditebak.", unit: "jt", house: "lapak", landmark: "Ruko Legendaris" },
     lay(["Gajian", "Kejebak Macet", "Tanggal Merah", "Ban Bocor"], "Nasib", [
@@ -132,6 +140,9 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Hujan deras, semua jalan macet", { jail: true }], ["Dompet ketinggalan di rumah", { back: 3 }], ["Ikut rombongan mudik", { station: true }],
       ["Ternyata besok libur, gas lagi", { again: true }], ["Ketiduran, turun di tempat orang", { swap: true }], ["Warungmu viral", { boost: true }],
       ["Punya kenalan orang dalam", { action: true }], ["Masuk angin", { skip: true }],
+    ], [
+      ["Lebaran, semua cari makan", { rent: 2, on: [0, 1] }], ["Gajian dobel", { salary: 2 }], ["Mati lampu se-kecamatan", { rent: 0, on: "util" }],
+      ["Tukang lagi sepi order", { build: 0.5 }], ["Mudik massal", { rent: 2, on: "station" }], ["Iuran keamanan naik", { pay: -75 }],
     ]),
   it: theme({ id: "it", name: "IT Daily", about: "Banyak node dan utilitas, dan server bisa mati serentak.", unit: "cr", house: "server", landmark: "Region Utama" },
     lay(["Sprint Baru", "War Room", "WFH", "Prod Down"], "Tiket", [
@@ -146,6 +157,9 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Rollback besar", { back: 6 }], ["Deploy Jumat sore", { jail: true }], ["Traffic dialihkan ke node lain", { station: true }],
       ["CI lolos sekali coba", { again: true }], ["Region down, semua kena", { quakeAll: true }], ["Produkmu trending", { boost: true }],
       ["Dikasih akses admin", { action: true }], ["Laptop ketumpahan kopi", { drop: true }], ["Tagihan autoscaling", { repair: 30 }],
+    ], [
+      ["Server down, semua node offline", { rent: 0, on: "station" }], ["Flash sale 12.12", { rent: 2, on: [3] }], ["Kredit cloud gratis", { build: 0.5 }],
+      ["Traffic lagi viral", { rent: 2, on: "station" }], ["Investor masuk", { pay: 100 }], ["Kebocoran data, semua kena denda", { pay: -75 }],
     ]),
   corporate: theme({ id: "corporate", name: "Corporate", about: "Paling banyak potongan, tapi banyak jalan buat sikut-sikutan.", unit: "poin", house: "staf", landmark: "Divisi Sendiri" },
     lay(["Tanggal Gajian", "Rapat Tanpa Agenda", "Cuti Bersama", "Dipanggil HR"], "Memo", [
@@ -160,6 +174,9 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Dipindah kembali ke Kubikel", { go: "Kubikel" }], ["Revisi lagi, revisi lagi", { back: 4 }], ["Diundang rapat tanpa agenda", { jail: true }],
       ["Restrukturisasi, tukar meja", { swap: true }], ["Promosi jabatan", { boost: true }], ["Kenal dekat dengan orang HR", { action: true }],
       ["Salah kirim ke grup besar", { skip: true }], ["Audit internal, semua ruangan diperiksa", { repair: 30 }], ["Potongan PPh 21", { wealth: 10 }],
+    ], [
+      ["Kejar target akhir kuartal", { rent: 2, on: [4] }], ["Bonus tahunan, gaji dobel", { salary: 2 }], ["Lift rusak semua", { rent: 0, on: "station" }],
+      ["Rekrutmen besar-besaran", { build: 0.5 }], ["Kunjungan komisaris", { rent: 2, on: [6, 7] }], ["Efisiensi anggaran", { pay: -75 }],
     ]),
 };
 
@@ -201,3 +218,21 @@ export function moodOf(fx: Effect): "good" | "bad" | "maybe" {
   if ("to" in fx) return fx.to === 0 || fx.to === FREE ? "good" : "maybe";
   return "gamble" in fx || "swap" in fx || "station" in fx || "back" in fx ? "maybe" : "bad";
 }
+/** Pengali sewa petak i selama kejadian itu berlaku */
+export function newsRent(t: Theme, fx: NewsFx | null | undefined, i: number) {
+  if (!fx || !("rent" in fx)) return 1;
+  const tile = t.board[i];
+  return (Array.isArray(fx.on) ? tile.t === "prop" && fx.on.includes(tile.group) : tile.t === fx.on) ? fx.rent : 1;
+}
+export const newsBuild = (fx: NewsFx | null | undefined) => (fx && "build" in fx ? fx.build : 1);
+/** Efek kejadian dalam kata-kata */
+export function newsText(fx: NewsFx, t: Theme): string {
+  if ("rent" in fx) {
+    const on = fx.on, where = (Array.isArray(on) ? t.tiles.filter((_, i) => { const x = t.board[i]; return x.t === "prop" && on.includes(x.group); }) : named(t, on)).join(", ");
+    return fx.rent ? `Sewa ${fx.rent}x di ${where}` : `Gratis sewa di ${where}`;
+  }
+  if ("build" in fx) return "Biaya membangun setengah harga";
+  if ("salary" in fx) return `Gaji lewat ${t.tiles[0]} jadi ${SALARY * fx.salary}`;
+  return fx.pay > 0 ? `Semua pemain dapat ${fx.pay}` : `Semua pemain bayar ${-fx.pay} ke kas`;
+}
+export const newsGood = (fx: NewsFx) => ("pay" in fx ? fx.pay > 0 : !("rent" in fx) || fx.rent > 0);

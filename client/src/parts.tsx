@@ -1,13 +1,14 @@
 // Bagian meja yang sama untuk semua game.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import type { GameEvent, GameView, RoomView, SeatView } from "../../server/src/protocol";
-import { gameTitle, GamePicker } from "./GamePicker";
+import { gameTitle } from "./GamePicker";
 import { Confirm } from "./Modal";
-import { Kick, Kicked, PlayersMenu } from "./Kick";
-import { leave, send } from "./net";
+import { PlayersMenu } from "./Kick";
+import { leave } from "./net";
 import { Settings } from "./Settings";
 import { announce } from "./Show";
-import { ThemeToggle } from "./theme";
+import { play as sound } from "./sound";
+import { SoundButton, StickerButton } from "./Stickers";
 
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const clamp = (a: number, x: number, b: number) => Math.max(a, Math.min(x, b));
@@ -75,7 +76,7 @@ export function useQueue(view: RoomView, play: (e: GameEvent) => Promise<void> |
       await null; // tunggu semua event dari pesan yang sama masuk antrean
       while (queue.current.length && s.alive) {
         // Tab lama di belakang layar: langsung loncat ke keadaan terakhir
-        if (queue.current.length > 24 || document.hidden || calm()) { queue.current = []; break; }
+        if (queue.current.length > 48 || document.hidden || calm()) { queue.current = []; break; }
         const e = queue.current.shift()!;
         announce(e, view);
         await s.play(e);
@@ -84,7 +85,13 @@ export function useQueue(view: RoomView, play: (e: GameEvent) => Promise<void> |
       if (s.alive) { s.sync(); setBusy(false); }
     })();
   });
+  useTurnSound(view, busy);
   return busy;
+}
+/** Bunyi pelan begitu giliranmu mulai dan animasi sebelumnya sudah selesai */
+export function useTurnSound(view: RoomView, busy: boolean) {
+  const mine = view.phase === "playing" && view.game?.turn === view.you && !busy;
+  useEffect(() => { if (mine) sound("turn"); }, [mine]);
 }
 export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** Seperti wait(), tapi tiap langkah punya jadwal: perangkat lambat mengejar, tidak menumpuk telat sampai memakan waktu giliran */
@@ -162,7 +169,7 @@ export function TopBar({ view, children }: { view: RoomView; children?: ReactNod
   return (
     <header className="topbar">
       <span><b>{view.code}</b> {gameTitle(view)}</span>
-      <span className="top-end">{children}{view.host === view.you && playing && <PlayersMenu view={view} />}<Settings /><ThemeToggle /><button className="link" onClick={() => (playing ? setAsking(true) : leave())}>Keluar</button></span>
+      <span className="top-end">{children}{view.host === view.you && playing && <PlayersMenu view={view} />}<StickerButton /><SoundButton /><Settings /><button className="link" onClick={() => (playing ? setAsking(true) : leave())}>Keluar</button></span>
       {asking && <Confirm title="Keluar dari meja?" text={alone ? "Tidak ada pemain lain selain bot, jadi meja ini akan bubar dan rondenya hilang." : "Ronde masih jalan. Kursimu akan dimainkan otomatis sampai ronde selesai."} no="Lanjut main" yes="Keluar" onYes={leave} onClose={() => setAsking(false)} />}
     </header>
   );
@@ -278,36 +285,5 @@ export function Hand<T extends { id: string }>({ cards, cardW, owner, fan, up, m
         </div>
       ))}
     </div>
-  );
-}
-
-export function Result({ view, children }: { view: RoomView; children?: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const t = setTimeout(() => {
-      ref.current?.showModal();
-      ref.current?.querySelector<HTMLElement>(".btn.primary")?.focus({ preventScroll: true });
-      ref.current?.scrollTo(0, 0); // di HP kecil, pemenangnya yang terlihat duluan
-    }, calm() ? 0 : ["mahjong", "remi"].includes(view.game!.kind) ? 1500 : 700); // biarkan kartu terakhir dan teriakannya terlihat
-    return () => clearTimeout(t);
-  }, []);
-  const won = view.game!.winner === view.you;
-  const w = view.game!.winner;
-  // Diingat sejak dibuka: pemenangnya bisa saja keluar atau dikeluarkan selagi layar ini tampil
-  const [title] = useState(won ? "Kamu menang!" : w === "house" ? "Bandar menang" : w === "draw" ? "Seri" : `${view.seats.find((s) => s.id === w)?.name ?? "Pemain"} menang`);
-  const host = view.host === view.you;
-  const board = [...view.seats].sort((a, b) => b.wins - a.wins);
-  return (
-    <dialog ref={ref} className="sheet result" onCancel={(e) => e.preventDefault()} aria-label="Hasil ronde">
-      <h2>{title}</h2>
-      {children}
-      <ol>{board.map((s) => <li key={s.id}><span>{s.name}</span><span className="muted">{s.score}</span><b>{s.wins} menang</b>{host && !s.bot && s.id !== view.you && <Kick seat={s} />}</li>)}</ol>
-      {host && <Kicked view={view} />}
-      {host && <GamePicker view={view} />}
-      {host
-        ? <button className="btn primary" disabled={view.seats.length < view.minSeats && view.minSeats < view.maxSeats} onClick={() => send("start")}>Main lagi</button>
-        : <p>Menunggu {view.seats.find((s) => s.id === view.host)?.name ?? "host"} memulai ronde baru.</p>}
-      <button className="link" onClick={leave}>Keluar dari meja</button>
-    </dialog>
   );
 }

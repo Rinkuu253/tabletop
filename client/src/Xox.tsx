@@ -47,7 +47,7 @@ export function Xox({ view, game }: { view: RoomView; game: XoxView }) {
         <div className="xo-top">
           {[0, 1].map((p) => (
             <div key={p} className={game.turn === game.ids[p] ? "active" : ""}>
-              <div className="plate"><Mark p={p} /><span className="who">{seat(p)?.name}{away(seat(p))}</span>{game.target > 1 && <b>{game.score[p]}</b>}{game.turn === game.ids[p] && <Timer game={game} />}</div>
+              <div className="plate" data-seat={seat(p)?.id}><Mark p={p} /><span className="who">{seat(p)?.name}{away(seat(p))}</span>{game.target > 1 && <b>{game.score[p]}</b>}{game.turn === game.ids[p] && <Timer game={game} />}</div>
             </div>
           ))}
         </div>

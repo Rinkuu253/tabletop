@@ -127,7 +127,7 @@ function Side({ side, seat, game }: { side: string; seat: SeatView; game: Mahjon
   const p = game.players.find((x) => x.id === seat.id)!;
   const active = game.turn === seat.id && !game.winner;
   return (
-    <section className={`mj-side ${side}${active ? " active" : ""}`} aria-label={`Sisi ${seat.name}`}>
+    <section data-seat={seat.id} className={`mj-side ${side}${active ? " active" : ""}`} aria-label={`Sisi ${seat.name}`}>
       <div className="plate">
         <span className="who">{seat.name}</span><b>{WIND[p.wind][0]}</b>
         {active && <Timer game={game} />}

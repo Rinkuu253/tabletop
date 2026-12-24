@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GameEvent, RoomView } from "../../server/src/protocol";
 import { Die } from "./Die";
 import { calm, nameIn } from "./parts";
+import { play, type SoundId } from "./sound";
 
 interface Shout { word: string; who: string; tone: string; n: number }
 let show: ((s: Shout) => void) | null = null;
@@ -16,7 +17,7 @@ const LOUD: [RegExp, string, string][] = [
   [/ bangkrut/, "Bangkrut!", "red"], [/ angka kembar/, "Kembar!", "gold"], [/ makan pion/, "Makan!", "red"],
   [/ pion sampai/, "Sampai!", "green"], [/ menang babak/, "Babak!", "gold"], [/ bunuh diri/, "Bunuh diri!", "violet"], [/ GOL,/, "Gol!", "red"], [/ naik tangga/, "Naik!", "green"], [/ digigit ular/, "Digigit!", "red"],
   [/ cangkul \d/, "Cangkul!", "gold"], [/ kartu di meja/, "Angkut!", "red"], [/ pelanggaran:/, "Pelanggaran!", "red"], [/ masukkan bola 8/, "Bola 8!", "gold"], [/ masukkan \d bola/, "Masuk!", "green"],
-  [/ pinjam,/, "Pinjam!", "red"], [/ ambil alih /, "Ambil alih!", "violet"], [/ bangun (?!\d).* di /, "Landmark!", "gold"], [/ sewanya dobel/, "Sewa dobel!", "gold"], [/ untung \d/, "Cuan!", "green"], [/ rugi \d/, "Boncos!", "red"], [/ tukar tempat/, "Tukar tempat!", "blue"], [/ MENOLAK /, "Ditolak!", "red"], [/ palak \d/, "Dipalak!", "red"], [/ gusur satu /, "Digusur!", "red"], [/ pakai kartu /, "Pakai kartu!", "violet"], [/^Putaran terakhir/, "Putaran terakhir!", "gold"], [/^Gaji berhenti/, "Sewa 2x!", "red"], [/^Sewa naik jadi/, "Sewa naik!", "red"],
+  [/ pinjam,/, "Pinjam!", "red"], [/ ambil alih /, "Ambil alih!", "violet"], [/ sepakat tukar /, "Sepakat!", "green"], [/ bangun (?!\d).* di /, "Landmark!", "gold"], [/ sewanya dobel/, "Sewa dobel!", "gold"], [/ untung \d/, "Cuan!", "green"], [/ rugi \d/, "Boncos!", "red"], [/ tukar tempat/, "Tukar tempat!", "blue"], [/ MENOLAK /, "Ditolak!", "red"], [/ palak \d/, "Dipalak!", "red"], [/ gusur satu /, "Digusur!", "red"], [/ pakai kartu /, "Pakai kartu!", "violet"], [/^Putaran terakhir/, "Putaran terakhir!", "gold"], [/^Gaji berhenti/, "Sewa 2x!", "red"], [/^Sewa naik jadi/, "Sewa naik!", "red"],
   [/ jalan lagi/, "Jalan lagi!", "blue"], [/ dapat 6 tiga kali/, "Hangus!", "red"],
 ];
 const COMBO: Record<string, string> = { straight: "Straight!", flush: "Flush!", fullhouse: "Full house!", four: "Four of a kind!", straightflush: "Straight flush!" };
@@ -32,9 +33,19 @@ function shoutOf(e: GameEvent): [string, string, string] | null {
     default: return null;
   }
 }
+const NOISE: Partial<Record<GameEvent["t"], SoundId>> = { roll: "dice", die: "dice", play: "card", combo: "card", toss: "card", discard: "card", draw: "card", card: "flip", news: "news", pay: "coin", kick: "hit", shot: "hit", call: "shout", catch: "shout", bounce: "shout" };
+const soundOf = (e: GameEvent, view: RoomView): SoundId | undefined => {
+  if (e.t === "win") return e.p === view.you ? "win" : "lose";
+  if (e.t === "log") return / bangkrut| pinjam,| gusur | digigit | kehilangan /.test(e.text) ? "bad" : / bangun .* di /.test(e.text) ? "build" : / menang \d| ambil \d+$| ambil \d+,/.test(e.text) ? "coin" : / main \d-\d/.test(e.text) ? "card" : LOUD.some(([re]) => re.test(e.text)) ? "shout" : undefined;
+  return NOISE[e.t];
+};
+
 export function announce(e: GameEvent, view: RoomView) {
+  const noise = soundOf(e, view);
+  if (noise) play(noise);
   // Ambil alih cuma diteriakkan ke yang kehilangan petaknya; yang lain cukup lihat di log
   if (e.t === "log" && / ambil alih /.test(e.text) && e.q !== view.you) return;
+  if (e.t === "log" && / sepakat tukar /.test(e.text) && e.p !== view.you && e.q !== view.you) return;
   const s = shoutOf(e);
   if (s) show?.({ word: s[0], tone: s[1], who: nameIn(view, s[2]), n: ++count });
 }

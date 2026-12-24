@@ -9,6 +9,8 @@ Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Monopol
 - Satu! punya tiga mode: Normal, Reverse, Attack
 - Dua layout: landscape (laptop/tablet) dan portrait (HP)
 - Tema terang dan gelap, mengikuti perangkat atau dipilih manual
+- Halaman hasil penuh setelah tiap ronde: peringkat, grafik jalannya ronde, rincian per pemain, dan pilihan ronde berikutnya. "Lihat meja" membuka lagi posisi terakhirnya
+- Suara (dibuat di browser, tanpa file audio) dengan tombol mute, dan 6 stiker reaksi
 - Refresh, koneksi putus, atau tab ditutup: buka lagi link meja dari browser yang sama untuk kembali ke kursi dan kartu yang sama
 
 ## Jalankan lokal
@@ -46,6 +48,9 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 |---|---|
 | `server/src/game.ts` | Kontrak yang dipenuhi tiap game |
 | `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts`, `cangkul.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
+| `server/src/recap.ts` | Hitungan untuk halaman hasil. Game baru: tambah barisnya di `ROWS` dan `SCORE`, atau isi `recap()` sendiri seperti Monopoly |
+| `client/src/Finished.tsx`, `Chart.tsx` | Halaman hasil dan grafiknya |
+| `client/src/sound.ts`, `Stickers.tsx`, `fly.ts`, `Tips.tsx` | Suara, stiker, uang terbang, dan tips pertama Monopoly |
 | `server/src/seats.ts` | Jumlah pemain tiap game, dipakai room dan menu |
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Monopoly (di kode namanya `juragan`) |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
@@ -98,6 +103,8 @@ Aturan tiap mode Satu! ada di `RULES` di `satu.ts`. Isi tangan pemain lain tidak
 - Berhenti di petak penjara menghanguskan angka kembar. Yang tertahan bebas begitu dapat angka kembar, atau setelah 2 giliran.
 - Setelah bayar sewa, lahan lawan boleh langsung diambil alih seharga 1,5x sewa tadi, dan bangunannya ikut pindah. Mulai putaran kedua boleh langsung dibangun satu tingkat. Hanya sampai 2 rumah; 3 rumah dan landmark butuh kartu.
 - Kartu aksi: cuma didapat dari petak kartu, paling banyak menyimpan 1, isinya rahasia. Daftarnya di `ACTIONS` (`server/src/juragan-data.ts`): Tolak, Bebas Sewa, Diskon, Akuisisi, Rebut Landmark, Bangun Kilat, Bebas Penjara, Langkah Pilihan, Gusur, Palak, Lapor. Panduan kartu per tema (`CardGuide`) bisa dibuka dari lobby, petak kartu, dan "Cara menang".
+- Tukar petak: sebelum lempar dadu, tawarkan sampai 4 petak dan/atau uang untuk sampai 4 petak lawan. Bangunannya ikut. Maksimal 2 tawaran tiap giliran, lawan punya 20 detik (lewat = ditolak). Bot menilai untung ruginya, dan sesekali menawar sendiri kalau kurang satu petak untuk melengkapi warna.
+- Kabar papan tiap 5 putaran (tidak di putaran terakhir), 6 kejadian per tema di `news`: sewa 2x atau gratis di petak tertentu, bangun setengah harga, dan gaji dobel berlaku 2 putaran; bansos dan denda langsung selesai. Gratis sewa tidak membuat petaknya gratis diambil alih.
 - Kartu pasif langsung berlaku: dapat atau bayar uang, patungan, pajak kekayaan, gaji, pindah petak, penjara, rumah roboh.
 - Tagihan lebih besar dari uang: pemain memilih menjual petak (0,8x sewanya) atau pinjam. Pinjam cuma sekali seumur permainan: semua uangnya jadi milik penagih, sisa tagihan lunas, uangnya 0. Kalau menjual semua petak pun tidak cukup dan pinjaman sudah dipakai, dia bangkrut: uangnya ke penagih, petaknya kembali ke bank. Ada tombol jual otomatis yang menjual petak secukupnya. Kalau waktunya habis, otomatis pinjam; petak baru dijual otomatis kalau pinjaman sudah dipakai.
 - Tema baru: tambah satu entri di `THEMES`. Papannya ditulis per sisi sebagai teks, lihat `lay()`.

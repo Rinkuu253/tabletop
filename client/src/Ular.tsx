@@ -4,6 +4,7 @@ import { END } from "../../server/src/ular";
 import { Die } from "./Die";
 import { act } from "./net";
 import { calm, Frame, lastLine, presence, schedule, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
+import { play as sound } from "./sound";
 import type { UlarStage } from "./ular3d";
 import { along, height, mid, type Jump, type XY } from "./ularpath";
 import { useStage } from "./useStage";
@@ -47,7 +48,7 @@ export function Ular({ view, game }: { view: RoomView; game: UlarView }) {
     if (e.t === "die") { setRolling(true); await wait(330); setDie(e.n); setRolling(false); await wait(150); }
     else if (e.t === "hop") {
       const beat = schedule();
-      for (let k = 1, at = e.from, way = 1; k <= e.die; k++) { if (at === END) way = -1; at += way; put(e.p, at); await beat(160); }
+      for (let k = 1, at = e.from, way = 1; k <= e.die; k++) { if (at === END) way = -1; at += way; put(e.p, at); sound("step"); await beat(160); }
     } else if (e.t === "slide") {
       const beat = schedule();
       await beat(150);
@@ -110,7 +111,7 @@ export function Ular({ view, game }: { view: RoomView; game: UlarView }) {
       {game.players.map((p) => {
         const active = game.turn === p.id && !game.winner;
         return (
-          <li key={p.id} className={active ? "active" : ""}>
+          <li key={p.id} data-seat={p.id} className={active ? "active" : ""}>
             <i className={`dot p${color(p.id)}`} /><span className="who">{nameOf(p.id)}</span><b>{Math.max(0, pos[p.id]?.n ?? p.pos)}</b>
             <small>{presence(view.seats.find((x) => x.id === p.id))}</small>{active && <Timer game={game} />}
           </li>

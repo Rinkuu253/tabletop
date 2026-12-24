@@ -1,0 +1,93 @@
+// Catatan satu ronde untuk halaman hasil: hitungan dari event, dan naik turunnya skor tiap pemain.
+// Game yang punya rekap sendiri (Monopoly) cukup mengisi recap() di kontrak Game.
+import type { Game } from "./game.js";
+import type { GameEvent, GameId, RecapView } from "./protocol.js";
+
+/** Berapa yang ditambahkan event ini, dan ke siapa */
+type Count = (e: GameEvent) => [string, number] | null;
+const on = (t: GameEvent["t"]): Count => (e) => (e.t === t && "p" in e ? [e.p, 1] : null);
+/** Dari kalimat log; angka di kurung pertama dijumlahkan kalau ada */
+const log = (re: RegExp, who: "p" | "q" = "p"): Count => (e) => {
+  const m = e.t === "log" ? re.exec(e.text) : null;
+  return m && e.t === "log" ? [e[who], m[1] === undefined ? 1 : Number(m[1])] : null;
+};
+const ROWS: Record<GameId, [string, Count][]> = {
+  satu: [["Kartu dimainkan", on("play")], ["Kartu diambil", (e) => (e.t === "draw" ? [e.p, e.n] : null)], ["Kena skip", on("skip")]],
+  capsa: [["Kombinasi keluar", on("combo")], ["Lewat", on("pass")]],
+  blackjack: [["Tangan menang", log(/ menang \d/)], ["Tangan kalah", log(/ kalah \d/)], ["Double dan split", log(/ (?:double|split)$/)]],
+  juragan: [],
+  mahjong: [["Buang ubin", on("discard")], ["Pon, chi, kan", log(/ (?:PON|CHI|KAN)\b/)], ["Riichi", log(/ RIICHI/)]],
+  gaple: [["Batu dimainkan", log(/ main \d/)], ["Lewat", log(/ lewat$/)]],
+  remi: [["Ambil dari tumpukan", log(/ ambil dari tumpukan/)], ["Pungut buangan", log(/ pungut buangan/)]],
+  cangkul: [["Kartu hasil cangkul", log(/ cangkul (\d+)/)], ["Kartu meja diangkut", log(/ ambil (\d+) kartu di meja/)]],
+  poker: [["Pot dimenangkan", log(/ ambil \d/)], ["Fold", log(/ fold$/)], ["All-in", log(/ all-in/)]],
+  ludo: [["Dapat angka 6", (e) => (e.t === "die" && e.n === 6 ? [e.p, 1] : null)], ["Makan pion lawan", log(/ makan pion/)], ["Pion dimakan", log(/ makan pion/, "q")]],
+  congklak: [["Giliran jalan", on("sow")], ["Biji hasil nembak", log(/ nembak (\d+)/)]],
+  xox: [],
+  ular: [["Lempar dadu", on("hop")], ["Naik tangga", log(/ naik tangga/)], ["Digigit ular", log(/ digigit ular/)]],
+  pool: [["Sodokan", on("shot")], ["Bola masuk", log(/ masukkan (\d+) bola/)], ["Pelanggaran", log(/ pelanggaran:/)]],
+  bola: [["Tendangan", on("kick")], ["Gol", log(/ GOL,/)], ["Gol bunuh diri", log(/ bunuh diri/)]],
+};
+/** Skor yang menarik dilihat naik turunnya. low = makin kecil makin bagus */
+const SCORE: Partial<Record<GameId, { label: string; low?: boolean }>> = {
+  satu: { label: "Sisa kartu", low: true }, capsa: { label: "Sisa kartu", low: true }, cangkul: { label: "Sisa kartu", low: true }, gaple: { label: "Titik di tangan", low: true },
+  remi: { label: "Kartu mati", low: true }, blackjack: { label: "Chip" }, poker: { label: "Chip" }, congklak: { label: "Biji di lumbung" }, ular: { label: "Petak" }, ludo: { label: "Pion sampai" },
+  xox: { label: "Poin" }, bola: { label: "Skor" }, pool: { label: "Skor" }, juragan: { label: "Total" },
+};
+const MAX_POINTS = 120;
+
+export class Recap {
+  private began = Date.now();
+  private ended = 0;
+  private sums: Map<string, number>[];
+  private scores: Map<string, number[]>;
+  private thought = new Map<string, { ms: number; n: number }>();
+  private final: RecapView["players"] = [];
+
+  constructor(private gameId: GameId, private game: Game, private ids: string[]) {
+    this.sums = ROWS[gameId].map(() => new Map());
+    this.scores = new Map(ids.map((id) => [id, []]));
+    this.sample();
+  }
+  private number(id: string) { const m = /-?\d+/.exec(this.game.seat(id).score); return m ? Number(m[0]) : null; }
+  add(events: GameEvent[]) {
+    ROWS[this.gameId].forEach(([, count], k) => { for (const e of events) { const hit = count(e); if (hit) this.sums[k].set(hit[0], (this.sums[k].get(hit[0]) ?? 0) + hit[1]); } });
+    this.sample();
+  }
+  private sample() {
+    const now = this.ids.map((id) => this.number(id)), old = this.ids.map((id) => this.scores.get(id)!.at(-1));
+    // Skor yang belum ada (atau dirahasiakan) tidak bisa digambar
+    if (now.some((x) => x === null) || now.every((x, i) => x === old[i])) return;
+    this.ids.forEach((id, i) => this.scores.get(id)!.push(now[i]!));
+  }
+  think(id: string, ms: number) {
+    const t = this.thought.get(id) ?? { ms: 0, n: 0 };
+    this.thought.set(id, { ms: t.ms + Math.max(0, ms), n: t.n + 1 });
+  }
+  finish(winner: string | null, name: (id: string) => string) {
+    this.ended = Date.now();
+    const low = SCORE[this.gameId]?.low ? 1 : -1, worst = low * Infinity;
+    // Billiard satu babak menulis sisa bola, jadi makin sedikit makin bagus
+    const sign = this.gameId === "pool" && this.ids.some((id) => this.game.seat(id).score.startsWith("sisa")) ? 1 : low;
+    const key = (id: string) => { const n = this.number(id); return n === null ? (sign > 0 ? Math.abs(worst) : -Math.abs(worst)) : n; };
+    const seat = this.ids;
+    this.ids = [...this.ids].sort((a, b) => Number(b === winner) - Number(a === winner) || (key(a) === key(b) ? 0 : sign * (key(a) - key(b))));
+    this.final = this.ids.map((id) => ({ id, name: name(id), score: this.game.seat(id).score, seat: seat.indexOf(id) }));
+  }
+  view(): RecapView {
+    const own = this.game.recap?.(this.ids), lines = this.ids.map((id) => thin(this.scores.get(id)!));
+    const rows = own?.rows ?? ROWS[this.gameId].map(([label], k) => ({ label, v: this.ids.map((id) => this.sums[k].get(id) ?? 0) }));
+    const pace = this.ids.map((id) => { const t = this.thought.get(id); return t ? Math.round(t.ms / t.n / 100) / 10 : null; });
+    return {
+      ms: this.ended - this.began, players: this.final,
+      chart: own?.chart ?? (lines[0].length > 2 ? { label: this.final[0]?.score.startsWith("sisa") && this.gameId === "pool" ? "Sisa bola" : SCORE[this.gameId]?.label ?? "Skor", x: "Jalannya ronde", lines } : null),
+      rows: [...rows, ...(pace.some((x) => x !== null) ? [{ label: "Rata-rata mikir", v: pace, unit: " dtk" }] : [])],
+      facts: own?.facts ?? [],
+    };
+  }
+}
+/** Paling banyak MAX_POINTS titik, yang pertama dan terakhir selalu ikut */
+function thin(xs: number[]) {
+  if (xs.length <= MAX_POINTS) return xs;
+  return Array.from({ length: MAX_POINTS }, (_, i) => xs[Math.round((i * (xs.length - 1)) / (MAX_POINTS - 1))]);
+}

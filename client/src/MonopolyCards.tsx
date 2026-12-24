@@ -1,6 +1,6 @@
 // Kartu aksi Monopoly dan gambar tingkat bangunan.
 import { useState } from "react";
-import { ACTIONS, buildCost, effectText, named, SIZE, LANDMARK, levelName, moodOf, PALAK, rentOf, THEMES, type ActionId, type Effect, type Theme, type ThemeId } from "../../server/src/juragan-data";
+import { ACTIONS, buildCost, effectText, named, NEWS_EVERY, NEWS_LAST, newsBuild, newsGood, newsRent, newsText, SIZE, LANDMARK, levelName, moodOf, PALAK, rentOf, THEMES, type ActionId, type Effect, type Theme, type ThemeId } from "../../server/src/juragan-data";
 import type { JuraganView, RoomView } from "../../server/src/protocol";
 import { Modal } from "./Modal";
 import { act } from "./net";
@@ -96,6 +96,9 @@ export const isFull = (theme: Theme, game: JuraganView, i: number) => {
   return t.t === "prop" && !!p && theme.board.every((x, k) => x.t !== "prop" || x.group !== t.group || game.own.find((o) => o.tile === k)?.p === p);
 };
 
+/** Efek kejadian papan yang sedang berlaku */
+export const newsOf = (game: JuraganView, theme: Theme) => (game.news ? theme.news[game.news.i].fx : null);
+
 /** Bonus Start: pilih satu lahan untuk dinaikkan satu tingkat */
 export function PickSite({ game, theme, onClose }: { game: JuraganView; theme: Theme; onClose: () => void }) {
   return (
@@ -108,7 +111,7 @@ export function PickSite({ game, theme, onClose }: { game: JuraganView; theme: T
           return (
             <li key={i}><button onClick={() => act({ t: "buy", tile: i })}>
               <span className={`jr-tag g${t.t === "prop" ? t.group : 0}`}>{theme.tiles[i]}</span><Steps level={own.level} next={own.level + 1} theme={theme} />
-              <small>sewa {own.rent} jadi {rentOf(price, own.level + 1, full) * game.heat}</small><b>{buildCost(price, own.level + 1)}</b>
+              <small>sewa {own.rent} jadi {rentOf(price, own.level + 1, full) * game.heat * newsRent(theme, newsOf(game, theme), i)}</small><b>{buildCost(price, own.level + 1) * newsBuild(newsOf(game, theme))}</b>
             </button></li>
           );
         })}
@@ -135,6 +138,9 @@ export function CardGuide({ theme: first, only = false, onClose }: { theme: Them
       </ul>
       <h3>Kartu pasif khusus {t.name}, langsung kena</h3>
       <ul className="glist plain">{t.cards.map((c) => <li key={c.text}><div><b>{c.text}</b><span>{effectText(c.fx, t)}</span></div></li>)}</ul>
+      <h3>Kabar papan, tiap {NEWS_EVERY} putaran</h3>
+      <p className="muted">Kena ke semua orang. Yang mengubah sewa, gaji, atau biaya bangun berlaku {NEWS_LAST} putaran.</p>
+      <ul className="glist plain">{t.news.map((c) => <li key={c.text}><div><b>{c.text}</b><span>{newsText(c.fx, t)}</span></div></li>)}</ul>
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>
   );
@@ -164,6 +170,22 @@ export function ChanceCard({ who, text, theme, onClose }: { who: string; text: s
           <p>{passive ? effectText(fx, theme) : who === "Kamu" ? "Masuk ke tanganmu" : `Isinya cuma ${who} yang tahu`}</p>
           <button className="btn" onClick={onClose}>Tutup</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Kabar untuk seluruh papan, dalam bentuk koran */
+export function NewsCard({ i, theme, onClose }: { i: number; theme: Theme; onClose: () => void }) {
+  const { text, fx } = theme.news[i], lasting = !("pay" in fx);
+  return (
+    <div className="chance" role="dialog" aria-label="Kabar papan" onClick={onClose}>
+      <div className={`news-card ${newsGood(fx) ? "good" : "bad"}`}>
+        <small>Kabar {theme.name}</small>
+        <strong>{text}</strong>
+        <p>{newsText(fx, theme)}</p>
+        <em>{lasting ? `Berlaku ${NEWS_LAST} putaran` : "Langsung berlaku"}</em>
+        <button className="btn" onClick={onClose}>Tutup</button>
       </div>
     </div>
   );

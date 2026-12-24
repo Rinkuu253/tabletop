@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RoomView } from "../../server/src/protocol";
 import { Blackjack } from "./Blackjack";
 import { Bola } from "./Bola";
@@ -6,10 +6,11 @@ import { Cangkul } from "./Cangkul";
 import { Capsa } from "./Capsa";
 import { Congklak } from "./Congklak";
 import { Gaple } from "./Gaple";
-import { Juragan, MonopolyEnd } from "./Juragan";
+import { Finished } from "./Finished";
+import { Juragan } from "./Juragan";
 import { Ludo } from "./Ludo";
 import { Mahjong, WinningHand } from "./Mahjong";
-import { Result, useNewEvents } from "./parts";
+import { calm, useNewEvents, useTurnSound } from "./parts";
 import { Poker } from "./Poker";
 import { Pool } from "./Pool";
 import { Remi, Reveal } from "./Remi";
@@ -47,18 +48,27 @@ export function Table({ view }: { view: RoomView }) {
   // Game dengan antrean animasi (useQueue) berteriak sendiri tepat saat animasinya sampai
   const queued = ["juragan", "ludo", "congklak", "ular", "bola", "pool"].includes(game.kind);
   useNewEvents(view, (e) => { if (!queued) announce(e, view); });
+  useTurnSound(view, queued);
+  // Langkah terakhir dan teriakannya sempat terlihat dulu, baru pindah ke halaman hasil
+  const over = view.phase === "over";
+  const [page, setPage] = useState<"table" | "result">(over ? "result" : "table");
+  useEffect(() => {
+    if (!over) return setPage("table");
+    const t = setTimeout(() => setPage("result"), calm() ? 0 : ["mahjong", "remi"].includes(game.kind) ? 2200 : 1300);
+    return () => clearTimeout(t);
+  }, [over, round.current]);
+  if (over && page === "result") return (
+    <Finished key={round.current} view={view} onTable={() => setPage("table")}>
+      {game.kind === "mahjong" && game.result && <WinningHand result={game.result} view={view} />}
+      {game.kind === "remi" && game.reveal && <Reveal game={game} />}
+    </Finished>
+  );
   return (
     <>
       <Screen key={round.current} view={view} />
       <Shouts />
       <Opening view={view} />
-      {view.phase === "over" && (
-        <Result view={view}>
-          {game.kind === "mahjong" && game.result && <WinningHand result={game.result} view={view} />}
-          {game.kind === "juragan" && <MonopolyEnd view={view} game={game} />}
-          {game.kind === "remi" && <Reveal game={game} />}
-        </Result>
-      )}
+      {over && <button className="btn primary to-result" onClick={() => setPage("result")}>Lihat hasil</button>}
     </>
   );
 }

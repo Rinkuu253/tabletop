@@ -19,12 +19,15 @@ apply(theme);
 // Selama belum pernah dipilih manual, ikuti setelan perangkat
 system.addEventListener("change", (e) => { if (!saved()) apply(e.matches ? "dark" : "light"); });
 
+export const useTheme = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => theme);
+export const setTheme = (t: Theme) => { try { localStorage.setItem(KEY, t); } catch { /* mode privat */ } apply(t); };
+
 export function ThemeToggle() {
-  const t = useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => theme);
+  const t = useTheme();
   const next: Theme = t === "dark" ? "light" : "dark";
   return (
     <button type="button" className="theme" aria-label={next === "dark" ? "Pakai tema gelap" : "Pakai tema terang"} title={next === "dark" ? "Tema gelap" : "Tema terang"}
-      onClick={() => { try { localStorage.setItem(KEY, next); } catch { /* mode privat */ } apply(next); }}>
+      onClick={() => setTheme(next)}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         {t === "dark"
           ? <><circle cx="12" cy="12" r="4.500" /><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800" /></>

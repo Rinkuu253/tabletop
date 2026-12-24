@@ -5,6 +5,7 @@ import { Kick, Kicked } from "./Kick";
 import { Modal } from "./Modal";
 import { codeFromUrl, create, join, leave, oops, saveName, savedName, send, useNet } from "./net";
 import { useNotices } from "./notices";
+import { StickerButton, Stickers } from "./Stickers";
 import { Table } from "./Table";
 import { Settings } from "./Settings";
 import { ThemeToggle } from "./theme";
@@ -23,6 +24,7 @@ export function App() {
   return (
     <>
       {!net.view ? <Home /> : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
+      {net.view && <Stickers view={net.view} />}
       {net.status === "reconnecting" && <div className="banner" role="status">Koneksi putus, menyambung lagi…</div>}
       <div className="notices" role="status">{notice && !toast && <div className="toast">{notice}</div>}</div>
       {toast && <div className="toast" role="alert">{toast}</div>}
@@ -110,14 +112,14 @@ function Lobby({ view }: { view: RoomView }) {
     <main className="lobby">
       <header>
         <div><p className="muted">Kode meja</p><h1 className="code">{view.code}</h1></div>
-        <span className="top-end"><Settings /><ThemeToggle /><button className="btn" onClick={async () => { if (!(await share(view.code))) setLinking(true); }}>Bagikan link</button></span>
+        <span className="top-end"><StickerButton /><Settings /><ThemeToggle /><button className="btn" onClick={async () => { if (!(await share(view.code))) setLinking(true); }}>Bagikan link</button></span>
         {linking && <LinkModal code={view.code} onClose={() => setLinking(false)} />}
       </header>
       <section aria-label="Pemain">
         <h2 className="count">Pemain <span className="muted">{view.seats.length} dari {view.maxSeats}</span></h2>
         <ul className="players">
           {view.seats.map((s) => (
-            <li key={s.id} className={s.online ? "" : "off"}>
+            <li key={s.id} data-seat={s.id} className={s.online ? "" : "off"}>
               <span>{s.name}{s.id === view.you && " (kamu)"}</span>
               <span className="muted">{s.id === view.host ? "Host" : s.bot ? "Bot" : s.online ? "" : "Terputus"}</span>
               {host && !s.bot && s.id !== view.you && <Kick seat={s} />}

@@ -1,6 +1,9 @@
 import { useState, useSyncExternalStore } from "react";
 import { Modal } from "./Modal";
 import { CHOICES, fpsChoice } from "./pace";
+import { sound } from "./sound";
+import { setTheme, useTheme } from "./theme";
+import { forgetTips } from "./Tips";
 
 const ABOUT: Record<string, string> = {
   auto: "30 fps, khusus Mini Soccer 45.", 30: "Paling hemat baterai.", 45: "Tengah-tengah.", 60: "Paling halus, tapi HP lebih cepat panas.",
@@ -9,15 +12,18 @@ const ABOUT: Record<string, string> = {
 /** Tombol roda gigi: pengaturan tampilan untuk perangkat ini */
 export function Settings() {
   const [open, setOpen] = useState(false);
-  const fps = useSyncExternalStore(fpsChoice.watch, fpsChoice.get);
+  const fps = useSyncExternalStore(fpsChoice.watch, fpsChoice.get), loud = useSyncExternalStore(sound.watch, sound.get), theme = useTheme();
+  const [reset, setReset] = useState(false);
   return (
     <>
-      <button type="button" className="theme" aria-label="Pengaturan tampilan" title="Pengaturan tampilan" onClick={() => setOpen(true)}>
+      <button type="button" className="theme" aria-label="Pengaturan" title="Pengaturan" onClick={() => { setReset(false); setOpen(true); }}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17.500 7H20M4 17h2.500M11 17h9" /><circle cx="15.200" cy="7" r="2.300" /><circle cx="8.800" cy="17" r="2.300" /></svg>
       </button>
       {open && (
-        <Modal label="Pengaturan tampilan" onClose={() => setOpen(false)} className="prefs">
-          <h2>Tampilan</h2>
+        <Modal label="Pengaturan" onClose={() => setOpen(false)} className="prefs">
+          <h2>Pengaturan</h2>
+          <fieldset className="modes"><legend>Suara</legend><div className="chips">{[true, false].map((x) => <label key={String(x)} className={loud === x ? "on" : ""}><input type="radio" name="sound" checked={loud === x} onChange={() => sound.set(x)} />{x ? "Nyala" : "Mati"}</label>)}</div></fieldset>
+          <fieldset className="modes"><legend>Tema</legend><div className="chips">{(["light", "dark"] as const).map((x) => <label key={x} className={theme === x ? "on" : ""}><input type="radio" name="look" checked={theme === x} onChange={() => setTheme(x)} />{x === "light" ? "Terang" : "Gelap"}</label>)}</div></fieldset>
           <fieldset className="modes">
             <legend>Batas fps</legend>
             <div className="chips">
@@ -27,7 +33,8 @@ export function Settings() {
             </div>
             <p>{ABOUT[String(fps ?? "auto")]}</p>
           </fieldset>
-          <p className="muted">Berlaku untuk gerakan 3D di semua game bermeja 3D, cuma di perangkat ini. Teman semeja boleh pakai angka lain; posisi bola tetap sama.</p>
+          <button className="link tips-again" disabled={reset} onClick={() => { forgetTips(); setReset(true); }}>{reset ? "Tips Monopoly muncul lagi di ronde berikutnya" : "Ulangi tips pertama Monopoly"}</button>
+          <p className="muted">Semua pengaturan ini cuma berlaku di perangkat ini. Batas fps untuk game bermeja 3D.</p>
           <button className="btn" onClick={() => setOpen(false)}>Tutup</button>
         </Modal>
       )}

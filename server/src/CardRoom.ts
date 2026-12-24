@@ -2,12 +2,15 @@ import { randomInt, randomUUID } from "node:crypto";
 import { Room, ServerError, matchMaker, type Client, type Deferred } from "@colyseus/core";
 import { RuleError, type Game } from "./game.js";
 import { GAMES } from "./games.js";
+import { Recap } from "./recap.js";
 import { SEATS } from "./seats.js";
 import type { GameEvent, GameId, RoomView } from "./protocol.js";
 
 const OPENER_MS = 2_800;
 const OFFLINE_TURN_MS = 6_000;
 const RECONNECT_SECONDS = 60;
+/** Banyaknya stiker, dan jarak minimal antar stiker dari orang yang sama */
+const STICKERS = 6, STICKER_MS = 900;
 const BOT_NAMES = ["Ujang", "Sari", "Bagas", "Wulan", "Togar", "Made"];
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa I, O, 0, 1
 
@@ -29,6 +32,8 @@ interface Seat {
   /** Penanda browser, supaya yang dikeluarkan tidak masuk lagi lewat tab baru */
   device: string | null;
   wins: number;
+  /** Kapan terakhir kirim stiker */
+  stuck: number;
 }
 
 export class CardRoom extends Room {
@@ -44,6 +49,7 @@ export class CardRoom extends Room {
   private phase: RoomView["phase"] = "lobby";
   private seats: Seat[] = [];
   private game: Game | null = null;
+  private recap: Recap | null = null;
   /** Jeda giliran pertama selama dadu pembuka diputar di layar */
   private openMs = 0;
   private lag = 0;
@@ -68,7 +74,15 @@ export class CardRoom extends Room {
     this.onMessage("sync", (c) => this.sendView(c));
     this.onMessage("action", (c, m) => this.guard(c, (seat) => {
       if (this.phase !== "playing" || !this.game) throw new RuleError("Ronde belum mulai");
-      this.done(this.game.act(seat.id, m));
+      const waited = this.game.actors.includes(seat.id), since = Date.now() - (this.deadline - this.game.clockMs);
+      const events = this.game.act(seat.id, m);
+      if (waited) this.recap?.think(seat.id, since);
+      this.done(events);
+    }));
+    this.onMessage("sticker", (c, k) => this.guard(c, (seat) => {
+      if (!Number.isInteger(k) || k < 0 || k >= STICKERS || Date.now() - seat.stuck < STICKER_MS) return;
+      seat.stuck = Date.now();
+      this.broadcast("sticker", { p: seat.id, k });
     }));
     this.onMessage("mode", (c, m) => this.asHost(c, () => {
       if (this.phase !== "playing" && GAMES[this.gameId].modes.includes(m)) this.modes[this.gameId] = m;
@@ -172,7 +186,7 @@ export class CardRoom extends Room {
   private seat(x: Partial<Seat>): Seat {
     return {
       id: randomUUID().slice(0, 8), pid: null, name: "Tamu", bot: false, client: null,
-      sessionId: null, reconnection: null, gone: false, device: null, wins: 0, ...x,
+      sessionId: null, reconnection: null, gone: false, device: null, wins: 0, stuck: 0, ...x,
     };
   }
 
@@ -243,6 +257,7 @@ export class CardRoom extends Room {
     const dice: [number, number] | null = this.seats.length === 2 ? null : [1 + randomInt(6), 1 + randomInt(6)];
     const first = dice ? (dice[0] + dice[1] - 1) % this.seats.length : randomInt(2);
     this.game = create(this.seats.map((s) => s.id), this.mode, first, rng);
+    this.recap = new Recap(this.gameId, this.game, this.seats.map((s) => s.id));
     this.openMs = opener ? OPENER_MS : 0;
     this.phase = "playing";
     this.events = [];
@@ -253,8 +268,10 @@ export class CardRoom extends Room {
   /** Dipanggil setelah game berubah. */
   private done(events: GameEvent[]) {
     this.log(events);
+    this.recap?.add(events);
     const winner = this.game!.winner;
     if (winner) {
+      this.recap?.finish(winner, (id) => this.seats.find((s) => s.id === id)?.name ?? "Pemain");
       this.phase = "over";
       const w = this.seats.find((s) => s.id === winner);
       if (w) w.wins++;
@@ -264,7 +281,7 @@ export class CardRoom extends Room {
 
   private log(es: GameEvent[]) {
     for (const e of es) this.events.push({ n: ++this.eventNo, e });
-    this.events = this.events.slice(-24);
+    this.events = this.events.slice(-48);
   }
 
   // ---------- timer ----------
@@ -371,6 +388,7 @@ export class CardRoom extends Room {
         : null,
       kicked: this.kicked.map(({ id, name }) => ({ id, name })),
       events: this.events,
+      recap: this.phase === "over" ? this.recap?.view() ?? null : null,
     };
   }
 }

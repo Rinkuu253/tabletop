@@ -1,10 +1,10 @@
 // Monopoly, 40 petak. Selesai setelah sekian putaran (kekayaan terbesar menang) atau saat tinggal satu pemain.
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
 import {
-  ACTIONS, buildCost, CARD_MS, builtCost, DRY, heat, JAIL, LANDMARK, levelName, MAX_LEVEL, OPEN_TAKE, PALAK, rentOf, SALARY, saleOf, SIZE, START_CASH, stationRent, stepMs, takeoverOf, TAX, TERM, THEMES, utilRent,
+  ACTIONS, buildCost, CARD_MS, PAY_MS, builtCost, DRY, heat, JAIL, LANDMARK, levelName, MAX_LEVEL, OPEN_TAKE, PALAK, rentOf, SALARY, saleOf, SIZE, START_CASH, stationRent, stepMs, takeoverOf, TAX, TERM, THEMES, utilRent, NEWS_EVERY, NEWS_LAST, newsBuild, newsRent,
   type ActionId, type Effect, type Length, type ThemeId,
 } from "./juragan-data.js";
-import type { GameEvent, JuraganView } from "./protocol.js";
+import type { GameEvent, JuraganView, RecapView } from "./protocol.js";
 
 interface Player {
   id: string; pos: number; cash: number; jailed: boolean; tries: number; out: boolean;
@@ -16,6 +16,9 @@ interface Player {
   boost: boolean; skip: boolean;
 }
 interface Own { p: number; level: number }
+/** Tukar petak: `by` memberi give dan (kalau cash > 0) uang, menerima get dan (kalau cash < 0) uang */
+interface Deal { by: number; to: number; give: number[]; get: number[]; cash: number }
+const MAX_ASKS = 2, MAX_TILES = 4;
 /** Serangan yang bisa dibatalkan korbannya dengan kartu Tolak */
 interface Attack { kind: "takeover" | ActionId; victim: number; tile: number | null; cost: number }
 
@@ -51,18 +54,35 @@ export class Juragan implements Game {
   deck: (number | ActionId)[] = [];
   private lastCard: string | null = null;
   private ev: GameEvent[] = [];
+  /** Tawaran tukar petak yang menunggu jawaban, dan berapa kali pemain ini sudah menawar di gilirannya */
+  private deal: Deal | null = null;
+  private asked = 0;
+  /** Putaran terakhir tiap bot menawar, supaya tidak cerewet */
+  private nagged: number[];
+  private news: { i: number; until: number } | null = null;
+  private upcoming: number[] = [];
+  /** Catatan untuk halaman hasil */
+  private lease: number | null = null;
+  private worths: number[][];
+  private tally: Record<"paid" | "got" | "built" | "taken" | "traded", number[]>;
+  private income: Record<number, number> = {};
+  private priciest: { n: number; from: number; to: number; tile: number } | null = null;
   private first: number;
-  get clockMs() { return this.phase === "react" ? 12_000 : 25_000; }
+  get clockMs() { return this.phase === "react" ? 12_000 : this.phase === "trade" ? 20_000 : 25_000; }
 
   constructor(ids: string[], readonly theme: ThemeId, first: number, private rng: Rng, length: Length = "30") {
     this.rounds = length === "x" ? null : Number(length);
     need(ids.length >= 2 && ids.length <= 4, "Monopoly untuk 2-4 pemain");
     this.players = ids.map((id) => ({ id, pos: 0, cash: START_CASH, jailed: false, tries: 0, out: false, loaned: false, card: null, boost: false, skip: false }));
     this.cur = this.first = first % ids.length;
+    const zero = () => ids.map(() => 0);
+    this.nagged = zero();
+    this.worths = ids.map(() => [START_CASH]);
+    this.tally = { paid: zero(), got: zero(), built: zero(), taken: zero(), traded: zero() };
   }
 
   get turn() { return this.players[this.cur].id; }
-  get actors() { return this.winner || this.closing ? [] : [this.phase === "react" ? this.players[this.attack!.victim].id : this.turn]; }
+  get actors() { return this.winner || this.closing ? [] : [this.phase === "react" ? this.players[this.attack!.victim].id : this.phase === "trade" ? this.players[this.deal!.to].id : this.turn]; }
   private get T() { return THEMES[this.theme]; }
   private get B() { return this.T.board; }
   private price(i: number) { const t = this.B[i]; return "price" in t ? t.price : 0; }
@@ -74,7 +94,10 @@ export class Juragan implements Game {
   private full(i: number, p: number) { return this.group(i).every((j) => this.own[j]?.p === p); }
   /** Pengali sewa saat ini */
   get heat() { return this.rounds === null ? heat(this.round) : 1; }
-  rent(i: number): number { return this.base(i) * this.heat * (this.own[i] && this.players[this.own[i].p].boost ? 2 : 1); }
+  rent(i: number): number { return this.lasting(i) * newsRent(this.T, this.newsFx, i); }
+  private lasting(i: number) { return this.base(i) * this.heat * (this.own[i] && this.players[this.own[i].p].boost ? 2 : 1); }
+  private get newsFx() { return this.news && this.T.news[this.news.i].fx; }
+  private cost(i: number, level: number) { return buildCost(this.price(i), level) * newsBuild(this.newsFx); }
   private base(i: number): number {
     const o = this.own[i];
     if (!o) return 0;
@@ -91,11 +114,11 @@ export class Juragan implements Game {
   }
   worth(p: number) { const { land, build } = this.assets(p); return this.players[p].cash + land + build; }
   private assetsOf(p: number) { return Object.keys(this.own).map(Number).filter((i) => this.own[i].p === p); }
-  private takeoverCost(i: number) { return takeoverOf(this.rent(i)); }
+  private takeoverCost(i: number) { return takeoverOf(Math.max(this.lasting(i), this.rent(i))); }
   /** Satu tingkat tiap giliran, dan lahan yang baru dibeli belum boleh dibangun di giliran yang sama */
   private canBuild(i: number, p: number) {
     const o = this.own[i];
-    return !this.built && !this.bought.includes(i) && o?.p === p && this.B[i].t === "prop" && o.level < MAX_LEVEL && this.players[p].cash >= buildCost(this.price(i), o.level + 1);
+    return !this.built && !this.bought.includes(i) && o?.p === p && this.B[i].t === "prop" && o.level < MAX_LEVEL && this.players[p].cash >= this.cost(i, o.level + 1);
   }
   private sites(p: number) { return this.B.flatMap((_, i) => (this.canBuild(i, p) ? [i] : [])); }
   private canRush(p: number) { const o = this.own[this.players[p].pos]; return o?.p === p && this.players[p].card === "kilat" && o.level + 2 <= MAX_LEVEL; }
@@ -119,11 +142,24 @@ export class Juragan implements Game {
 
   // ---------- uang ----------
 
+  /** Satu-satunya tempat uang berpindah, supaya layar bisa memperlihatkannya. null = bank */
+  private flow(from: number | null, to: number | null, n: number) {
+    if (n <= 0) return;
+    if (from !== null) this.players[from].cash -= n;
+    if (to !== null) this.players[to].cash += n;
+    this.ev.push({ t: "pay", p: from === null ? "" : this.players[from].id, q: to === null ? "" : this.players[to].id, n });
+    this.lagMs += PAY_MS;
+  }
   /** Bayar seadanya; tidak pernah membuat bangkrut */
   private give(p: number, n: number, to: number | null) {
     const paid = Math.min(this.players[p].cash, n);
-    this.players[p].cash -= paid;
-    if (to === null) this.pot += paid; else this.players[to].cash += paid;
+    this.flow(p, to, paid);
+    if (to === null) this.pot += paid;
+    else if (this.lease !== null) {
+      this.tally.paid[p] += paid; this.tally.got[to] += paid;
+      this.income[this.lease] = (this.income[this.lease] ?? 0) + paid;
+      if (paid > (this.priciest?.n ?? 0)) this.priciest = { n: paid, from: p, to, tile: this.lease };
+    }
   }
   /** Tagihan pemain yang sedang jalan. Kalau uangnya kurang dia memilih sendiri: jual petak, atau pinjam. */
   private pay(p: number, n: number, to: number | null) {
@@ -138,6 +174,7 @@ export class Juragan implements Game {
   }
   private charge(p: number, n: number, to: number) {
     this.ev.push(say(`{p} bayar sewa ${n} ke {q}`, this.players[p].id, this.players[to].id));
+    this.lease = this.players[p].pos;
     this.pay(p, n, to);
     this.offerTakeover(p);
   }
@@ -164,8 +201,8 @@ export class Juragan implements Game {
       need(m?.t === "sell" && Number.isInteger(m.tile) && this.own[m.tile]?.p === p, "Pilih petak yang dijual, atau pinjam");
       const got = saleOf(this.base(m.tile)); // tanpa pengali akhir permainan, supaya uang baru tidak terus tercetak
       delete this.own[m.tile];
-      me.cash += got;
       this.ev.push(say(`{p} jual ${this.T.tiles[m.tile]} ${got}`, id));
+      this.flow(null, p, got);
       if (me.cash < n && !me.loaned) { this.seq++; return; }
     }
     this.debt = null;
@@ -197,7 +234,8 @@ export class Juragan implements Game {
       case "takeover": case "ambil3": case "ambilmark": {
         const i = a.tile!;
         this.ev.push(say(`{p} ambil alih ${this.T.tiles[i]} dari {q}`, me.id, foe.id));
-        me.cash -= a.cost; foe.cash += a.cost;
+        this.flow(p, a.victim, a.cost);
+        this.tally.taken[p]++;
         this.own[i] = { p, level: this.own[i].level };
         // Putaran pertama cuma dapat tanahnya; mulai putaran kedua boleh langsung dibangun
         if (this.round < 2) this.bought.push(i);
@@ -205,8 +243,8 @@ export class Juragan implements Game {
       }
       case "palak": {
         const n = Math.min(PALAK, foe.cash);
-        foe.cash -= n; me.cash += n;
         this.ev.push(say(`{p} palak ${n} dari {q}`, me.id, foe.id));
+        this.flow(a.victim, p, n);
         break;
       }
       case "lapor": this.toJail(a.victim); break;
@@ -281,8 +319,9 @@ export class Juragan implements Game {
     this.ev.push({ t: "move", p: me.id, from, steps });
     this.lagMs += Math.abs(steps) * stepMs(steps) + 500;
     if (steps > 0 && from + steps >= SIZE && (this.rounds !== null || this.round < DRY)) {
-      me.cash += SALARY;
-      this.ev.push(say(`{p} lewat ${this.T.tiles[0]}, dapat ${SALARY}`, me.id));
+      const pay = SALARY * (this.newsFx && "salary" in this.newsFx ? this.newsFx.salary : 1);
+      this.ev.push(say(`{p} lewat ${this.T.tiles[0]}, dapat ${pay}`, me.id));
+      this.flow(null, p, pay);
     }
     this.land(p);
   }
@@ -308,7 +347,7 @@ export class Juragan implements Game {
       case "free":
         if (this.pot) {
           this.ev.push(say(`{p} dapat uang kas ${this.pot}`, me.id));
-          me.cash += this.pot;
+          this.flow(null, p, this.pot);
           this.pot = 0;
         }
         return;
@@ -319,6 +358,7 @@ export class Juragan implements Game {
         // Berhenti di lahan sendiri: boleh membangun satu tingkat di situ
         if (o.p === p) { if (this.canBuild(i, p)) this.phase = "offer"; return; }
         const n = this.rent(i);
+        if (!n) { this.ev.push(say(`{p} gratis sewa di ${name}`, me.id)); return this.offerTakeover(p); }
         if (me.card === "gratis" || me.card === "diskon") { this.due = { n, to: o.p }; this.phase = "rent"; return; }
         this.charge(p, n, o.p);
       }
@@ -329,8 +369,8 @@ export class Juragan implements Game {
     const me = this.players[p];
     const sum = "money" in fx ? fx.money : "each" in fx ? fx.each : "salary" in fx ? SALARY : 0;
     if (sum) this.ev.push(say(`{p} ${sum > 0 ? "dapat" : "bayar"} ${Math.abs(sum)}${"each" in fx ? (sum > 0 ? " dari tiap pemain" : " ke tiap pemain") : ""}`, me.id));
-    if ("money" in fx) { if (fx.money > 0) me.cash += fx.money; else this.pay(p, -fx.money, null); }
-    else if ("salary" in fx) me.cash += SALARY;
+    if ("money" in fx) { if (fx.money > 0) this.flow(null, p, fx.money); else this.pay(p, -fx.money, null); }
+    else if ("salary" in fx) this.flow(null, p, SALARY);
     else if ("each" in fx) {
       this.players.forEach((x, q) => {
         if (q === p || x.out) return;
@@ -348,7 +388,7 @@ export class Juragan implements Game {
     else if ("gamble" in fx) {
       const lucky = this.rng() < 0.5;
       this.ev.push(say(lucky ? `{p} untung ${fx.gamble}` : `{p} rugi ${fx.gamble}`, me.id));
-      if (lucky) me.cash += fx.gamble; else this.pay(p, fx.gamble, null);
+      if (lucky) this.flow(null, p, fx.gamble); else this.pay(p, fx.gamble, null);
     }
     else if ("rob" in fx || "alms" in fx) {
       const foes = this.players.flatMap((x, q) => (q !== p && !x.out ? [q] : [])).sort((a, b) => this.players[b].cash - this.players[a].cash);
@@ -404,6 +444,7 @@ export class Juragan implements Game {
   /** Setelah langkah selesai: bangkrut, keputusan yang ditunggu, atau pindah giliran. */
   private settle() {
     this.seq++;
+    if (this.phase !== "debt") this.lease = null;
     for (const [i, o] of Object.entries(this.own)) if (this.players[o.p].out) delete this.own[+i];
     for (const x of this.players) if (x.out) x.card = null;
     const alive = this.players.filter((x) => !x.out);
@@ -412,13 +453,16 @@ export class Juragan implements Game {
     if (me.out) this.phase = "roll";
     if (this.phase !== "roll") return;
     if (this.again && !me.out && !me.jailed) { this.ev.push(say(this.treat ? "{p} jalan lagi" : "{p} dapat angka kembar, jalan lagi", me.id)); this.treat = false; return; }
-    this.doubles = 0;
+    this.doubles = this.asked = 0;
     this.again = this.built = this.treat = false;
     this.bought = [];
     do {
       this.cur = (this.cur + 1) % this.players.length;
       if (this.cur === this.first) {
         this.round++;
+        this.players.forEach((x, k) => this.worths[k].push(x.out ? 0 : this.worth(k)));
+        if (this.news && this.round > this.news.until) this.news = null;
+        if (this.round % NEWS_EVERY === 0 && this.round < (this.rounds ?? 200)) this.breaking();
         if (this.round === this.rounds) this.ev.push(say("Putaran terakhir"));
         if (this.rounds === null && this.round === DRY) this.ev.push(say("Gaji berhenti, sewa jadi 2x"));
         else if (this.rounds === null && this.heat > heat(this.round - 1)) this.ev.push(say(`Sewa naik jadi ${this.heat}x`));
@@ -430,6 +474,92 @@ export class Juragan implements Game {
     // Batas 200 hanya jaring pengaman untuk mode sampai bangkrut
     if (this.round > (this.rounds ?? 200)) this.finish();
   }
+  /** Kejadian untuk seluruh papan; tidak berulang sebelum semuanya pernah keluar */
+  private breaking() {
+    // Gaji dobel percuma begitu gajinya sendiri sudah berhenti
+    const useful = (i: number) => !("salary" in this.T.news[i].fx) || this.rounds !== null || this.round < DRY;
+    if (!this.upcoming.some(useful)) this.upcoming = shuffle([...this.T.news.keys()], this.rng);
+    const i = this.upcoming.splice(this.upcoming.findIndex(useful), 1)[0], fx = this.T.news[i].fx;
+    this.ev.push({ t: "news", i }, say(`Kabar: ${this.T.news[i].text}`));
+    this.lagMs += CARD_MS + 200;
+    if ("pay" in fx) this.players.forEach((x, p) => { if (x.out) return; if (fx.pay > 0) this.flow(null, p, fx.pay); else this.give(p, -fx.pay, null); });
+    else this.news = { i, until: this.round + NEWS_LAST - 1 };
+  }
+
+  // ---------- tukar petak ----------
+
+  private propose(p: number, m: any) {
+    need(this.asked < MAX_ASKS, `Cuma boleh menawar ${MAX_ASKS} kali tiap giliran`);
+    const to = this.players.findIndex((x) => x.id === m.target), cash = m.cash ?? 0;
+    need(to >= 0 && to !== p && !this.players[to].out, "Pilih lawan tukarnya");
+    const mine = (xs: unknown, who: number): xs is number[] => Array.isArray(xs) && xs.length <= MAX_TILES && new Set(xs).size === xs.length && xs.every((i) => Number.isInteger(i) && this.own[i]?.p === who);
+    need(mine(m.give, p) && mine(m.get, to), `Pilih petak yang ditukar, paling banyak ${MAX_TILES} dari tiap pihak`);
+    need(m.give.length + m.get.length > 0, "Pilih minimal satu petak");
+    need(Number.isInteger(cash), "Jumlah uangnya tidak sah");
+    need(cash <= this.players[p].cash, "Uangmu tidak cukup");
+    need(-cash <= this.players[to].cash, "Uangnya tidak cukup");
+    this.asked++;
+    this.deal = { by: p, to, give: [...m.give], get: [...m.get], cash };
+    this.phase = "trade";
+    this.ev.push(say("{p} menawar tukar petak ke {q}", this.players[p].id, this.players[to].id));
+    this.seq++;
+  }
+  private answerDeal(m: any) {
+    need(m?.t === "accept" || m?.t === "decline", "Terima atau tolak tawarannya");
+    const d = this.deal!, a = this.players[d.by], b = this.players[d.to];
+    this.deal = null;
+    this.phase = "roll";
+    this.seq++;
+    if (m.t === "decline") { this.ev.push(say("{p} tidak mau tawaran {q}", b.id, a.id)); return; }
+    this.own = this.swapped(d);
+    const list = (xs: number[], cash: number) => [...xs.map((i) => this.T.tiles[i]), ...(cash > 0 ? [`uang ${cash}`] : [])].join(" + ") || "gratis";
+    this.ev.push(say(`{p} sepakat tukar dengan {q}: ${list(d.give, d.cash)} untuk ${list(d.get, -d.cash)}`, a.id, b.id));
+    if (d.cash > 0) this.flow(d.by, d.to, d.cash); else this.flow(d.to, d.by, -d.cash);
+    this.tally.traded[d.by]++; this.tally.traded[d.to]++;
+  }
+  private swapped(d: Deal) {
+    const own = { ...this.own };
+    for (const i of d.give) own[i] = { p: d.to, level: own[i].level };
+    for (const i of d.get) own[i] = { p: d.by, level: own[i].level };
+    return own;
+  }
+  /** Nilai semua petak p menurut bot: harga, bangunan, dan bonus kalau satu warna (hampir) lengkap */
+  private value(p: number, own: Record<number, Own>) {
+    let sum = 0;
+    const kinds = new Map<string, number[]>();
+    this.B.forEach((t, i) => { if (this.price(i)) { const k = t.t === "prop" ? `g${t.group}` : t.t; kinds.set(k, [...(kinds.get(k) ?? []), i]); } });
+    for (const [k, all] of kinds) {
+      const held = all.filter((i) => own[i]?.p === p), worth = held.reduce((x, i) => x + this.price(i), 0);
+      sum += worth + held.reduce((x, i) => x + builtCost(this.price(i), own[i].level), 0);
+      if (k[0] !== "g") sum += held.length > 1 ? held.length * 50 : 0;
+      else if (held.length === all.length) sum += worth * 0.8;
+      else if (held.length === all.length - 1) sum += worth * 0.2;
+    }
+    return sum;
+  }
+  private gains(d: Deal) {
+    const own = this.swapped(d), gain = (p: number) => this.value(p, own) - this.value(p, this.own);
+    return { by: gain(d.by) - d.cash, to: gain(d.to) + d.cash };
+  }
+  /** Bot mau kalau dia untung, dan untungnya tidak kalah jauh dari yang menawar */
+  private fair(d: Deal) {
+    const g = this.gains(d), cash = this.players[d.to].cash;
+    return g.to >= 20 + 0.4 * Math.max(0, g.by) && cash + d.cash >= Math.min(50, cash);
+  }
+  /** Bot mencari petak terakhir yang melengkapi satu warna */
+  private wish(p: number): Deal | null {
+    for (let i = 0; i < SIZE; i++) {
+      const o = this.own[i];
+      if (this.B[i].t !== "prop" || !o || o.p === p || !this.group(i).every((j) => j === i || this.own[j]?.p === p)) continue;
+      for (let cash = this.price(i); cash <= this.players[p].cash - 150; cash += 10) {
+        const d = { by: p, to: o.p, give: [], get: [i], cash };
+        if (this.gains(d).by < 20) break;
+        if (this.fair(d)) return d;
+      }
+    }
+    return null;
+  }
+
   private finish() {
     this.round = Math.min(this.round, this.rounds ?? 200);
     this.phase = "roll";
@@ -438,6 +568,8 @@ export class Juragan implements Game {
   }
   step(): GameEvent[] {
     this.seq++;
+    // Berhenti karena batas putaran sudah tercatat waktu putarannya berganti
+    if (this.players.filter((x) => !x.out).length === 1) this.players.forEach((x, k) => this.worths[k].push(x.out ? 0 : this.worth(k)));
     this.winner = this.players.map((x, i) => ({ x, w: x.out ? -1 : this.worth(i) })).reduce((a, b) => (b.w > a.w ? b : a)).x.id;
     return [{ t: "win", p: this.winner }];
   }
@@ -477,7 +609,9 @@ export class Juragan implements Game {
         return this.ev;
       }
       case "offer": return this.answer(p, i, m);
+      case "trade": this.answerDeal(m); return this.ev;
     }
+    if (m?.t === "trade") { this.lagMs = 0; this.propose(p, m); return this.ev; }
     if (m?.t === "card") { this.lagMs = 0; this.playCard(p, m); return this.ev; }
     need(m?.t === "roll", "Pesan tidak dikenal");
     this.roll();
@@ -498,20 +632,21 @@ export class Juragan implements Game {
     }
     this.phase = "roll";
     if (m.t === "card") {
-      const cost = buildCost(this.price(i), o.level + 1);
+      const cost = this.cost(i, o.level + 1);
       this.useCard(p);
-      me.cash -= cost; o.level += 2; this.built = true;
+      o.level += 2; this.built = true; this.tally.built[p] += 2;
       this.ev.push(say(`{p} bangun ${levelName(this.T, o.level)} di ${this.T.tiles[i]}`, me.id));
+      this.flow(p, null, cost);
     } else if (m.t === "buy" && this.own[at]?.p === p) {
       const level = ++this.own[at].level;
-      me.cash -= buildCost(this.price(at), level);
-      this.built = true;
+      this.built = true; this.tally.built[p]++;
       this.ev.push(say(`{p} bangun ${levelName(this.T, level)} di ${this.T.tiles[at]}`, me.id));
+      this.flow(p, null, this.cost(at, level));
     } else if (m.t === "buy") {
-      me.cash -= this.price(i);
       this.own[i] = { p, level: 0 };
       this.bought.push(i);
       this.ev.push(say(`{p} beli ${this.T.tiles[i]}`, me.id));
+      this.flow(p, null, this.price(i));
     }
     this.settle();
     return this.ev;
@@ -543,6 +678,7 @@ export class Juragan implements Game {
       case "rent": return this.act(id, { t: "pay" });
       case "swap": return this.act(id, { t: "keep", fresh: false });
       case "react": return this.act(id, { t: "allow" });
+      case "trade": return this.act(id, { t: "decline" });
     }
     const ev: GameEvent[] = [];
     while (this.phase === "debt" && this.turn === id && !this.closing) {
@@ -556,6 +692,7 @@ export class Juragan implements Game {
     const p = this.cur, me = this.players[p], i = me.pos, o = this.own[i];
     const spare = (n: number, keep: number) => me.cash - n >= keep;
     switch (this.phase) {
+      case "trade": return this.act(id, { t: this.fair(this.deal!) ? "accept" : "decline" });
       case "react": {
         const a = this.attack!, level = a.tile === null ? 0 : this.own[a.tile].level;
         return this.act(id, { t: a.kind !== "takeover" || level > 0 || this.price(a.tile!) >= 200 ? "block" : "allow" });
@@ -571,16 +708,20 @@ export class Juragan implements Game {
       }
       case "offer": {
         if (i === 0) {
-          const best = this.sites(p).filter((x) => spare(buildCost(this.price(x), this.own[x].level + 1), 150)).pop();
+          const best = this.sites(p).filter((x) => spare(this.cost(x, this.own[x].level + 1), 150)).pop();
           return this.act(id, best === undefined ? { t: "skip" } : { t: "buy", tile: best });
         }
         if (o?.p === p && this.canRush(p)) return this.act(id, { t: "card" });
-        if (o?.p === p) return this.act(id, { t: spare(buildCost(this.price(i), o.level + 1), 150) ? "buy" : "skip" });
+        if (o?.p === p) return this.act(id, { t: spare(this.cost(i, o.level + 1), 150) ? "buy" : "skip" });
         if (o && this.cardTakes(p) && o.level >= 1) return this.act(id, { t: "card" });
         if (o && (o.level > OPEN_TAKE || me.cash < this.takeoverCost(i))) return this.act(id, { t: "skip" });
         const completes = this.group(i).every((j) => j === i || this.own[j]?.p === p);
         return this.act(id, { t: spare(o ? this.takeoverCost(i) : this.price(i), completes ? 60 : 150) ? "buy" : "skip" });
       }
+    }
+    if (!this.asked && this.round >= this.nagged[p] + 4 && this.rng() < 0.5) {
+      const d = this.wish(p);
+      if (d) { this.nagged[p] = this.round; return this.act(id, { t: "trade", target: this.players[d.to].id, give: d.give, get: d.get, cash: d.cash }); }
     }
     if (this.playable(p)) {
       const rich = this.players.filter((x) => !x.out && x !== me).sort((a, b) => b.cash - a.cash)[0];
@@ -607,10 +748,10 @@ export class Juragan implements Game {
       kind: "juragan" as const, turn: this.turn, winner: this.winner, theme: this.theme, phase: this.phase,
       round: this.round, rounds: this.rounds, heat: this.heat, dice: this.dice, pot: this.pot, card: this.lastCard,
       players: this.players.map((x, k) => ({ id: x.id, pos: x.pos, cash: x.cash, worth: x.out ? 0 : this.worth(k), ...this.assets(k), jailed: x.jailed, out: x.out, loaned: x.loaned, holding: !!x.card, boost: x.boost })),
-      own: Object.entries(this.own).map(([k, v]) => ({ tile: +k, p: this.players[v.p].id, level: v.level, rent: this.B[+k].t === "util" ? this.heat * (this.players[v.p].boost ? 2 : 1) * utilRent(this.group(+k).filter((j) => this.own[j]?.p === v.p).length) : this.rent(+k) })),
+      own: Object.entries(this.own).map(([k, v]) => ({ tile: +k, p: this.players[v.p].id, level: v.level, rent: this.B[+k].t === "util" ? newsRent(this.T, this.newsFx, +k) * this.heat * (this.players[v.p].boost ? 2 : 1) * utilRent(this.group(+k).filter((j) => this.own[j]?.p === v.p).length) : this.rent(+k) })),
       offer: this.phase !== "offer" ? null : i === 0
         ? { tile: 0, price: 0, from: null, build: 0, card: false, sites: this.sites(p) } : o?.p === p
-        ? { tile: i, price: buildCost(this.price(i), o.level + 1), from: null, build: o.level + 1, card: mine && this.canRush(p), sites: [] }
+        ? { tile: i, price: this.cost(i, o.level + 1), from: null, build: o.level + 1, card: mine && this.canRush(p), sites: [] }
         : { tile: i, price: !o ? this.price(i) : o.level <= OPEN_TAKE && me.cash >= this.takeoverCost(i) ? this.takeoverCost(i) : null, from: o ? this.players[o.p].id : null, build: 0, card: mine && this.cardTakes(p), sites: [] },
       debt: this.debt && { n: this.debt.n, to: this.debt.to === null ? null : this.players[this.debt.to].id, loan: !me.loaned, sell: this.assetsOf(p).map((t) => ({ tile: t, price: saleOf(this.base(t)) })), auto: mine ? this.salePlan() : null },
       hand: self?.card ?? null, canPlay: roll && this.playable(p),
@@ -618,6 +759,21 @@ export class Juragan implements Game {
       swap: mine && this.phase === "swap" ? this.fresh : null,
       attack: mine && a ? { by: this.turn, kind: a.kind, tile: a.tile } : null,
       canRoll: roll,
+      canTrade: roll && this.asked < MAX_ASKS && Object.keys(this.own).length > 0,
+      trade: this.deal && { ...this.deal, by: this.players[this.deal.by].id, to: this.players[this.deal.to].id },
+      news: this.news,
+    };
+  }
+  recap(ids: string[]): Pick<RecapView, "chart" | "rows" | "facts"> {
+    const at = ids.map((id) => this.players.findIndex((x) => x.id === id)), row = (label: string, v: number[]) => ({ label, v: at.map((p) => v[p]) });
+    const best = Object.entries(this.income).sort((a, b) => b[1] - a[1])[0], holder = best && this.own[+best[0]], top = this.priciest;
+    return {
+      chart: { label: `Total kekayaan (${this.T.unit})`, x: "Putaran", lines: at.map((p) => this.worths[p]) },
+      rows: [row("Uang di tangan", this.players.map((x) => x.cash)), row("Harga petak", this.players.map((x, p) => (x.out ? 0 : this.assets(p).land))), row("Nilai bangunan", this.players.map((x, p) => (x.out ? 0 : this.assets(p).build))), row("Sewa diterima", this.tally.got), row("Sewa dibayar", this.tally.paid), row("Tingkat dibangun", this.tally.built), row("Ambil alih", this.tally.taken), row("Tukar petak", this.tally.traded)],
+      facts: [
+        ...(best ? [{ label: "Petak paling cuan", text: `${this.T.tiles[+best[0]]}, menghasilkan ${best[1]} dari sewa${holder ? ". Terakhir milik {p}" : ""}`, p: holder ? this.players[holder.p].id : "", q: "" }] : []),
+        ...(top ? [{ label: "Sewa termahal", text: `{p} bayar ${top.n} ke {q} di ${this.T.tiles[top.tile]}`, p: this.players[top.from].id, q: this.players[top.to].id }] : []),
+      ],
     };
   }
 }

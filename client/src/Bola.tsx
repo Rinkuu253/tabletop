@@ -203,7 +203,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
   const hint = ready0 ? "Formasimu sudah terkunci" : line === "Ronde dimulai" ? `${game.target === 1 ? "Gol pertama menang" : `Duluan ${game.target} gol menang`}${game.bestOf > 1 ? " babak" : ""}. Serang ke ${portrait ? "atas" : "kanan"}` : game.left <= 20 && !game.winner ? `Sisa ${game.left} tendangan` : line;
   const team = (p: number) => {
     const on = !moving && (game.setup ? !game.setup.ready.includes(game.ids[p]) : game.turn === game.ids[p]);
-    return <div className={`bo-team p${p}${on ? " on" : ""}`}><span className="who">{seat(p)?.name}{away(seat(p))}</span>{game.bestOf > 1 && <span className="bo-sets" role="img" aria-label={`${sets[p]} babak`}>{Array.from({ length: (game.bestOf + 1) / 2 }, (_, i) => <i key={i} className={i < sets[p] ? "won-set" : ""} />)}</span>}{on && <Timer game={game} />}</div>;
+    return <div className={`bo-team p${p}${on ? " on" : ""}`} data-seat={seat(p)?.id}><span className="who">{seat(p)?.name}{away(seat(p))}</span>{game.bestOf > 1 && <span className="bo-sets" role="img" aria-label={`${sets[p]} babak`}>{Array.from({ length: (game.bestOf + 1) / 2 }, (_, i) => <i key={i} className={i < sets[p] ? "won-set" : ""} />)}</span>}{on && <Timer game={game} />}</div>;
   };
   const left = game.side ? 1 : 0, right = 1 - left;
   return (

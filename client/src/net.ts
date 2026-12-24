@@ -89,6 +89,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function attach(r: Room) {
   room = r;
   r.onMessage("view", (view: RoomView) => { if (room === r) set({ view, status: "on" }); });
+  r.onMessage("sticker", (m: Sticker) => { if (room === r) stickerSubs.forEach((f) => f(m)); });
   r.onMessage("oops", (msg: string) => { if (room === r) oops(msg); });
   r.onDrop(() => { if (room === r) set({ status: "reconnecting" }); });
   r.onReconnect(() => { if (room === r) { set({ status: "on" }); r.send("sync"); } });
@@ -145,6 +146,11 @@ export function leave() {
 export const send = (type: string, payload?: unknown) => { if (net.status === "on") room?.send(type, payload); };
 /** Bentuk aksinya tergantung game; server yang memeriksa. */
 export const act = (a: { t: string; [k: string]: unknown }) => send("action", a);
+
+/** Reaksi cepat dari pemain p, nomor k di Stickers.tsx */
+export interface Sticker { p: string; k: number }
+const stickerSubs = new Set<(s: Sticker) => void>();
+export const onSticker = (f: (s: Sticker) => void) => { stickerSubs.add(f); return () => { stickerSubs.delete(f); }; };
 
 let oopsNo = 0;
 export const oops = (msg: string) => set({ oops: { n: ++oopsNo, msg } });
