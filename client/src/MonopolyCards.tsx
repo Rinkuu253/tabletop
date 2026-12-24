@@ -155,11 +155,11 @@ export function ChanceCard({ who, text, theme, onClose }: { who: string; text: s
       <div className={`chance-card ${passive ? moodOf(fx) : "secret"}`}>
         <div className="chance-back" aria-hidden="true"><b>?</b><span>{theme.chance}</span></div>
         <div className="chance-face">
-          <button className="chance-x" aria-label="Tutup kartu" onClick={onClose}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
           <small>{who} ambil {theme.chance}</small>
           <svg viewBox="0 0 24 24" width="76" height="76" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PICTURE[pictureOf(fx)]} /></svg>
           <strong>{passive ? text : "Kartu aksi!"}</strong>
           <p>{passive ? effectText(fx, theme) : who === "Kamu" ? "Masuk ke tanganmu" : `Isinya cuma ${who} yang tahu`}</p>
+          <button className="btn" onClick={onClose}>Tutup</button>
         </div>
       </div>
     </div>
