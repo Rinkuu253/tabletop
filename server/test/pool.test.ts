@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Pool, rack } from "../src/pool.js";
-import { BALLS, free, groupOf, isOut, KITCHEN, LONG, MAX_POWER, OUT, R, sight, simulate, WIDE, type Balls } from "../src/table8.js";
+import { BALLS, free, groupOf, isOut, KITCHEN, LONG, MAX_POWER, OUT, R, sight, simulate, WIDE, type Balls, type Spin } from "../src/table8.js";
 import { seeded } from "./rng.js";
 
 /** Meja kosong dengan bola yang disebut saja */
@@ -46,6 +46,44 @@ describe("fisika billiard", () => {
       all++; if (simulate(b, dx * 300, dy * 300, false).first === look.ball) same++;
     }
     expect(all).toBeGreaterThan(50); expect(same / all).toBeGreaterThan(0.95);
+  });
+});
+
+describe("spin", () => {
+  /** Letak bola putih setengah detik setelah kena bola 3 yang lurus di depannya */
+  const after = (spin: Spin) => {
+    const { frames } = simulate(lay({ 0: [70, 50], 3: [100, 50] }), 200, 0, true, spin), hit = frames.findIndex((f) => f[6] > 100.01);
+    return frames[hit + 30][0] - frames[hit][0];
+  };
+  it("atas maju, tengah berhenti, bawah mundur", () => {
+    expect(after([0, 1])).toBeGreaterThan(8); expect(Math.abs(after([0, 0]))).toBeLessThan(2); expect(after([0, -1])).toBeLessThan(-6);
+    expect(after([0, -0.5])).toBeGreaterThan(after([0, -1]));
+  });
+  it("samping membelokkan bola putih di bantalan, ke sisi yang disodok, di keempat bantalan", () => {
+    for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) for (const side of [-1, 1]) {
+      const from: [number, number] = [70, 50], r = simulate(lay({ 0: from }), dx * 160, dy * 160, true, [side, 0]);
+      const end = r.frames.findLast((f) => f[0] !== OUT)!, right = (end[0] - from[0]) * -dy + (end[1] - from[1]) * dx;
+      expect(Math.sign(right)).toBe(side); expect(Math.abs(right)).toBeGreaterThan(5);
+    }
+  });
+  it("arah garis bidik sesudah kena cocok dengan jalannya", () => {
+    const b = lay({ 0: [70, 50], 3: [100, 50] });
+    expect(sight(b, 1, 0, [0, 0]).cx).toBeCloseTo(0); expect(sight(b, 1, 0, [0, 1]).cx).toBeGreaterThan(0.2); expect(sight(b, 1, 0, [0, -1]).cx).toBeLessThan(-0.2);
+    expect(sight(lay({ 0: [70, 50] }), 0, -1, [1, 0]).cx).toBeGreaterThan(0.1); expect(sight(lay({ 0: [70, 50] }), 0, -1, [1, 0]).cy).toBeGreaterThan(0);
+  });
+  it("selalu berhenti dan hasilnya sama dengan atau tanpa rekaman", () => {
+    for (let s = 1; s <= 40; s++) {
+      const rng = seeded(s), a = rng() * 7, v = MAX_POWER * rng(), spin: Spin = [rng() * 1.4 - 0.7, rng() * 1.4 - 0.7], b = rack(rng), r = simulate(b, Math.cos(a) * v, Math.sin(a) * v, true, spin);
+      expect(simulate(b, Math.cos(a) * v, Math.sin(a) * v, false, spin).balls).toEqual(r.balls); expect(r.ms).toBeLessThan(13_900);
+      for (let i = 0; i < BALLS; i++) expect(isOut(r.balls, i) || (r.balls[i * 2] > -0.5 && r.balls[i * 2] < LONG + 0.5 && r.balls[i * 2 + 1] > -0.5 && r.balls[i * 2 + 1] < WIDE + 0.5)).toBe(true);
+    }
+  });
+  it("server memotong titik sodok ke pinggir bola dan mengirimnya ke semua pemain", () => {
+    const g = game({ 0: [50, 50], 3: [100, 50], 8: [30, 20] }), shot = shoot(g, 90, 0, { sx: 30, sy: -40 }).find((e) => e.t === "shot");
+    expect(shot).toMatchObject({ sx: 0.6, sy: -0.8 });
+    const plain = game({ 0: [50, 50], 3: [100, 50], 8: [30, 20] });
+    expect(shoot(plain, 90, 0).find((e) => e.t === "shot")).toMatchObject({ sx: 0, sy: 0 });
+    expect(() => shoot(game({ 0: [50, 50], 3: [100, 50] }), 90, 0, { sx: "1" })).toThrow(); expect(() => shoot(game({ 0: [50, 50], 3: [100, 50] }), 90, 0, { sy: null, sx: NaN })).toThrow();
   });
 });
 
