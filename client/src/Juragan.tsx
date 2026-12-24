@@ -387,7 +387,7 @@ function Players({ view, game, play, nameOf, rules, slim = false }: Shared & { s
         const active = (play.busy ? play.who : game.turn) === p.id && !game.winner;
         return (
           <li key={p.id} className={`${active ? "active" : ""}${p.out ? " out" : ""}`} data-seat={p.id}>
-            <i className={`dot p${k}`} /><span className="who">{nameOf(p.id)}{p.id === rich && CROWN}{p.boost && <em className="boost">sewa 2x</em>}{p.holding && <i className="held" role="img" aria-label="Menyimpan kartu aksi" />}</span>
+            <i className={`dot p${k}`} /><span className="who">{nameOf(p.id)}{p.id === rich && CROWN}{p.boost && <em className="boost" title="Sewanya sedang 2x">{slim ? "2x" : "sewa 2x"}</em>}{p.holding && <i className="held" role="img" aria-label="Menyimpan kartu aksi" />}</span>
             <b>{p.out ? "bangkrut" : <>{!slim && <Cash n={play.cash[p.id]} />}{play.cash[p.id]}</>}</b>
             <small>{p.out || (slim && !p.jailed && !presence(s)) ? "" : presence(s) ? presence(s) : p.jailed ? "tertahan" : <><span className="lots">{game.own.filter((o) => o.p === p.id).length} petak, </span>total {p.worth}</>}</small>
             {active && game.turn === p.id && <Timer game={game} />}
