@@ -3,7 +3,9 @@
 import { deck52 } from "./capsa.js";
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
 import type { GameEvent, PCard, RecapView, Suit, TrufRound, TrufView } from "./protocol.js";
-import { chooseBid, choosePlay, strength } from "./truf-bot.js";
+import type { BotLevel } from "./bots.js";
+import { pickAny, slips } from "./ponder.js";
+import { chooseBid, choosePlay, NOISE, SAMPLES, strength } from "./truf-bot.js";
 import { bidOf, gain, legal, num, over, SUIT_WORD } from "./truf-rules.js";
 
 interface Player { id: string; hand: PCard[]; bid: PCard | null; /** Geseran saat jumlah tebakan pas 13 */ shift: number; took: number }
@@ -142,15 +144,16 @@ export class Truf implements Game {
     return ev;
   }
 
-  timeout(id: string) { return this.auto(id, 12); }
-  bot(id: string) { return this.auto(id); }
-  private auto(id: string, samples?: number): GameEvent[] {
+  timeout(id: string) { return this.auto(id, "sedang"); }
+  bot(id: string, level: BotLevel = "sedang") { return this.auto(id, level); }
+  private auto(id: string, level: BotLevel): GameEvent[] {
     const i = this.players.findIndex((p) => p.id === id), me = this.players[i];
-    if (this.phase === "bid") return this.act(id, { t: "bid", id: chooseBid(me.hand, () => this.rng() * 0.35).id });
+    if (this.phase === "bid") return this.act(id, { t: "bid", id: chooseBid(me.hand, () => this.rng() * NOISE[level]).id });
     if (this.phase === "shift") {
       // Penebak tertinggi menaikkan kalau kartunya memang lebih kuat dari tebakannya
       return this.act(id, { t: "shift", by: strength(me.hand, this.trump!) > this.value(me) ? 1 : -1 });
     }
+    if (slips(level, this.rng, 0.6, 0.06)) return this.act(id, { t: "play", id: pickAny(this.playable(), this.rng).id });
     const gone = new Set([...this.seen, ...me.hand.map((c) => c.id)]);
     const unseen = this.players.flatMap((p) => p.hand).filter((c) => !gone.has(c.id));
     const card = choosePlay({
@@ -158,7 +161,7 @@ export class Truf implements Game {
       known: this.players.map((p) => (p !== me && p.bid && !this.seen.includes(p.bid.id) ? p.bid : null)), empty: this.empty,
       trick: this.trick.map((x) => ({ p: this.players.findIndex((p) => p.id === x.p), card: x.card })),
       trump: this.trump!, broken: this.broken, took: this.took, targets: this.targets,
-    }, this.rng, samples);
+    }, this.rng, SAMPLES[level]);
     return this.act(id, { t: "play", id: card.id });
   }
 

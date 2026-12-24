@@ -24,14 +24,17 @@ export function play(g: Game, ids: string[], levels: Levels, rng: Rng, time?: (i
 }
 export function duel(gameId: GameId, up: BotLevel, down: BotLevel, games: number, { mode = GAMES[gameId].modes[0] ?? "", players = Math.min(4, SEATS[gameId][1]), seed = 1 } = {}): Duel {
   const n = Math.max(players, SEATS[gameId][0]), ids = Array.from({ length: n }, (_, i) => `p${i}`);
+  /** Main berpasangan: temannya ikut setingkat */
+  const pair = gameId === "truf";
   let share = 0, sum = 0, count = 0, max = 0;
   for (let k = 0; k < games; k++) {
     // Kursi dan yang jalan duluan digilir terpisah, supaya tidak ada yang selalu untung
-    const rng = seeded(seed * 100_003 + Math.floor(k / n)), hero = ids[k % n], levels = Object.fromEntries(ids.map((id) => [id, id === hero ? up : down]));
+    const rng = seeded(seed * 100_003 + Math.floor(k / n)), hero = ids[k % n], levels = Object.fromEntries(ids.map((id, i) => [id, i === k % n || (pair && i % 2 === (k % n) % 2) ? up : down]));
     const g = GAMES[gameId].create(ids, mode, Math.floor(k / n) % n, rng);
     play(g, ids, levels, rng, (id, ms) => { if (id === hero) { sum += ms; count++; max = Math.max(max, ms); } });
     const won = g.winners ?? [g.winner];
+    if (pair) { share += Number(won.includes(hero)); continue; }
     share += g.winner === "draw" ? 1 / n : won.includes(hero) ? 1 / won.length : 0;
   }
-  return { share: share / games, fair: 1 / n, games, avg: sum / Math.max(1, count), max };
+  return { share: share / games, fair: pair ? 0.5 : 1 / n, games, avg: sum / Math.max(1, count), max };
 }

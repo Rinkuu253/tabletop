@@ -67,6 +67,7 @@ it("semua game: deploy di tengah ronde, pemain kembali ke kursi, kartu, dan gili
   // Meja yang masih di lobby juga ikut pindah
   const lobby = track(await new Client("http://127.0.0.1:25701").create("kartu", { pid: pid("lobi"), name: "Lobi", game: "catur" }));
   await until(() => lobby.view, "lobby");
+  lobby.room.send("level", "sulit"); await until(() => lobby.view!.level === "sulit", "tingkat bot");
   await wait(2500); // bot sempat jalan
   const fresh = await boot(25702);
   // Selama dua server hidup bersamaan, mejanya tetap milik yang lama
@@ -105,7 +106,7 @@ it("semua game: deploy di tengah ronde, pemain kembali ke kursi, kartu, dan gili
   const alive = new Client("http://127.0.0.1:25702");
   const l2 = track(await alive.joinById(lobby.view!.code, { pid: pid("lobi"), name: "Lobi" }));
   await until(() => l2.view, "lobby kembali");
-  expect(l2.view).toMatchObject({ phase: "lobby", gameId: "catur", host: lobby.view!.you });
+  expect(l2.view).toMatchObject({ phase: "lobby", gameId: "catur", level: "sulit", host: lobby.view!.you });
 
   // Rondenya benar-benar jalan lagi, bukan cuma tampil
   const uno = tables.find((t) => t.game === "satu")!, n = uno.people[0].view!.events.at(-1)!.n;

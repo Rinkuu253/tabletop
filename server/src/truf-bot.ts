@@ -1,10 +1,14 @@
 // Bot Truf. Hanya memakai yang memang boleh dia tahu: tangannya, kartu yang sudah keluar, kartu tebakan yang dibuka,
 // dan siapa yang ketahuan habis lambangnya. Tangan orang lain dibagi acak berkali-kali, lalu dicari langkah yang hasilnya paling baik.
+import type { BotLevel } from "./bots.js";
 import { shuffle, type Rng } from "./game.js";
 import type { PCard, Suit } from "./protocol.js";
 import { bidOf, gain, legal, num, over } from "./truf-rules.js";
 
-const SAMPLES = 36;
+/** Banyaknya kemungkinan tangan lawan yang dibayangkan bot menurut tingkatnya */
+export const SAMPLES: Record<BotLevel, number> = { pemula: 1, mudah: 1, sedang: 6, sulit: 60 };
+/** Seberapa meleset perkiraan tebakannya */
+export const NOISE: Record<BotLevel, number> = { pemula: 5, mudah: 5, sedang: 0.8, sulit: 0.1 };
 
 /** Perkiraan jumlah trik dari satu tangan kalau trufnya `trump` */
 export function strength(hand: PCard[], trump: Suit) {
@@ -109,7 +113,7 @@ function finish(s: Scene, hands: PCard[][], first: PCard): number {
   return gain(s.targets[mine], took[mine]) - 0.9 * gain(s.targets[1 - mine], took[1 - mine]);
 }
 
-export function choosePlay(s: Scene, rng: Rng, samples = SAMPLES): PCard {
+export function choosePlay(s: Scene, rng: Rng, samples: number): PCard {
   const ok = legal(s.hand, s.trick[0]?.card.suit ?? null, s.trump, s.broken);
   if (ok.length === 1) return ok[0];
   const sum = ok.map(() => 0);

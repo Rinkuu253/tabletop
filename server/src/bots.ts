@@ -12,6 +12,7 @@ const EXTRA: Partial<Record<GameId, BotLevel[]>> = { catur: ["pemula"] };
 /** Game yang botnya sama saja di semua tingkat, dan alasannya. Game baru yang botnya belum punya tingkat: daftarkan di sini */
 export const NO_LEVEL: Partial<Record<GameId, string>> = {
   ular: "Ular Tangga murni untung-untungan, jadi semua bot sama kuatnya.",
+  receh: "Di Kartu Receh yang dinilai selera, jadi tidak ada bot yang lebih jago.",
 };
 /** Tingkat yang bisa dipilih di game ini; kosong = tidak ada bedanya */
 export const levelsOf = (id: GameId): BotLevel[] => (NO_LEVEL[id] ? [] : [...(EXTRA[id] ?? []), "mudah", "sedang", "sulit"]);

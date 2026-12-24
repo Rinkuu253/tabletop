@@ -2,6 +2,8 @@
 import { deck52 } from "./capsa.js";
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
 import type { EmpatSatuView, GameEvent, PCard, RecapView } from "./protocol.js";
+import type { BotLevel } from "./bots.js";
+import { pickAny, ponder, slips } from "./ponder.js";
 import { rank, tally, worth } from "./empatsatu-rules.js";
 
 interface Player { id: string; hand: PCard[]; pile: PCard[]; score: number; wins: number; closes: number; takes: number; best: number; /** Lambang yang pernah dia pungut di ronde ini */ wants: number[] }
@@ -12,7 +14,7 @@ function hope(hand: PCard[]) {
   for (let s = 0; s < 4; s++) {
     let own = 0, off = 0, n = 0;
     for (const c of hand) if (c.suit === s) { own += worth(c); n++; } else off += worth(c);
-    best = Math.max(best, own - off * 0.4 + (4 - n) * 3.5);
+    if (n) best = Math.max(best, own - off * 0.4 + (4 - n) * 3.5);
   }
   return best;
 }
@@ -31,6 +33,8 @@ export class EmpatSatu implements Game {
   private taken: string | null = null;
   /** Banyaknya giliran yang sudah lewat di ronde ini */
   private turns = 0;
+  /** Hanya di salinan yang dibayangkan bot: menaksir isi tumpukan dari beberapa kartu saja, supaya cepat */
+  private rough = false;
   readonly clockMs = 30_000;
   readonly pauseMs = 10_000;
 
@@ -125,19 +129,46 @@ export class EmpatSatu implements Game {
     return Math.max(...all.filter((x) => !keep || x !== c).map((x) => hope(all.filter((y) => y !== x))));
   }
   timeout(id: string) { return this.bot(id); }
-  bot(id: string): GameEvent[] {
-    const me = this.players[this.cur];
-    if (this.phase === "discard") return this.act(id, { t: "discard", id: this.toss(me.hand).id });
+  blur(id: string, rng: Rng) {
+    const foes = this.players.filter((p) => p.id !== id), pool = shuffle([...this.deck, ...foes.flatMap((p) => p.hand)], rng);
+    for (const p of foes) p.hand = pool.splice(0, p.hand.length);
+    this.deck = pool;
+    this.rough = true;
+  }
+  /** Semua langkah yang sah untuk yang sedang jalan */
+  private choices(): Record<string, unknown>[] {
+    const { hand } = this.players[this.cur];
+    if (this.phase === "discard") return hand.filter((c) => c.id !== this.taken).map((c) => ({ t: "discard", id: c.id }));
+    return [...(this.deck.length ? [{ t: "draw" }] : []), ...(this.offer ? [{ t: "take" }] : []), ...(!this.deck.length || this.suited(hand) ? [{ t: "close" }] : [])];
+  }
+  /** Unggul berapa poin dari rata-rata lawan, 0-1 */
+  private lead(id: string) {
+    const v = (p: Player) => p.score + (this.phase === "show" || this.winner ? 0 : tally(p.hand).value), foes = this.players.filter((p) => p.id !== id);
+    return 0.5 + (v(this.players.find((p) => p.id === id)!) - foes.reduce((n, p) => n + v(p), 0) / foes.length) / 200;
+  }
+  bot(id: string, level: BotLevel = "sedang"): GameEvent[] {
+    // Mudah: sering asal ambil dan asal buang, tapi tidak asal menutup
+    if (slips(level, this.rng, 0.3, 0.05)) return this.act(id, pickAny(this.choices().filter((m, _, all) => m.t !== "close" || all.length === 1), this.rng));
+    if (level === "sulit") {
+      const usual = this.plain(id), all = this.choices(), first = all.find((m) => m.t === usual.t && m.id === usual.id)!;
+      return this.act(id, ponder<EmpatSatu, Record<string, unknown>>(this, id, [first, ...all.filter((m) => m !== first)], this.rng, { steps: 4000, depth: 40, habit: true, done: (g) => g.phase === "show", score: (g) => g.lead(id) }));
+    }
+    return this.act(id, this.plain(id));
+  }
+  /** Langkah bot biasa */
+  private plain(id: string): Record<string, unknown> {
+    const me = this.players.find((p) => p.id === id)!;
+    if (this.phase === "discard") return { t: "discard", id: this.toss(me.hand).id };
     const mine = tally(me.hand).value, laps = this.turns / this.players.length;
     // Makin lama ronde berjalan makin besar peluang lawan sudah bagus, jadi batas menutupnya turun
-    if (this.suited(me.hand) && mine >= CLOSE[this.players.length - 2] - laps * 0.5) return this.act(id, { t: "close" });
+    if (this.suited(me.hand) && mine >= CLOSE[this.players.length - 2] - laps * 0.5) return { t: "close" };
     const { offer } = this;
-    if (!this.deck.length) return this.act(id, { t: offer && this.after(me.hand, offer, true) > hope(me.hand) ? "take" : "close" });
-    if (!offer) return this.act(id, { t: "draw" });
+    if (!this.deck.length) return { t: offer && this.after(me.hand, offer, true) > hope(me.hand) ? "take" : "close" };
+    if (!offer) return { t: "draw" };
     // Yang belum terlihat olehnya: tumpukan dan tangan lawan, dihitung sama rata
-    const unseen = [...this.deck, ...this.players.filter((p) => p !== me).flatMap((p) => p.hand)];
+    const unseen = this.rough ? this.deck.slice(0, 6) : [...this.deck, ...this.players.filter((p) => p !== me).flatMap((p) => p.hand)];
     const blind = unseen.reduce((n, c) => n + this.after(me.hand, c, false), 0) / unseen.length;
-    return this.act(id, { t: this.after(me.hand, offer, true) > blind ? "take" : "draw" });
+    return { t: this.after(me.hand, offer, true) > blind ? "take" : "draw" };
   }
 
   seat(id: string) {

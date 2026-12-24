@@ -1,5 +1,7 @@
 // Bohong Dong: masukkan kartu tertutup sambil mengaku isinya apa. Siapa pun boleh menuduh; yang salah mengangkut sekotak.
 import { BEKAL, BEKAL_KINDS, boxOf, honest, MAX_PLAY, WILDS, type Bekal } from "./bohong-cards.js";
+import type { BotLevel } from "./bots.js";
+import { pickAny, ponder, slips } from "./ponder.js";
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
 import type { BekalCard, BohongView, GameEvent } from "./protocol.js";
 
@@ -136,8 +138,37 @@ export class Bohong implements Game {
     return this.act(id, { t: "play", ids: [c.id], claim: c.kind === "campur" ? this.kinds[0] : c.kind });
   }
   /** Bot cuma memakai tangannya sendiri dan yang terlihat semua orang */
-  bot(id: string): GameEvent[] {
+  /** Isi kotak dan tangan lawan dibagi acak dari kartu yang tidak ada di tangannya */
+  blur(id: string, rng: Rng) {
+    const me = this.of(id), left = [...this.kinds.flatMap((k) => Array<Bekal>(this.copies).fill(k)), ...Array<Bekal>(WILDS).fill("campur")];
+    for (const c of me.hand) left.splice(left.indexOf(c.kind), 1);
+    const pool = shuffle(left, rng);
+    for (const p of this.players) if (p !== me) p.hand = p.hand.map((c) => ({ id: c.id, kind: pool.pop()! }));
+    this.pile = this.pile.map(() => pool.pop()!);
+    if (this.last && this.last.p !== id) this.last = { p: this.last.p, cards: this.pile.slice(-this.last.cards.length) };
+  }
+  /** Pilihan tingkat Sulit: jujur, menitip satu atau dua kartu, atau lewat */
+  private choices(p: { hand: BekalCard[] }): Record<string, unknown>[] {
+    const of = (k: Bekal) => p.hand.filter((c) => c.kind === k), wild = of("campur"), out: Record<string, unknown>[] = [];
+    const claims = this.claim ? [this.claim] : [...this.kinds].sort((a, b) => of(b).length - of(a).length).slice(0, 3);
+    for (const claim of claims) {
+      const own = of(claim).slice(0, MAX_PLAY), junk = p.hand.filter((c) => c.kind !== claim && c.kind !== "campur").sort((a, b) => of(a.kind).length - of(b.kind).length);
+      for (const cards of [own, [...own, ...junk.slice(0, 1)], [...own, ...junk.slice(0, 2)], [...own, ...wild.slice(0, 1)], [...own, ...wild]])
+        if (cards.length && cards.length <= MAX_PLAY && !out.some((m) => m.claim === claim && (m.ids as string[]).join() === cards.map((c) => c.id).join())) out.push({ t: "play", ids: cards.map((c) => c.id), claim });
+    }
+    return this.claim ? [...out, { t: "pass" }] : out;
+  }
+  bot(id: string, level: BotLevel = "sedang"): GameEvent[] {
     const p = this.of(id);
+    if (slips(level, this.rng, 0.6)) {
+      if (this.phase === "window") return this.act(id, { t: this.rng() < 0.3 ? "lie" : "trust" });
+      return this.act(id, { t: "play", ids: shuffle(p.hand.map((c) => c.id), this.rng).slice(0, 1 + Math.floor(this.rng() * 2)), claim: pickAny(this.kinds, this.rng) });
+    }
+    if (level === "sulit" && this.phase === "turn") return this.act(id, ponder<Bohong, Record<string, unknown>>(this, id, this.choices(p), this.rng, { steps: 6000, depth: 60, score: (g) => {
+      if (g.winner) return Number(g.winner === id);
+      const v = g.players.map((x) => 1 / (x.hand.length + 1.5) ** 1.5);
+      return v[g.players.findIndex((x) => x.id === id)] / v.reduce((a, b) => a + b, 0);
+    } }));
     if (this.phase === "window") return this.act(id, { t: this.rng() < this.doubt(p) ? "lie" : "trust" });
     const wild = p.hand.filter((c) => c.kind === "campur"), of = (k: Bekal) => p.hand.filter((c) => c.kind === k);
     const count = this.kinds.map((k) => ({ k, n: of(k).length })).sort((a, b) => b.n - a.n || this.rng() - 0.5);

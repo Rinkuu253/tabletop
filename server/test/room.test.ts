@@ -396,3 +396,22 @@ it("truf: host menukar pasangan sebelum main, dan yang berhadapan satu tim", asy
   for (const c of hand(b)) expect(a.raw).not.toContain(`"${c.id}"`);
   await a.room.leave(); await b.room.leave();
 });
+
+it("tingkat bot: host yang memilih, ikut pindah game, dan tidak bisa diganti di tengah ronde", async () => {
+  const a = track(await client().create("kartu", { pid: pid("lv"), name: "Ani" }));
+  await until(() => a.view);
+  const b = track(await client().joinById(a.view!.code, { pid: pid("lw"), name: "Budi" }));
+  await until(() => b.view);
+  expect(a.view!.level).toBe("sedang");
+  b.room.send("level", "sulit"); await until(() => b.oops.length); expect(a.view!.level).toBe("sedang");
+  a.room.send("level", "constructor"); a.room.send("level", "sulit"); await until(() => b.view!.level === "sulit");
+  a.room.send("addBot"); a.room.send("addBot"); await until(() => a.view!.seats.length === 4);
+  expect(new Set(a.view!.seats.map((s) => s.name)).size).toBe(4);
+  a.room.send("game", "catur"); await until(() => a.view!.gameId === "catur"); expect(a.view!.level).toBe("sulit");
+  a.room.send("level", "pemula"); await until(() => a.view!.level === "pemula");
+  a.room.send("game", "gaple"); await until(() => a.view!.gameId === "gaple"); expect(a.view!.level).toBe("mudah");
+  a.room.send("start"); await until(() => a.view!.game);
+  a.room.send("level", "sulit"); a.room.send("sync"); await new Promise((r) => setTimeout(r, 200));
+  expect(a.view!.level).toBe("mudah");
+  await a.room.leave(); await b.room.leave();
+});

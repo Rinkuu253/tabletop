@@ -48,13 +48,15 @@ interface Options<G> {
   steps: number;
   /** Salinan dihentikan setelah sekian langkah, lalu dinilai dengan score() */
   depth?: number;
+  /** Salinan juga berhenti begitu ini terpenuhi, misalnya rondenya selesai */
+  done?: (g: G) => boolean;
   /** Nilai akhir untuk pemain ini, 0-1; bawaannya 1 kalau menang */
   score?: (g: G) => number;
   /** Pilihan pertama adalah kebiasaan bot biasa: baru ditinggalkan kalau ada yang jelas lebih baik, bukan karena kebetulan */
   habit?: boolean;
 }
 /** Pilihan terbaik untuk pemain ini. Pilihan yang jelas kalah dicoret bertahap supaya langkahnya dipakai untuk yang bersaing */
-export function ponder<G extends Ponderable, M>(game: G, id: string, moves: M[], rng: Rng, { steps, depth = 600, score, habit = false }: Options<G>): M {
+export function ponder<G extends Ponderable, M>(game: G, id: string, moves: M[], rng: Rng, { steps, depth = 600, done, score, habit = false }: Options<G>): M {
   if (moves.length < 2) return moves[0];
   const fast = quickRng(rng);
   let live = moves.map((m) => ({ m, sum: 0, sq: 0 })), n = 0, used = 0;
@@ -66,7 +68,7 @@ export function ponder<G extends Ponderable, M>(game: G, id: string, moves: M[],
       const g = duplicate(world, fast, fast);
       g.act(id, x.m);
       let k = 1;
-      for (; !g.winner && k < depth; k++) { const [a] = g.actors; if (a) g.bot(a); else g.step!(); }
+      for (; !g.winner && k < depth && !done?.(g); k++) { const [a] = g.actors; if (a) g.bot(a); else g.step!(); }
       used += k;
       let v = score ? score(g) : g.winner === id ? 1 : g.winner === "draw" ? 0.5 : 0;
       if (habit) { if (x === live[0]) base = v; v -= base; }

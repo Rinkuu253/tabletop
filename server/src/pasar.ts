@@ -1,5 +1,7 @@
 // Juragan Pasar: kumpulkan barang sejenis sampai lapaknya lengkap, tagih lawan, dan jaga lapakmu dari yang usil.
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
+import type { BotLevel } from "./bots.js";
+import { pickAny, ponder, slips } from "./ponder.js";
 import {
   DEAL, GOODS, goalOfPasar, HAND_MAX, isFull, IURAN, needOf, PASAR, PASAR_KINDS, payment, PLAYS, rentOf, UTANG, worth,
   type GoodsId, type PasarAct, type PasarCard, type Stall,
@@ -279,21 +281,37 @@ export class Pasar implements Game {
     if (this.phase === "discard" || p.hand.length > HAND_MAX) { this.phase = "discard"; return this.act(id, { t: "discard", ids: this.dump(p) }); }
     return this.act(id, { t: "end" });
   }
-  bot(id: string): GameEvent[] {
+  blur(id: string, rng: Rng) {
+    const foes = this.players.filter((p) => p.id !== id), pool = shuffle([...this.deck, ...foes.flatMap((p) => p.hand)], rng);
+    for (const p of foes) p.hand = pool.splice(0, p.hand.length);
+    this.deck = pool;
+  }
+  /** Kekuatan satu pemain: lapak yang jadi, yang hampir jadi, uang, dan kartu di tangan */
+  private power(p: Player) {
+    return p.stalls.reduce((n, s) => n + (isFull(s) ? 14 + (s.lock ? 2 : 0) : 7 * (s.cards.length / needOf(s.g)) ** 1.5), 1) + worth(p.cash) * 0.35 + Math.min(HAND_MAX, p.hand.length) * 0.8;
+  }
+  private share(id: string) { const v = this.players.map((p) => this.power(p) ** 2), i = this.players.findIndex((p) => p.id === id); return this.winner ? Number(this.winner === id) : v[i] / v.reduce((a, b) => a + b, 0); }
+  bot(id: string, level: BotLevel = "sedang"): GameEvent[] {
     const p = this.players.find((x) => x.id === id)!;
+    const think = (moves: Record<string, unknown>[]) => this.act(id, ponder<Pasar, Record<string, unknown>>(this, id, moves, this.rng, { steps: 2500, depth: 30, habit: true, score: (g) => g.share(id) }));
     if (this.phase === "ask") {
       const a = this.asks.find((x) => (x.refused ? x.p : x.q) === id)!;
+      if (level === "sulit" && p.hand.some((c) => c.kind === "ogah")) return think([a.n && !a.refused ? { t: "pay", q: a.q, ids: payment(p.cash, p.stalls, a.n) } : { t: "ok", q: a.q }, { t: "ogah", q: a.q }]);
+      if (slips(level, this.rng, 0.6)) return this.settle(p);
       const hurt = a.refused ? (a.g ? 9 : a.card ? 4 : a.n) : a.g ? 10 : a.card ? 5 : a.n - (worth(p.cash) >= a.n ? 2 : 0);
       if (p.hand.some((c) => c.kind === "ogah") && hurt >= 4 && this.rng() < 0.85) return this.answer(p, { t: "ogah", q: a.q });
       return this.settle(p);
     }
     if (this.phase === "discard") return this.timeout(id);
-    const go = this.plan(p);
-    return this.act(id, go ?? { t: "end" });
+    const all = this.plan(p);
+    if (slips(level, this.rng, 0.2)) return this.act(id, { t: "end" });
+    if (slips(level, this.rng, 0.6) && all.length) return this.act(id, pickAny(all, this.rng));
+    if (level === "sulit") return think([...all.slice(0, 5), { t: "end" }]);
+    return this.act(id, all[0] ?? { t: "end" });
   }
-  /** Langkah bot: semua kemungkinan diberi nilai, yang terbaik dimainkan */
-  private plan(p: Player): Record<string, unknown> | null {
-    if (this.plays <= 0) return null;
+  /** Langkah yang masuk akal, dari yang nilainya paling tinggi */
+  private plan(p: Player): Record<string, unknown>[] {
+    if (this.plays <= 0) return [];
     const foes = this.players.filter((x) => x !== p), has = (g: GoodsId, x = p) => x.stalls.find((s) => s.g === g)?.cards.length ?? 0;
     const rich = foes.reduce((a, b) => (this.done(b) * 6 + worth(b.cash) > this.done(a) * 6 + worth(a.cash) ? b : a));
     // Nilai menambah satu barang g ke lapakmu
@@ -302,8 +320,8 @@ export class Pasar implements Game {
     const bill = top ? rentOf(top.g, top.cards.length, top.lock) * this.boost : 0;
     const loose = foes.flatMap((f) => f.stalls.filter((s) => !isFull(s)).flatMap((s) => s.cards.map((c) => ({ f, c, g: this.spot(p, c.kind) }))));
     const loot = loose.reduce<(typeof loose)[number] | null>((a, x) => (add(x.g) > add(a?.g ?? null) ? x : a), null);
-    let best: Record<string, unknown> | null = null, high = 0;
-    const offer = (v: number, m: Record<string, unknown>) => { const x = v + this.rng() * 3; if (v > 0 && x > high) { high = x; best = m; } };
+    const all: { v: number; m: Record<string, unknown> }[] = [];
+    const offer = (v: number, m: Record<string, unknown>) => { if (v > 0) all.push({ v: v + this.rng() * 3, m }); };
     for (const c of p.hand) {
       const k = PASAR[c.kind], id = c.id;
       if (k.type === "uang") offer(8 + k.v * (worth(p.cash) < 6 ? 2 : 0.6), { t: "bank", id });
@@ -326,8 +344,8 @@ export class Pasar implements Game {
       }
     }
     // Tangan kepenuhan: lebih baik jadi uang daripada dibuang
-    if (!best && p.hand.length > HAND_MAX) { const c = [...p.hand].filter((x) => PASAR[x.kind].act).sort((a, b) => this.keep(p, a) - this.keep(p, b))[0]; if (c) return { t: "bank", id: c.id }; }
-    return best;
+    if (!all.length && p.hand.length > HAND_MAX) { const c = [...p.hand].filter((x) => PASAR[x.kind].act).sort((a, b) => this.keep(p, a) - this.keep(p, b))[0]; if (c) return [{ t: "bank", id: c.id }]; }
+    return all.sort((a, b) => b.v - a.v).map((x) => x.m);
   }
 
   // ---------- tampilan ----------
