@@ -15,7 +15,7 @@ const ROWS: Record<GameId, [string, Count][]> = {
   satu: [["Kartu dimainkan", on("play")], ["Kartu diambil", (e) => (e.t === "draw" ? [e.p, e.n] : null)], ["Kena skip", on("skip")], ["Tantangan berhasil", (e) => (e.t === "dare" && e.ok ? [e.p, 1] : null)]],
   capsa: [["Kombinasi keluar", on("combo")], ["Lewat", on("pass")]],
   blackjack: [["Tangan menang", log(/ menang \d/)], ["Tangan kalah", log(/ kalah \d/)], ["Double dan split", log(/ (?:double|split)$/)]],
-  juragan: [],
+  juragan: [], rempah: [],
   mahjong: [["Buang ubin", on("discard")], ["Pon, chi, kan", log(/ (?:PON|CHI|KAN)\b/)], ["Riichi", log(/ RIICHI/)]],
   gaple: [["Batu dimainkan", log(/ main \d/)], ["Lewat", log(/ lewat$/)]],
   remi: [["Ambil dari tumpukan", log(/ ambil dari tumpukan/)], ["Pungut buangan", log(/ pungut buangan/)]],
@@ -32,7 +32,7 @@ const ROWS: Record<GameId, [string, Count][]> = {
 const SCORE: Partial<Record<GameId, { label: string; low?: boolean }>> = {
   satu: { label: "Sisa kartu", low: true }, capsa: { label: "Sisa kartu", low: true }, cangkul: { label: "Sisa kartu", low: true }, gaple: { label: "Titik di tangan", low: true },
   remi: { label: "Kartu mati", low: true }, blackjack: { label: "Chip" }, poker: { label: "Chip" }, congklak: { label: "Biji di lumbung" }, ular: { label: "Petak" }, ludo: { label: "Pion sampai" },
-  xox: { label: "Poin" }, bola: { label: "Skor" }, pool: { label: "Skor" }, juragan: { label: "Total" },
+  xox: { label: "Poin" }, rempah: { label: "Poin" }, bola: { label: "Skor" }, pool: { label: "Skor" }, juragan: { label: "Total" },
 };
 const MAX_POINTS = 120;
 

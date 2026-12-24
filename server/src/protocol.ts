@@ -1,10 +1,11 @@
 // Tipe yang dipakai bersama server dan client (client hanya import type).
 import type { ActionId, ThemeId } from "./juragan-data.js";
+import type { CardId, Goods, RempahMap } from "./rempah-map.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang"
   /* sisi gelap UNO Flip */ | "mawar" | "toska" | "jingga" | "lembayung";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
-  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul";
+  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -85,6 +86,8 @@ export type GameEvent =
   | { t: "pay"; p: string; q: string; n: number }
   /** Kejadian papan Monopoly, nomor di THEMES[tema].news */
   | { t: "news"; i: number }
+  /** Jalur Rempah: hasil panen satu lemparan; dry = yang tidak dapat apa-apa dan menerima 1 kepeng */
+  | { t: "yield"; got: { p: string; good: number; n: number; tile: number }[]; dry: string[] }
   | { t: "discard"; p: string; tile: MjTile }
   | { t: "toss"; p: string; card: PCard }
   | { t: "die"; p: string; n: number }
@@ -415,9 +418,40 @@ export interface CangkulView extends BaseView {
   fresh: string[];
 }
 
+/** Barang selalu berupa 5 angka, urutannya sama dengan GOODS di rempah-map.ts */
+export interface RempahView extends BaseView {
+  kind: "rempah";
+  /** town dan route = menaruh kampung dan jalur awal; discard = yang kelebihan barang membuang separuh */
+  phase: "town" | "route" | "roll" | "discard" | "pirate" | "main" | "trade";
+  goal: number;
+  round: number;
+  map: RempahMap;
+  dice: [number, number] | null;
+  /** Petak yang ditempati perompak, -1 = belum datang */
+  pirate: number;
+  deck: number;
+  towns: { v: number; p: string; big: boolean }[];
+  routes: { e: number; p: string }[];
+  /** points tanpa kartu pusaka, kecuali permainannya sudah selesai */
+  players: { id: string; goods: number; coins: number; cards: number; guards: number; points: number; bonus: number; length: number; longest: boolean; admiral: boolean; /** Banyaknya barang yang masih harus dibuang */ owes: number }[];
+  hand: Goods;
+  cards: { id: CardId; ready: boolean }[];
+  /** Poin dari kartu pusakamu */
+  secret: number;
+  /** Berapa barang sejenis untuk 1 barang lain di pasar */
+  rates: Goods;
+  /** Tempat yang sah, walau barangnya belum cukup */
+  spots: { town: number[]; city: number[]; route: number[] };
+  can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean };
+  /** Angin Muson berlaku di giliranmu ini */
+  wind: boolean;
+  /** wait = yang belum menjawab. Kalau kosong, penawar memilih salah satu dari yes */
+  trade: { by: string; give: Goods; get: Goods; yes: string[]; no: string[]; wait: string[] } | null;
+}
+
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
-  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView;
+  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {
