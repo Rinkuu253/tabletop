@@ -1,6 +1,6 @@
 // Data papan dan tema. Tanpa import runtime karena client juga memakainya.
 // Tema baru = satu entri di THEMES; aturan main tidak perlu disentuh.
-export type ThemeId = "normal" | "wni" | "it" | "corporate";
+export type ThemeId = "normal" | "wni" | "it" | "corporate" | "kos" | "jakarta";
 
 export type Tile =
   | { t: "start" | "jail" | "free" | "gotojail" | "card" | "tax" }
@@ -36,8 +36,13 @@ export const stepMs = (steps: number) => Math.min(130, 1800 / Math.max(1, Math.a
 export const CARD_MS = 3200, /** Jeda tiap uang berpindah */ PAY_MS = 350, /** Jeda antar giliran: hasilnya sempat terbaca, kamera sempat pindah */ TURN_MS = 1000;
 
 /** Akhir permainan. "x" = sampai tinggal satu pemain */
-export const LENGTHS = ["30", "20", "x"] as const;
+export const LENGTHS = ["30", "20", "10", "x"] as const;
 export type Length = (typeof LENGTHS)[number];
+/**
+ * Mode Kilat: tiap pemain langsung memegang satu petak dari tiap kelas harga (murah, sedang, mahal).
+ * Harga petaknya dipotong dari modal, jadi total kekayaan awal semua orang sama walaupun petaknya diundi.
+ */
+export const KILAT = { rounds: 10, worth: 2200, deal: [[0, 1, 2], [3, 4, 5], [6, 7]] };
 /** Di mode "x", mulai putaran ini gaji berhenti dan sewa terus naik, supaya permainannya pasti selesai */
 export const DRY = 12, STEP = 5;
 /** Pengali sewa di mode "x": 1 dulu, 2 mulai putaran 12, 3 mulai putaran 17, dan seterusnya */
@@ -177,6 +182,40 @@ export const THEMES: Record<ThemeId, Theme> = {
     ], [
       ["Kejar target akhir kuartal", { rent: 2, on: [4] }], ["Bonus tahunan, gaji dobel", { salary: 2 }], ["Lift rusak semua", { rent: 0, on: "station" }],
       ["Rekrutmen besar-besaran", { build: 0.5 }], ["Kunjungan komisaris", { rent: 2, on: [6, 7] }], ["Efisiensi anggaran", { pay: -75 }],
+    ]),
+  kos: theme({ id: "kos", name: "Anak Kos", about: "Tagihan bulanan di mana-mana, dan Ibu Kos selalu ingat.", unit: "rb", house: "kamar", landmark: "Kos Sultan" },
+    lay(["Kiriman Ortu", "Kekunci di Luar", "Libur Semester", "Lewat Jam Malam"], "Drama Kos", [
+      "0 Burjo, C, 0 Warteg, U Token Listrik, 1 Fotokopian, 1 Rental Printer, C, 1 Jilid Skripsi, S Angkot Kampus",
+      "2 Laundry Kiloan, 2 Jasa Setrika, C, 2 Cuci Sepatu, U Wi-Fi Kos, 3 Pecel Lele, 3 Ayam Geprek, C, 3 Seblak Prasmanan",
+      "S Pangkalan Ojol, 4 Konter Kuota, 4 Barbershop, C, 4 Warung Madura, 5 Rental PS, X Uang Kebersihan, 5 Warnet, 5 Kedai Kopi",
+      "C, 6 Kos Putra, 6 Kos Putri, U Galon Isi Ulang, 6 Kos Campur, C, S Motor Teman, 7 Kos Eksklusif, 7 Apartemen Studio",
+    ]), [
+      ["Beasiswa cair", { money: 200 }], ["Ngajar les privat", { money: 100 }], ["Ibu kos nagih uang sewa", { money: -100 }], ["Kipas angin rusak, beli baru", { money: -50 }],
+      ["Jualan camilan ke teman satu kos", { each: 25 }], ["Ulang tahunmu ketahuan, disuruh traktir", { each: -25 }], ["Patungan beli rice cooker", { all: 50 }],
+      ["Minta makan ke teman yang baru gajian", { rob: 75 }], ["Teman belum dikirim uang, kamu talangi", { alms: 75 }], ["Paket kiriman dari rumah datang", { go: "Kiriman Ortu" }],
+      ["Diajak nugas di Apartemen Studio", { go: "Apartemen Studio" }], ["Angkot penuh, tunggu yang berikutnya", { station: true }], ["Pulang lewat tengah malam", { jail: true }],
+      ["Atap bocor, satu kamar kosong", { quake: true }], ["Musim mahasiswa baru, kamarmu rebutan", { boost: true }], ["Akrab sama penjaga kos", { action: true }],
+      ["Tukar kamar sama teman", { swap: true }], ["Kiriman telat, puasa dulu", { skip: true }],
+    ], [
+      ["Awal bulan, kiriman dobel", { salary: 2 }], ["Token habis, satu kos gelap", { rent: 0, on: "util" }], ["Musim skripsi, printer antre", { rent: 2, on: [1] }],
+      ["Mahasiswa baru cari kos", { rent: 2, on: [6, 7] }], ["Tukang langganan ibu kos lagi kosong", { build: 0.5 }], ["Uang kas kos ditagih", { pay: -75 }],
+    ]),
+  jakarta: theme({ id: "jakarta", name: "Jalanan Jakarta", about: "Dari Tanah Abang sampai SCBD, naik MRT dan KRL. Awas banjir.", unit: "jt", house: "lantai", landmark: "Pencakar Langit" },
+    lay(["Bundaran HI", "Pos Polisi", "Car Free Day", "Razia Ganjil Genap"], "Info Lalin", [
+      "0 Tanah Abang, 0 Senen, C, S KRL Manggarai, X Parkir Liar, 1 Glodok, 1 Kota Tua, C, 1 Mangga Dua",
+      "2 Jatinegara, C, 2 Cawang, 2 Tebet, U Gardu Listrik, 3 Grogol, S KRL Palmerah, 3 Slipi, 3 Cempaka Putih",
+      "4 Fatmawati, S MRT Lebak Bulus, 4 Cipete, 4 Blok M, X Tol Dalam Kota, 5 Pluit, 5 Kelapa Gading, C, 5 Kemang",
+      "6 Kuningan, U Pompa Air, 6 Menteng, 6 Senayan, S MRT Dukuh Atas, X Pajak Reklame, 7 Sudirman, C, 7 SCBD",
+    ]), [
+      ["Menang tender gedung baru", { money: 150 }], ["Dapat doorprize di pameran", { money: 75 }], ["Mobil diderek", { money: -100 }], ["Parkir di mal seharian", { money: -50 }],
+      ["Jual tiket konser ke teman-teman", { each: 25 }], ["Hujan deras, kamu yang bayar taksi", { each: -25 }], ["Foto-foto di Bundaran HI", { go: "Bundaran HI" }],
+      ["Nongkrong di Blok M", { go: "Blok M" }], ["Meeting dadakan di SCBD", { go: "SCBD" }], ["Belanja grosir di Tanah Abang", { go: "Tanah Abang" }],
+      ["Naik kereta biar tidak kena macet", { station: true }], ["Putar baliknya jauh banget", { back: 5 }], ["Nyelonong masuk jalur busway", { jail: true }],
+      ["Lampu hijau terus", { again: true }], ["Lampu merah paling lama se-Jakarta", { skip: true }], ["Proyek galian, semua bangunan retak", { quakeAll: true }],
+      ["Kawasanmu masuk berita", { boost: true }], ["PBB naik", { wealth: 10 }],
+    ], [
+      ["Banjir, Kemang sampai Pluit terendam", { rent: 0, on: [5] }], ["Jam pulang kantor, kereta penuh", { rent: 2, on: "station" }], ["Konser besar di Senayan", { rent: 2, on: [6] }],
+      ["Tanah Abang diserbu pembeli", { rent: 2, on: [0] }], ["Izin bangunan dipermudah", { build: 0.5 }], ["Bantuan warga cair", { pay: 100 }],
     ]),
 };
 

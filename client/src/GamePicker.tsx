@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BEST_OF, FIRST_TO, matchMode, readMode } from "../../server/src/pitch";
 import { SEATS, seatsText } from "../../server/src/seats";
-import { THEMES, type ThemeId } from "../../server/src/juragan-data";
+import { KILAT, THEMES, type ThemeId } from "../../server/src/juragan-data";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { CLASH, HOUSE, modeName, modeOf, PRESETS, rulesOf, type RuleId } from "../../server/src/uno-rules";
 import { MahjongGuide } from "./Guide";
@@ -11,7 +11,8 @@ import { send } from "./net";
 interface Option { id: string; name: string; about: string; /** Jumlah pemain */ seats?: string; off?: boolean }
 /** Akhir permainan Monopoly */
 const ENDS: Option[] = [
-  { id: "20", name: "20 putaran", about: "Berhenti setelah 20 putaran, yang paling kaya menang. Paling cepat." },
+  { id: "10", name: "Kilat", about: `Cuma ${KILAT.rounds} putaran. Modal ${KILAT.worth}, sebagian langsung berupa ${KILAT.deal.length} petak acak. Yang paling kaya menang.` },
+  { id: "20", name: "20 putaran", about: "Berhenti setelah 20 putaran, yang paling kaya menang." },
   { id: "30", name: "30 putaran", about: "Berhenti setelah 30 putaran, yang paling kaya menang." },
   { id: "x", name: "Sampai bangkrut", about: "Main terus sampai tinggal satu pemain. Mulai putaran 12 gaji berhenti dan sewa terus naik." },
 ];

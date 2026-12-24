@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ACTIONS, buildCost, CARD_MS, DRY, LANDMARK, levelName, PAY_MS, OPEN_TAKE, NEWS_EVERY, newsBuild, newsRent, newsText, JAIL, MAX_LEVEL, rentOf, SALARY, SIZE, stationRent, STEP, stepMs, TAX, TERM, THEMES, utilRent, type NewsFx, type Theme } from "../../server/src/juragan-data";
+import { ACTIONS, buildCost, CARD_MS, DRY, LANDMARK, levelName, PAY_MS, OPEN_TAKE, NEWS_EVERY, newsBuild, newsRent, newsText, JAIL, KILAT, MAX_LEVEL, rentOf, SALARY, SIZE, stationRent, STEP, stepMs, TAX, TERM, THEMES, utilRent, type NewsFx, type Theme } from "../../server/src/juragan-data";
 import type { GameEvent, JuraganView, RoomView } from "../../server/src/protocol";
 import { Die } from "./Die";
 import { flyCash, type Point } from "./fly";
@@ -347,7 +347,7 @@ function Rules({ view, game, theme, cards, close }: Shared & { close: () => void
   return (
     <Sheet label="Cara menang" close={close}>
       <h2>Cara menang</h2>
-      {game.rounds ? <p>Permainan berhenti setelah <b>{game.rounds} putaran</b>. Yang total kekayaannya paling besar menang. Kalau semua lawan bangkrut duluan, langsung menang.</p>
+      {game.rounds ? <p>Permainan berhenti setelah <b>{game.rounds} putaran</b>. Yang total kekayaannya paling besar menang. Kalau semua lawan bangkrut duluan, langsung menang.{game.rounds === KILAT.rounds && <> Di mode Kilat semua mulai dengan kekayaan {KILAT.worth}: {KILAT.deal.length} petak acak, sisanya uang.</>}</p>
         : <p>Main sampai <b>semua lawan bangkrut</b>. Mulai putaran {DRY} gaji berhenti dan sewa jadi 2x, lalu naik lagi tiap {STEP} putaran.</p>}
       <p>Total = uang + harga petak yang dimiliki + biaya bangunan. Jadi membeli petak tidak mengurangi totalmu.</p>
       <Standing view={view} game={game} />
