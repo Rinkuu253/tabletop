@@ -4,7 +4,7 @@ import { beatMs, beats } from "../../server/src/congklak";
 import type { CgStage, Spot } from "./congklak3d";
 import { act, oops } from "./net";
 import { useStage } from "./useStage";
-import { away, calm, Frame, lastLine, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
+import { away, calm, Frame, lastLine, Timer, TopBar, useQueue, useViewport, schedule } from "./parts";
 
 /** Titik biji yang tersebar rapi (pola bunga matahari), jumlahnya dibatasi supaya tetap terbaca */
 const seeds = (n: number, max: number) => Array.from({ length: Math.min(n, max) }, (_, i) => {
@@ -26,15 +26,12 @@ function Board({ view, game, portrait, short }: { view: RoomView; game: Congklak
   const busy = useQueue(view, async (e: GameEvent) => {
     if (e.t !== "sow") return;
     const ms = beatMs(e.steps);
-    // Tiap biji punya jadwal; perangkat lambat mengejar, tidak menumpuk telat sampai memakan waktu giliran
-    let due = performance.now();
+    const beat = schedule();
     for (const [i, n] of e.steps) {
       setPits((x) => x.map((v, k) => (k === i ? n : v)));
       setHot(i);
       stage.current?.step(i, n, ms * beats(n));
-      due += ms * beats(n);
-      const left = due - performance.now();
-      if (left > 0) await wait(left);
+      await beat(ms * beats(n));
     }
   }, () => { setPits(game.pits); setHot(null); stage.current?.sync(game.pits); });
 

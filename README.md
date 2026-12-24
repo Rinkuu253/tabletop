@@ -48,7 +48,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Juragan |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
-| `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `useStage.ts` | Panggung 3D Mahjong, Ludo, dan Congklak. Hanya digambar saat ada yang bergerak |
+| `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `juragan3d.ts`, `ular3d.ts`, `useStage.ts` | Panggung 3D tiap game; dadu dan pion bersama ada di `pieces3d.ts`. Hanya digambar saat ada yang bergerak |
 | `client/src/stage3d.ts`, `stage.ts` | Panggung 3D mini soccer (three.js, diunduh hanya saat main mini soccer) dan cadangan datarnya |
 | `server/src/pitch.ts` | Fisika mini soccer, dipakai server dan client. Jangan pakai sin/cos di sini: hasilnya harus sama persis di semua browser |
 | `server/src/combo.ts` | Kombinasi capsa, dipakai server dan client |

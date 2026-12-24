@@ -1,20 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { GameEvent, RoomView, UlarView } from "../../server/src/protocol";
-import { cellAt, END } from "../../server/src/ular";
+import { END } from "../../server/src/ular";
 import { Die } from "./Die";
 import { act } from "./net";
-import { Frame, lastLine, presence, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
-
-type XY = [number, number];
-type Jump = UlarView["jumps"][number];
-/** Titik tengah petak di layar; petak 0 = baris tunggu di bawah papan */
-const mid = (n: number): XY => { if (n < 1) return [0.6, 10.5]; const [x, y] = cellAt(n); return [x + 0.5, 9.5 - y]; };
-/** Titik di sepanjang ular atau tangga; t = 0 di `from` */
-function along(j: Jump, t: number): XY {
-  const [ax, ay] = mid(j.from), [bx, by] = mid(j.to), dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
-  const wave = j.to > j.from ? 0 : Math.sin(t * Math.PI * Math.max(2, Math.round(len / 1.3))) * 0.24 * Math.min(1, t * 5, (1 - t) * 5);
-  return [ax + dx * t - (dy / len) * wave, ay + dy * t + (dx / len) * wave];
-}
+import { calm, Frame, lastLine, presence, schedule, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
+import type { UlarStage } from "./ular3d";
+import { along, height, mid, type Jump, type XY } from "./ularpath";
+import { useStage } from "./useStage";
 
 function Ladder({ j }: { j: Jump }) {
   const [ax, ay] = mid(j.from), [bx, by] = mid(j.to), len = Math.hypot(bx - ax, by - ay);
@@ -47,17 +39,19 @@ export function Ular({ view, game }: { view: RoomView; game: UlarView }) {
   const { w, h } = useViewport();
   const portrait = h > w;
   const real = () => Object.fromEntries(game.players.map((p) => [p.id, { n: p.pos, xy: mid(p.pos) }]));
-  const [pos, setPos] = useState<Record<string, { n: number; xy: XY }>>(real);
+  const [pos, setPos] = useState<Record<string, { n: number; xy: XY; lift?: number }>>(real);
   const [rolling, setRolling] = useState(false);
   const [die, setDie] = useState(game.die);
-  const put = (p: string, n: number, xy = mid(n)) => setPos((x) => ({ ...x, [p]: { n, xy } }));
+  const put = (p: string, n: number, xy = mid(n), lift?: number) => setPos((x) => ({ ...x, [p]: { n, xy, lift } }));
   const busy = useQueue(view, async (e: GameEvent) => {
     if (e.t === "die") { setRolling(true); await wait(330); setDie(e.n); setRolling(false); await wait(150); }
     else if (e.t === "hop") {
-      for (let k = 1, at = e.from, way = 1; k <= e.die; k++) { if (at === END) way = -1; at += way; put(e.p, at); await wait(160); }
+      const beat = schedule();
+      for (let k = 1, at = e.from, way = 1; k <= e.die; k++) { if (at === END) way = -1; at += way; put(e.p, at); await beat(160); }
     } else if (e.t === "slide") {
-      await wait(150);
-      for (let i = 1; i <= 24; i++) { put(e.p, -1, along(e, i / 24)); await wait(28); }
+      const beat = schedule();
+      await beat(150);
+      for (let i = 1; i <= 24; i++) { put(e.p, -1, along(e, i / 24), height(e, i / 24)); await beat(28); }
       put(e.p, e.to);
     }
   }, () => { setPos(real()); setDie(game.die); });
@@ -87,21 +81,28 @@ export function Ular({ view, game }: { view: RoomView; game: UlarView }) {
     </>
   ), [JSON.stringify(game.jumps)]);
 
-  const board = (
-    <svg className="ludo-board ular-board" viewBox="-.200 -.200 10.400 11.200" role="img" aria-label={`Papan ular tangga. Tangga: ${ups.map((j) => `${j.from} ke ${j.to}`).join(", ")}. Ular: ${downs.map((j) => `${j.from} ke ${j.to}`).join(", ")}.`}>
+  /** Letak tiap pion; yang satu petak digeser supaya semuanya kelihatan */
+  const spots = game.players.map((p, i) => {
+    const at = pos[p.id] ?? { n: p.pos, xy: mid(p.pos) };
+    const same = at.n < 0 ? [p] : game.players.filter((q) => (pos[q.id]?.n ?? q.pos) === at.n);
+    const k = same.indexOf(p), many = same.length > 1, start = at.n === 0;
+    const dx = start ? k * 0.75 : many ? ((k % 3) - (Math.min(same.length, 3) - 1) / 2) * 0.3 : 0, dy = start || same.length < 4 ? 0 : (Math.floor(k / 3) - 0.5) * 0.36;
+    return { p, i, at, small: many && !start, x: at.xy[0] + dx, y: at.xy[1] + dy };
+  });
+  const { canvas, stage, on, flat } = useStage<UlarStage>(() => Promise.all([import("./ular3d"), document.fonts?.load("800 20px 'Bricolage Grotesque Variable'")]).then(([m]) => (el, giveUp) => m.ular3d(el, game.jumps, calm(), giveUp)), JSON.stringify(game.jumps));
+  const scene = { die: die ?? 1, rolling, pawns: spots.map((s) => ({ key: s.p.id, color: s.i, x: s.x, y: s.at.n === 0 ? 10.85 : s.y + 0.1, small: s.small, lit: s.p.id === game.turn && !busy, letter: (view.seats.find((q) => q.id === s.p.id)?.name[0] ?? "?").toUpperCase(), lift: s.at.lift })) };
+  useEffect(() => stage.current?.draw(scene), [JSON.stringify(scene), on]);
+  const about = `Papan ular tangga. Tangga: ${ups.map((j) => `${j.from} ke ${j.to}`).join(", ")}. Ular: ${downs.map((j) => `${j.from} ke ${j.to}`).join(", ")}.`;
+
+  const board = !flat ? <canvas ref={canvas} role="img" aria-label={about} /> : (
+    <svg className="ludo-board ular-board" viewBox="-.200 -.200 10.400 11.200" role="img" aria-label={about}>
       {art}
-      {game.players.map((p, i) => {
-        const at = pos[p.id] ?? { n: p.pos, xy: mid(p.pos) };
-        const same = at.n < 0 ? [p] : game.players.filter((q) => (pos[q.id]?.n ?? q.pos) === at.n);
-        const k = same.indexOf(p), many = same.length > 1, start = at.n === 0;
-        const dx = start ? k * 0.75 : many ? ((k % 3) - (Math.min(same.length, 3) - 1) / 2) * 0.3 : 0, dy = start || same.length < 4 ? 0 : (Math.floor(k / 3) - 0.5) * 0.36;
-        return (
-          <g key={p.id} className={`lp ular-pawn p${i}${at.n < 0 ? " sliding" : ""}`} style={{ transform: `translate(${at.xy[0] + dx}px, ${at.xy[1] + dy}px)` }}>
+      {spots.map(({ p, i, at, small, x, y }) => (
+          <g key={p.id} className={`lp ular-pawn p${i}${at.n < 0 ? " sliding" : ""}`} style={{ transform: `translate(${x}px, ${y}px)` }}>
             {p.id === game.turn && !busy && <circle r=".42" className="hit" />}
-            <circle r={many && !start ? 0.2 : 0.29} className="body" /><circle r={many && !start ? 0.08 : 0.12} className="dot-in" />
+            <circle r={small ? 0.2 : 0.29} className="body" /><circle r={small ? 0.08 : 0.12} className="dot-in" />
           </g>
-        );
-      })}
+      ))}
     </svg>
   );
   const players = (
@@ -119,14 +120,14 @@ export function Ular({ view, game }: { view: RoomView; game: UlarView }) {
   );
   const middle = (
     <div className="middle">
-      <div className="dice"><Die n={die ?? 1} rolling={rolling} /></div>
+      {flat && <div className="dice"><Die n={die ?? 1} rolling={rolling} /></div>}
       <div className="say" aria-live="polite"><strong>{status}</strong><span>{busy ? "" : lastLine(view) === "Ronde dimulai" ? `${ups.length} tangga dan ${downs.length} ular di papan ini` : lastLine(view)}</span></div>
     </div>
   );
   const button = <div className="jr-actions one"><button className="btn primary" disabled={!game.canRoll || busy} onClick={() => act({ t: "roll" })}>{mine || !game.turn || game.winner ? "Lempar dadu" : `Tunggu ${nameOf(game.turn)}`}</button></div>;
   return (
-    <Frame portrait={portrait} short={h < 480} cardW={80}>
-      <div className="juragan ludo ular">
+    <Frame portrait={portrait} short={h < 480} cardW={80} room="blue">
+      <div className={`juragan ludo ular${flat ? "" : " solid"}`}>
         {portrait ? <><TopBar view={view} />{players}<div className="ludo-fit">{board}</div>{middle}{button}</>
           : <><div className="ludo-fit">{board}</div><aside className="jr-panel"><TopBar view={view} />{players}{middle}{button}</aside></>}
       </div>

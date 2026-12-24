@@ -86,6 +86,11 @@ export function useQueue(view: RoomView, play: (e: GameEvent) => Promise<void> |
   return busy;
 }
 export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** Seperti wait(), tapi tiap langkah punya jadwal: perangkat lambat mengejar, tidak menumpuk telat sampai memakan waktu giliran */
+export function schedule() {
+  let due = performance.now();
+  return async (ms: number) => { due += ms; const left = due - performance.now(); if (left > 0) await wait(left); };
+}
 
 /** Elemen yang ditunjuk ref terbang dari kursi pemain setiap kali `n` berganti. */
 export function useLanding(n: number, from: string | null) {

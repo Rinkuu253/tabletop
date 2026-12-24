@@ -1,6 +1,6 @@
 // Alat bersama untuk panggung 3D: renderer, lampu, kamera yang selalu pas, dan pembersihan.
 import {
-  CanvasTexture, DirectionalLight, HemisphereLight, type Object3D, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
+  CanvasTexture, DirectionalLight, HemisphereLight, type Matrix4, type Object3D, PCFShadowMap, PerspectiveCamera, Plane, Raycaster, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { pacer, type Stage3D } from "./pace";
 
@@ -24,7 +24,7 @@ export const tooSlow = () => saved() >= FLAT;
 export function kit(canvas: HTMLCanvasElement, reach: number, redraw: () => void, giveUp: () => void) {
   const gl = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
   gl.shadowMap.enabled = true;
-  gl.shadowMap.type = PCFSoftShadowMap;
+  gl.shadowMap.type = PCFShadowMap;
   const world = new Scene(), camera = new PerspectiveCamera(30, 1, reach / 10, reach * 15);
   world.add(new HemisphereLight("#dfeaff", "#3b4a3a", 1.5));
   const sun = new DirectionalLight("#fff4dd", 2.8);
@@ -33,6 +33,7 @@ export function kit(canvas: HTMLCanvasElement, reach: number, redraw: () => void
   Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: reach / 5, far: reach * 3.2 });
   world.add(sun);
 
+  let whole: { m: Matrix4; x: number; y: number } | null = null;
   let size = [1, 1], level = Math.min(saved(), FLAT - 1), locked = false;
   const apply = () => {
     const q = LEVELS[level];
@@ -87,6 +88,17 @@ export function kit(canvas: HTMLCanvasElement, reach: number, redraw: () => void
       for (let i = 0; i < 24; i++) { const d = (near + far) / 2, v = at(d); if (v.x1 - v.x0 < 1.96 && v.y1 - v.y0 < 1.96) far = d; else near = d; }
       const v = at(far), e = camera.projectionMatrix.elements;
       e[8] += (v.x0 + v.x1) / 2; e[9] += (v.y0 + v.y1) / 2;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      whole = { m: camera.projectionMatrix.clone(), x: (v.x1 - v.x0) / 2 + 0.03, y: (v.y1 - v.y0) / 2 + 0.03 };
+    },
+    /** Memperbesar gambar dari fit() di sekitar titik itu tanpa keluar dari papan */
+    look(at: Vector3, zoom: number) {
+      if (!whole) return;
+      camera.projectionMatrix.copy(whole.m);
+      const p = at.clone().project(camera), e = camera.projectionMatrix.elements;
+      const hold = (n: number, edge: number) => { const room = Math.max(0, edge - 1 / zoom); return Math.max(-room, Math.min(room, n)); };
+      const x = hold(p.x, whole.x), y = hold(p.y, whole.y);
+      for (let c = 0; c < 16; c += 4) { e[c] = zoom * (e[c] - x * e[c + 3]); e[c + 1] = zoom * (e[c + 1] - y * e[c + 3]); }
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     },
     /** Titik di bidang datar setinggi y yang ditunjuk di layar, dalam koordinat `space` */

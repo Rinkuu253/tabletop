@@ -4,7 +4,7 @@ import { Die } from "./Die";
 import { act } from "./net";
 import type { LudoStage } from "./ludo3d";
 import { useStage } from "./useStage";
-import { calm, Frame, lastLine, presence, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
+import { calm, Frame, lastLine, presence, schedule, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
 
 const HOME = 56, SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
 type XY = [number, number];
@@ -58,8 +58,9 @@ export function Ludo({ view, game }: { view: RoomView; game: LudoView }) {
   const busy = useQueue(view, async (e: GameEvent) => {
     if (e.t === "die") { setRolling(true); await wait(330); setDie(e.n); setRolling(false); await wait(120); }
     else if (e.t === "pawn") {
-      if (e.to === -1 || e.from === -1) { put(e.p, e.pawn, e.to); await wait(220); }
-      else for (let at = e.from + 1; at <= e.to; at++) { put(e.p, e.pawn, at); await wait(105); }
+      const beat = schedule();
+      if (e.to === -1 || e.from === -1) { put(e.p, e.pawn, e.to); await beat(220); }
+      else for (let at = e.from + 1; at <= e.to; at++) { put(e.p, e.pawn, at); await beat(105); }
     }
   }, () => { setPos(real()); setDie(game.die); });
 

@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { BAIL, BOARD, buildCost, MAX_LEVEL, rentOf, SIZE, stationRent, TAX, THEMES, type Theme } from "../../server/src/juragan-data";
 import type { GameEvent, JuraganView, RoomView } from "../../server/src/protocol";
 import { Die } from "./Die";
+import type { JuraganFit, JuraganStage } from "./juragan3d";
+import { spot } from "./juraganspot";
 import { Modal } from "./Modal";
 import { act } from "./net";
-import { calm, Frame, lastLine, presence, sayLog, Timer, TopBar, useNewEvents, useViewport } from "./parts";
+import { calm, Frame, lastLine, presence, sayLog, schedule, Timer, TopBar, useNewEvents, useViewport } from "./parts";
+import { useStage } from "./useStage";
 
-/** Baris dan kolom petak di papan 7x7; petak 0 di kiri bawah, jalan searah jarum jam. */
-const spot = (i: number): [number, number] => (i < 6 ? [6 - i, 0] : i < 12 ? [0, i - 6] : i < 18 ? [i - 12, 6] : [6, 24 - i]);
 const priceOf = (i: number) => { const t = BOARD[i]; return "price" in t ? t.price : 0; };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -35,10 +36,11 @@ function usePlayback(view: RoomView, game: JuraganView) {
       if (e.t === "roll") { setCard(null); setRolling(true); await wait(550); setRolling(false); await wait(150); }
       else if (e.t === "card") { setCard(e.text); await wait(1300); }
       else if (e.t === "move") {
+        const beat = schedule();
         for (let k = 1; k <= Math.abs(e.steps) && alive.current; k++) {
           const at = (e.from + Math.sign(e.steps) * k + SIZE) % SIZE;
           setPos((x) => ({ ...x, [e.p]: at }));
-          await wait(130);
+          await beat(130);
         }
         if (!e.steps) await wait(300);
       }
@@ -74,7 +76,7 @@ export function Juragan({ view, game }: { view: RoomView; game: JuraganView }) {
     open: setTile, build: () => setBuilding(true),
   };
   return (
-    <Frame portrait={portrait} short={h < 480} cardW={80}>
+    <Frame portrait={portrait} short={h < 480} cardW={80} room="green">
       <div className="juragan">
         {portrait ? <Portrait {...p} w={w} h={h} /> : <Landscape {...p} w={w} h={h} />}
       </div>
@@ -85,19 +87,48 @@ export function Juragan({ view, game }: { view: RoomView; game: JuraganView }) {
 }
 type Sized = Shared & { w: number; h: number };
 
+/** Papan 3D. Kalau petaknya terlalu kecil untuk dibaca, kamera mengikuti pion dan peta kecil menunjukkan sisanya. */
+function useSolid(p: Shared, portrait: boolean) {
+  const { game, play, theme, view } = p;
+  const [fit, setFit] = useState<JuraganFit>({ cell: 100, x: 0, y: 0 });
+  const [look, setLook] = useState<number | null>(null);
+  useEffect(() => setLook(null), [game.turn, play.busy]);
+  const { canvas, stage, on, flat } = useStage<JuraganStage>(() => Promise.all([import("./juragan3d"), document.fonts?.load("800 20px 'Bricolage Grotesque Variable'")]).then(([m]) => (el, giveUp) => m.juragan3d(el, theme, calm(), setFit, giveUp)), game.theme);
+  const close = portrait || fit.cell < 78;
+  const at = look ?? play.pos[game.turn] ?? 0, [r, c] = spot(at);
+  const scene = {
+    own: game.own.map((o) => ({ tile: o.tile, level: o.level, rent: o.rent, color: p.seatNo(o.p) })), pot: game.pot,
+    pawns: game.players.flatMap((x, color) => (x.out ? [] : [{ key: x.id, color, tile: play.pos[x.id] ?? x.pos, letter: (view.seats.find((q) => q.id === x.id)?.name[0] ?? "?").toUpperCase(), lit: x.id === game.turn && !game.winner }])),
+    dice: (game.dice ?? [1, 1]) as [number, number], rolling: play.rolling, offer: play.busy ? null : game.offer?.tile ?? null,
+    look: at, want: close ? (portrait ? 104 : 92) : 0,
+  };
+  useEffect(() => stage.current?.draw(scene), [JSON.stringify(scene), on]);
+  const node = flat ? null : (
+    <div className="jr-stage">
+      <canvas ref={canvas} tabIndex={0} role="application" aria-label={`Papan ${theme.name}. Petak ${theme.tiles[at]}. Panah kiri dan kanan untuk melihat petak lain, Enter untuk rinciannya`}
+        onClick={(e) => { const i = stage.current?.pick(e.clientX, e.clientY); if (i != null) p.open(i); }}
+        onKeyDown={(e) => { if (e.key === "Enter") p.open(at); else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); setLook((at + (e.key === "ArrowRight" ? 1 : SIZE - 1)) % SIZE); } }} />
+      {close ? <MiniMap {...p} onLook={setLook} corner={`${r < 3 ? "low" : ""} ${c > 3 ? "west" : ""}`} />
+        : <div className="jr-center" style={{ left: fit.x, top: fit.y }}><Middle {...p} solid /></div>}
+    </div>
+  );
+  return { node, close };
+}
+
 /** Laptop dan tablet: seluruh papan terlihat. Kalau petaknya jadi terlalu kecil, pakai kamera. */
 function Landscape(p: Sized) {
+  const { node, close } = useSolid(p, false);
   const size = Math.min(p.h - 24, p.w * 0.62);
-  const cam = size / 7 < 78;
+  const cam = node ? close : size / 7 < 78;
   return (
     <>
-      <div className="jr-board">
+      {node ?? <div className="jr-board">
         {cam ? <Camera {...p} width={p.w - 330} height={p.h - 16} cell={92} /> : <Board {...p} cell={size / 7}><Middle {...p} /></Board>}
-      </div>
+      </div>}
       <aside className="jr-panel">
         <TopBar view={p.view} />
         <Players {...p} />
-        {cam ? <Middle {...p} /> : <History view={p.view} />}
+        {cam ? <Middle {...p} solid={!!node} /> : <History view={p.view} />}
         <Actions {...p} />
       </aside>
     </>
@@ -106,13 +137,14 @@ function Landscape(p: Sized) {
 
 /** HP: kamera mengikuti pion, seluruh papan ada di peta kecil. */
 function Portrait(p: Sized) {
+  const { node } = useSolid(p, true);
   const height = Math.max(200, Math.min(p.w * 0.95, p.h - 440));
   return (
     <>
       <TopBar view={p.view} />
       <Players {...p} />
-      <Camera {...p} width={p.w} height={height} cell={104} />
-      <Middle {...p} />
+      {node ?? <Camera {...p} width={p.w} height={height} cell={104} />}
+      <Middle {...p} solid={!!node} />
       <Actions {...p} />
     </>
   );
@@ -187,12 +219,12 @@ function Board({ view, game, theme, play, seatNo, nameOf, open, cell, children }
   );
 }
 
-function Middle({ view, game, play, nameOf }: Shared) {
+function Middle({ view, game, play, nameOf, solid = false }: Shared & { solid?: boolean }) {
   const mine = game.turn === view.you;
   const status = game.winner ? "Permainan selesai" : mine ? (game.offer && !play.busy ? "Mau beli?" : "Giliran kamu") : `Giliran ${nameOf(game.turn)}`;
   return (
-    <div className="middle">
-      <div className="dice">{(game.dice ?? [1, 1]).map((d, i) => <Die key={i} n={d} rolling={play.rolling} />)}</div>
+    <div className={`middle${solid ? " only" : ""}`}>
+      {!solid && <div className="dice">{(game.dice ?? [1, 1]).map((d, i) => <Die key={i} n={d} rolling={play.rolling} />)}</div>}
       <div className="say" aria-live="polite">
         <strong>{status}</strong>
         {play.card ? <span className="fate">{play.card}</span> : <span>{play.busy ? "" : lastLine(view)}</span>}
@@ -259,7 +291,7 @@ function TileSheet({ game, theme, nameOf, i, close }: Shared & { i: number; clos
     : t.t === "station" ? [["Punya 1", stationRent(1)], ["Punya 2", stationRent(2)]] : [];
   return (
     <Sheet label={theme.tiles[i]} close={close}>
-      <h2 className={t.t === "prop" ? `tag g${t.group}` : ""}>{theme.tiles[i]}</h2>
+      <h2 className={t.t === "prop" ? `jr-tag g${t.group}` : ""}>{theme.tiles[i]}</h2>
       {about && <p>{about}</p>}
       {price > 0 && <p>Harga {price}. {own ? `Milik ${nameOf(own.p)}.` : "Belum ada pemilik."}</p>}
       {rows.length > 0 && <table><tbody>{rows.map(([n, v]) => <tr key={n} className={own?.rent === v ? "on" : ""}><td>{n}</td><td>{v}</td></tr>)}</tbody></table>}
@@ -283,7 +315,7 @@ function BuildSheet({ game, theme, close }: Shared & { close: () => void }) {
           const own = game.own.find((o) => o.tile === i)!, t = BOARD[i];
           return (
             <li key={i}>
-              <span className={`tag g${t.t === "prop" ? t.group : 0}`}>{theme.tiles[i]}</span>
+              <span className={`jr-tag g${t.t === "prop" ? t.group : 0}`}>{theme.tiles[i]}</span>
               <small>sewa {own.rent} jadi {rentOf(priceOf(i), own.level + 1, true)}, tingkat {own.level} dari {MAX_LEVEL}</small>
               <BuildButton game={game} theme={theme} i={i} />
             </li>

@@ -145,7 +145,7 @@ function Pond({ side, seat, game }: { side: string; seat: SeatView; game: Mahjon
   const rows = [p.discards.slice(0, 6), p.discards.slice(6, 12), p.discards.slice(12)].filter((r) => r.length);
   return (
     <div className={`pond-side p-${side}`} aria-label={`Buangan ${seat.name}`}>
-      <div className={`tag${game.turn === seat.id && !game.winner ? " on" : ""}`}><b>{WIND[p.wind][0]}</b><span>{seat.name}</span>{p.riichi && <em>Riichi</em>}</div>
+      <div className={`mj-tag${game.turn === seat.id && !game.winner ? " on" : ""}`}><b>{WIND[p.wind][0]}</b><span>{seat.name}</span>{p.riichi && <em>Riichi</em>}</div>
       <div className="pond-rows">
         {rows.map((r, i) => (
           <div key={i} className="pond-row" style={{ "--squeeze": r.length > 10 ? (10 - r.length) / (r.length - 1) : 0 } as CSSProperties}>
