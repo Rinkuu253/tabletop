@@ -100,6 +100,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `client/src/Chat.tsx`, `server/src/talk.ts` | Ruang obrolan di meja, dan pembersih serta pembatas pesannya |
 | `server/src/combo.ts` | Kombinasi capsa, dipakai server dan client |
 | `server/src/games.ts` | Penghubung room dan engine; game baru didaftarkan di sini |
+| `server/src/bots.ts`, `ponder.ts` | Tingkat dan nama bot; cara bot Sulit mencoba-coba langkah. Lihat "Tingkat bot" |
 | `server/src/CardRoom.ts` | Room: kursi, giliran, timer, bot, reconnect |
 | `server/src/protocol.ts` | Tipe pesan yang dipakai server dan client |
 | `client/src/Uno.tsx`, `Capsa.tsx`, `Blackjack.tsx`, dan seterusnya | Layar tiap game, masing-masing punya layout `Landscape` dan `Portrait` |
@@ -110,6 +111,16 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `client/src/net.ts` | Koneksi dan state client |
 
 Aturan rumah UNO dan paketnya ada di `uno-rules.ts`, permainannya di `satu.ts` (id gamenya di kode tetap `satu`). Isi tangan pemain lain tidak pernah dikirim ke client; semua state keluar lewat `viewFor()` di `CardRoom.ts`.
+
+## Tingkat bot
+
+Host memilih **Mudah**, **Sedang** (bawaan), atau **Sulit** di lobby, berlaku untuk semua bot di meja dan tetap saat ganti game. Catur punya satu lagi di bawahnya, Pemula. Ular Tangga murni untung-untungan dan Kartu Receh soal selera, jadi di sana tidak ada pilihannya. Kursi manusia yang ditinggal selalu dimainkan setingkat Sedang. Nama bot diacak dari daftar di `bots.ts` dan tidak pernah kembar di satu meja.
+
+- Bot Sulit lebih banyak berpikir, bukan mengintip: yang tidak terlihat olehnya diacak ulang dulu (`blur`), baru tiap pilihan dicoba di banyak salinan permainan (`ponder`). Jumlah langkah yang dicoba dibatasi supaya server tidak tertahan; di simulasi keputusan terlama sekitar 0,3 detik.
+- Di game yang banyak untung-untungannya bedanya tipis. Di simulasi berempat (25% kalau sama kuat) satu bot Sulit di antara tiga Sedang menang sekitar 31% di UNO dan 29% di Ludo, tapi 55% di Halma.
+- `server/test/duel.ts` mengadu dua tingkat di game apa saja; `duel.test.ts` memastikan Sulit mengalahkan Mudah di semua game.
+
+Menambah game: terima tingkatnya di `bot(id, level)` (juga `react` dan `crew` kalau ada). Mudah biasanya cukup `if (slips(level, this.rng, 0.6))` lalu pilih langkah acak. Untuk Sulit, tulis `blur(id, rng)` yang mengacak semua yang tidak terlihat oleh pemain itu, lalu `ponder(this, id, pilihan, this.rng, { steps })`. Tesnya ikut jalan sendiri untuk game baru. Kalau tingkatnya memang tidak ada artinya, daftarkan alasannya di `NO_LEVEL`.
 
 ## Aturan UNO
 
@@ -258,7 +269,7 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 - Penebak tertinggi menentukan truf dan membuka trik pertama. Seri: sekop, hati, keriting, wajik. Jumlah tebakan tidak boleh 13: penebak tertinggi menaikkan atau menurunkan tebakannya satu, jadi kedua tim tidak bisa sama-sama pas.
 - Wajib mengikuti lambang. Truf baru boleh membuka trik setelah pernah keluar. Truf dimainkan terbuka.
 - Pas: 10 + tebakan tim. Meleset: minus selisihnya. Tangan yang isinya cuma angka atau cuma gambar dan As dikocok ulang.
-- Bot membagi kartu yang belum terlihat secara acak 36 kali lalu memilih langkah yang rata-ratanya terbaik, sekitar 20 ms tiap langkah. Dia hanya memakai yang memang terlihat olehnya. Di simulasi menang 34 dari 40 lawan pemain yang asal tinggi-rendah.
+- Bot membagi kartu yang belum terlihat secara acak berkali-kali (6 di tingkat Sedang, 60 di Sulit) lalu memilih langkah yang rata-ratanya terbaik. Dia hanya memakai yang memang terlihat olehnya. Di simulasi, pasangan Sulit menang 67% lawan pasangan Sedang.
 
 ## Aturan Empat Satu
 
@@ -317,7 +328,7 @@ Game orisinal bertema pasar; nama barang, teks, dan gambarnya bikinan sendiri. B
 ## Aturan Catur
 
 - Aturan lengkap: rokade, en passant, promosi pilihan sendiri. Putih ditentukan lempar koin.
-- Host memilih kekuatan bot (Pemula, Mudah, Sedang, Sulit) dan waktu tiap langkah (20 detik, 1 menit, 3 menit). Waktu habis: langkahnya dipilihkan.
+- Tingkat bot ada empat (Pemula, Mudah, Sedang, Sulit). Host juga memilih waktu tiap langkah (20 detik, 1 menit, 3 menit). Waktu habis: langkahnya dipilihkan.
 - Seri: pat, posisi yang sama tiga kali, 50 langkah tanpa makan atau pion jalan, buah tidak cukup, atau sepakat. Tawaran seri berikutnya menunggu 5 langkah; bot setuju kalau posisinya tidak lebih baik.
 
 ## Aturan Perang Kapal
