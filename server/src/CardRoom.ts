@@ -4,7 +4,7 @@ import { RuleError, type Game } from "./game.js";
 import { GAMES } from "./games.js";
 import { Recap } from "./recap.js";
 import { SEATS } from "./seats.js";
-import type { GameEvent, GameId, OpeningView, RoomView } from "./protocol.js";
+import type { GameEvent, GameId, OpeningView, Peek, RoomView } from "./protocol.js";
 
 /** Lama layar pembuka: animasi penentuannya, lalu waktu membaca urutan main. Lebih cepat kalau semua menekan siap. */
 const SHOW_MS = { dice: 3_400, coin: 1_600, cards: 1_200 }, READ_MS = 6_000;
@@ -417,7 +417,15 @@ export class CardRoom extends Room {
     if (seat) client.send("view", this.viewFor(seat));
   }
 
-  /** Satu-satunya tempat state keluar dari server. Tangan orang lain hanya dikirim jumlahnya. */
+  /** Untuk halaman undangan: cukup nama dan gamenya, tanpa id atau isi permainan */
+  peek(): Peek {
+    return {
+      gameId: this.gameId, mode: this.mode, phase: this.phase, maxSeats: this.maxSeats, host: this.host?.name ?? null,
+      seats: this.seats.map(({ name, bot }) => ({ name, bot })),
+    };
+  }
+
+  /** Tempat state permainan keluar dari server. Tangan orang lain hanya dikirim jumlahnya. */
   private viewFor(seat: Seat): RoomView {
     const g = this.game;
     return {

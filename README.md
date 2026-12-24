@@ -6,6 +6,7 @@ Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly*
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
 - Host bisa mengeluarkan pemain kapan saja, dan mengizinkannya masuk lagi. Di tengah ronde kursinya diteruskan bot
 - Halaman depan berisi kotak bergambar tiap game; menekannya langsung membuat meja dengan game itu. Host bisa ganti game di lobby dan antar ronde
+- Lobby digambar sebagai meja bundar dengan pemain di sekelilingnya; kursi kosong bisa ditekan host untuk menambah bot. Link undangan memperlihatkan meja yang sama (game dan nama pemainnya) sebelum masuk, dan mengarahkan ke halaman depan kalau mejanya sudah bubar
 - UNO punya 6 paket aturan (Klasik, Rame, Flip, Reverse, Attack, Tanpa Ampun) dan 9 aturan rumah yang bisa dicentang bebas oleh host. Mainnya satu ronde, atau sampai 200 atau 500 poin
 - Dua layout: landscape (laptop/tablet) dan portrait (HP)
 - Tema terang dan gelap, mengikuti perangkat atau dipilih manual
@@ -68,6 +69,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/protocol.ts` | Tipe pesan yang dipakai server dan client |
 | `client/src/Uno.tsx`, `Capsa.tsx`, `Blackjack.tsx`, dan seterusnya | Layar tiap game, masing-masing punya layout `Landscape` dan `Portrait` |
 | `client/src/Art.tsx`, `Tiles.tsx` | Ilustrasi tiap game dan kotak 2x3 di halaman depan serta pemilih game. Game baru: tambah satu baris di `ART` |
+| `client/src/RoundTable.tsx`, `Invite.tsx` | Meja bundar di lobby, dan halaman undangan. Datanya dari `GET /meja/:code` |
 | `client/src/parts.tsx` | Bagian meja yang dipakai bersama |
 | `client/src/net.ts` | Koneksi dan state client |
 

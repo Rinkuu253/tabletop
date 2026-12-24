@@ -338,3 +338,12 @@ it("game yang dipilih di halaman depan langsung terpasang, yang tidak dikenal di
   expect(b.view!.gameId).toBe("satu");
   await Promise.all([a.room.leave(), b.room.leave()]);
 });
+
+it("link undangan memperlihatkan game dan nama, tanpa id atau rahasia", async () => {
+  const a = track(await client().create("kartu", { pid: pid("intip1"), name: "Ani", game: "capsa" }));
+  a.room.send("addBot");
+  await until(() => a.view?.seats.length === 2);
+  const seen = (matchMaker.getLocalRoomById(a.view!.code) as CardRoom).peek();
+  expect(seen).toEqual({ gameId: "capsa", mode: "", phase: "lobby", maxSeats: 4, host: "Ani", seats: [{ name: "Ani", bot: false }, { name: a.view!.seats[1].name, bot: true }] });
+  await a.room.leave();
+});

@@ -309,22 +309,22 @@ const Rempah = () => <>
   <Pulau x={186} y={186} c={YELLOW} d="#9a6a04"><path d="M-10 4V-16M0 4V-20M10 4V-16" stroke="#7a4a08" strokeWidth="5" strokeLinecap="round" /></Pulau>
 </>;
 
-/** g: warna latar gambar, b: warna pita nama, t: warna tulisannya */
-export const ART: Record<GameId, { g: string; b: string; t: string; Draw: FC }> = {
+/** g: warna latar gambar, b: warna pita nama, t: warna tulisannya, room: warna ruangan lobby kalau bukan g */
+export const ART: Record<GameId, { g: string; room?: string; b: string; t: string; Draw: FC }> = {
   satu: { g: "#d9381e", b: "#8d1d0a", t: "#fff", Draw: Satu },
   capsa: { g: "#14503a", b: "#0c3425", t: "#fff", Draw: Capsa },
   blackjack: { g: "#16213f", b: "#f2b01e", t: INK, Draw: Blackjack },
   juragan: { g: "#8ecfe0", b: "#154a5a", t: "#fff", Draw: Juragan },
-  rempah: { g: "#f2a65e", b: "#0d3f55", t: "#fff", Draw: Rempah },
+  rempah: { g: "#f2a65e", room: "#14607f", b: "#0d3f55", t: "#fff", Draw: Rempah },
   mahjong: { g: "#2f8f63", b: "#fffdf7", t: INK, Draw: Mahjong },
-  gaple: { g: "#e09a2b", b: "#6b3115", t: "#fff", Draw: Gaple },
+  gaple: { g: "#e09a2b", room: "#a4541c", b: "#6b3115", t: "#fff", Draw: Gaple },
   remi: { g: "#6c3483", b: "#3f1b50", t: "#fff", Draw: Remi },
-  cangkul: { g: "#f0a05a", b: "#43200d", t: "#fff", Draw: Cangkul },
+  cangkul: { g: "#f0a05a", room: "#a4541c", b: "#43200d", t: "#fff", Draw: Cangkul },
   poker: { g: "#7d1733", b: "#4b0a1c", t: "#fff", Draw: Poker },
-  ludo: { g: "#f3e3b8", b: "#2b8449", t: "#fff", Draw: Ludo },
+  ludo: { g: "#f3e3b8", room: "#2b8449", b: "#2b8449", t: "#fff", Draw: Ludo },
   congklak: { g: "#0d6b70", b: "#6f3a17", t: "#fff", Draw: Congklak },
-  xox: { g: "#f2b01e", b: "#1f4679", t: "#fff", Draw: Xox },
-  ular: { g: "#c5da82", b: "#6c3483", t: "#fff", Draw: Ular },
+  xox: { g: "#f2b01e", room: "#2b5c9e", b: "#1f4679", t: "#fff", Draw: Xox },
+  ular: { g: "#c5da82", room: "#6c3483", b: "#6c3483", t: "#fff", Draw: Ular },
   pool: { g: "#1d6fa8", b: "#0f3f63", t: "#fff", Draw: Pool },
   bola: { g: "#4b9b3e", b: "#fffdf7", t: INK, Draw: Bola },
 };

@@ -49,7 +49,7 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
   { id: "bola", name: "Mini Soccer", about: "Bisa sendirian lawan bot. Tarik pion, lepas, dan bidik bola ke gawang." },
 ];
 
-export const gameTitle = (v: RoomView) => {
+export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
   const g = GAMES.find((x) => x.id === (v.game?.kind ?? v.gameId))!;
   if (g.id === "juragan") return `${g.name} · ${THEMES[v.game?.kind === "juragan" ? v.game.theme : (v.mode.split("-")[0] as ThemeId)].name}`;
   if (g.id === "satu") return `${g.name} · ${modeName(v.game?.kind === "satu" ? v.game.mode : v.mode)}`;
@@ -133,13 +133,13 @@ function UnoPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
 }
 
 /** Game yang sedang dipilih, dan rak untuk menggantinya */
-function Picked({ view, disabled }: { view: RoomView; disabled: boolean }) {
+function Picked({ view, disabled, art }: { view: RoomView; disabled: boolean; art: boolean }) {
   const [open, setOpen] = useState(false);
   const g = GAMES.find((x) => x.id === view.gameId)!;
   const people = view.seats.filter((s) => !s.bot).length;
   return (
-    <section className="picked" aria-label="Game">
-      <Art id={g.id} />
+    <section className={art ? "picked" : "picked plain"} aria-label="Game">
+      {art && <Art id={g.id} />}
       <div>
         <h2>{g.name}</h2>
         <p>{g.about}</p>
@@ -156,13 +156,14 @@ function Picked({ view, disabled }: { view: RoomView; disabled: boolean }) {
   );
 }
 
-export function GamePicker({ view }: { view: RoomView }) {
+/** `art`: false kalau gambarnya sudah tampil besar di tempat lain, seperti di lobby */
+export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean }) {
   const disabled = view.host !== view.you;
   const g = GAMES.find((x) => x.id === view.gameId)!;
   const [guide, setGuide] = useState(false);
   return (
     <>
-      <Picked view={view} disabled={disabled} />
+      <Picked view={view} disabled={disabled} art={art} />
       {g.id === "mahjong" && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan mahjong</button>}
       {g.id === "rempah" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {guide && g.id === "rempah" && <RempahGuide goal={Number(view.mode) || 10} onClose={() => setGuide(false)} />}

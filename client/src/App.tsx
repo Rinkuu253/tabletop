@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { GamePicker, GAMES } from "./GamePicker";
+import { Invite, usePeek } from "./Invite";
 import { Kick, Kicked } from "./Kick";
 import { Modal } from "./Modal";
 import { codeFromUrl, create, join, lastTable, leave, oops, saveName, savedName, send, useNet } from "./net";
 import { useNotices } from "./notices";
+import { RoundTable, Stage } from "./RoundTable";
 import { StickerButton, Stickers } from "./Stickers";
 import { Table } from "./Table";
 import { Settings } from "./Settings";
@@ -24,7 +26,7 @@ export function App() {
 
   return (
     <>
-      {!net.view ? <Home /> : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
+      {!net.view ? <Front /> : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
       {net.view && <Stickers view={net.view} />}
       {net.status === "reconnecting" && <div className="banner" role="status">Koneksi putus, menyambung lagi…</div>}
       <div className="notices" role="status">{notice && !toast && <div className="toast">{notice}</div>}</div>
@@ -33,22 +35,28 @@ export function App() {
   );
 }
 
-function Home() {
+/** Link undangan ke meja yang masih ada dapat halamannya sendiri; selain itu halaman depan */
+function Front() {
+  const [code] = useState(codeFromUrl);
+  const table = usePeek(code);
+  return code && table !== null ? <Invite code={code} table={table} /> : <Home gone={code} />;
+}
+
+/** `gone`: kode meja dari link yang ternyata sudah bubar */
+function Home({ gone }: { gone: string }) {
   const net = useNet();
   const [name, setName] = useState(savedName);
-  const [code, setCode] = useState(codeFromUrl);
-  const invited = !!codeFromUrl();
+  const [code, setCode] = useState("");
   const busy = net.status === "connecting";
   const [back, setBack] = useState<string | null>(null);
   /** Kotak yang ditekan */
   const [game, setGame] = useState<GameId | null>(null);
   const [asking, setAsking] = useState(false);
   useEffect(() => {
-    if (invited) return;
     let on = true;
     void lastTable().then((c) => { if (on) setBack(c); });
     return () => { on = false; };
-  }, [invited, net.error]);
+  }, [net.error]);
   // Kotaknya bisa jauh di bawah, sedangkan pesan salahnya di atas
   useEffect(() => { if (net.error) scrollTo(0, 0); }, [net.error]);
 
@@ -64,33 +72,30 @@ function Home() {
   const joining = code.length === 4;
 
   return (
-    <main className={invited ? "home invited" : "home"}>
+    <main className="home">
       <div className="corner-end"><ThemeToggle /></div>
       <div className="door">
         <a className="lockup" href="https://satuinti.my.id" target="_blank" rel="noopener"><img src="/logo.png" alt="" width="52" height="52" /><span>SATU <b>INTI</b></span></a>
         <h1>Meja</h1>
-        <p className="lead">{invited ? `Kamu diajak main di meja ${codeFromUrl()}.` : "Main game meja bareng, langsung dari browser."}</p>
-        {net.error && <p className="error" role="alert">{net.error}</p>}
+        <p className="lead">Main game meja bareng, langsung dari browser.</p>
+        {(net.error || gone) && <p className="error" role="alert">{net.error ?? `Meja ${gone} sudah bubar. Minta link baru, atau buka meja sendiri di sini.`}</p>}
         {back && <button className="btn primary" disabled={busy} onClick={() => go(() => join(name, back))}>Kembali ke meja {back}</button>}
         <form onSubmit={(e) => { e.preventDefault(); if (joining) go(() => join(name, code)); }}>
           <label htmlFor="name">Nama kamu</label>
           <input id="name" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
-          <label htmlFor="code">{invited ? "Kode meja" : "Punya kode meja?"}</label>
+          <label htmlFor="code">Punya kode meja?</label>
           <div className="code-row">
             <input id="code" className="code-input" value={code} maxLength={4} placeholder="ABCD" autoCapitalize="characters" autoComplete="off" spellCheck={false}
               onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
             <button className={back ? "btn" : "btn primary"} disabled={busy || !joining}>{busy && !game ? "Menyambung…" : "Masuk"}</button>
           </div>
-          {invited && <button type="button" className="btn" disabled={busy} onClick={() => go(() => create(name))}>Buat meja baru</button>}
         </form>
       </div>
-      {!invited && (
-        <section className="shelf" aria-labelledby="shelf">
-          <h2 id="shelf">Mau main apa?</h2>
-          <p className="muted">Pilih satu, mejanya langsung dibuat. Ajak teman atau isi dengan bot.</p>
-          <Tiles games={GAMES} busy={busy ? game : null} disabled={busy} onPick={play} />
-        </section>
-      )}
+      <section className="shelf" aria-labelledby="shelf">
+        <h2 id="shelf">Mau main apa?</h2>
+        <p className="muted">Pilih satu, mejanya langsung dibuat. Ajak teman atau isi dengan bot.</p>
+        <Tiles games={GAMES} busy={busy ? game : null} disabled={busy} onPick={play} />
+      </section>
       {asking && game && (
         <Modal label="Nama kamu" className="ask" onClose={() => setAsking(false)}>
           <form onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; setAsking(false); go(() => create(name, game)); }}>
@@ -145,40 +150,50 @@ function LinkModal({ code, onClose }: { code: string; onClose: () => void }) {
 
 function Lobby({ view }: { view: RoomView }) {
   const [linking, setLinking] = useState(false);
+  useEffect(() => { scrollTo(0, 0); }, []); // halaman depan bisa sedang tergulung jauh ke bawah
   const host = view.host === view.you;
   // Game dengan jumlah kursi tetap mengisi kursi kosong dengan bot
   const short = view.seats.length < view.minSeats && view.minSeats < view.maxSeats;
   const full = view.seats.length >= view.maxSeats;
   const hostName = view.seats.find((s) => s.id === view.host)?.name;
   return (
-    <main className="lobby">
-      <header>
-        <div><p className="muted">Kode meja</p><h1 className="code">{view.code}</h1></div>
-        <span className="top-end"><StickerButton /><Settings /><ThemeToggle /><button className="btn" onClick={async () => { if (!(await share(view.code))) setLinking(true); }}>Bagikan link</button></span>
+    <main className="room2">
+      <Stage id={view.gameId}>
+        <header>
+          <div><p>Kode meja</p><h1 className="code">{view.code}</h1></div>
+          <span className="top-end"><StickerButton /><Settings /><ThemeToggle /></span>
+        </header>
+        <div className="invite-row">
+          <button className="btn" onClick={async () => { if (!(await share(view.code))) setLinking(true); }}>Bagikan link</button>
+          <span>{view.seats.length} dari {view.maxSeats} kursi terisi</span>
+        </div>
         {linking && <LinkModal code={view.code} onClose={() => setLinking(false)} />}
-      </header>
-      <section aria-label="Pemain">
-        <h2 className="count">Pemain <span className="muted">{view.seats.length} dari {view.maxSeats}</span></h2>
-        <ul className="players">
-          {view.seats.map((s) => (
-            <li key={s.id} data-seat={s.id} className={s.online ? "" : "off"}>
-              <span>{s.name}{s.id === view.you && " (kamu)"}</span>
-              <span className="muted">{s.id === view.host ? "Host" : s.bot ? "Bot" : s.online ? "" : "Terputus"}</span>
-              {host && !s.bot && s.id !== view.you && <Kick seat={s} />}
-              {host && s.bot && <button className="link" onClick={() => send("removeBot", s.id)} aria-label={`Keluarkan ${s.name}`}>Keluarkan</button>}
-            </li>
-          ))}
-        </ul>
-        {host && <Kicked view={view} />}
-        {host && !full && <button className="btn" onClick={() => send("addBot")}>Tambah bot</button>}
-      </section>
-      <GamePicker view={view} />
-      <footer>
-        {host
-          ? <button className="btn primary" disabled={short} onClick={() => send("start")}>{short ? "Tunggu 1 pemain lagi" : view.seats.length < view.minSeats ? "Mulai, sisanya diisi bot" : "Mulai main"}</button>
-          : <p>Menunggu {hostName ?? "host"} memulai.</p>}
-        <button className="link" onClick={leave}>Keluar dari meja</button>
-      </footer>
+        <RoundTable id={view.gameId} max={view.maxSeats} me={view.seats.findIndex((s) => s.id === view.you)}
+          seats={view.seats.map((s) => ({
+            id: s.id, name: s.name, bot: s.bot, off: !s.online,
+            note: s.id === view.host ? (s.id === view.you ? "Kamu, host" : "Host") : s.id === view.you ? "Kamu" : !s.online ? "Terputus" : s.bot ? "Bot" : s.wins ? `${s.wins} kali menang` : "",
+            tool: !host || s.id === view.you ? null : s.bot ? <button className="link" onClick={() => send("removeBot", s.id)} aria-label={`Keluarkan ${s.name}`}>Keluarkan</button> : <Kick seat={s} />,
+          }))}
+          onEmpty={host && !full ? () => send("addBot") : undefined} />
+      </Stage>
+      <div className="desk">
+        <div className="desk-body">
+          <GamePicker view={view} art={false} />
+          {host && <Kicked view={view} />}
+          {host && (
+            <section className="others">
+              <h2>Ganti game</h2>
+              <Tiles games={GAMES} value={view.gameId} people={view.seats.filter((s) => !s.bot).length} onPick={(id) => { if (id !== view.gameId) send("game", id); }} />
+            </section>
+          )}
+        </div>
+        <footer>
+          {host
+            ? <button className="btn primary" disabled={short} onClick={() => send("start")}>{short ? "Tunggu 1 pemain lagi" : view.seats.length < view.minSeats ? "Mulai, sisanya diisi bot" : "Mulai main"}</button>
+            : <p>Menunggu {hostName ?? "host"} memulai.</p>}
+          <button className="link" onClick={leave}>Keluar dari meja</button>
+        </footer>
+      </div>
     </main>
   );
 }

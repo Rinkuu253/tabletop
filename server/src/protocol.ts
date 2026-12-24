@@ -482,6 +482,16 @@ export interface OpeningView {
   leftMs: number; totalMs: number;
 }
 
+/** Yang boleh dilihat pemegang link sebelum duduk */
+export interface Peek {
+  gameId: GameId;
+  mode: string;
+  phase: RoomView["phase"];
+  maxSeats: number;
+  host: string | null;
+  seats: { name: string; bot: boolean }[];
+}
+
 export interface RoomView {
   code: string;
   phase: "lobby" | "playing" | "over";

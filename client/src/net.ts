@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Client, type Room } from "@colyseus/sdk";
-import type { GameId, RoomView } from "../../server/src/protocol";
+import type { GameId, Peek, RoomView } from "../../server/src/protocol";
 
 const url = import.meta.env.VITE_SERVER_URL
   || (import.meta.env.DEV ? `http://${location.hostname}:2567` : location.origin);
@@ -83,6 +83,15 @@ export async function lastTable(): Promise<string | null> {
     return (await res.json()).ok === true ? s.code : null;
   } catch { return null; }
 }
+
+/** Isi meja untuk yang baru membuka link-nya. null = meja sudah tidak ada; error = server tidak terjangkau */
+export async function peek(code: string): Promise<Peek | null> {
+  const res = await fetch(`${url}/meja/${encodeURIComponent(code)}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()).table ?? null;
+}
+/** Browser ini pernah duduk di meja itu, jadi boleh masuk walau ronde sedang jalan */
+export const hasSeat = (code: string) => oldSeats().some((s) => s.code === code);
 
 export const codeFromUrl = () => location.pathname.match(/^\/r\/([A-Za-z0-9]{4})$/)?.[1].toUpperCase() ?? "";
 

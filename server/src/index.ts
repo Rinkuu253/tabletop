@@ -15,8 +15,11 @@ const server = new Server({
   express: (app) => {
     app.disable("x-powered-by");
     app.get("/health", (_req, res) => { res.json({ ok: true }); });
-    // Dipakai halaman depan sebelum menawarkan "Kembali ke meja"; client bisa ada di domain lain
-    app.get("/meja/:code", (req, res) => { res.set({ "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" }).json({ ok: !!matchMaker.getLocalRoomById(req.params.code) }); });
+    // Dipakai halaman undangan dan tombol "Kembali ke meja"; client bisa ada di domain lain
+    app.get("/meja/:code", (req, res) => {
+      const room = matchMaker.getLocalRoomById(req.params.code) as CardRoom | undefined;
+      res.set({ "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" }).json({ ok: !!room, table: room?.peek() ?? null });
+    });
     if (!existsSync(clientDir)) return;
     app.use("/assets", express.static(path.join(clientDir, "assets"), { immutable: true, maxAge: "1y" }));
     app.use(express.static(clientDir, { maxAge: 0 }));
