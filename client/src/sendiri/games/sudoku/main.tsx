@@ -12,7 +12,7 @@ const okRun = (r: Run) => LEVELS.some((l) => l.id === r?.level) && grid81(r.give
 const nameOf = (l: Level) => LEVELS.find((x) => x.id === l)!.name;
 const ABOUT: Record<Level, string> = { gampang: "Banyak angka, santai", sedang: "Perlu teliti sedikit", susah: "Perlu lihat dua arah sekaligus", ahli: "Siapkan catatan" };
 
-const Mini = ({ rows, hot, ink = [] }: { rows: string[]; hot: number[]; ink?: number[] }) => <div className="sd-mini" aria-hidden="true">{rows.flatMap((r, y) => [...r].map((c, x) => <i key={y * 3 + x} className={`${hot.includes(y * 3 + x) ? "hot" : ""} ${ink.includes(y * 3 + x) ? "ink" : ""}`}>{c === "." ? "" : c}</i>))}</div>;
+const Mini = ({ rows, hot, ink = [] }: { rows: string[]; hot: number[]; ink?: number[] }) => <div className="sd-mini" aria-hidden="true">{rows.flatMap((r, y) => [...r].map((c, x) => <i key={y * 3 + x} className={`${hot.includes(y * 3 + x) ? "key" : ""} ${ink.includes(y * 3 + x) ? "ink" : ""}`}>{c === "." ? "" : c}</i>))}</div>;
 const GUIDE = [
   { id: "main", name: "Cara main", body: <>
     <p>Isi semua kotak dengan angka <b>1 sampai 9</b>. Tiap baris, tiap kolom, dan tiap kotak 3x3 memuat kesembilan angka itu, tanpa kembar.</p>

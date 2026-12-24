@@ -21,5 +21,5 @@
 .kt-word { text-transform: uppercase; letter-spacing: .06em; }
 .sn-result .kt-dist { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; } .kt-dist li { display: grid; grid-template-columns: 1.2em 1fr; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; line-height: 1.45; } .kt-dist i { min-width: 24px; padding: 0 8px; border-radius: 5px; background: var(--pale); font-style: normal; text-align: right; } .kt-dist .me i { background: #2b8449; color: #fff; }
 .sn-result .kt-share { background: #2b8449; border-color: #2b8449; color: #fff; }
-@media (max-height: 500px) and (min-width: 640px) { .kt-keys button { font-size: 16px; } .kt-keys > div { gap: 3px; } .kt-keys .wide { font-size: 12px; } .kt { --s: min((100cqh - 90px) / 6, 72px); } }
+@media (max-height: 500px) and (min-width: 640px) { .kt-keys button { font-size: 16px; } .kt-keys > div { gap: 3px; } .kt-keys .wide { font-size: 12px; } .kt { padding: 6px 0; --s: min((100cqh - 106px) / 6, 72px); } }
 @media (prefers-reduced-motion: reduce) { .kt-row i, .kt-row .shake { animation: none !important; } }
