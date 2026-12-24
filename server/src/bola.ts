@@ -12,6 +12,8 @@ export class Bola implements Game {
   spots: Spots = kickoff();
   score = [0, 0];
   kicks = 0;
+  /** Hanya yang benar-benar ditendang; giliran yang hangus tidak dihitung */
+  shots = 0;
   lagMs = 0;
   pauseMs = 0;
   readonly clockMs = 25_000;
@@ -37,9 +39,10 @@ export class Bola implements Game {
     const run = simulate(from, disc, vx, vy, false);
     this.seq++;
     this.kicks++;
+    this.shots++;
     this.spots = run.spots;
     this.lagMs = Math.round(run.ms) + 250;
-    const ev: GameEvent[] = [{ t: "kick", p: id, disc, vx, vy, from }];
+    const ev: GameEvent[] = [{ t: "kick", p: id, disc, vx, vy, from, no: this.shots }];
     if (run.goal !== null) {
       this.score[run.goal]++;
       const own = run.goal !== this.cur;
@@ -105,7 +108,7 @@ export class Bola implements Game {
   view(id: string): Omit<BolaView, "remainingMs" | "totalMs"> {
     return {
       kind: "bola", turn: this.turn, winner: this.winner, ids: this.ids, side: this.ids.indexOf(id) === 1 ? 1 : 0,
-      spots: this.spots, score: this.score, target: this.target, left: MAX_KICKS - this.kicks,
+      spots: this.spots, score: this.score, target: this.target, left: MAX_KICKS - this.kicks, shots: this.shots,
     };
   }
 }

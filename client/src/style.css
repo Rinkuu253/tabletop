@@ -549,13 +549,15 @@ button { cursor: pointer; }
 .ular-pawn { transition: transform .14s ease-out; } .ular-pawn.sliding { transition: none; } .ular-pawn .body { stroke-width: .07; } .ular-pawn .hit { stroke-width: .04; }
 
 /* ---------- mini soccer ---------- */
-.bola .pitch { flex: 1; min-height: 0; width: 100%; max-width: 1300px; touch-action: none; user-select: none; -webkit-user-select: none; } .bola .pitch.mine { cursor: grab; } .bola .pitch.mine:active { cursor: grabbing; }
-.bola .xo-top .plate { gap: 8px; padding-left: 10px; } .bola .say { min-height: 50px; } .portrait .bola { padding-bottom: calc(10px + var(--safe-b)); gap: 6px; } .short .bola .say { min-height: 0; grid-auto-flow: column; gap: 10px; align-items: baseline; }
-.grass { fill: #2c7a43; } .stripe { fill: rgb(255 255 255 / .06); } .chalk { fill: none; stroke: rgb(255 255 255 / .8); stroke-width: .7; } .net { fill: color-mix(in srgb, var(--pc) 45%, #e8ecf2); } .mesh { fill: none; stroke: rgb(16 20 28 / .3); stroke-width: .3; } .post { fill: #fff; stroke: #10141c; stroke-width: .3; }
-.puck { outline: none; } .puck .rim { fill: var(--pc); stroke: #fff; stroke-width: .7; filter: drop-shadow(0 .8px .6px rgb(0 0 0 / .4)); } .puck .face { fill: rgb(255 255 255 / .22); stroke: rgb(255 255 255 / .55); stroke-width: .4; }
-.puck.p1 { --pc: #2b5c9e; } .halo { fill: none; stroke: #ffd75e; stroke-width: 1; animation: pulse 1.200s ease-in-out infinite; } .puck.held .rim, .puck:focus-visible .rim { stroke: #ffd75e; stroke-width: 1.300; }
-.ball circle { fill: #fff; stroke: #10141c; stroke-width: .35; } .ball path { fill: #10141c; } .ball .seam { fill: none; stroke: #10141c; stroke-width: .35; }
-.aim path { fill: none; stroke-linecap: round; } .aim .ray { stroke: #fff; stroke-width: .9; stroke-dasharray: 2 2.400; } .aim .ghost { fill: rgb(255 255 255 / .18); stroke: #fff; stroke-width: .5; stroke-dasharray: 1.500 1.500; } .aim .band { stroke-width: 2.600; }
+.bola { height: 100%; display: flex; flex-direction: column; align-items: center; color: #fff; background: radial-gradient(ellipse 75% 60% at 50% 48%, #34507c, #182742 60%, #0b1322); }
+.bola .topbar { position: static; align-self: stretch; flex: none; height: calc(44px + var(--safe-t)); }
+.bo-score { flex: none; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); width: min(460px, calc(100% - 24px)); border-radius: 12px; overflow: hidden; box-shadow: 0 6px 18px rgb(0 0 0 / .45); }
+.bo-score > b { display: flex; align-items: center; gap: 8px; padding: 2px 18px; background: #fff; color: #10141c; font-size: 30px; line-height: 1.2; font-weight: 800; font-variant-numeric: tabular-nums; } .bo-score > b i { font-style: normal; opacity: .4; }
+.bo-team { position: relative; display: flex; align-items: center; justify-content: center; padding: 6px 12px 9px; font-weight: 700; background: linear-gradient(#e0482f, #b52a13); } .bo-team.p1 { background: linear-gradient(#3b7cd0, #2257a0); } .bo-team .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bo-team:not(.on) { filter: brightness(.72); } .bo-team .timer { background: #ffd75e; height: 5px; }
+.bo-stage { position: relative; flex: 1; min-height: 0; align-self: stretch; } .bo-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; outline-offset: -4px; } .bo-stage.mine canvas { cursor: grab; } .bo-stage.mine canvas:active { cursor: grabbing; }
+.bo-say { flex: none; min-height: 58px; padding: 0 16px calc(10px + var(--safe-b)); display: grid; justify-items: center; align-content: center; text-align: center; line-height: 1.25; } .bo-say strong { font-size: 19px; font-variant-numeric: tabular-nums; } .bo-say span { font-size: 15px; }
+.short .bola .topbar { height: 30px; } .short .bo-score { margin-top: -28px; width: 300px; font-size: 14px; } .short .bo-score > b { font-size: 20px; padding: 0 12px; } .short .bo-team { padding: 2px 8px 6px; } .short .bo-say { min-height: 26px; padding: 0 0 4px; grid-auto-flow: column; gap: 10px; align-items: baseline; } .short .bo-say strong { font-size: 16px; }
 
 /* panduan mahjong */
 .guide-link { justify-self: start; align-self: flex-start; padding: 6px 0; }
@@ -572,5 +574,5 @@ button { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition: none !important; }
-  .call, .call::after, .btn, .btn::after, .claims, .scrim, .shout-band, .opening, .hand .card, .bj-cards .card, .deck.hint, .pile.can, .die.rolling, .halo, .hit, .chain > span, .sheet[open], .xo-grid .mk { animation: none; }
+  .call, .call::after, .btn, .btn::after, .claims, .scrim, .shout-band, .opening, .hand .card, .bj-cards .card, .deck.hint, .pile.can, .die.rolling, .hit, .chain > span, .sheet[open], .xo-grid .mk { animation: none; }
 }

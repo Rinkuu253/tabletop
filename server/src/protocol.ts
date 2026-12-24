@@ -73,7 +73,7 @@ export type GameEvent =
   /** Naik tangga atau turun lewat ular */
   | { t: "slide"; p: string; from: number; to: number }
   /** Client memutar ulang tendangan ini dengan simulate() dari pitch.ts */
-  | { t: "kick"; p: string; disc: number; vx: number; vy: number; from: number[] };
+  | { t: "kick"; p: string; disc: number; vx: number; vy: number; from: number[]; no: number };
 
 /** a di kiri, b di kanan */
 export interface Domino { id: string; a: number; b: number }
@@ -293,6 +293,8 @@ export interface BolaView extends BaseView {
   spots: number[];
   score: number[];
   target: number;
+  /** Nomor tendangan terakhir, sama dengan `no` di event kick */
+  shots: number;
   /** Sisa tendangan sebelum pertandingan dihentikan */
   left: number;
 }

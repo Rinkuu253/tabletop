@@ -47,6 +47,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Juragan |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
+| `client/src/stage3d.ts`, `stage.ts` | Panggung 3D mini soccer (three.js, diunduh hanya saat main mini soccer) dan cadangan datarnya |
 | `server/src/pitch.ts` | Fisika mini soccer, dipakai server dan client. Jangan pakai sin/cos di sini: hasilnya harus sama persis di semua browser |
 | `server/src/combo.ts` | Kombinasi capsa, dipakai server dan client |
 | `server/src/games.ts` | Penghubung room dan engine; game baru didaftarkan di sini |

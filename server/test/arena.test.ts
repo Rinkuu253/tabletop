@@ -93,7 +93,7 @@ describe("mini soccer", () => {
     for (const m of [null, { t: "kick" }, { t: "kick", disc: 7, vx: 90, vy: 0 }, { t: "kick", disc: 1, vx: NaN, vy: 0 }, { t: "kick", disc: 1, vx: Infinity, vy: 0 }, { t: "kick", disc: 1, vx: 1e300, vy: 1e300 }, { t: "kick", disc: 1, vx: 2, vy: 0 }]) expect(() => g.act("a", m)).toThrow();
     expect(() => g.act("b", { t: "kick", disc: 1, vx: 90, vy: 0 })).toThrow("Belum giliran");
     const e = g.act("a", { t: "kick", disc: 1, vx: 9000, vy: 0 })[0];
-    expect(e).toMatchObject({ t: "kick", vx: 210 });
+    expect(e).toMatchObject({ t: "kick", vx: 150 });
     expect(g.turn).toBe("b");
   });
   it("gol: yang kebobolan mulai dari tengah, dan target mengakhiri pertandingan", () => {

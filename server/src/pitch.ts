@@ -2,7 +2,9 @@
 // Hanya + - * / dan sqrt: hasilnya dijamin sama persis di semua browser. Jangan pakai sin, cos, atau hypot di sini.
 export const L = 150, W = 90, GOAL: [number, number] = [30, 60];
 export const DISC = 5.5, BALL = 3, NET = 8;
-export const MAX_SPEED = 210, MIN_SPEED = 25;
+export const MAX_SPEED = 150, MIN_SPEED = 20;
+/** Pantulan: 0 = mati, 1 = penuh. Bola dan pion sengaja redam supaya tidak saling melempar terlalu jauh. */
+const BOUNCE_BALL = 0.45, BOUNCE_DISC = 0.4;
 export const TEAM = 5;
 const DT = 1 / 120;
 /** Indeks 0-4 tim kiri, 5-9 tim kanan, 10 bola */
@@ -46,7 +48,7 @@ export function simulate(from: Spots, who: number, vx: number, vy: number, recor
       const a = i * 2, s = Math.sqrt(v[a] * v[a] + v[a + 1] * v[a + 1]);
       if (!s) continue;
       const ball = i === BALL_AT;
-      const drag = ball ? (goal === null ? 22 + s * 0.75 : 60 + s * 5) : 45 + s * 0.8;
+      const drag = ball ? (goal === null ? 15 + s * 0.55 : 60 + s * 5) : 45 + s * 0.8;
       const s2 = s - drag * DT;
       if (s2 <= 0.5) { v[a] = v[a + 1] = 0; continue; }
       moving = true;
@@ -64,7 +66,7 @@ export function simulate(from: Spots, who: number, vx: number, vy: number, recor
       if (j === BALL_AT) touched = true;
       const vn = (v[b] - v[a]) * nx + (v[b + 1] - v[a + 1]) * ny;
       if (vn >= 0) continue;
-      const k = (-1.85 * vn) / (1 / ma + 1 / mb);
+      const k = (-(1 + (j === BALL_AT ? BOUNCE_BALL : BOUNCE_DISC)) * vn) / (1 / ma + 1 / mb);
       v[a] -= (k / ma) * nx; v[a + 1] -= (k / ma) * ny;
       v[b] += (k / mb) * nx; v[b + 1] += (k / mb) * ny;
       moving = true;
