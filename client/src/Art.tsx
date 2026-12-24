@@ -2,6 +2,7 @@
 // Bagian yang dibungkus <Mv> bergeser ke posisi `to` saat kotaknya disorot (lihat .gbox di style.css).
 import type { CSSProperties, FC, ReactNode } from "react";
 import type { GameId } from "../../server/src/protocol";
+import { BomTile } from "./bomart";
 
 const INK = "#10141c", PAPER = "#fffdf7", RED = "#d9381e", YELLOW = "#f2b01e", GREEN = "#2b8449", BLUE = "#2b5c9e", SHADE = "rgb(0 0 0 / .24)";
 type P = { children?: ReactNode };
@@ -320,6 +321,7 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   gaple: { g: "#e09a2b", room: "#a4541c", b: "#6b3115", t: "#fff", Draw: Gaple },
   remi: { g: "#6c3483", b: "#3f1b50", t: "#fff", Draw: Remi },
   cangkul: { g: "#f0a05a", room: "#a4541c", b: "#43200d", t: "#fff", Draw: Cangkul },
+  bom: { g: "#33446a", room: "#33446a", b: "#c8321e", t: "#fff", Draw: BomTile },
   poker: { g: "#7d1733", b: "#4b0a1c", t: "#fff", Draw: Poker },
   ludo: { g: "#f3e3b8", room: "#2b8449", b: "#2b8449", t: "#fff", Draw: Ludo },
   congklak: { g: "#0d6b70", b: "#6f3a17", t: "#fff", Draw: Congklak },

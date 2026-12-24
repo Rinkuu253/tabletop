@@ -48,6 +48,8 @@ const SOUNDS = {
   shout: () => { tone(0, 300, 0.2, 0.2, "sawtooth", 620); noise(0, 1200, 0.2, 0.2, 0.6); },
   news: () => { for (const [i, f] of [784, 784, 1046].entries()) tone(i * 0.13, f, 0.14, 0.2, "triangle"); },
   bad: () => { for (const [i, f] of [392, 330, 262].entries()) tone(i * 0.16, f, 0.24, 0.18, "sawtooth", f * 0.94); },
+  tick: () => { for (let i = 0; i < 6; i++) tone(i * 0.22, i % 2 ? 1180 : 1480, 0.05, 0.22, "square"); },
+  boom: () => { noise(0, 160, 0.9, 1, 0.5); noise(0, 700, 0.35, 0.8, 0.6); tone(0, 130, 0.8, 0.6, "sine", 30); },
   turn: () => { tone(0, 660, 0.14, 0.2); tone(0.11, 990, 0.26, 0.2); },
   sticker: () => tone(0, 480, 0.12, 0.2, "sine", 960),
   win: () => { for (const [i, f] of [523, 659, 784, 1046].entries()) tone(i * 0.12, f, i === 3 ? 0.6 : 0.18, 0.22, "triangle"); tone(0.36, 784, 0.6, 0.12, "triangle"); },

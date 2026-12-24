@@ -1,6 +1,6 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, dan **Cangkulan**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, dan **Kartu Bom**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - Sampai 6 pemain tergantung gamenya, bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, dan Billiard otomatis diisi bot
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
@@ -56,6 +56,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/seats.ts` | Jumlah pemain tiap game, dipakai room dan menu |
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Monopoly (di kode namanya `juragan`) |
 | `server/src/rempah-map.ts` | Peta, harga, dan kartu Jalur Rempah, dipakai server dan client. Gambarnya di `client/src/rempahart.tsx`, panduannya di `RempahGuide.tsx` |
+| `server/src/bom.ts`, `bom-cards.ts` | Aturan dan bot Kartu Bom, dan isi deknya (dipakai server dan client). Layarnya `client/src/KartuBom.tsx`, gambarnya `bomart.tsx`, panduannya `BomGuide.tsx`, gayanya `bom.css` |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
 | `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `juragan3d.ts`, `ular3d.ts`, `useStage.ts` | Panggung 3D tiap game; dadu dan pion bersama ada di `pieces3d.ts`. Hanya digambar saat ada yang bergerak |
@@ -195,6 +196,18 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 - Tidak punya lambangnya: cangkul, yaitu ambil dari tumpukan sampai dapat, lalu mainkan kartunya.
 - Tumpukan habis: yang tidak punya harus mengangkut semua kartu di meja, dan pemain berikutnya bebas membuka.
 - Kartu tertinggi memimpin putaran berikutnya dengan kartu bebas. Yang kartunya habis duluan menang. Setelah tumpukan habis, ronde dibatasi 24 putaran; yang kartunya paling sedikit menang.
+
+## Aturan Kartu Bom
+
+Game orisinal bertema shift malam di gudang paket; nama kartu, teks, dan gambarnya bikinan sendiri.
+
+- 2-6 pemain. Tiap orang mulai dengan 1 Gunting Kabel dan 5 kartu acak. Isi kartu ada di `BOM_CARDS`, tebal tumpukan dan jumlah bom di `pileOf()` (`server/src/bom-cards.ts`).
+- Di giliranmu: mainkan kartu sebanyak yang kamu mau, lalu buka satu paket. Bom tanpa gunting berarti keluar. Dengan gunting, bomnya diselipkan lagi ke urutan pilihanmu, dan yang lain tidak tahu letaknya.
+- Bom di tumpukan selalu paling sedikit sejumlah pemain dikurangi satu, jadi ronde pasti selesai. **Kilat**: tumpukan lebih tipis dan bom tambah satu. Di simulasi bot berempat sekitar 18 paket dibuka, Normal sekitar 34.
+- Oper Shift menumpuk: yang kena 2 giliran lalu mengoper lagi membuat pemain berikutnya kena 4.
+- Barang nyasar: 2 kembar mencuri kartu acak, 3 kembar meminta kartu yang disebut.
+- Tiap kartu menunggu 3,4 detik sebelum jalan supaya bisa diretur. Jedanya sengaja sama walau tidak ada yang memegang Retur, supaya itu tidak ketahuan.
+- Urutan tumpukan tidak pernah dikirim ke client. Hasil Sinar X dan letak bom yang kamu selipkan sendiri hanya dikirim ke kamu (`known`), dan bot memakai catatan yang sama, bukan mengintip.
 
 ## Aturan Billiard 8-Ball
 

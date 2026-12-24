@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RoomView } from "../../server/src/protocol";
 import { Blackjack } from "./Blackjack";
 import { Bola } from "./Bola";
+import { KartuBom } from "./KartuBom";
 import { Cangkul } from "./Cangkul";
 import { Capsa } from "./Capsa";
 import { Congklak } from "./Congklak";
@@ -32,6 +33,7 @@ function Screen({ view }: { view: RoomView }) {
     case "gaple": return <Gaple view={view} game={game} />;
     case "remi": return <Remi view={view} game={game} />;
     case "cangkul": return <Cangkul view={view} game={game} />;
+    case "bom": return <KartuBom view={view} game={game} />;
     case "poker": return <Poker view={view} game={game} />;
     case "ludo": return <Ludo view={view} game={game} />;
     case "congklak": return <Congklak view={view} game={game} />;
@@ -56,7 +58,7 @@ export function Table({ view }: { view: RoomView }) {
   const [page, setPage] = useState<"table" | "result">(over ? "result" : "table");
   useEffect(() => {
     if (!over) return setPage("table");
-    const t = setTimeout(() => setPage("result"), calm() ? 0 : ["mahjong", "remi"].includes(game.kind) ? 2200 : 1300);
+    const t = setTimeout(() => setPage("result"), calm() ? 0 : ["mahjong", "remi", "bom"].includes(game.kind) ? 2200 : 1300);
     return () => clearTimeout(t);
   }, [over, round.current]);
   if (over && page === "result") return (

@@ -20,6 +20,7 @@ const ROWS: Record<GameId, [string, Count][]> = {
   gaple: [["Batu dimainkan", log(/ main \d/)], ["Lewat", log(/ lewat$/)]],
   remi: [["Ambil dari tumpukan", log(/ ambil dari tumpukan/)], ["Pungut buangan", log(/ pungut buangan/)]],
   cangkul: [["Kartu hasil cangkul", log(/ cangkul (\d+)/)], ["Kartu meja diangkut", log(/ ambil (\d+) kartu di meja/)]],
+  bom: [["Kartu dimainkan", (e) => (e.t === "bom" && e.do === "play" ? [e.p, 1] : null)], ["Paket dibuka", (e) => (e.t === "bom" && e.do === "open" ? [e.p, 1] : null)], ["Bom dijinakkan", log(/ menjinakkan bom/)], ["Kartu diretur", log(/ meretur kartu/)], ["Kartu didapat dari lawan", (e) => (e.t === "bom" && e.do === "take" ? [e.p, 1] : null)]],
   poker: [["Pot dimenangkan", log(/ ambil \d/)], ["Fold", log(/ fold$/)], ["All-in", log(/ all-in/)]],
   ludo: [["Dapat angka 6", (e) => (e.t === "die" && e.n === 6 ? [e.p, 1] : null)], ["Makan pion lawan", log(/ makan pion/)], ["Pion dimakan", log(/ makan pion/, "q")]],
   congklak: [["Giliran jalan", on("sow")], ["Biji hasil nembak", log(/ nembak (\d+)/)]],

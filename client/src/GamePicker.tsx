@@ -5,6 +5,7 @@ import { seatsText } from "../../server/src/seats";
 import { KILAT, THEMES, type ThemeId } from "../../server/src/juragan-data";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { CLASH, GOALS, goalOf, HOUSE, modeName, modeOf, presetOf, PRESETS, rulesOf, type RuleId, type Rules } from "../../server/src/uno-rules";
+import { BomGuide } from "./BomGuide";
 import { MahjongGuide } from "./Guide";
 import { Modal } from "./Modal";
 import { CardGuide } from "./MonopolyCards";
@@ -35,6 +36,8 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
   { id: "gaple", name: "Gaple", about: "Domino, 7 batu, yang tidak punya otomatis lewat." },
   { id: "remi", name: "Remi", about: "Susun 7 kartu jadi seri atau kembar, lalu tutup." },
   { id: "cangkul", name: "Cangkulan", about: "Ikuti lambangnya; tidak punya, cangkul sampai dapat. Kartu habis duluan menang." },
+  { id: "bom", name: "Kartu Bom", about: "Buka paket bergiliran. Kena bom tanpa gunting, kamu keluar. Yang tersisa terakhir menang.", modeLabel: "Tumpukan", modes: [
+    { id: "normal", name: "Normal", about: "Tumpukan penuh, cukup waktu untuk mengumpulkan kartu." }, { id: "kilat", name: "Kilat", about: "Tumpukan tipis dan bomnya lebih banyak. Kira-kira separuh lebih cepat." }] },
   { id: "poker", name: "Poker", about: "Texas Hold'em, 12 tangan, chip virtual." },
   { id: "ludo", name: "Ludo", about: "Pulangkan semua pion duluan.", modeLabel: "Pion", modes: [
     { id: "cepat", name: "Cepat", about: "2 pion per orang, sekitar 5-10 menit." }, { id: "normal", name: "Normal", about: "4 pion per orang, bisa lebih dari 15 menit." }] },
@@ -165,6 +168,8 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
     <>
       <Picked view={view} disabled={disabled} art={art} />
       {g.id === "mahjong" && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan mahjong</button>}
+      {g.id === "bom" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {guide && g.id === "bom" && <BomGuide onClose={() => setGuide(false)} />}
       {g.id === "rempah" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {guide && g.id === "rempah" && <RempahGuide goal={Number(view.mode) || 10} onClose={() => setGuide(false)} />}
       {g.id === "juragan" && <button className="link guide-link" onClick={() => setGuide(true)}>Lihat semua kartu dan efeknya</button>}
