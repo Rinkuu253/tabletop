@@ -21,6 +21,7 @@ const ROWS: Record<GameId, [string, Count][]> = {
   remi: [["Ambil dari tumpukan", log(/ ambil dari tumpukan/)], ["Pungut buangan", log(/ pungut buangan/)]],
   cangkul: [["Kartu hasil cangkul", log(/ cangkul (\d+)/)], ["Kartu meja diangkut", log(/ ambil (\d+) kartu di meja/)]],
   poker: [["Pot dimenangkan", log(/ ambil \d/)], ["Fold", log(/ fold$/)], ["All-in", log(/ all-in/)]],
+  werewolf: [], gambar: [],
   ludo: [["Dapat angka 6", (e) => (e.t === "die" && e.n === 6 ? [e.p, 1] : null)], ["Makan pion lawan", log(/ makan pion/)], ["Pion dimakan", log(/ makan pion/, "q")]],
   congklak: [["Giliran jalan", on("sow")], ["Biji hasil nembak", log(/ nembak (\d+)/)]],
   xox: [],
@@ -32,6 +33,7 @@ const ROWS: Record<GameId, [string, Count][]> = {
 const SCORE: Partial<Record<GameId, { label: string; low?: boolean }>> = {
   satu: { label: "Sisa kartu", low: true }, capsa: { label: "Sisa kartu", low: true }, cangkul: { label: "Sisa kartu", low: true }, gaple: { label: "Titik di tangan", low: true },
   remi: { label: "Kartu mati", low: true }, blackjack: { label: "Chip" }, poker: { label: "Chip" }, congklak: { label: "Biji di lumbung" }, ular: { label: "Petak" }, ludo: { label: "Pion sampai" },
+  gambar: { label: "Poin" },
   xox: { label: "Poin" }, rempah: { label: "Poin" }, bola: { label: "Skor" }, pool: { label: "Skor" }, juragan: { label: "Total" },
 };
 const MAX_POINTS = 120;
@@ -65,14 +67,15 @@ export class Recap {
     const t = this.thought.get(id) ?? { ms: 0, n: 0 };
     this.thought.set(id, { ms: t.ms + Math.max(0, ms), n: t.n + 1 });
   }
-  finish(winner: string | null, name: (id: string) => string) {
+  /** `winners`: untuk game beregu, semua yang ikut menang */
+  finish(winner: string | null, name: (id: string) => string, winners = [winner]) {
     this.ended = Date.now();
     const low = SCORE[this.gameId]?.low ? 1 : -1, worst = low * Infinity;
     // Billiard satu babak menulis sisa bola dan UNO satu ronde menulis sisa kartu, jadi makin sedikit makin bagus
     const sign = this.gameId === "pool" || this.gameId === "satu" ? (this.leftover ? 1 : -1) : low;
     const key = (id: string) => { const n = this.number(id); return n === null ? (sign > 0 ? Math.abs(worst) : -Math.abs(worst)) : n; };
     const seat = this.ids;
-    this.ids = [...this.ids].sort((a, b) => Number(b === winner) - Number(a === winner) || (key(a) === key(b) ? 0 : sign * (key(a) - key(b))));
+    this.ids = [...this.ids].sort((a, b) => Number(winners.includes(b)) - Number(winners.includes(a)) || (key(a) === key(b) ? 0 : sign * (key(a) - key(b))));
     this.final = this.ids.map((id) => ({ id, name: name(id), score: this.game.seat(id).score, seat: seat.indexOf(id) }));
   }
   view(): RecapView {

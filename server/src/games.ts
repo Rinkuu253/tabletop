@@ -6,6 +6,8 @@ import { Cangkul } from "./cangkul.js";
 import { applyCapsa, capsaBot, capsaTimeout, newCapsa, type CapsaState } from "./capsa.js";
 import { Congklak } from "./congklak.js";
 import { RuleError, type Game, type Rng } from "./game.js";
+import { Gambar } from "./gambar.js";
+import { GAMBAR_MODES } from "./gambar-data.js";
 import { Gaple } from "./gaple.js";
 import { Holdem } from "./holdem.js";
 import { LENGTHS, THEMES, type Length, type ThemeId } from "./juragan-data.js";
@@ -22,6 +24,8 @@ import {
 } from "./satu.js";
 import { Ular } from "./ular.js";
 import { goalOf, rulesOf, UNO_MODES } from "./uno-rules.js";
+import { Werewolf } from "./werewolf.js";
+import { WEREWOLF_MODES } from "./werewolf-data.js";
 import { Xox } from "./xox.js";
 
 interface Entry {
@@ -45,6 +49,8 @@ export const GAMES: Record<GameId, Entry> = {
   remi: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Remi(ids, first, rng) },
   cangkul: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Cangkul(ids, first, rng) },
   poker: { modes: [], opener: "jadi dealer", create: (ids, _m, first, rng) => new Holdem(ids, first + 1, rng) },
+  werewolf: { modes: WEREWOLF_MODES, create: (ids, mode, _r, rng) => new Werewolf(ids, mode, rng) },
+  gambar: { modes: GAMBAR_MODES, opener: "menggambar duluan", create: (ids, mode, first, rng) => new Gambar(ids, mode, first, rng) },
   ludo: { modes: ["cepat", "normal"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Ludo(ids, mode === "normal" ? 4 : 2, first, rng) },
   congklak: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Congklak(ids, first, rng) },
   xox: { modes: ["normal", "hilang", "luas"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Xox(ids, mode as XoxMode, first, rng) },

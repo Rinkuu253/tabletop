@@ -110,6 +110,7 @@ function attach(r: Room) {
   room = r;
   r.onMessage("view", (view: RoomView) => { if (room === r) set({ view, status: "on" }); });
   r.onMessage("sticker", (m: Sticker) => { if (room === r) stickerSubs.forEach((f) => f(m)); });
+  r.onMessage("live", (x: unknown) => { if (room === r) liveSubs.forEach((f) => f(x)); });
   r.onMessage("oops", (msg: string) => { if (room === r) oops(msg); });
   r.onDrop(() => { if (room === r) set({ status: "reconnecting" }); });
   r.onReconnect(() => { if (room === r) { set({ status: "on" }); r.send("sync"); } });
@@ -171,6 +172,11 @@ export const act = (a: { t: string; [k: string]: unknown }) => send("action", a)
 export interface Sticker { p: string; k: number }
 const stickerSubs = new Set<(s: Sticker) => void>();
 export const onSticker = (f: (s: Sticker) => void) => { stickerSubs.add(f); return () => { stickerSubs.delete(f); }; };
+
+/** Jalur cepat di luar isi meja, misalnya goresan gambar. false = sedang tidak tersambung */
+export const live = (x: unknown) => { if (net.status !== "on" || !room) return false; room.send("live", x); return true; };
+const liveSubs = new Set<(x: unknown) => void>();
+export const onLive = (f: (x: unknown) => void) => { liveSubs.add(f); return () => { liveSubs.delete(f); }; };
 
 let oopsNo = 0;
 export const oops = (msg: string) => set({ oops: { n: ++oopsNo, msg } });

@@ -24,6 +24,14 @@ export interface Game {
   /** Jeda sebelum bot bereaksi di luar giliran; bawaannya 3 detik */
   readonly reactMs?: number;
   step?(): GameEvent[];
+  /** Untuk game beregu: semua yang ikut menang. `winner` diisi nama regunya */
+  readonly winners?: string[];
+  /** Dipanggil sebelum timer disusun: siapa yang bot, dan siapa yang sedang tidak tersambung */
+  crew?(bots: string[], away: string[]): void;
+  /** Pesan cepat yang tidak mengubah tampilan meja, misalnya goresan gambar. Hasilnya dibalas ke pengirimnya saja */
+  quick?(id: string, msg: any): unknown;
+  /** Paket cepat yang menunggu disiarkan ke semua orang di meja; dikosongkan begitu diambil */
+  packets?(): unknown[];
 
   seat(id: string): { cards: number; called: boolean; score: string };
   view(id: string): BareView;

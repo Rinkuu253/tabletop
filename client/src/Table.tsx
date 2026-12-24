@@ -5,6 +5,7 @@ import { Bola } from "./Bola";
 import { Cangkul } from "./Cangkul";
 import { Capsa } from "./Capsa";
 import { Congklak } from "./Congklak";
+import { Gallery, Gambar } from "./Gambar";
 import { Gaple } from "./Gaple";
 import { Finished } from "./Finished";
 import { Juragan } from "./Juragan";
@@ -18,6 +19,7 @@ import { Rempah } from "./Rempah";
 import { Uno } from "./Uno";
 import { announce, Opening, Shouts } from "./Show";
 import { Ular } from "./Ular";
+import { Werewolf, WolfStory } from "./Werewolf";
 import { Xox } from "./Xox";
 
 function Screen({ view }: { view: RoomView }) {
@@ -33,6 +35,8 @@ function Screen({ view }: { view: RoomView }) {
     case "remi": return <Remi view={view} game={game} />;
     case "cangkul": return <Cangkul view={view} game={game} />;
     case "poker": return <Poker view={view} game={game} />;
+    case "werewolf": return <Werewolf view={view} game={game} />;
+    case "gambar": return <Gambar view={view} game={game} />;
     case "ludo": return <Ludo view={view} game={game} />;
     case "congklak": return <Congklak view={view} game={game} />;
     case "xox": return <Xox view={view} game={game} />;
@@ -62,6 +66,8 @@ export function Table({ view }: { view: RoomView }) {
   if (over && page === "result") return (
     <Finished key={round.current} view={view} onTable={() => setPage("table")}>
       {game.kind === "mahjong" && game.result && <WinningHand result={game.result} view={view} />}
+      {game.kind === "werewolf" && <WolfStory view={view} game={game} />}
+      {game.kind === "gambar" && <Gallery />}
       {game.kind === "remi" && game.reveal && <Reveal game={game} />}
     </Finished>
   );

@@ -5,11 +5,14 @@ import { seatsText } from "../../server/src/seats";
 import { KILAT, THEMES, type ThemeId } from "../../server/src/juragan-data";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { CLASH, GOALS, goalOf, HOUSE, modeName, modeOf, presetOf, PRESETS, rulesOf, type RuleId, type Rules } from "../../server/src/uno-rules";
+import { GambarGuide } from "./GambarGuide";
 import { MahjongGuide } from "./Guide";
 import { Modal } from "./Modal";
 import { CardGuide } from "./MonopolyCards";
 import { send } from "./net";
 import { Tiles } from "./Tiles";
+import { deckOf } from "../../server/src/werewolf-data";
+import { WerewolfGuide } from "./WerewolfGuide";
 import { RempahGuide } from "./RempahGuide";
 
 interface Option { id: string; name: string; about: string }
@@ -36,6 +39,8 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
   { id: "remi", name: "Remi", about: "Susun 7 kartu jadi seri atau kembar, lalu tutup." },
   { id: "cangkul", name: "Cangkulan", about: "Ikuti lambangnya; tidak punya, cangkul sampai dapat. Kartu habis duluan menang." },
   { id: "poker", name: "Poker", about: "Texas Hold'em, 12 tangan, chip virtual." },
+  { id: "werewolf", name: "Werewolf", about: "Ada serigala menyamar jadi warga. Ngobrol, saling tuduh, lalu usir. Moderatornya otomatis." },
+  { id: "gambar", name: "Tebak Gambar", about: "Satu orang menggambar, yang lain rebutan menebak." },
   { id: "ludo", name: "Ludo", about: "Pulangkan semua pion duluan.", modeLabel: "Pion", modes: [
     { id: "cepat", name: "Cepat", about: "2 pion per orang, sekitar 5-10 menit." }, { id: "normal", name: "Normal", about: "4 pion per orang, bisa lebih dari 15 menit." }] },
   { id: "congklak", name: "Congklak", about: "Bisa sendirian lawan bot." },
@@ -132,6 +137,14 @@ function UnoPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
   );
 }
 
+const DECKS: Option[] = [
+  { id: "klasik", name: "Klasik", about: "Serigala, penerawang, penjaga, dan warga. Cocok untuk yang baru pertama main." },
+  { id: "rame", name: "Rame", about: "Ditambah pemburu, dan dukun mulai dari 7 pemain. Lebih banyak kejutan." },
+];
+const TALKS: Option[] = [["1", "1 menit", "Cepat, cocok kalau banyak bot."], ["2", "2 menit", "Cukup untuk saling tuduh."], ["4", "4 menit", "Untuk yang doyan debat panjang."]].map(([id, name, about]) => ({ id, name, about: `${about} Bisa dipercepat kalau semua setuju.` }));
+const DRAWS: Option[] = [["1", "1 putaran"], ["2", "2 putaran"], ["3", "3 putaran"]].map(([id, name]) => ({ id, name, about: `Tiap orang menggambar ${id} kali.` }));
+const PENS: Option[] = [["60", "60 detik", "Buru-buru, gambarnya pasti lucu."], ["80", "80 detik", "Pas untuk kebanyakan orang."], ["120", "120 detik", "Santai, bisa menggambar rapi."]].map(([id, name, about]) => ({ id, name, about }));
+
 /** Game yang sedang dipilih, dan rak untuk menggantinya */
 function Picked({ view, disabled, art }: { view: RoomView; disabled: boolean; art: boolean }) {
   const [open, setOpen] = useState(false);
@@ -174,6 +187,20 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
         <Choice legend="Tema" name="theme" options={FAMILIES} value={siblings(theme as ThemeId)[0].id} disabled={disabled} onPick={(x) => send("mode", `${x}-${end}`)} />
         {THEMES[theme as ThemeId].family && <Choice legend="Mode" name="theme-mode" options={siblings(theme as ThemeId).map((t) => ({ id: t.id, name: t.mode!, about: t.about }))} value={theme} disabled={disabled} onPick={(x) => send("mode", `${x}-${end}`)} />}
         <Choice legend="Selesai" name="end" options={ENDS} value={end} disabled={disabled} onPick={(x) => send("mode", `${theme}-${x}`)} />
+      </>)(view.mode.split("-"))}
+      {g.id === "werewolf" && (([set, talk]) => <>
+        <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>
+        {guide && <WerewolfGuide deck={deckOf(Math.max(view.minSeats, view.seats.length), set)} onClose={() => setGuide(false)} />}
+        <Choice legend="Peran" name="deck" options={DECKS} value={set} disabled={disabled} onPick={(x) => send("mode", `${x}-${talk}`)} />
+        <Choice legend="Waktu ngobrol tiap siang" name="talk" options={TALKS} value={talk} disabled={disabled} onPick={(x) => send("mode", `${set}-${x}`)} />
+        <p className="muted bot-note">Paling seru dengan sesama orang. Bot bisa ikut mengisi kursi, tapi tidak bisa membaca obrolan.</p>
+      </>)(view.mode.split("-"))}
+      {g.id === "gambar" && (([rounds, seconds]) => <>
+        <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>
+        {guide && <GambarGuide onClose={() => setGuide(false)} />}
+        <Choice legend="Lama main" name="rounds" options={DRAWS} value={rounds} disabled={disabled} onPick={(x) => send("mode", `${x}-${seconds}`)} />
+        <Choice legend="Waktu menggambar" name="seconds" options={PENS} value={seconds} disabled={disabled} onPick={(x) => send("mode", `${rounds}-${x}`)} />
+        <p className="muted bot-note">Paling seru dengan sesama orang. Bot menggambar dari koleksi yang sudah jadi, dan menebak dari jumlah huruf.</p>
       </>)(view.mode.split("-"))}
       {g.id === "satu" && <UnoPicker mode={view.mode} disabled={disabled} />}
       {g.id === "bola" && <MatchPicker mode={view.mode} disabled={disabled} />}

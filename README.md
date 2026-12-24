@@ -1,8 +1,8 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, dan **Cangkulan**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Werewolf** (moderator otomatis), dan **Tebak Gambar**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
-- Sampai 6 pemain tergantung gamenya, bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, dan Billiard otomatis diisi bot
+- Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, dan Billiard otomatis diisi bot
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
 - Host bisa mengeluarkan pemain kapan saja, dan mengizinkannya masuk lagi. Di tengah ronde kursinya diteruskan bot
 - Halaman depan berisi kotak bergambar tiap game; menekannya langsung membuat meja dengan game itu. Host bisa ganti game di lobby dan antar ronde
@@ -63,6 +63,9 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `client/src/pool3d.ts`, `pooltable.ts` | Panggung 3D billiard dan cadangan datarnya |
 | `server/src/table8.ts` | Fisika billiard, dipakai server dan client. Larangan sin/cos di `simulate()` sama dengan mini soccer |
 | `server/src/pitch.ts` | Fisika mini soccer, dipakai server dan client. Jangan pakai sin/cos di sini: hasilnya harus sama persis di semua browser |
+| `server/src/werewolf.ts`, `werewolf-data.ts` | Moderator Werewolf dan botnya; peran dan susunannya. Gambarnya di `client/src/wolfart.tsx`, layarnya `Werewolf.tsx` |
+| `server/src/gambar.ts`, `gambar-data.ts`, `doodles.ts` | Tebak Gambar: aturan, daftar kata dan bentuk goresan, dan gambar yang bisa dibuat bot. Kanvasnya di `client/src/artboard.ts` |
+| `client/src/Chat.tsx`, `server/src/talk.ts` | Ruang obrolan di meja, dan pembersih serta pembatas pesannya |
 | `server/src/combo.ts` | Kombinasi capsa, dipakai server dan client |
 | `server/src/games.ts` | Penghubung room dan engine; game baru didaftarkan di sini |
 | `server/src/CardRoom.ts` | Room: kursi, giliran, timer, bot, reconnect |
@@ -142,6 +145,24 @@ Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta,
 - Kepeng: tiap lemparan tanpa panen dapat 1 (paling banyak 6), dan 3 kepeng dibelikan satu barang apa saja.
 - Angka 7: yang memegang lebih dari 8 barang membuang separuh, lalu pelempar memindahkan perompak dan merampas 1 barang.
 - Barter: ditawarkan ke semua lawan sekaligus. Semua menjawab dulu; kalau lebih dari satu yang mau, penawar memilih. Paling banyak 3 tawaran tiap giliran.
+
+## Aturan Werewolf
+
+- 6-12 pemain. Serigala: 1 (6-7 orang), 2 (8-10), 3 (11-12). Selalu ada 1 Penerawang dan 1 Penjaga. Susunan **Rame** menambah Pemburu, dan Dukun mulai 7 orang.
+- Malam: semua orang memilih bersamaan, warga juga (cuma tebakan, masuk rekap), supaya yang sibuk dengan HP tidak ketahuan perannya. Suara serigala terbanyak yang berlaku; kalau seri, pilihan orang mengalahkan pilihan bot.
+- Penjaga tidak boleh menjaga orang yang sama dua malam berturut-turut. Santet Dukun menembus penjagaan dan cuma sekali. Pemburu yang gugur boleh membawa satu orang.
+- Siang 1, 2 (bawaan), atau 4 menit, dipercepat kalau semua orang yang hidup menekan "Langsung memilih". Suara terbanyak diusir; imbang atau kebanyakan lewat berarti tidak ada. Peran yang gugur dibuka.
+- Warga menang kalau serigala habis, serigala menang kalau jumlahnya sama dengan sisa warga. Yang sudah gugur ikut menang bersama pihaknya. Di simulasi antar bot, warga menang 52-69%.
+- Peran orang lain tidak pernah dikirim ke client sebelum dia gugur, termasuk ke pemain yang sudah gugur. Obrolan serigala dan obrolan arwah juga disaring di server.
+- Bot tidak membaca obrolan. Mereka memakai tombol "Curigai", pengakuan penerawang, dan catatan pemungutan suara.
+
+## Aturan Tebak Gambar
+
+- 3-8 pemain, 1-3 putaran (bawaan 2), 60, 80 (bawaan), atau 120 detik per gambar. Penggambar memilih satu dari tiga kata dalam 15 detik.
+- Menebak benar 40-100 poin tergantung sisa waktu, yang pertama +20. Penggambar dapat rata-rata poin semua penebak. Sepertiga huruf dibuka bertahap di separuh dan seperempat waktu terakhir.
+- Kanvas kosong selama 25 detik, atau penggambarnya terputus sebelum mulai: gilirannya dilewati.
+- Goresan dikirim lewat pesan `live` tiap 80 ms (`quick()` dan `packets()` di kontrak Game), bukan lewat isi meja. Yang baru masuk meminta isi lengkapnya. Kata rahasia hanya ada di `view()` penggambar dan yang sudah menebak benar.
+- Bot menggambar 44 benda dari `doodles.ts`, dan menebak dari jumlah huruf serta huruf yang terbuka; bot tidak melihat gambarnya. Kata baru: tambah di `WORDS`.
 
 ## Aturan Mahjong
 

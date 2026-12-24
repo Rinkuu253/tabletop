@@ -14,7 +14,7 @@ const RECONNECT_SECONDS = 60;
 const EMPTY_MS = 10 * 60_000;
 /** Banyaknya stiker, dan jarak minimal antar stiker dari orang yang sama */
 const STICKERS = 6, STICKER_MS = 900;
-const BOT_NAMES = ["Ujang", "Sari", "Bagas", "Wulan", "Togar", "Made"];
+const BOT_NAMES = ["Ujang", "Sari", "Bagas", "Wulan", "Togar", "Made", "Asep", "Ratna", "Bonar", "Tuti", "Yanto", "Dewi"];
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa I, O, 0, 1
 
 const rng = () => randomInt(0, 2 ** 32) / 2 ** 32;
@@ -88,6 +88,12 @@ export class CardRoom extends Room {
       const events = this.game.act(seat.id, m);
       if (waited) this.recap?.think(seat.id, since);
       this.done(events);
+    }));
+    // Goresan gambar dan sejenisnya: lewat jalur sendiri, tanpa mengirim ulang isi meja
+    this.onMessage("live", (c, m) => this.guard(c, (seat) => {
+      const back = this.game?.quick?.(seat.id, m);
+      if (back !== undefined) c.send("live", back);
+      this.relay();
     }));
     this.onMessage("sticker", (c, k) => this.guard(c, (seat) => {
       if (!Number.isInteger(k) || k < 0 || k >= STICKERS || Date.now() - seat.stuck < STICKER_MS) return;
@@ -309,12 +315,16 @@ export class CardRoom extends Room {
     this.recap?.add(events);
     const winner = this.game!.winner;
     if (winner) {
-      this.recap?.finish(winner, (id) => this.seats.find((s) => s.id === id)?.name ?? "Pemain");
+      this.recap?.finish(winner, (id) => this.seats.find((s) => s.id === id)?.name ?? "Pemain", this.game!.winners);
       this.phase = "over";
-      const w = this.seats.find((s) => s.id === winner);
-      if (w) w.wins++;
+      for (const s of this.seats) if (this.game!.winners?.includes(s.id) ?? s.id === winner) s.wins++;
     }
+    this.relay();
     this.changed();
+  }
+
+  private relay() {
+    for (const x of this.game?.packets?.() ?? []) this.broadcast("live", x);
   }
 
   private log(es: GameEvent[]) {
@@ -349,6 +359,7 @@ export class CardRoom extends Room {
     // Tidak ada orang yang tersambung: ronde dijeda, bot tidak main sendirian
     if (this.phase !== "playing" || !g || !this.seats.some((s) => s.client)) return this.stopTimers();
     clearTimeout(this.reactTimer);
+    g.crew?.(this.seats.filter((s) => s.bot).map((s) => s.id), this.seats.filter((s) => !s.bot && !s.client).map((s) => s.id));
     this.scheduleReaction();
     const now = Date.now();
     const fresh = g.seq !== this.scheduledSeq;

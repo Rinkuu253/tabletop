@@ -20,6 +20,7 @@ const LOUD: [RegExp, string, string][] = [
   [/ cangkul \d/, "Cangkul!", "gold"], [/ kartu di meja/, "Angkut!", "red"], [/ pelanggaran:/, "Pelanggaran!", "red"], [/ masukkan bola 8/, "Bola 8!", "gold"], [/ masukkan \d bola/, "Masuk!", "green"],
   [/ pinjam,/, "Pinjam!", "red"], [/ ambil alih /, "Ambil alih!", "violet"], [/ sepakat tukar /, "Sepakat!", "green"], [/ bangun (?!\d).* di /, "Landmark!", "gold"], [/ sewanya dobel/, "Sewa dobel!", "gold"], [/ untung \d/, "Cuan!", "green"], [/ rugi \d/, "Boncos!", "red"], [/ tukar tempat/, "Tukar tempat!", "blue"], [/ MENOLAK /, "Ditolak!", "red"], [/ palak \d/, "Dipalak!", "red"], [/ gusur satu /, "Digusur!", "red"], [/ pakai kartu /, "Pakai kartu!", "violet"], [/^Putaran terakhir/, "Putaran terakhir!", "gold"], [/^Gaji berhenti/, "Sewa 2x!", "red"], [/^Sewa naik jadi/, "Sewa naik!", "red"],
   [/, perompak datang/, "Perompak!", "red"], [/ jalur terpanjang,/, "Jalur terpanjang!", "gold"], [/ jadi Laksamana/, "Laksamana!", "gold"], [/ merintis pulau/, "Perintis!", "green"], [/ sepakat barter/, "Sepakat!", "green"], [/ panen raya/, "Panen raya!", "green"], [/ terima upeti/, "Upeti!", "violet"],
+  [/ diusir dari kampung/, "Diusir!", "red"], [/ tidak bangun pagi/, "Gugur!", "red"], [/^Panah terakhir/, "Kena panah!", "red"], [/ mengaku penerawang/, "Penerawang?", "violet"], [/ berhasil menebak!/, "Benar!", "green"],
   [/ jalan lagi/, "Jalan lagi!", "blue"], [/ dapat 6 tiga kali/, "Hangus!", "red"],
 ];
 const COMBO: Record<string, string> = { straight: "Straight!", flush: "Flush!", fullhouse: "Full house!", four: "Four of a kind!", straightflush: "Straight flush!" };
@@ -41,8 +42,9 @@ function shoutOf(e: GameEvent): [string, string, string] | null {
 }
 const NOISE: Partial<Record<GameEvent["t"], SoundId>> = { roll: "dice", die: "dice", play: "card", combo: "card", toss: "card", discard: "card", draw: "card", card: "flip", news: "news", pay: "coin", kick: "hit", shot: "hit", call: "shout", catch: "shout", bounce: "shout", dare: "shout", jump: "shout", swap: "flip", shift: "flip", flip: "news", skip: "hit", purge: "flip", out: "bad", points: "coin", yield: "coin" };
 const soundOf = (e: GameEvent, view: RoomView): SoundId | undefined => {
+  if (e.t === "win" && view.game?.kind === "werewolf") return view.game.winners.includes(view.you) ? "win" : "lose";
   if (e.t === "win") return e.p === view.you ? "win" : "lose";
-  if (e.t === "log") return / bangkrut| pinjam,| gusur | digigit | kehilangan | rampas /.test(e.text) ? "bad" : / bangun .* di | bangun (?:kampung|bandar)| buka jalur/.test(e.text) ? "build" : / menang \d| ambil \d+$| ambil \d+,/.test(e.text) ? "coin" : / main \d-\d/.test(e.text) ? "card" : LOUD.some(([re]) => re.test(e.text)) ? "shout" : undefined;
+  if (e.t === "log") return / bangkrut| pinjam,| diusir | tidak bangun |^Panah| gusur | digigit | kehilangan | rampas /.test(e.text) ? "bad" : / bangun .* di | bangun (?:kampung|bandar)| buka jalur/.test(e.text) ? "build" : / menang \d| ambil \d+$| ambil \d+,/.test(e.text) ? "coin" : / main \d-\d/.test(e.text) ? "card" : LOUD.some(([re]) => re.test(e.text)) ? "shout" : undefined;
   return NOISE[e.t];
 };
 

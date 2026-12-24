@@ -29,11 +29,11 @@ export function RoundTable({ id, seats, max, me, onEmpty }: {
   }, [id]);
   return (
     <div className="round-box">
-      <ul className="round" aria-label="Pemain">
+      <ul className={`round${Math.max(max, seats.length) > 6 ? " ramai" : ""}${Math.max(max, seats.length) > 8 ? " penuh" : ""}`} aria-label="Pemain">
         <li className={`round-top${awake ? " awake" : ""}`} aria-hidden="true"><Art key={id} id={id} /></li>
         {Array.from({ length: Math.max(max, seats.length) }, (_, i, n = Math.max(max, seats.length)) => {
           const a = Math.PI * (.5 + 2 * (i - Math.max(0, me)) / n), s = seats[i];
-          const at = { "--x": Math.cos(a).toFixed(3), "--y": Math.sin(a).toFixed(3), "--c": `var(--s${i % 6})` } as CSSProperties;
+          const at = { "--x": Math.cos(a).toFixed(3), "--y": Math.sin(a).toFixed(3), "--c": `var(--s${i % 12})` } as CSSProperties;
           if (!s) return (
             <li key={`kosong${i}`} className="chair empty" style={at}>
               {onEmpty ? <button type="button" className="face2" aria-label="Tambah bot di kursi kosong" onClick={onEmpty}>+</button> : <span className="face2" />}

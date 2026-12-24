@@ -1,11 +1,13 @@
 // Tipe yang dipakai bersama server dan client (client hanya import type).
 import type { ActionId, ThemeId } from "./juragan-data.js";
+import type { ArtOp } from "./gambar-data.js";
+import type { Role } from "./werewolf-data.js";
 import type { CardId, Goods, RempahMap } from "./rempah-map.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang"
   /* sisi gelap UNO Flip */ | "mawar" | "toska" | "jingga" | "lembayung";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
-  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah";
+  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah" | "werewolf" | "gambar";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -449,9 +451,75 @@ export interface RempahView extends BaseView {
   trade: { by: string; give: Goods; get: Goods; yes: string[]; no: string[]; wait: string[] } | null;
 }
 
+/** Satu baris obrolan; p kosong = moderator. {q} diganti nama pemain di client */
+export interface ChatLine { n: number; p: string; text: string; q?: string }
+
+export interface WerewolfView extends BaseView {
+  kind: "werewolf";
+  /** role = melihat kartu peran, dawn = kabar pagi, hunt = pemburu memilih, shot = hasilnya, verdict = hasil pemungutan suara */
+  phase: "role" | "night" | "dawn" | "hunt" | "shot" | "talk" | "vote" | "verdict";
+  day: number;
+  /** Semua yang menang; kosong selama permainan jalan. `winner` berisi "warga" atau "serigala" */
+  winners: string[];
+  /** Peranmu sendiri */
+  role: Role;
+  /** Susunan peran di ronde ini; terbuka untuk semua */
+  deck: Role[];
+  /** role orang lain hanya terisi kalau sudah gugur, sesama serigala, atau permainan selesai */
+  players: { id: string; alive: boolean; role: Role | null; /** Yang sedang dia curigai, terbuka untuk semua */ point: string | null; ready: boolean }[];
+  /** Yang boleh kamu pilih sekarang; kosong = tidak ada yang perlu dipilih */
+  targets: string[];
+  /** Pilihanmu: "" = lewat, null = belum memilih */
+  pick: string | null;
+  /** Pilihan sesama serigala malam ini */
+  pack: { by: string; to: string }[];
+  /** Berapa orang yang sudah memilih, dari berapa */
+  done: number; total: number;
+  /** Hasil terawanganmu */
+  seen: { id: string; wolf: boolean }[];
+  /** Dukun: santetnya masih ada */
+  curse: boolean;
+  /** Yang gugur di kabar terakhir */
+  fallen: string[];
+  /** Hasil pemungutan suara terakhir; to kosong = tidak memilih */
+  ballot: { by: string; to: string }[];
+  /** Ruang obrolanmu sekarang; null = tidak boleh bicara */
+  room: "all" | "wolf" | "ghost" | null;
+  lines: (ChatLine & { room: "all" | "wolf" | "ghost" })[];
+  /** Hari ini sudah mengaku penerawang */
+  claimed: boolean;
+  /** Peranmu di baris rekap akhir: kisah tiap malam dan siang; terisi setelah selesai */
+  story: { day: number; night: boolean; text: string; p: string; q: string }[];
+}
+
+export interface GambarView extends BaseView {
+  kind: "gambar";
+  phase: "pick" | "draw" | "reveal";
+  /** Yang sedang menggambar */
+  artist: string;
+  round: number; rounds: number;
+  /** Nomor gambar, dan banyaknya goresan yang sudah tercatat di server */
+  pic: number;
+  /** Tiga pilihan kata, hanya untuk yang menggambar */
+  choices: string[];
+  /** Kata lengkap: untuk yang menggambar, yang sudah menebak benar, dan semua orang setelah waktunya habis */
+  word: string | null;
+  /** Satu isi per huruf; "" = belum dibuka, " " = spasi */
+  mask: string[];
+  left: number; limit: number;
+  players: { id: string; score: number; gain: number; hit: boolean }[];
+  /** hit = tebakan benar; isi tebakannya tidak pernah ikut dikirim */
+  chat: (ChatLine & { hit: boolean })[];
+  /** Tebakan terakhirmu nyaris benar */
+  near: string | null;
+  canGuess: boolean;
+}
+/** Paket goresan; n = nomor goresan pertama di dalamnya. all = isi lengkap, menggantikan yang ada di layar */
+export interface ArtPacket { pic: number; n: number; ops: ArtOp[]; all?: boolean }
+
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
-  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView;
+  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView | WerewolfView | GambarView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {

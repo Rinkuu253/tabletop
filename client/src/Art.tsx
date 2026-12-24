@@ -2,6 +2,7 @@
 // Bagian yang dibungkus <Mv> bergeser ke posisi `to` saat kotaknya disorot (lihat .gbox di style.css).
 import type { CSSProperties, FC, ReactNode } from "react";
 import type { GameId } from "../../server/src/protocol";
+import { Wolf } from "./wolfart";
 
 const INK = "#10141c", PAPER = "#fffdf7", RED = "#d9381e", YELLOW = "#f2b01e", GREEN = "#2b8449", BLUE = "#2b5c9e", SHADE = "rgb(0 0 0 / .24)";
 type P = { children?: ReactNode };
@@ -309,6 +310,34 @@ const Rempah = () => <>
   <Pulau x={186} y={186} c={YELLOW} d="#9a6a04"><path d="M-10 4V-16M0 4V-20M10 4V-16" stroke="#7a4a08" strokeWidth="5" strokeLinecap="round" /></Pulau>
 </>;
 
+/* ---------- Werewolf: topeng warga terlepas dari muka serigala ---------- */
+const Werewolf = () => <>
+  <circle cx="126" cy="78" r="70" fill="#ffe9a8" /><g fill="#f0d27e"><circle cx="164" cy="50" r="12" /><circle cx="176" cy="88" r="8" /><circle cx="140" cy="26" r="7" /></g>
+  <path d="M0 150Q30 128 62 142T134 134 200 146V200H0z" fill="#141a3d" />
+  <path d="M14 206C18 168 56 158 92 158S166 168 170 206z" fill="#7a2f2a" /><path d="M66 160L92 188 118 160z" fill="#dfe4ee" />
+  <g transform="translate(22 32) scale(1.400)"><Wolf /></g>
+  <Mv to="translate(46px, 34px) rotate(24deg)" o="150px 170px"><g transform="rotate(9 130 110)">
+    <path d="M96 60H164V108Q160 154 130 160 100 154 96 108z" fill={SHADE} transform="translate(5 6)" /><path d="M94 58H166V106Q162 154 130 160 98 154 94 106z" fill="#e2a878" /><path d="M130 58H166V106Q162 154 130 160z" fill="#d1925f" />
+    <path d="M74 66Q130-10 186 66 130 84 74 66z" fill={YELLOW} /><path d="M101 42Q130 14 159 42M86 58Q130 28 174 58" stroke="#b57d10" strokeWidth="3.5" fill="none" /><path d="M74 66Q130 84 186 66" stroke={RED} strokeWidth="6" fill="none" />
+    <ellipse cx="114" cy="98" rx="8" ry="6" fill="#2a1420" /><ellipse cx="147" cy="98" rx="8" ry="6" fill="#2a1420" /><path d="M104 86Q114 80 122 86M139 86Q147 80 157 86" stroke="#5a2a18" strokeWidth="4" strokeLinecap="round" fill="none" />
+    <path d="M130 100V116L124 119" stroke="#a8683c" strokeWidth="3.5" fill="none" strokeLinecap="round" /><path d="M112 130Q130 146 149 130z" fill="#7a2018" />
+  </g></Mv>
+</>;
+
+/* ---------- Tebak Gambar: kucing yang disangka kuda ---------- */
+const Gambar = () => <>
+  <circle cx="24" cy="180" r="46" fill="#2f7fd0" />
+  <g transform="rotate(-7 90 116)"><rect x="17" y="51" width="140" height="138" rx="5" fill={SHADE} /><rect x="12" y="44" width="140" height="138" rx="5" fill={PAPER} />
+    <g stroke={INK} strokeWidth="5.500" strokeLinecap="round" strokeLinejoin="round" fill="none">
+      <path d="M46 104L44 74 66 90Q82 84 98 90L121 72 119 106Q128 146 84 150 38 148 46 104z" fill={YELLOW} /><path d="M66 112v4M100 111v4M83 124v4M83 129Q74 138 69 131M83 129Q92 138 98 130" />
+      <path d="M40 120L22 116M40 130L24 134M126 118L143 112M126 128L143 130" strokeWidth="4" />
+    </g>
+    <path className="ln" pathLength="1" d="M30 168Q52 158 70 168T110 166 140 164" stroke={GREEN} strokeWidth="7" strokeLinecap="round" fill="none" />
+  </g>
+  <Mv to="translate(3px, -5px) rotate(5deg)" o="120px 60px" d={120}><path d="M96 14H186Q194 14 194 22V56Q194 64 186 64H142L120 82 124 64H96Q88 64 88 56V22Q88 14 96 14z" fill={INK} /><T x={141} y={40} size={31} fill="#fff">Kuda?</T></Mv>
+  <Mv to="translate(-26px, 4px) rotate(-6deg)" o="146px 170px"><g transform="translate(146 172) rotate(40)"><path d="M-12-26H12V-150H-12z" fill={SHADE} transform="translate(7 3)" /><path d="M0 0L-12-26H12z" fill="#f3c9a0" /><path d="M0 0L-5-11H5z" fill={INK} /><path d="M-12-26H-4V-150H-12z" fill="#e5533a" /><path d="M-4-26H4V-150H-4z" fill={RED} /><path d="M4-26H12V-150H4z" fill="#a82812" /></g></Mv>
+</>;
+
 /** g: warna latar gambar, b: warna pita nama, t: warna tulisannya, room: warna ruangan lobby kalau bukan g */
 export const ART: Record<GameId, { g: string; room?: string; b: string; t: string; Draw: FC }> = {
   satu: { g: "#d9381e", b: "#8d1d0a", t: "#fff", Draw: Satu },
@@ -321,6 +350,8 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   remi: { g: "#6c3483", b: "#3f1b50", t: "#fff", Draw: Remi },
   cangkul: { g: "#f0a05a", room: "#a4541c", b: "#43200d", t: "#fff", Draw: Cangkul },
   poker: { g: "#7d1733", b: "#4b0a1c", t: "#fff", Draw: Poker },
+  werewolf: { g: "#2a2f6b", room: "#2a2f6b", b: "#141a3d", t: "#fff", Draw: Werewolf },
+  gambar: { g: "#6ec1e4", room: "#1f5fa8", b: "#174a85", t: "#fff", Draw: Gambar },
   ludo: { g: "#f3e3b8", room: "#2b8449", b: "#2b8449", t: "#fff", Draw: Ludo },
   congklak: { g: "#0d6b70", b: "#6f3a17", t: "#fff", Draw: Congklak },
   xox: { g: "#f2b01e", room: "#2b5c9e", b: "#1f4679", t: "#fff", Draw: Xox },

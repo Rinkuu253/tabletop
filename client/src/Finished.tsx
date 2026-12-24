@@ -10,10 +10,11 @@ import { calm, nameIn, TopBar } from "./parts";
 const time = (ms: number) => { const s = Math.max(1, Math.round(ms / 1000)); return s < 60 ? `${s} detik` : `${Math.floor(s / 60)} menit${s % 60 ? ` ${s % 60} detik` : ""}`; };
 const WHY: Partial<Record<GameView["kind"], string>> = {
   satu: "Kartunya habis duluan.", capsa: "Kartunya habis duluan.", cangkul: "Kartunya habis duluan.", ludo: "Semua pionnya sampai duluan.", ular: "Sampai di petak 100 duluan.", congklak: "Biji di lumbungnya paling banyak.", gaple: "Batunya habis duluan.",
-  blackjack: "Chipnya paling banyak setelah semua tangan.", poker: "Chipnya paling banyak di akhir.",
+  gambar: "Poinnya paling banyak setelah semua putaran.", blackjack: "Chipnya paling banyak setelah semua tangan.", poker: "Chipnya paling banyak di akhir.",
 };
 function why(view: RoomView, game: GameView): string {
   if (game.winner === "draw") return "Tidak ada yang menang kali ini.";
+  if (game.kind === "werewolf") return game.winner === "warga" ? `Semua serigala tersingkir setelah ${game.day} malam.` : `Kampung jatuh setelah ${game.day} malam.`;
   if (game.kind === "juragan") return game.players.filter((p) => !p.out).length === 1 ? "Semua lawan bangkrut." : `Paling kaya setelah ${game.round} putaran.`;
   if (game.kind === "satu" && game.match) return `Duluan sampai ${game.match.goal} poin, setelah ${game.match.round} ronde.`;
   if (game.kind === "satu" && game.out.length && game.out.length === (view.recap?.players.length ?? 0) - 1) return "Semua lawan tersingkir.";
@@ -34,11 +35,12 @@ export function Finished({ view, onTable, children }: { view: RoomView; onTable:
   const [reason] = useState(() => why(view, game));
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => { head.current?.focus({ preventScroll: true }); }, []);
-  const won = w === view.you, host = view.host === view.you;
+  const team = game.kind === "werewolf" ? game.winners : null;
+  const won = team ? team.includes(view.you) : w === view.you, host = view.host === view.you;
   const called = (id: string, fallback = "Pemain") => (id === view.you ? "Kamu" : recap?.players.find((p) => p.id === id)?.name ?? fallback);
-  const title = won ? "Kamu menang!" : w === "house" ? "Bandar menang" : w === "draw" ? "Seri" : `${called(w)} menang`;
+  const title = team ? `${w === "warga" ? "Warga" : "Serigala"} menang${won ? "!" : ""}` : won ? "Kamu menang!" : w === "house" ? "Bandar menang" : w === "draw" ? "Seri" : `${called(w)} menang`;
   const ranks = recap?.players ?? [], named = ranks.map((p) => ({ ...p, name: called(p.id) }));
-  const place = (i: number): number => (i && ranks[i].score === ranks[i - 1].score && ranks[i - 1].id !== w ? place(i - 1) : i + 1);
+  const place = (i: number): number => team ? (team.includes(ranks[i].id) ? 1 : 2) : (i && ranks[i].score === ranks[i - 1].score && ranks[i - 1].id !== w ? place(i - 1) : i + 1);
   const short = view.seats.length < view.minSeats && view.minSeats < view.maxSeats;
   const fresh = view.seats.filter((s) => !ranks.some((p) => p.id === s.id));
   return (
@@ -57,7 +59,7 @@ export function Finished({ view, onTable, children }: { view: RoomView; onTable:
           <h2>Peringkat</h2>
           <ol>{ranks.map((p, i) => {
             const s = view.seats.find((x) => x.id === p.id);
-            return <li key={p.id} data-seat={p.id} className={p.id === w ? "first" : ""}><b className="no">{place(i)}</b><i style={{ background: `var(--s${p.seat})` }} /><span>{called(p.id)}</span><em>{p.score}</em>{s ? <small>{s.wins} kali menang di meja ini</small> : <small>Sudah keluar</small>}{host && s && !s.bot && s.id !== view.you && <Kick seat={s} />}</li>;
+            return <li key={p.id} data-seat={p.id} className={(team ? team.includes(p.id) : p.id === w) ? "first" : ""}><b className="no">{place(i)}</b><i style={{ background: `var(--s${p.seat})` }} /><span>{called(p.id)}</span><em>{p.score}</em>{s ? <small>{s.wins} kali menang di meja ini</small> : <small>Sudah keluar</small>}{host && s && !s.bot && s.id !== view.you && <Kick seat={s} />}</li>;
           })}</ol>
           {fresh.length > 0 && <p className="muted">Baru bergabung: {fresh.map((s) => s.name).join(", ")}</p>}
           {host && <Kicked view={view} />}
@@ -77,7 +79,7 @@ export function Finished({ view, onTable, children }: { view: RoomView; onTable:
       </main>
       <footer>
         <button className="btn" onClick={onTable}>Lihat meja</button>
-        {host ? <button className="btn primary" disabled={short} onClick={() => send("start")}>{short ? "Tunggu 1 pemain lagi" : "Main lagi"}</button>
+        {host ? <button className="btn primary" disabled={short} onClick={() => send("start")}>{short ? `Tunggu ${view.minSeats - view.seats.length} pemain lagi` : "Main lagi"}</button>
           : <p>Menunggu {view.seats.find((s) => s.id === view.host)?.name ?? "host"} memulai ronde baru.</p>}
         <button className="link" onClick={leave}>Keluar dari meja</button>
       </footer>

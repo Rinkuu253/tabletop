@@ -189,7 +189,7 @@ function Lobby({ view }: { view: RoomView }) {
         </div>
         <footer>
           {host
-            ? <button className="btn primary" disabled={short} onClick={() => send("start")}>{short ? "Tunggu 1 pemain lagi" : view.seats.length < view.minSeats ? "Mulai, sisanya diisi bot" : "Mulai main"}</button>
+            ? <button className="btn primary" disabled={short} onClick={() => send("start")}>{short ? `Butuh ${view.minSeats - view.seats.length} pemain lagi` : view.seats.length < view.minSeats ? "Mulai, sisanya diisi bot" : "Mulai main"}</button>
             : <p>Menunggu {hostName ?? "host"} memulai.</p>}
           <button className="link" onClick={leave}>Keluar dari meja</button>
         </footer>
