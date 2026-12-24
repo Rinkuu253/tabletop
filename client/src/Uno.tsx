@@ -1,9 +1,9 @@
 // Layar UNO. Satu susunan untuk HP dan laptop: meja oval, lawan duduk mengelilinginya, kartumu di bawah.
 // Tidak ada aturan main di sini, itu urusan server. Di kode, id gamenya tetap "satu".
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import type { Card, Color, GameEvent, RoomView, SatuView, SeatView } from "../../server/src/protocol";
+import type { Card, Color, GameEvent, RoomView, SatuView, SeatView, Side } from "../../server/src/protocol";
 import { HOUSE, rulesOf } from "../../server/src/uno-rules";
-import { CardFace, cardName, COLOR_NAME, COLORS, Shape } from "./cards";
+import { CardFace, cardName, COLOR_NAME, COLORS, DARK, Glyph, Shape } from "./cards";
 import { Modal } from "./Modal";
 import { act, oops } from "./net";
 import { around, calm, clamp, Frame, Hand, nameIn, presence, thick, tilt, Timer, TopBar, useLanding, useNewEvents, useViewport } from "./parts";
@@ -28,6 +28,7 @@ function say(e: GameEvent, view: RoomView): string {
     case "catch": return `${who(e.p)} menangkap ${low(e.victim)}`;
     case "dare": return e.ok ? `${who(e.p)} benar, ${low(e.q)} masih punya warnanya` : `${who(e.p)} salah tuduh ${low(e.q)}`;
     case "swap": return `${who(e.p)} tukar tangan dengan ${low(e.q)}`;
+    case "flip": return e.dark ? `${who(e.p)} membalik semuanya ke sisi gelap` : `${who(e.p)} membalik semuanya ke sisi terang`;
     case "shift": return "Semua tangan bergeser";
     case "jump": return `${who(e.p)} menyerobot!`;
     case "win": return `${who(e.p)} menang`;
@@ -50,6 +51,9 @@ export function Uno({ view, game }: { view: RoomView; game: SatuView }) {
   /** Kartu yang masih butuh pilihan: warna untuk kartu bebas, lawan untuk kartu 7 */
   const [asking, setAsking] = useState<Card | null>(null);
   const [rules, setRules] = useState(false);
+  /** Pemain yang sisi belakang kartunya sedang dilihat */
+  const [peek, setPeek] = useState<string | null>(null);
+  const dark = !!game.flip?.dark;
   const seats = around(view), foes = seats.others;
   const myTurn = game.turn === view.you && !game.winner;
   const can = (c: Card) => game.playable.includes(c.id) || game.jump.includes(c.id);
@@ -68,15 +72,15 @@ export function Uno({ view, game }: { view: RoomView; game: SatuView }) {
   const done = (more: { color?: Color; target?: string }) => { act({ t: "play", cardId: asking!.id, ...more }); setAsking(null); };
   return (
     <Frame portrait={portrait} short={h < 480} cardW={cardW} room="navy">
-      <div className="uno">
+      <div className={`uno${dark ? " night" : ""}`}>
         <TopBar view={view} />
-        <Arena {...shared} portrait={portrait} rules={() => setRules(true)} />
+        <Arena {...shared} portrait={portrait} rules={() => setRules(true)} peek={setPeek} />
         <Dock {...shared} portrait={portrait} />
       </div>
       {asking && !asking.color && (
         <Modal label="Pilih warna" onClose={() => setAsking(null)}>
           <h2>Pilih warna</h2>
-          <div className="colors">{COLORS.map((c) => <button key={c} className={`c-${c}`} onClick={() => done({ color: c })}><Shape color={c} />{COLOR_NAME[c]}<small>{game.hand.filter((x) => x.color === c).length} di tanganmu</small></button>)}</div>
+          <div className="colors">{(dark ? DARK : COLORS).map((c) => <button key={c} className={`c-${c}`} onClick={() => done({ color: c })}><Shape color={c} />{COLOR_NAME[c]}<small>{game.hand.filter((x) => x.color === c).length} di tanganmu</small></button>)}</div>
         </Modal>
       )}
       {asking?.color && (
@@ -85,8 +89,21 @@ export function Uno({ view, game }: { view: RoomView; game: SatuView }) {
           <div className="uno-targets">{foes.map((s) => <button key={s.id} className="btn" onClick={() => done({ target: s.id })}><b>{s.name}</b><small>{s.cards} kartu</small></button>)}</div>
         </Modal>
       )}
+      {peek && game.flip && <Behind who={nameIn(view, peek)} sides={game.flip.behind[peek] ?? []} dark={dark} onClose={() => setPeek(null)} />}
       {rules && <HouseRules game={game} onClose={() => setRules(false)} />}
     </Frame>
+  );
+}
+
+/** UNO Flip: sisi belakang kartu lawan memang terlihat semua orang */
+function Behind({ who, sides, dark, onClose }: { who: string; sides: Side[]; dark: boolean; onClose: () => void }) {
+  return (
+    <Modal label={`Sisi belakang kartu ${who}`} onClose={onClose} className="info">
+      <h2>Kartu {who} dari belakang</h2>
+      <p className="muted">Ini yang akan dipegang {who} kalau semuanya dibalik ke sisi {dark ? "terang" : "gelap"}.</p>
+      <div className="uno-behind">{sides.map((x, i) => <div key={i} className="card" aria-label={cardName(x)}><CardFace card={x} /></div>)}</div>
+      <button className="btn" onClick={onClose}>Tutup</button>
+    </Modal>
   );
 }
 
@@ -106,13 +123,15 @@ function HouseRules({ game, onClose }: { game: SatuView; onClose: () => void }) 
 
 // ---------- meja ----------
 
-function Arena(p: Shared & { portrait: boolean; rules: () => void }) {
-  const { view, game, seats, myTurn, draw, portrait, rules } = p;
+function Arena(p: Shared & { portrait: boolean; rules: () => void; peek: (id: string) => void }) {
+  const { view, game, seats, myTurn, draw, portrait, rules, peek } = p;
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => { const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height })); ro.observe(box.current!); return () => ro.disconnect(); }, []);
-  const plays = view.events.filter((x) => x.e.t === "play"), last = plays.at(-1), n = last?.n ?? 0;
-  const top = useLanding(n, last?.e.t === "play" ? last.e.p : null);
+  const all = view.events.filter((x) => x.e.t === "play"), last = all.at(-1), n = last?.n ?? 0;
+  // Tumpukan yang sudah dibalik mulai dari awal: kartu lamanya sekarang menghadap ke bawah
+  const turned = view.events.findLast((x) => x.e.t === "flip")?.n ?? 0, plays = all.filter((x) => x.n > turned), hand = turned > n ? 0 : n;
+  const top = useLanding(hand, hand && last?.e.t === "play" ? last.e.p : null);
   const spots = (portrait ? TALL : WIDE)[seats.others.length];
   const name = nameIn(view, game.turn), next = nameIn(view, game.next);
   // Warna sebelum +4 dilempar: itulah yang dipertaruhkan saat menantang
@@ -120,6 +139,7 @@ function Arena(p: Shared & { portrait: boolean; rules: () => void }) {
   const status = game.winner ? "Ronde selesai"
     : game.jump.length ? "Bisa serobot!"
     : !myTurn ? `Giliran ${name}`
+    : game.hunt ? `Ambil sampai dapat ${COLOR_NAME[game.color]}`
     : game.dare ? `Kena +${game.pending} dari ${nameIn(view, game.dare)}`
     : game.pending ? (game.playable.length ? `Kena +${game.pending}. Balas atau ambil` : `Kena +${game.pending}. Ambil kartunya`)
     : game.canPass ? "Mainkan kartu baru, atau lewat"
@@ -129,19 +149,20 @@ function Arena(p: Shared & { portrait: boolean; rules: () => void }) {
     <div className={`uno-arena with${seats.others.length}`} ref={box}>
       <Felt color={game.color} />
       {size.w > 0 && <Flow w={size.w} h={size.h} dir={game.dir} portrait={portrait} />}
-      {seats.others.map((s, i) => <Seat key={s.id} seat={s} no={view.seats.indexOf(s)} game={game} at={spots[i]} />)}
+      {seats.others.map((s, i) => <Seat key={s.id} seat={s} no={view.seats.indexOf(s)} game={game} at={spots[i]} peek={peek} />)}
       <div className="uno-mid">
         <div className="uno-piles">
-          <button className={`deck back${game.canDraw && !game.playable.length && !game.dare ? " hint" : ""}`} onClick={draw} style={thick(game.deck)} aria-disabled={!game.canDraw}
+          <button className={`deck${game.flip?.deck ? " faced" : " back"}${game.canDraw && !game.playable.length && !game.dare ? " hint" : ""}`} onClick={draw} style={thick(game.deck)} aria-disabled={!game.canDraw}
             aria-label={game.pending && myTurn ? `Ambil ${game.pending} kartu` : `Ambil kartu, sisa ${game.deck}`}>
-            <span className={game.pending ? "hurt" : ""}>{game.pending ? `+${game.pending}` : game.deck}</span>
+            {game.flip?.deck && <div className="dface"><CardFace card={game.flip.deck} /></div>}
+            <span className={game.pending ? "hurt" : ""}>{game.hunt ? "???" : game.pending ? `+${game.pending}` : game.deck}</span>
           </button>
           <div className="pile" aria-label={`Kartu teratas ${cardName(game.top)}, warna ${COLOR_NAME[game.color]}`}>
             {plays.slice(-4, -1).map((x) => x.e.t === "play" && <div key={x.n} className="card under" style={{ rotate: `${tilt(x.n)}deg` }}><CardFace card={x.e.card} as={x.e.color} /></div>)}
             <div className="lay" style={{ rotate: `${n ? tilt(n) / 2 : 0}deg` }}><div ref={top} className="card"><CardFace card={game.top} as={game.color} /></div></div>
           </div>
         </div>
-        <span key={`${game.color}${n}`} className={`uno-now c-${game.color}`}><Shape color={game.color} />{COLOR_NAME[game.color]}</span>
+        <span key={`${game.color}${n}${turned}`} className={`uno-now c-${game.color}`}><Shape color={game.color} />{COLOR_NAME[game.color]}</span>
         <div className="uno-say" aria-live="polite">
           <strong className={myTurn || game.jump.length ? "mine" : ""}>{status}</strong>
           <span>{game.dare ? `Curiga dia masih punya ${asked || "warna sebelumnya"}? Tantang!` : line ? say(line.e, view) : ""}</span>
@@ -177,12 +198,13 @@ function Flow({ w, h, dir, portrait }: { w: number; h: number; dir: 1 | -1; port
   );
 }
 
-function Seat({ seat, no, game, at }: { seat: SeatView; no: number; game: SatuView; at: [number, number] }) {
+function Seat({ seat, no, game, at, peek }: { seat: SeatView; no: number; game: SatuView; at: [number, number]; peek: (id: string) => void }) {
   const active = game.turn === seat.id && !game.winner, next = game.next === seat.id && !game.winner && !active;
-  const note = presence(seat) || (seat.cards === 1 && seat.called ? "UNO!" : ""), shown = Math.min(seat.cards, 7);
+  const note = presence(seat) || (seat.cards === 1 && seat.called ? "UNO!" : ""), sides = game.flip?.behind[seat.id], shown = Math.min(seat.cards, 7);
   return (
     <div className={`uno-seat${active ? " active" : ""}${next ? " next" : ""}`} data-seat={seat.id} style={{ left: `clamp(var(--half), ${at[0]}%, 100% - var(--half))`, top: `${at[1]}%` }}>
-      <div className="fan" aria-hidden="true">{Array.from({ length: shown }, (_, i) => <span key={i} className="back" style={{ "--a": i - (shown - 1) / 2 } as CSSProperties} />)}</div>
+      {sides ? <button className="fan sides" aria-label={`Lihat sisi belakang kartu ${seat.name}`} onClick={() => peek(seat.id)}>{sides.slice(0, 9).map((x, i, xs) => <i key={i} className={`${x.color ? `c-${x.color}` : "c-wild"}${x.dark ? " dk" : ""}`} style={{ "--a": i - (xs.length - 1) / 2 } as CSSProperties}><Glyph value={x.value} /></i>)}</button>
+      : <div className="fan" aria-hidden="true">{Array.from({ length: shown }, (_, i) => <span key={i} className="back" style={{ "--a": i - (shown - 1) / 2 } as CSSProperties} />)}</div>}
       <div className="id"><i className={`p${no}`}>{seat.name[0].toUpperCase()}</i><span>{seat.name}</span><b className={seat.cards === 1 ? "last" : ""} aria-label={`${seat.cards} kartu`}>{seat.cards}</b>{active && <Timer game={game} />}</div>
       {note ? <em className={note === "UNO!" ? "call" : ""}>{note}</em> : next && <em>Berikutnya</em>}
     </div>
@@ -202,16 +224,30 @@ function Dock(p: Shared & { portrait: boolean }) {
         {game.dare && <button className="btn danger hot" onClick={() => act({ t: "dare" })}>Tantang!</button>}
         {game.canPass
           ? <button className="btn" onClick={() => act({ t: "pass" })}>Lewat</button>
-          : <button className="btn" disabled={!game.canDraw} onClick={draw}>{game.canDraw && game.pending ? `Ambil ${game.pending}` : "Ambil"}</button>}
+          : <button className="btn" disabled={!game.canDraw} onClick={draw}>{game.canDraw && game.hunt ? "Berburu" : game.canDraw && game.pending ? `Ambil ${game.pending}` : "Ambil"}</button>}
         {!game.dare && <button className={`btn shout${game.canCall ? " hot" : ""}`} disabled={!game.canCall} onClick={() => act({ t: "call" })}>UNO!</button>}
       </div>
     </div>
   );
 }
 
-const ORDER = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "skip", "reverse", "draw2", "wild", "wild4"];
-const rank = (c: Card) => (c.color ? COLORS.indexOf(c.color) : 9) * 100 + ORDER.indexOf(c.value);
+const ORDER = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "skip", "skipall", "reverse", "flip", "draw1", "draw2", "draw5", "wild", "wild2", "wild4", "hunt"];
+const rank = (c: Card) => (c.color ? (c.dark ? DARK : COLORS).indexOf(c.color) : 9) * 100 + ORDER.indexOf(c.value);
 const useSorted = (hand: Card[]) => useMemo(() => [...hand].sort((a, b) => rank(a) - rank(b)), [hand]);
+
+const fullName = (c: Card) => (c.back ? `${cardName(c)}, belakangnya ${cardName(c.back)}` : cardName(c));
+/** Kartu dua sisi: berputar begitu sisinya berganti, dengan intipan kecil isi belakangnya. Di mode lain cuma muka biasa. */
+function TwoFaced({ card, i }: { card: Card; i: number }) {
+  const first = useRef(card.dark);
+  if (!card.back) return <CardFace card={card} />;
+  const back = card.back;
+  return (
+    <>
+      <span key={String(!!card.dark)} className={`flipper${first.current === card.dark ? "" : " go"}`} style={{ "--i": i } as CSSProperties}><CardFace card={card} /><span className="rear"><CardFace card={back} /></span></span>
+      <i className={`peek ${back.color ? `c-${back.color}` : "c-wild"}`} aria-hidden="true"><Glyph value={back.value} /></i>
+    </>
+  );
+}
 
 /** HP: satu baris yang bisa digeser. Jarak antar kartu cukup lebar untuk jari, jadi sekali ketuk langsung main. */
 function Rack({ game, seats, myTurn, play, cardW }: Shared) {
@@ -232,11 +268,11 @@ function Rack({ game, seats, myTurn, play, cardW }: Shared) {
         {cards.map((c, i) => {
           const ok = game.playable.includes(c.id), jump = game.jump.includes(c.id);
           return (
-            <button key={c.id} data-card={c.id} className={`card${myTurn && !ok ? " dim" : ""}${ok ? " ok" : ""}${jump ? " jump" : ""}${game.drawnId === c.id ? " fresh" : ""}`} style={{ marginLeft: i ? step - cardW : 0 }} aria-label={cardName(c)}
+            <button key={c.id} data-card={c.id} className={`card${myTurn && !ok ? " dim" : ""}${ok ? " ok" : ""}${jump ? " jump" : ""}${game.drawnId === c.id ? " fresh" : ""}`} style={{ marginLeft: i ? step - cardW : 0 }} aria-label={fullName(c)}
               onPointerDown={(e) => { flung.current = false; press.current = { x: e.clientX, y: e.clientY }; }}
               onPointerUp={(e) => { const s = press.current; press.current = null; if (s && e.clientY - s.y < -36 && Math.abs(e.clientX - s.x) < 60) { flung.current = true; play(c); } }}
               onClick={() => { if (!flung.current) play(c); flung.current = false; }}>
-              <CardFace card={c} />
+              <TwoFaced card={c} i={i} />
             </button>
           );
         })}
@@ -250,7 +286,7 @@ function FanHand({ game, seats, myTurn, play, cardW }: Shared) {
   return (
     <Hand cards={cards} cardW={cardW} owner={seats.me.id} fan fresh={game.jump.length ? game.jump : game.drawnId}
       up={(c) => picked === c.id || game.jump.includes(c.id)} dim={(c) => myTurn && !game.playable.includes(c.id)}
-      label={cardName} face={(c) => <CardFace card={c} />} onFling={play}
+      label={fullName} face={(c) => <TwoFaced card={c} i={cards.indexOf(c)} />} onFling={play}
       onTap={(c, touch) => {
         // Tablet dan HP miring: kartunya rapat, jadi tap pertama mengangkat dan tap kedua memainkan
         if (touch && picked !== c.id) return setPicked(c.id);
@@ -301,7 +337,8 @@ function effect(e: GameEvent, you: string) {
     if (!hit) return;
     stamp(seatAt(e.p), `+${e.n}`, "plus");
     if (mine) document.querySelector(".uno")?.animate([{ transform: "none" }, { transform: "translate(-7px, 3px)" }, { transform: "translate(6px, -4px)" }, { transform: "translate(-4px, 2px)" }, { transform: "none" }], { duration: 340, delay: 420 });
-  } else if (e.t === "skip") stamp(seatAt(e.p), BAN, "ban");
+  } else if (e.t === "flip") document.querySelector(".uno-piles")?.animate([{ transform: "perspective(700px) rotateY(180deg) scale(1)" }, { transform: "perspective(700px) rotateY(90deg) scale(1.25)" }, { transform: "perspective(700px) rotateY(0) scale(1)" }], { duration: 900, easing: "cubic-bezier(.3,.1,.3,1)" });
+  else if (e.t === "skip") stamp(seatAt(e.p), BAN, "ban");
   else if (e.t === "play" && e.card.value === "reverse") stamp(middle(document.querySelector(".uno-piles")), TURN, "turn");
   else if (e.t === "swap") { flyCards(seatAt(e.p), seatAt(e.q), 6); flyCards(seatAt(e.q), seatAt(e.p), 6); }
   else if (e.t === "shift") for (const [a, b] of e.moves) flyCards(seatAt(a), seatAt(b), 4);

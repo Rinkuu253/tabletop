@@ -57,7 +57,7 @@ const indexOf = (players: { id: string }[], id: string) => {
   return p;
 };
 
-const slow = (e: GameEvent) => (e.t === "draw" ? (e.n > 1 ? 900 : 0) : e.t === "swap" || e.t === "shift" ? 1300 : e.t === "dare" ? 1400 : 0);
+const slow = (e: GameEvent) => (e.t === "draw" ? (e.n > 1 ? 900 : 0) : e.t === "swap" || e.t === "shift" ? 1300 : e.t === "dare" ? 1400 : e.t === "flip" ? 1900 : 0);
 class Satu implements Game {
   readonly clockMs = 25_000;
   /** Waktu untuk melihat efek kartunya sebelum bot jalan lagi */
@@ -123,7 +123,8 @@ class Satu implements Game {
       hand: me?.hand ?? [],
       playable: me ? me.hand.filter((c) => canPlay(g, p, c)).map((c) => c.id) : [],
       jump: me ? me.hand.filter((c) => canJump(g, p, c)).map((c) => c.id) : [],
-      mode: g.mode, next: g.players[nextTurn(g)].id, dare: me && canDare(g, p) ? g.players[g.bluff!.by].id : null,
+      flip: rulesOf(g.mode).flip ? { dark: g.dark, deck: g.deck.at(-1)?.back ?? null, behind: Object.fromEntries(g.players.map((x) => [x.id, x.hand.map((c) => c.back!).sort((a, b) => `${a.color ?? "z"}${a.value}`.localeCompare(`${b.color ?? "z"}${b.value}`))])) } : null,
+      hunt: g.hunt, mode: g.mode, next: g.players[nextTurn(g)].id, dare: me && canDare(g, p) ? g.players[g.bluff!.by].id : null,
       drawnId: me && g.turn === p ? g.drawnId : null,
       canDraw: !!me && canDraw(g, p), canPass: !!me && canPass(g, p),
       canCall: !!me && canCall(g, p), canCatch: !!me && canCatch(g, p),

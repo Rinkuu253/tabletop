@@ -1,7 +1,8 @@
 // Tipe yang dipakai bersama server dan client (client hanya import type).
 import type { ActionId, ThemeId } from "./juragan-data.js";
 
-export type Color = "cabai" | "kunyit" | "pandan" | "telang";
+export type Color = "cabai" | "kunyit" | "pandan" | "telang"
+  /* sisi gelap UNO Flip */ | "mawar" | "toska" | "jingga" | "lembayung";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul";
 /** Varian aturan game "satu" */
@@ -9,14 +10,12 @@ export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
 export type Mode = string;
 export type Value =
   | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
-  | "skip" | "reverse" | "draw2" | "wild" | "wild4";
+  | "skip" | "reverse" | "draw2" | "wild" | "wild4"
+  /* UNO Flip */ | "draw1" | "wild2" | "flip" | "draw5" | "skipall" | "hunt";
 
-export interface Card {
-  id: string;
-  /** null = kartu wild */
-  color: Color | null;
-  value: Value;
-}
+/** Satu sisi kartu */
+export interface Side { color: Color | null; value: Value; /** Sisi gelap UNO Flip */ dark?: boolean }
+export interface Card extends Side { id: string; /** Sisi sebaliknya, hanya di UNO Flip */ back?: Side }
 
 export type Action =
   | { t: "play"; cardId: string; color?: Color; /** Lawan tukar tangan untuk kartu 7 */ target?: string }
@@ -56,6 +55,8 @@ export type GameEvent =
   | { t: "swap"; p: string; q: string }
   /** UNO: kartu 0, semua tangan bergeser. moves = dari siapa ke siapa */
   | { t: "shift"; p: string; moves: [string, string][] }
+  /** UNO Flip: semua kartu dibalik */
+  | { t: "flip"; p: string; dark: boolean }
   /** UNO: p melempar kartu kembar di luar gilirannya */
   | { t: "jump"; p: string }
   | { t: "skip"; p: string }
@@ -156,6 +157,10 @@ export interface SatuView extends BaseView {
   /** Kartu kembar yang bisa dilempar sekarang walau bukan giliranmu */
   jump: string[];
   mode: Mode;
+  /** UNO Flip: sisi yang sedang dimainkan, sisi belakang tangan tiap pemain, dan sisi belakang tumpukan. null di mode lain */
+  flip: { dark: boolean; behind: Record<string, Side[]>; deck: Side | null } | null;
+  /** Hukuman yang menunggu bukan sejumlah kartu, tapi ambil sampai dapat warnanya */
+  hunt: boolean;
   /** Siapa yang jalan setelah giliran sekarang, kalau tidak ada kartu aksi */
   next: string;
   /** Pelempar +4 yang bisa kamu tantang */

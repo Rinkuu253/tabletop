@@ -6,7 +6,7 @@ Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly*
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
 - Host bisa mengeluarkan pemain kapan saja, dan mengizinkannya masuk lagi. Di tengah ronde kursinya diteruskan bot
 - Host memilih game di lobby, dan bisa ganti antar ronde
-- UNO punya 4 paket aturan (Klasik, Rame, Reverse, Attack) dan 7 aturan rumah yang bisa dicentang bebas oleh host
+- UNO punya 5 paket aturan (Klasik, Rame, Flip, Reverse, Attack) dan 8 aturan rumah yang bisa dicentang bebas oleh host
 - Dua layout: landscape (laptop/tablet) dan portrait (HP)
 - Tema terang dan gelap, mengikuti perangkat atau dipilih manual
 - Layar pembuka tiap ronde: dadu, koin, atau kartu menunjuk siapa yang mulai, lalu daftar pemain disusun menurut urutan main. Ronde jalan setelah semua orang menekan siap, paling lama sekitar 9 detik
@@ -82,6 +82,7 @@ Aturan rumah UNO dan paketnya ada di `uno-rules.ts`, permainannya di `satu.ts` (
   - **7 dan 0**: 7 menukar tangan dengan pilihanmu, 0 menggeser semua tangan searah permainan. Sebagai kartu terakhir tetap menang.
   - **Serobot**: kartu yang persis sama dengan yang teratas boleh dilempar di luar giliran. Bot menunggu 0,9 detik lebih lama supaya manusia sempat.
   - **Pantul**: kartu balik dobel, dan memantulkan +2/+4 ke pengirimnya.
+  - **Flip**: dek dua sisi 112 kartu, pasangan terang dan gelapnya diacak tiap ronde. Kartu Flip membalik tangan, tumpukan ambil, dan tumpukan buang (kartu terbawahnya jadi teratas). Sisi gelap: +5, Lewati semua, dan Berburu warna (ambil sampai dapat warna yang dipilih). Sisi belakang tangan semua orang terlihat: ketuk kipas kartu lawan. Deknya tidak punya angka 0, jadi aturan 7 dan 0 tinggal 7-nya.
   - **Ambil sampai dapat** atau **Mesin** (acak 0-5, giliran selesai), tidak bisa dua-duanya.
 
 ## Aturan Capsa

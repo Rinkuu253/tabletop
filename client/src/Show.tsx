@@ -28,6 +28,7 @@ function shoutOf(e: GameEvent): [string, string, string] | null {
     case "log": { const hit = LOUD.find(([re]) => re.test(e.text)); return hit ? [hit[1], hit[2], e.p] : null; }
     case "call": return ["UNO!", "red", e.p];
     case "dare": return e.ok ? ["Ketahuan!", "red", e.q] : ["Salah tuduh!", "violet", e.p];
+    case "flip": return [e.dark ? "Sisi gelap!" : "Sisi terang!", e.dark ? "violet" : "gold", e.p];
     case "jump": return ["Serobot!", "gold", e.p];
     case "catch": return ["Tangkap!", "violet", e.p];
     case "bounce": return ["Pantul!", "blue", e.p];
@@ -35,7 +36,7 @@ function shoutOf(e: GameEvent): [string, string, string] | null {
     default: return null;
   }
 }
-const NOISE: Partial<Record<GameEvent["t"], SoundId>> = { roll: "dice", die: "dice", play: "card", combo: "card", toss: "card", discard: "card", draw: "card", card: "flip", news: "news", pay: "coin", kick: "hit", shot: "hit", call: "shout", catch: "shout", bounce: "shout", dare: "shout", jump: "shout", swap: "flip", shift: "flip", skip: "hit" };
+const NOISE: Partial<Record<GameEvent["t"], SoundId>> = { roll: "dice", die: "dice", play: "card", combo: "card", toss: "card", discard: "card", draw: "card", card: "flip", news: "news", pay: "coin", kick: "hit", shot: "hit", call: "shout", catch: "shout", bounce: "shout", dare: "shout", jump: "shout", swap: "flip", shift: "flip", flip: "news", skip: "hit" };
 const soundOf = (e: GameEvent, view: RoomView): SoundId | undefined => {
   if (e.t === "win") return e.p === view.you ? "win" : "lose";
   if (e.t === "log") return / bangkrut| pinjam,| gusur | digigit | kehilangan /.test(e.text) ? "bad" : / bangun .* di /.test(e.text) ? "build" : / menang \d| ambil \d+$| ambil \d+,/.test(e.text) ? "coin" : / main \d-\d/.test(e.text) ? "card" : LOUD.some(([re]) => re.test(e.text)) ? "shout" : undefined;

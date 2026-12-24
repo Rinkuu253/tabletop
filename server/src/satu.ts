@@ -1,9 +1,13 @@
 // Game engine murni: tidak tahu soal socket, timer, atau room.
 import { RuleError, shuffle, type Rng } from "./game.js";
 import { rulesOf, type Rules } from "./uno-rules.js";
-import type { Action, Card, Color, GameEvent, Mode, Value } from "./protocol.js";
+import type { Action, Card, Color, GameEvent, Mode, Side, Value } from "./protocol.js";
 
 export const COLORS: Color[] = ["cabai", "kunyit", "pandan", "telang"];
+export const DARK: Color[] = ["mawar", "toska", "jingga", "lembayung"];
+export const palette = (s: Pick<State, "dark">) => (s.dark ? DARK : COLORS);
+/** Berapa kartu yang diambil korbannya. "hunt" tidak punya jumlah: ambil sampai dapat warnanya. */
+export const PENALTY: Partial<Record<Value, number>> = { draw1: 1, draw2: 2, wild2: 2, wild4: 4, draw5: 5, hunt: 1 };
 export const HAND_SIZE = 7;
 
 /** Isi mesin mode attack; satu nilai diambil acak. */
@@ -23,6 +27,10 @@ export interface State {
   pending: number;
   /** Kartu yang baru ditarik; hanya kartu ini yang boleh dimainkan */
   drawnId: string | null;
+  /** Hukuman yang menunggu = ambil sampai dapat warna aktif, bukan sejumlah pending */
+  hunt: boolean;
+  /** UNO Flip: sedang di sisi gelap */
+  dark: boolean;
   /** +4 yang baru dilempar dan masih bisa ditantang korbannya. guilty = pelemparnya waktu itu masih punya warnanya */
   bluff: { by: number; guilty: boolean } | null;
   /** Pemain yang lupa bilang "UNO!" */
@@ -36,7 +44,21 @@ export interface State {
 const top = (s: State) => s.discard[s.discard.length - 1];
 export const topCard = top;
 
-export function buildDeck(rules: Rules): Card[] {
+/** Satu sisi dari seluruh dek UNO Flip; terang dan gelap jumlahnya sama supaya bisa dipasangkan */
+function flipSide(rules: Rules, dark: boolean): Side[] {
+  const out: Side[] = [], add = (color: Color | null, value: Value, n: number) => { for (let i = 0; i < n; i++) out.push(dark ? { color, value, dark } : { color, value }); };
+  for (const c of dark ? DARK : COLORS) {
+    for (let v = 1; v <= 9; v++) add(c, String(v) as Value, 2);
+    add(c, dark ? "draw5" : "draw1", 2); add(c, dark ? "skipall" : "skip", 2); add(c, "flip", 2); add(c, "reverse", rules.bounce ? 4 : 2);
+  }
+  add(null, "wild", 4); add(null, dark ? "hunt" : "wild2", 4);
+  return out;
+}
+export function buildDeck(rules: Rules, rng: Rng = Math.random): Card[] {
+  if (rules.flip) {
+    const back = shuffle(flipSide(rules, true), rng);
+    return flipSide(rules, false).map((c, i) => ({ id: `k${i}`, ...c, back: back[i] }));
+  }
   const cards: Omit<Card, "id">[] = [];
   const add = (color: Color | null, value: Value, n: number) => {
     for (let i = 0; i < n; i++) cards.push({ color, value });
@@ -53,15 +75,28 @@ export function buildDeck(rules: Rules): Card[] {
   return cards.map((c, i) => ({ id: `k${i}`, ...c }));
 }
 
+/** Membalik semua kartu di meja. Tumpukannya ikut terbalik, jadi kartu terbawahnya sekarang di atas. */
+function turnOver(s: State, rng: Rng) {
+  const over = ({ id, back, ...face }: Card): Card => ({ id, ...back!, back: face });
+  s.dark = !s.dark;
+  for (const p of s.players) p.hand = p.hand.map(over);
+  s.deck = s.deck.map(over).reverse();
+  s.discard = s.discard.map(over).reverse();
+  // Kartu teratas harus berwarna supaya permainan bisa lanjut
+  let i = s.discard.findLastIndex((c) => c.color);
+  if (i < 0) { const k = s.deck.findLastIndex((c) => c.color); if (k >= 0) { s.discard.push(...s.deck.splice(k, 1)); i = s.discard.length - 1; } }
+  if (i >= 0) { s.discard.push(...s.discard.splice(i, 1)); s.color = top(s).color!; } else s.color = palette(s)[Math.floor(rng() * 4)];
+}
+
 export function newGame(ids: string[], mode: Mode, rng: Rng, first = 0): State {
   if (ids.length < 2) throw new RuleError("Minimal 2 pemain");
-  const deck = shuffle(buildDeck(rulesOf(mode)), rng);
+  const deck = shuffle(buildDeck(rulesOf(mode), rng), rng);
   const players = ids.map((id) => ({ id, hand: deck.splice(0, HAND_SIZE), called: false }));
   const i = deck.findIndex((c) => /^\d$/.test(c.value));
   const [start] = deck.splice(i, 1);
   return {
     mode, players, deck, discard: [start], color: start.color!, dir: 1,
-    turn: first % ids.length, pending: 0, bluff: null, drawnId: null, catchable: null, winner: null, seq: 0,
+    turn: first % ids.length, pending: 0, hunt: false, dark: false, bluff: null, drawnId: null, catchable: null, winner: null, seq: 0,
   };
 }
 
@@ -76,9 +111,10 @@ export function canPlay(s: State, p: number, card: Card): boolean {
   const rules = rulesOf(s.mode);
   const t = top(s);
   if (s.pending > 0) {
-    if (rules.stacking) {
-      if (card.value === "wild4") return true;
-      if (card.value === "draw2") return t.value === "draw2";
+    if (s.hunt) return false;
+    if (rules.stacking && PENALTY[card.value] && card.value !== "hunt") {
+      if (card.color === null) return true;
+      return t.value === card.value;
     }
     if (rules.bounce && card.value === "reverse") {
       return card.color === s.color || t.value === "reverse";
@@ -126,6 +162,15 @@ function give(s: State, p: number, n: number, rng: Rng): Card[] {
   return got;
 }
 
+/** Hukuman yang sedang menunggu dijatuhkan ke v, plus `extra` kartu. Mengembalikan jumlah kartunya. */
+function punish(s: State, v: number, extra: number, rng: Rng): number {
+  let n = 0;
+  if (s.hunt) for (;;) { const [c] = give(s, v, 1, rng); if (!c) break; n++; if (c.color === s.color) break; }
+  else n = give(s, v, s.pending, rng).length;
+  s.pending = 0; s.hunt = false;
+  return n + give(s, v, extra, rng).length;
+}
+
 /** Mengembalikan state baru; state lama tidak diubah. Langkah ilegal melempar RuleError. */
 export function apply(prev: State, p: number, a: Action, rng: Rng): { state: State; events: GameEvent[] } {
   if (prev.winner !== null) throw new RuleError("Ronde sudah selesai");
@@ -156,11 +201,11 @@ export function apply(prev: State, p: number, a: Action, rng: Rng): { state: Sta
 
   if (a.t === "dare") {
     if (!s.bluff) throw new RuleError("Tidak ada +4 yang bisa ditantang");
-    const { by, guilty } = s.bluff, n = s.pending;
-    s.bluff = null; s.pending = 0; s.catchable = null;
+    const { by, guilty } = s.bluff;
+    s.bluff = null; s.catchable = null;
     events.push({ t: "dare", p: me.id, q: s.players[by].id, ok: guilty });
     // Terbukti: pelemparnya yang menanggung, dan giliranmu tetap jalan. Salah tuduh: tanggung semuanya plus 2.
-    const v = guilty ? by : p, got = give(s, v, guilty ? n : n + 2, rng).length;
+    const v = guilty ? by : p, got = punish(s, v, guilty ? 0 : 2, rng);
     events.push({ t: "draw", p: s.players[v].id, n: got, why: "hukuman" });
     if (!guilty) s.turn = at(s, 1);
     return { state: s, events };
@@ -178,8 +223,8 @@ export function apply(prev: State, p: number, a: Action, rng: Rng): { state: Sta
     if (s.drawnId) throw new RuleError("Sudah ambil kartu");
     s.catchable = null;
     if (s.pending > 0) {
-      const n = give(s, p, s.pending, rng).length;
-      s.pending = 0; s.bluff = null;
+      const n = punish(s, p, 0, rng);
+      s.bluff = null;
       s.turn = at(s, 1);
       return { state: s, events: [{ t: "draw", p: me.id, n, why: "hukuman" }] };
     }
@@ -201,7 +246,7 @@ export function apply(prev: State, p: number, a: Action, rng: Rng): { state: Sta
   if (i < 0) throw new RuleError("Kartu itu tidak ada di tanganmu");
   const card = me.hand[i];
   if (!canPlay(s, p, card)) throw new RuleError("Kartu itu belum bisa dimainkan");
-  if (card.color === null && !COLORS.includes(a.color as Color)) throw new RuleError("Pilih warna dulu");
+  if (card.color === null && !palette(s).includes(a.color as Color)) throw new RuleError("Pilih warna dulu");
 
   const seven = rules.swap && card.value === "7" && me.hand.length > 1;
   const target = seven ? (s.players.length === 2 ? 1 - p : s.players.findIndex((x) => x.id === a.target)) : -1;
@@ -255,17 +300,30 @@ export function apply(prev: State, p: number, a: Action, rng: Rng): { state: Sta
         s.turn = s.players.length === 2 ? p : at(s, 1);
       }
       break;
+    case "skipall":
+      s.players.forEach((x, k) => { if (k !== p) events.push({ t: "skip", p: x.id }); });
+      s.turn = p;
+      break;
+    case "flip":
+      turnOver(s, rng);
+      events.push({ t: "flip", p: me.id, dark: s.dark });
+      s.turn = at(s, 1);
+      break;
+    case "draw1":
     case "draw2":
+    case "wild2":
+    case "draw5":
+    case "hunt":
     case "wild4": {
-      const n = card.value === "draw2" ? 2 : 4;
-      const dare = card.value === "wild4" && rules.dare && fresh;
-      if (rules.stacking || rules.bounce || dare) {
-        s.pending += n;
+      const dare = card.color === null && rules.dare && fresh;
+      s.hunt = card.value === "hunt";
+      s.pending += PENALTY[card.value]!;
+      if ((!s.hunt && (rules.stacking || rules.bounce)) || dare) {
         if (dare) s.bluff = { by: p, guilty };
         s.turn = at(s, 1);
       } else {
         const v = at(s, 1);
-        const got = give(s, v, n, rng).length;
+        const got = punish(s, v, 0, rng);
         events.push({ t: "draw", p: s.players[v].id, n: got, why: "hukuman" });
         s.turn = at(s, 2);
       }
@@ -286,13 +344,13 @@ export function botAction(s: State, p: number, rng: Rng): Action {
   if (!options.length) return s.drawnId ? { t: "pass" } : { t: "draw" };
 
   const count = (c: Color) => me.hand.filter((x) => x.color === c).length;
-  const best = [...COLORS].sort((a, b) => count(b) - count(a))[0];
+  const best = [...palette(s)].sort((a, b) => count(b) - count(a))[0];
   const danger = s.players[at(s, 1)].hand.length <= 2;
   const score = (c: Card) => {
     const action = !/^\d$/.test(c.value);
     let v = c.color ? 10 + count(c.color) : c.value === "wild" ? 2 : 0;
     if (action && c.color) v += danger ? 20 : 2;
-    if (c.value === "wild4" && danger) v += 30;
+    if (!c.color && PENALTY[c.value] && danger) v += 30;
     // Kartu 7 berharga kalau ada lawan yang tangannya lebih sedikit, dan merugikan kalau tangan kita sudah paling sedikit
     if (rulesOf(s.mode).swap && c.value === "7") v += (me.hand.length - 1 - fewest(s, p).hand.length) * 6;
     return v + rng();

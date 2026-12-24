@@ -11,7 +11,7 @@ const filler = () => Array.from({ length: 30 }, () => card("telang", "9"));
 function setup(mode: Mode, hands: Card[][], top: Card, extra: Partial<State> = {}): State {
   return {
     mode, players: hands.map((hand, i) => ({ id: `p${i}`, hand, called: false })), deck: filler(), discard: [top],
-    color: top.color ?? "cabai", dir: 1, turn: 0, pending: 0, bluff: null, drawnId: null, catchable: null, winner: null, seq: 0, ...extra,
+    color: top.color ?? "cabai", dir: 1, turn: 0, pending: 0, hunt: false, dark: false, bluff: null, drawnId: null, catchable: null, winner: null, seq: 0, ...extra,
   };
 }
 const pad = () => [card("telang", "1"), card("telang", "2")];
@@ -121,7 +121,7 @@ describe("mode", () => {
 });
 
 describe("simulasi penuh dengan bot", () => {
-  for (const mode of [...PRESETS.map((p) => p.id), "uno-cdjst", "uno-bcdjst"]) {
+  for (const mode of [...PRESETS.map((p) => p.id), "uno-cdjst", "uno-bcdjst", "uno-f", "uno-bcdfjst", "uno-fmt"]) {
     it(`${mode}: 300 ronde selesai dan jumlah kartu selalu utuh`, () => {
       const total = buildDeck(rulesOf(mode)).length;
       for (let g = 0; g < 300; g++) {
@@ -195,5 +195,43 @@ describe("aturan rumah", () => {
     s.deck = [card("pandan", "1"), hit, card("telang", "1"), card("telang", "3")];
     const { state, events } = apply(s, 0, { t: "draw" }, () => 0);
     expect(events).toEqual([{ t: "draw", p: "p0", n: 3, why: "ambil" }]); expect([state.drawnId, state.turn]).toEqual([hit.id, 0]);
+  });
+});
+
+describe("UNO Flip", () => {
+  const two = (id: string, light: [Color | null, Value], dark: [Color | null, Value]): Card => ({ id, color: light[0], value: light[1], back: { color: dark[0], value: dark[1], dark: true } });
+  const fill = () => [two(`a${n++}`, ["telang", "1"], ["toska", "1"]), two(`a${n++}`, ["telang", "2"], ["toska", "2"])];
+  const deck = () => Array.from({ length: 30 }, () => two(`d${n++}`, ["telang", "9"], ["jingga", "9"]));
+  const table = (hand: Card[], top: Card, extra: Partial<State> = {}) => ({ ...setup("uno-df", [[...hand, ...fill()], fill(), fill()], top), deck: deck(), ...extra });
+  it("112 kartu dua sisi, tiap sisi lengkap", () => {
+    const d = buildDeck(rulesOf("uno-f"), seeded(1));
+    expect(d).toHaveLength(112);
+    const count = (v: Value) => [d.filter((c) => c.value === v).length, d.filter((c) => c.back!.value === v).length];
+    expect([count("draw1"), count("draw5"), count("flip"), count("hunt"), count("wild2")]).toEqual([[8, 0], [0, 8], [8, 8], [0, 4], [4, 0]]);
+  });
+  it("kartu Flip membalik semua kartu, dan kartu terbawah tumpukan jadi teratas", () => {
+    const f = two("f", ["cabai", "flip"], ["mawar", "3"]), first = two("t", ["cabai", "5"], ["lembayung", "8"]);
+    const { state, events } = apply(table([f], first), 0, { t: "play", cardId: "f" }, () => 0);
+    expect(events.at(-1)).toEqual({ t: "flip", p: "p0", dark: true });
+    expect([state.dark, state.color, topCard(state).id, state.turn]).toEqual([true, "lembayung", "t", 1]);
+    expect(state.players[1].hand[0]).toMatchObject({ color: "toska", value: "1", dark: true, back: { color: "telang", value: "1" } });
+  });
+  it("sisi belakang teratas berupa kartu bebas: diganti kartu berwarna", () => {
+    const f = two("f", ["cabai", "flip"], ["mawar", "3"]), first = two("t", ["cabai", "5"], [null, "wild"]);
+    const s = play(table([f], first), 0, f);
+    expect([topCard(s).id, s.color, s.discard.length]).toEqual(["f", "mawar", 2]);
+  });
+  it("sisi gelap: +5, lewati semua, dan ambil sampai dapat warnanya", () => {
+    const dark = (id: string, c: Color | null, v: Value): Card => ({ id, color: c, value: v, dark: true, back: { color: "cabai", value: "1" } });
+    const t = dark("t", "mawar", "5"), hand = [dark("x", "mawar", "2"), dark("y", "mawar", "4")];
+    const start = (c: Card, mode: string, deckTop: Card[] = []) => ({ ...setup(mode, [[c, ...hand], [...hand], [...hand]], t), dark: true, deck: [...Array.from({ length: 20 }, (_, i) => dark(`q${i}`, "jingga", "7")), ...deckTop] });
+    const five = dark("c", "mawar", "draw5"); expect(play(start(five, "uno-f"), 0, five).players[1].hand).toHaveLength(7);
+    const all = dark("c", "mawar", "skipall"); expect(play(start(all, "uno-f"), 0, all).turn).toBe(0);
+    const hunt = dark("c", null, "hunt"), top = [dark("k1", "toska", "3"), dark("k2", "jingga", "3"), dark("k3", "jingga", "4")];
+    const s = play(start(hunt, "uno-f", top), 0, hunt, "toska"); expect([s.players[1].hand.length, s.turn]).toEqual([5, 2]);
+    expect(() => play(start(hunt, "uno-f"), 0, hunt, "cabai")).toThrow("Pilih warna");
+    // Bisa ditantang: pelempar masih punya mawar, jadi dia sendiri yang berburu
+    const w = play(start(hunt, "uno-df", top), 0, hunt, "toska"); expect([w.hunt, canDare(w, 1), w.players[1].hand.some((c) => canPlay(w, 1, c))]).toEqual([true, true, false]);
+    const v = apply(w, 1, { t: "dare" }, () => 0).state; expect([v.players[0].hand.length, v.hunt, v.pending, v.turn]).toEqual([5, false, 0, 1]);
   });
 });

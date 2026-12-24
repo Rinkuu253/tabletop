@@ -14,6 +14,8 @@ export interface Rules {
   dig: boolean;
   /** Ambil kartu lewat mesin: jumlahnya acak, lalu giliran selesai */
   machine: boolean;
+  /** Dek dua sisi; kartu Flip membalik semua kartu */
+  flip: boolean;
 }
 export type RuleId = keyof Rules;
 export const HOUSE: { id: RuleId; key: string; name: string; about: string }[] = [
@@ -24,11 +26,12 @@ export const HOUSE: { id: RuleId; key: string; name: string; about: string }[] =
   { id: "bounce", key: "b", name: "Pantul", about: "Kartu balik jadi dobel, dan bisa memantulkan +2/+4 ke pengirimnya." },
   { id: "dig", key: "c", name: "Ambil sampai dapat", about: "Tidak punya yang cocok? Ambil terus sampai dapat kartu yang bisa dimainkan." },
   { id: "machine", key: "m", name: "Mesin", about: "Ambil kartu lewat mesin, isinya acak 0 sampai 5, lalu giliranmu selesai." },
+  { id: "flip", key: "f", name: "Flip", about: "Tiap kartu punya sisi terang dan sisi gelap. Kartu Flip membalik semuanya, dan sisi gelapnya kejam: +5, lewati semua, dan ambil sampai dapat warnanya. Sisi belakang kartumu selalu kelihatan lawan." },
 ];
 /** Dua cara mengambil kartu yang tidak bisa jalan bareng */
 export const CLASH: Partial<Record<RuleId, RuleId>> = { dig: "machine", machine: "dig" };
 
-export const NO_RULES: Rules = { stacking: false, bounce: false, swap: false, jump: false, dare: false, dig: false, machine: false };
+export const NO_RULES: Rules = { stacking: false, bounce: false, swap: false, jump: false, dare: false, dig: false, machine: false, flip: false };
 /** Mode dikirim sebagai "uno-" ditambah huruf tiap aturan yang aktif, urut abjad */
 export const modeOf = (r: Rules) => `uno-${HOUSE.filter((h) => r[h.id]).map((h) => h.key).sort().join("")}`;
 export const rulesOf = (mode: string): Rules => {
@@ -39,6 +42,7 @@ const preset = (...on: RuleId[]) => modeOf({ ...NO_RULES, ...Object.fromEntries(
 export const PRESETS = [
   { id: preset("dare"), name: "Klasik", about: "Aturan resmi. +2 dan +4 langsung kena, dan +4 boleh ditantang." },
   { id: preset("stacking", "dare", "swap", "jump"), name: "Rame", about: "Tumpuk, tantang, 7 dan 0, plus serobot. Paling ribut." },
+  { id: preset("flip", "dare"), name: "Flip", about: "Dek dua sisi. Sekali dibalik, semua kartu pindah ke sisi gelap yang jauh lebih kejam." },
   { id: preset("bounce", "dare"), name: "Reverse", about: "Kartu balik lebih banyak, dan +2/+4 bisa dipantulkan ke pengirimnya." },
   { id: preset("stacking", "machine"), name: "Attack", about: "+2/+4 bisa ditumpuk. Ambil kartu lewat mesin, isinya 0 sampai 5." },
 ];
