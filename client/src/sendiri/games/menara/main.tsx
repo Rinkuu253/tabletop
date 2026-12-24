@@ -127,14 +127,14 @@ export default function Main() {
 
   return (
     <Frame id={ID} guide={GUIDE} onNew={fresh} ask={!end} tools={tools}>
-      <div className={`mk ${v.phase} sky${v.badai && v.phase === "main" ? 2 : v.babak}${show?.total ? " land" : ""}`} onPointerDown={() => { if (show) skip.current = true; }}>
+      <div className={`mk-root ${v.phase} sky${v.badai && v.phase === "main" ? 2 : v.babak}${show?.total ? " land" : ""}`} onPointerDown={() => { if (show) skip.current = true; }}>
         {head}
         <Charms run={v} pop={show?.pop?.sakti ? { id: show.pop.sakti, text: show.pop.text, n: show.i } : null} onPick={(x) => { if (!busy) setCharm(x.id); }} />
         {v.phase === "pasar" ? <Market run={v} buy={(i) => act((r) => M.buy(r, i), () => sound("coin"))} />
           : v.phase === "badai" ? <Storms run={v} pick={(k) => { act((r) => M.brave(r, k), () => sound("cannon")); setSel([]); }} />
           : <>
             <div className="mk-scene">
-              <div className="mk-goal"><small>Target</small><b>{short(v.target)}</b><div className="mk-gauge" role="progressbar" aria-label="Tinggi menara" aria-valuemin={0} aria-valuemax={v.target} aria-valuenow={v.tinggi}><i style={{ height: `${gauge * 100}%` }} /></div><b className="now">{short(v.tinggi)}</b></div>
+              <div className="mk-goal"><small>Target</small><b>{short(v.target)}</b><div className="mk-gauge" role="progressbar" aria-label="Tinggi menara" aria-valuemin={0} aria-valuemax={v.target} aria-valuenow={v.tinggi}><i style={{ height: `${gauge * 100}%` }} /></div><b className="kini">{short(v.tinggi)}</b></div>
               <div className="mk-tower">
                 {[...v.floors].reverse().slice(0, 7).map((f, i) => <div key={v.floors.length - i} className={`mk-floor${f.goyah ? " lean" : ""}`} style={floorStyle(f.combo)}><b>{COMBOS[f.combo].name}</b><span>{short(f.tinggi)}</span></div>)}
                 {show?.total && <div className={`mk-floor drop${show.score.goyah ? " lean" : ""}`} style={floorStyle(show.score.combo)}><b>{COMBOS[show.score.combo].name}</b><span>{short(show.score.tinggi)}</span></div>}
@@ -145,7 +145,7 @@ export default function Main() {
                 <div className="mk-count" role="status">
                   <p>{COMBOS[show.score.combo].name}{show.score.goyah ? <em className="bad">Goyah</em> : show.score.kokoh ? <em>Kokoh {show.score.kokoh}</em> : null}</p>
                   {show.total ? <strong className="sum">{short(show.score.tinggi)}</strong> : <strong><b className="mk-p">{angka(Math.round(show.poin))}</b> × <b className="mk-k">{kaliText(show.kali)}</b></strong>}
-                  <div className="mk-played">{show.ids.map((id) => { const c = M.cardOf(run, id), hit = show.pop?.card === id; return <span key={id} className={`${hit ? "hit" : ""}${show.score.counted.includes(id) ? "" : " idle"}${show.total && show.score.broken.includes(id) ? " broken" : ""}`}><Face {...c} />{hit && !show.pop!.sakti && <i className="mk-bubble" key={show.i}>{show.pop!.text}</i>}</span>; })}</div>
+                  <div className="mk-played">{show.ids.map((id) => { const c = M.cardOf(run, id), hit = show.pop?.card === id; return <span key={id} className={`${hit ? "kena" : ""}${show.score.counted.includes(id) ? "" : " diam"}${show.total && show.score.broken.includes(id) ? " broken" : ""}`}><Face {...c} />{hit && !show.pop!.sakti && <i className="mk-bubble" key={show.i}>{show.pop!.text}</i>}</span>; })}</div>
                   {show.pop?.kokoh && <i className="mk-bubble wide">Kokoh {show.pop.text}</i>}
                 </div>
               )}
@@ -157,7 +157,7 @@ export default function Main() {
             <div className="mk-hand" style={{ "--n": order.length } as CSSProperties}>
               {order.filter((c) => !show?.ids.includes(c.id)).map((c) => {
                 const at = picked.indexOf(c.id), hit = show?.pop?.card === c.id;
-                return <button key={c.id} className={`${at >= 0 ? "up" : ""}${hit ? " hit" : ""}`} aria-pressed={at >= 0} aria-label={`${c.r > 10 ? "JQKA"[c.r - 11] : c.r} ${SUIT_NAME[c.s]}${c.m ? `, ${MATS[c.m].name}` : ""}`} onClick={() => toggle(c.id)}><Face {...c} off={!!dry(c)} />{hit && !show!.pop!.sakti && <i className="mk-bubble" key={show!.i}>{show!.pop!.text}</i>}</button>;
+                return <button key={c.id} className={`${at >= 0 ? "up" : ""}${hit ? " kena" : ""}`} aria-pressed={at >= 0} aria-label={`${c.r > 10 ? "JQKA"[c.r - 11] : c.r} ${SUIT_NAME[c.s]}${c.m ? `, ${MATS[c.m].name}` : ""}`} onClick={() => toggle(c.id)}><Face {...c} off={!!dry(c)} />{hit && !show!.pop!.sakti && <i className="mk-bubble" key={show!.i}>{show!.pop!.text}</i>}</button>;
               })}
             </div>
             <div className="mk-belt">
@@ -217,7 +217,7 @@ function Start({ onStart }: { onStart: (d: DekId, c: number) => void }) {
   const open = load<number>(ID, "cuaca", (x) => typeof x === "number") ?? 0, st = stats(ID);
   const [dek, setDek] = useState<DekId>("biasa"), [cuaca, setCuaca] = useState(open);
   return (
-    <div className="mk sky0 mk-start">
+    <div className="mk-root sky0 mk-start">
       <h2>Pilih dek awal</h2>
       <div className="mk-decks" role="group" aria-label="Dek awal">{(Object.keys(DEK) as DekId[]).map((k) => <button key={k} aria-pressed={dek === k} onClick={() => setDek(k)}><b>{DEK[k].name}</b><span>{DEK[k].about}</span></button>)}</div>
       <h2>Cuaca</h2>

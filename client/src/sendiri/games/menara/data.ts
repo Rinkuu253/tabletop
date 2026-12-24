@@ -160,11 +160,11 @@ export type BadaiId = keyof typeof BADAI;
 /** Tingkat kesulitan, menumpuk: cuaca 3 membawa juga aturan cuaca 2 */
 export const CUACA = [
   { name: "Cerah", about: "Aturan biasa." },
-  { name: "Berawan", about: "Babak pertama tiap tingkat tidak memberi hadiah koin." },
+  { name: "Berawan", about: "Babak pertama tiap tingkat cuma memberi 2 koin." },
   { name: "Gerimis", about: "Target naik lebih cepat tiap tingkat." },
-  { name: "Berangin", about: "Tukar berkurang 1 tiap babak." },
-  { name: "Mendung Gelap", about: "Harga di pasar naik 1 koin." },
-  { name: "Musim Badai", about: "Target semua badai 1,25 kali lebih tinggi." },
+  { name: "Berangin", about: "Batas bunga koin turun 2." },
+  { name: "Mendung Gelap", about: "Ganti barang di pasar 1 koin lebih mahal." },
+  { name: "Musim Badai", about: "Target semua badai 1,1 kali lebih tinggi." },
 ] as const;
 export const TINGKAT = 6;
 export const BABAK = ["Angin Pagi", "Angin Siang", "Badai"] as const;

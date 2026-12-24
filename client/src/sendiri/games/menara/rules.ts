@@ -44,9 +44,9 @@ const BASE = [450, 1300, 3600, 9000, 20000, 42000];
 export function targetOf(run: Pick<Run, "cuaca">, tingkat: number, babak: number, badai: BadaiId | null): number {
   const over = Math.max(0, tingkat - TINGKAT);
   let t = BASE[Math.min(tingkat, TINGKAT) - 1] * 2.6 ** over * 1.25 ** ((over * (over + 1)) / 2);
-  if (run.cuaca >= 2) t *= 1.05 ** tingkat;
+  if (run.cuaca >= 2) t *= 1.025 ** tingkat;
   t *= [1, 1.5, 2.1][babak];
-  if (babak === 2 && run.cuaca >= 5) t *= 1.25;
+  if (babak === 2 && run.cuaca >= 5) t *= 1.1;
   if (badai === "tinggi") t *= 1.4;
   const step = 10 ** Math.max(1, Math.floor(Math.log10(t)) - 1);
   return Math.round(t / step) * step;
@@ -59,7 +59,7 @@ export const slots = (run: Run) => (run.dek === "tipis" ? 4 : 5) + (licensed(run
 export const bag = (run: Run) => 2 + (licensed(run, "tas") ? 1 : 0);
 export const handSize = (run: Run) => 8 + count(run, "rak") + (licensed(run, "tangan") ? 1 : 0) - (run.dek === "dua" ? 1 : 0) - (run.phase === "main" && run.badai === "sempit" ? 2 : 0);
 const plays = (run: Run) => Math.max(1, 4 + count(run, "lembur") + (licensed(run, "susun") ? 1 : 0) - count(run, "naga") - (run.badai === "mogok" ? 1 : 0));
-const swaps = (run: Run) => (run.badai === "macet" ? 1 : Math.max(0, 3 + count(run, "kopi") + (licensed(run, "tukar") ? 1 : 0) + (run.dek === "biasa" ? 1 : 0) - (run.dek === "kaca" ? 1 : 0) - (run.cuaca >= 3 ? 1 : 0)));
+const swaps = (run: Run) => (run.badai === "macet" ? 1 : Math.max(0, 3 + count(run, "kopi") + (licensed(run, "tukar") ? 1 : 0) + (run.dek === "biasa" ? 1 : 0) - (run.dek === "kaca" ? 1 : 0)));
 export const cardOf = (run: Run, id: number) => run.deck.find((c) => c.id === id)!;
 /** Tingkat kombinasi yang berlaku sekarang; Revisi Denah menurunkannya sementara */
 export const levelOf = (run: Run, combo: number) => (run.badai === "revisi" && run.phase === "main" ? Math.max(1, run.denah[combo] - 2) : run.denah[combo]);
@@ -295,8 +295,8 @@ export function swap(run: Run, ids: number[]) {
 
 export const REWARD = [4, 5, 7];
 function finish(run: Run) {
-  const hadiah = run.babak === 0 && run.cuaca >= 1 ? 0 : REWARD[run.babak];
-  const bunga = run.dek === "juragan" ? 0 : Math.min(licensed(run, "bunga") ? 10 : 5, Math.floor(run.koin / 5));
+  const hadiah = run.babak === 0 && run.cuaca >= 1 ? 2 : REWARD[run.babak];
+  const bunga = run.dek === "juragan" ? 0 : Math.min((licensed(run, "bunga") ? 10 : 5) - (run.cuaca >= 3 ? 2 : 0), Math.floor(run.koin / 5));
   const pay: Pay = { hadiah, susun: run.susun, bunga, lain: 3 * count(run, "bukukas") };
   for (const x of run.sakti) { if (x.k === "kontrak") x.n += 2 * run.susun; if (x.k === "bertuah" && run.babak === 2) x.n++; }
   run.koin += pay.hadiah + pay.susun + pay.bunga + pay.lain;
@@ -342,9 +342,9 @@ function market(run: Run) {
 }
 export function price(run: Run, w: Ware): number {
   const raw = w.t === "sakti" ? RARE[SAKTI[w.k].rare].cost : w.t === "alat" ? 3 - (licensed(run, "tas") ? 1 : 0) : w.t === "denah" ? 3 : w.t === "kartu" ? 3 : 10;
-  return Math.max(1, Math.ceil(raw * (licensed(run, "diskon") ? 0.75 : 1)) + (run.cuaca >= 4 ? 1 : 0));
+  return Math.max(1, Math.ceil(raw * (licensed(run, "diskon") ? 0.75 : 1)));
 }
-export const rerollCost = (run: Run) => 2 + run.reroll;
+export const rerollCost = (run: Run) => 2 + run.reroll + (run.cuaca >= 4 ? 1 : 0);
 /** Kenapa barang ini tidak bisa dibeli; "" kalau bisa */
 export function cannotBuy(run: Run, w: Ware): string {
   if (w.sold) return "Sudah terjual";
