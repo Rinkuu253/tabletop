@@ -716,6 +716,8 @@ export interface RoomView {
   events: { n: number; e: GameEvent }[];
   /** Layar pembuka: siapa mulai dan urutannya. null = permainan sudah jalan */
   opening: OpeningView | null;
+  /** Server baru diperbarui: ronde ditahan sebentar sampai yang lain tersambung lagi */
+  resuming: boolean;
   /** Terisi begitu ronde selesai */
   recap: RecapView | null;
 }
