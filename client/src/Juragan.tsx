@@ -178,7 +178,8 @@ function useSolid(p: Shared, portrait: boolean) {
       {portrait && <PinchHint gone={free} />}
     </div>
   );
-  return { node, close };
+  // Tengah papan bisa di luar layar, jadi hasil dadunya juga ditulis di panel
+  return { node, close, away: free || lens === "ikut" };
 }
 
 /** Laptop dan tablet: seluruh papan terlihat. Kalau petaknya jadi terlalu kecil, pakai kamera. */
@@ -197,7 +198,7 @@ function PinchHint({ gone }: { gone: boolean }) {
 }
 
 function Landscape(p: Sized) {
-  const { node, close } = useSolid(p, false);
+  const { node, close, away } = useSolid(p, false);
   const size = Math.min(p.h - 24, p.w * 0.62), cramped = size / CELLS < 60;
   return (
     <>
@@ -205,7 +206,7 @@ function Landscape(p: Sized) {
       <aside className="jr-panel">
         <TopBar view={p.view} />
         <Players {...p} />
-        {(node ? close : cramped) ? <Middle {...p} solid={!!node} /> : <History view={p.view} />}
+        {(node ? close : cramped) ? <Middle {...p} solid={!!node && !away} /> : <History view={p.view} />}
         <Actions {...p} />
       </aside>
     </>
@@ -214,7 +215,7 @@ function Landscape(p: Sized) {
 
 /** HP tegak: papan jadi pusatnya, yang lain menempel tipis di atas dan bawah */
 function Portrait(p: Sized) {
-  const { node } = useSolid(p, true), { game, theme, rules } = p;
+  const { node, away } = useSolid(p, true), { game, theme, rules } = p;
   return (
     <>
       <TopBar view={p.view} />
@@ -224,7 +225,7 @@ function Portrait(p: Sized) {
         {game.news && !p.play.busy && <button className="news" onClick={rules}>{theme.news[game.news.i].text}{newsShort(theme.news[game.news.i].fx, theme) && `: ${newsShort(theme.news[game.news.i].fx, theme)}`}</button>}
       </div>
       {node ?? <FlatMap {...p} width={p.w} height={0} />}
-      <div className="jr-dock"><Middle {...p} solid={!!node} brief /><Actions {...p} /></div>
+      <div className="jr-dock"><Middle {...p} solid={!!node && !away} brief /><Actions {...p} /></div>
     </>
   );
 }

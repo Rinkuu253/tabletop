@@ -246,13 +246,10 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
     const [r, col] = spot(s.look), tall = !!box?.[2];
     aim = s.want ? Math.max(1, s.want / cell) : 1;
     if (s.want) goal.set((col - SIDE / 2) * S, 0, (r - SIDE / 2) * S); else goal.set(0, 0, 0);
-    // Di HP dadunya diperbesar selama seluruh papan terlihat
-    const big = !s.want && !s.free && tall ? 1.6 : 1;
-    stacks.visible = !s.want;
+    // Dadu dan tumpukan kartu diam di tengah papan, ke mana pun kameranya. Di HP dadunya diperbesar.
+    const big = tall ? 1.6 : 1;
     stacks.position.z = big > 1 && theme.decks.length > 1 ? 2.8 : 0; // dadu besar menutupi tumpukan kedua
-    const near = (n: number) => Math.max(2.3, Math.min(SIDE - 2.3, n));
-    // Seluruh papan: dadu di tengah. Kamera dekat: dadu di samping pion yang jalan.
-    const x = s.want ? (near(col) - SIDE / 2) * S : theme.decks.length > 1 ? 0 : tall ? 1 : 0.5, z = s.want ? (near(r) - SIDE / 2) * S : tall ? 0.6 : -0.3;
+    const x = theme.decks.length > 1 ? 0 : tall ? 1 : 0.5, z = tall ? 0.6 : -0.3;
     dice[0].rest.x = x - 0.75 * big; dice[1].rest.x = x + 0.75 * big; dice[0].rest.z = z; dice[1].rest.z = z + 0.25;
     for (const d of dice) { d.g.scale.setScalar(DIE * big); d.rest.y = REST * big; }
   };
