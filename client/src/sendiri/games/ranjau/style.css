@@ -5,7 +5,7 @@
 .rj-board .dug, .rj-pic i:not(.lid) { background: #f6e7c4; } .rj-board .dug.alt { background: #eedcb3; } .rj-board .dug { border-radius: 0; cursor: default; }
 .rj-board .n1, .rj-pic .n1 { color: #2359a3; } .rj-board .n2, .rj-pic .n2 { color: #1c6535; } .n3 { color: #b02a14; } .n4 { color: #5b2b91; } .n5 { color: #8a3b00; } .n6 { color: #00645c; } .n7 { color: #10141c; } .n8 { color: #525a66; }
 .rj-board svg { width: 72%; height: 72%; pointer-events: none; } .rj-board .lid svg { animation: rj-flag .16s; } @keyframes rj-flag { from { translate: 0 -45%; opacity: 0; } }
-.rj-board .mine svg { animation: rj-mine .22s var(--d, 0ms) backwards; } @keyframes rj-mine { from { scale: 0; } 70% { scale: 1.25; } } .rj-board .hit { background: #d9381e !important; }
+.rj-board .mine svg { animation: rj-mine .22s var(--d, 0ms) backwards; } @keyframes rj-mine { from { scale: 0; } 70% { scale: 1.25; } } .rj-board .boom { background: #d9381e !important; }
 .rj-board s { position: absolute; inset: 12%; background: linear-gradient(45deg, transparent 45%, #10141c 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, #10141c 45% 55%, transparent 55%); }
 .rj-board .lit { z-index: 1; animation: rj-lit 1.4s; } @keyframes rj-lit { 0%, 60% { box-shadow: 0 0 0 4px #f2b01e; } }
 .rj-board.flagging { box-shadow: 0 0 0 4px #d9381e, 0 14px 28px rgb(0 0 0 / .22); }

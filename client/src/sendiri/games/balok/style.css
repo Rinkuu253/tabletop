@@ -5,7 +5,7 @@
 .bl { position: relative; display: block; border-radius: 5px; background: var(--k); box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .35); }
 .bl::before { content: ""; position: absolute; inset: 0; border-radius: inherit; border: solid; border-width: calc(var(--c, 40px) * .12); border-color: rgb(255 255 255 / .45) rgb(0 0 0 / .1) rgb(0 0 0 / .28) rgb(255 255 255 / .22); }
 .b1 { --k: #e2592f; } .b2 { --k: #f2b01e; } .b3 { --k: #37a35e; } .b4 { --k: #28a5c9; } .b5 { --k: #9a4fc2; } .b6 { --k: #e0608f; }
-.bl-grid > .ghost:not(.bl) { background: color-mix(in srgb, var(--k) 62%, #2a3370); } .bl-grid > .lit { filter: brightness(1.3); } .bl-grid > .lit.bl { background: var(--k); }
+.bl-grid > .shade:not(.bl) { background: color-mix(in srgb, var(--k) 62%, #2a3370); } .bl-grid > .lit { filter: brightness(1.3); } .bl-grid > .lit.bl { background: var(--k); }
 .bl-tray { display: grid; grid-template-columns: repeat(3, 1fr); width: calc(var(--s) + 10px); height: calc(var(--s) * .3); }
 .bl-tray button { --c: calc(var(--s) * .056); display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px; background: none; touch-action: none; cursor: grab; }
 .bl-tray button:disabled { cursor: default; } .bl-tray .lifted > * { visibility: hidden; } .bl-tray .chosen { background: var(--paper); box-shadow: inset 0 0 0 3px var(--brand-text); } .bl-tray .no { opacity: .38; }

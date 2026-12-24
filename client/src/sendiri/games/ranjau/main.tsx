@@ -97,7 +97,7 @@ export default function Main() {
         onContextMenu={(e) => { e.preventDefault(); const k = cellOf(e); if (k >= 0 && (e.nativeEvent as unknown as PointerEvent).pointerType !== "touch" && !press.current) flag(k); }}>
         {run.open.map((o, k) => {
           const bomb = bombs.has(k), show = run.boom >= 0 && bomb, wrong = run.boom >= 0 && run.flag[k] && !bomb, x = k % w, y = Math.floor(k / w);
-          const cls = o ? `dug n${num[k]}${(x + y) % 2 ? " alt" : ""}` : show && !run.flag[k] ? `dug mine${k === run.boom ? " hit" : ""}` : `lid${(x + y) % 2 ? " alt" : ""}`;
+          const cls = o ? `dug n${num[k]}${(x + y) % 2 ? " alt" : ""}` : show && !run.flag[k] ? `dug mine${k === run.boom ? " boom" : ""}` : `lid${(x + y) % 2 ? " alt" : ""}`;
           return (
             <button key={k} data-k={k} className={`${cls}${lit === k ? " lit" : ""}`} style={show ? { "--d": `${run.boom >= 0 ? Math.hypot(x - run.boom % w, y - Math.floor(run.boom / w)) * 70 : 0}ms` } as CSSProperties : undefined}
               aria-label={`Baris ${y + 1} kolom ${x + 1}, ${o ? num[k] || "kosong" : run.flag[k] ? "bendera" : "tertutup"}`}
