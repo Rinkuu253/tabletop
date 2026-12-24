@@ -99,21 +99,44 @@ export function useLanding(n: number, from: string | null) {
     const dx = a.left + a.width / 2 - b.left - b.width / 2;
     const dy = a.top + a.height / 2 - b.top - b.height / 2;
     ref.current!.animate(
-      [{ transform: `translate(${dx}px, ${dy}px) rotate(${dx > 0 ? 25 : -25}deg) scale(.7)` }, { transform: "scale(1.080)", offset: 0.8 }, { transform: "none" }],
-      { duration: 340, easing: "cubic-bezier(.2,.7,.3,1)" },
+      [
+        { transform: `translate(${dx}px, ${dy}px) rotate(${dx > 0 ? 40 : -40}deg) scale(.7)` },
+        { transform: `translate(${dx * 0.3}px, ${dy * 0.3 - 46}px) rotate(${dx > 0 ? 12 : -12}deg) scale(1.28)`, offset: 0.55 },
+        { transform: "scale(1.02)", offset: 0.9 }, { transform: "none" },
+      ],
+      { duration: 420, easing: "cubic-bezier(.3,.6,.4,1)" },
     );
   }, [n, from]);
   return ref;
 }
 
-export function Frame({ portrait, short, cardW, children }: { portrait: boolean; short: boolean; cardW: number; children: ReactNode }) {
-  return <div className={`table ${portrait ? "portrait" : "landscape"}${short ? " short" : ""}`} style={{ "--cw": `${cardW}px` } as CSSProperties}>{children}</div>;
+/** `room`: ruangan gelap dengan meja felt warna itu */
+export function Frame({ portrait, short, cardW, room = "", children }: { portrait: boolean; short: boolean; cardW: number; room?: string; children: ReactNode }) {
+  return <div className={`table ${portrait ? "portrait" : "landscape"}${short ? " short" : ""}${room ? ` room ${room}` : ""}`} style={{ "--cw": `${cardW}px` } as CSSProperties}>{children}</div>;
 }
 
 /** "otomatis" = pemiliknya sudah pergi dan kursinya dimainkan bot */
 export const presence = (s: SeatView | undefined) => (s?.autopilot ? "otomatis" : s && !s.online ? "terputus" : "");
 /** Untuk ditempel di belakang nama */
 export const away = (s: SeatView | undefined) => (presence(s) ? ` (${presence(s)})` : "");
+
+const CHIPS: [number, string][] = [[500, "#5b2f78"], [100, "#c8321e"], [50, "#2359a3"], [10, "#23743f"]];
+/** Tumpukan chip senilai n, paling banyak 8 keping */
+export function Chips({ n }: { n: number }) {
+  const pile: string[] = [];
+  for (const [v, c] of CHIPS) for (; n >= v && pile.length < 8; n -= v) pile.push(c);
+  if (!pile.length) pile.push(CHIPS[3][1]);
+  const h = 16 + pile.length * 4;
+  return (
+    <svg className="chips" viewBox={`0 0 30 ${h}`} width="30" height={h} aria-hidden="true">
+      {pile.map((c, i) => { const y = h - 9 - i * 4; return <g key={i}><path d={`M2 ${y}v3.500a13 6 0 0 0 26 0V${y}`} fill={c} /><path d={`M7 ${y + 5}v3M15 ${y + 6}v3.500M23 ${y + 5}v3`} stroke="#fff" strokeWidth="2.400" /><ellipse cx="15" cy={y} rx="13" ry="6" fill={c} stroke="#fff" strokeWidth=".8" /><ellipse cx="15" cy={y} rx="7.500" ry="3.300" fill="none" stroke="#fff" strokeWidth="1.100" /></g>; })}
+    </svg>
+  );
+}
+/** Miring acak tapi tetap untuk kartu ke-n, supaya tumpukan buangan kelihatan berantakan seperti aslinya */
+export const tilt = (n: number) => ((n * 47) % 31) - 15;
+/** Tebal tumpukan kartu di meja, dalam piksel */
+export const thick = (cards: number) => ({ "--n": `${Math.max(1, Math.min(14, Math.ceil(cards / 6)))}px` }) as CSSProperties;
 
 export function Me({ seat, game }: { seat: SeatView; game: GameView }) {
   const active = game.turn === seat.id && !game.winner;
@@ -148,7 +171,7 @@ export function Opponent({ seat, game, spot = "", status = "" }: { seat: SeatVie
   const note = presence(seat) || status;
   return (
     <div className={`opp ${spot}${status === "lewat" ? " passed" : ""}${active ? " active" : ""}`} data-seat={seat.id}>
-      <div className="mini" aria-hidden="true">{Array.from({ length: Math.min(seat.cards, 6) }, (_, i) => <span key={i} className="back" />)}</div>
+      <div className="mini" aria-hidden="true">{Array.from({ length: Math.min(seat.cards, 7) }, (_, i, all = Math.min(seat.cards, 7)) => <span key={i} className="back" style={{ "--a": i - (all - 1) / 2 } as CSSProperties} />)}</div>
       <div className="plate">
         <span className="who">{seat.name}</span>
         <b className={seat.cards === 1 ? "last" : ""} aria-label={`${seat.cards} kartu`}>{seat.cards}</b>

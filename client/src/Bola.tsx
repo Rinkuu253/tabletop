@@ -49,6 +49,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
   // Skor baru berubah setelah bolanya benar-benar masuk di layar
   const [score, setScore] = useState(game.score);
   const paint = useRef(() => {});
+  const [solid, setSolid] = useState(true);
 
   /** Memanggil f(ms) tiap frame sampai f mengembalikan true */
   const run = (f: (ms: number) => boolean) => new Promise<void>((done) => {
@@ -123,10 +124,15 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
       fit();
       paint.current();
     };
+    if (!solid) start(flatStage);
     // Diunduh hanya saat main mini soccer
-    import("./stage3d").then((m) => { if (!gone) start(m.stage3d); }).catch((e) => { console.warn("Tampilan 3D tidak tersedia", e); if (!gone && !stage.current) start(flatStage); });
+    else void (async () => {
+      const [m, k] = await Promise.all([import("./stage3d"), import("./kit3d")]);
+      if (k.tooSlow()) throw new Error("perangkat terlalu lambat");
+      if (!gone) start((c, s) => m.stage3d(c, s, () => { if (!gone) setSolid(false); }));
+    })().catch((e) => { console.warn("Tampilan 3D tidak tersedia", e); if (!gone) setSolid(false); });
     return () => { gone = true; cancelAnimationFrame(job.current); watch?.disconnect(); stage.current?.dispose(); stage.current = null; };
-  }, []);
+  }, [solid]);
 
   const down = (e: PointerEvent) => {
     const p = stage.current?.ground(e.clientX, e.clientY);
@@ -194,7 +200,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
           {team(left)}<b>{score[left]}<i>-</i>{score[right]}</b>{team(right)}
         </div>
         <div className={`bo-stage${mine ? " mine" : ""}`}>
-          <canvas ref={canvas} tabIndex={0} role="application" aria-label="Lapangan. Saat menyusun formasi, tombol 1 sampai 5 memilih pion, panah menggesernya, Enter siap. Saat bermain, tombol 1 sampai 5 memilih pion, panah kiri kanan mengatur arah, panah atas bawah mengatur tenaga, Enter menendang."
+          <canvas key={String(solid)} ref={canvas} tabIndex={0} role="application" aria-label="Lapangan. Saat menyusun formasi, tombol 1 sampai 5 memilih pion, panah menggesernya, Enter siap. Saat bermain, tombol 1 sampai 5 memilih pion, panah kiri kanan mengatur arah, panah atas bawah mengatur tenaga, Enter menendang."
             onPointerDown={down} onPointerMove={move} onPointerUp={kick} onPointerCancel={() => { setAim(null); setHeld(null); }} onKeyDown={keys} onKeyUp={(e) => { if (arrange && e.key.startsWith("Arrow")) place(form); }} />
         </div>
         {arrange ? (

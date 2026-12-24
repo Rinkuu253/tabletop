@@ -1,14 +1,13 @@
 // Meja sepak bola 3D. Hanya digambar kalau ada yang berubah, jadi tidak menguras baterai saat menunggu giliran.
 import {
-  BoxGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, DynamicDrawUsage, Group, HemisphereLight, InstancedMesh,
-  LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Raycaster, RepeatWrapping,
-  RingGeometry, Scene as World, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, Quaternion,
+  BoxGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial,
+  MeshStandardMaterial, PlaneGeometry, Quaternion, RepeatWrapping, RingGeometry, SphereGeometry, Vector2, Vector3,
 } from "three";
 import { BALL, BALL_AT, DISC, GOAL, L, NET, TEAM, W } from "../../server/src/pitch";
+import { canvasTexture, kit } from "./kit3d";
 import { BLUE, paintField, RED, type Scene, type Stage } from "./stage";
 
 const H = 3.4, BAR = 11, DOTS = 60;
-const canvasTexture = (c: HTMLCanvasElement) => { const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t; };
 
 /** Bola segi lima dan enam: tiap titik kulit dicocokkan ke bidang terdekat dari 32 sisinya. */
 function ballTexture() {
@@ -48,24 +47,14 @@ function faceTexture(n: number, color: string) {
   return canvasTexture(c);
 }
 
-export function stage3d(canvas: HTMLCanvasElement, side: 0 | 1): Stage {
-  const gl = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
-  gl.setPixelRatio(Math.min(devicePixelRatio, 2));
-  gl.shadowMap.enabled = true;
-  gl.shadowMap.type = PCFSoftShadowMap;
-  const world = new World(), table = new Group(), camera = new PerspectiveCamera(30, 1, 10, 1500);
+export function stage3d(canvas: HTMLCanvasElement, side: 0 | 1, giveUp: () => void): Stage {
+  let last: Scene | null = null;
+  const k = kit(canvas, 105, () => { if (last) self.draw(last); }, giveUp), { world, own } = k;
+  const table = new Group();
   world.add(table);
   /** Koordinat lapangan di dalam meja: x = x, z = y */
   const pitch = new Group(); pitch.position.set(-L / 2, 0, -W / 2); table.add(pitch);
-  const trash: { dispose(): void }[] = [];
-  const own = <T extends { dispose(): void }>(x: T) => { trash.push(x); return x; };
   const put = (m: Mesh, x: number, y: number, z: number, cast = true, get = true) => { m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = get; pitch.add(m); return m; };
-
-  world.add(new HemisphereLight("#dfeaff", "#3b4a3a", 1.500));
-  const sun = new DirectionalLight("#fff4dd", 2.800);
-  sun.position.set(-70, 150, 60); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.3;
-  Object.assign(sun.shadow.camera, { left: -105, right: 105, top: 105, bottom: -105, near: 20, far: 330 });
-  world.add(sun);
 
   // Meja, rumput, dan pagar kayu dengan celah di gawang
   const wood = own(new MeshStandardMaterial({ color: "#7a4a22", roughness: 0.55 })), dark = own(new MeshStandardMaterial({ color: "#4b2c13", roughness: 0.7 }));
@@ -133,48 +122,22 @@ export function stage3d(canvas: HTMLCanvasElement, side: 0 | 1): Stage {
   const aiming = new Group(); aiming.add(dots, ghost, band, knob); pitch.add(aiming);
   const cool = new Color("#ffd75e"), hot = new Color("#ff3b1f"), flat = new Matrix4().makeRotationX(-Math.PI / 2), at = new Matrix4();
 
-  let last: Scene | null = null, was: [number, number] | null = null, turn = 0;
-  const ray = new Raycaster(), floor = new Plane(new Vector3(0, 1, 0), -H * 0.6), hit = new Vector3();
-  const back = () => { if (last) self.draw(last); };
-  canvas.addEventListener("webglcontextrestored", back);
-  void document.fonts?.ready.then(back);
-
+  let was: [number, number] | null = null;
   const self: Stage = {
     resize(width, height, portrait) {
-      gl.setSize(width, height, false);
-      turn = (portrait ? Math.PI / 2 : 0) + (side ? Math.PI : 0);
+      const turn = (portrait ? Math.PI / 2 : 0) + (side ? Math.PI : 0);
       table.rotation.y = turn;
       // Angka di pion selalu tegak untuk yang melihat
       for (const d of discs) d.spin.rotation.y = -turn;
-      camera.aspect = width / height;
-      const tilt = portrait ? 1.1 : 0.92, dir = new Vector3(0, Math.sin(tilt), Math.cos(tilt));
+      const tilt = portrait ? 1.1 : 0.92;
       const a = (portrait ? W / 2 + T : L / 2 + E), b = (portrait ? L / 2 + E : W / 2 + T);
       const corners = [-a, a].flatMap((x) => [-b, b].flatMap((z) => [-7, 0, z < 0 ? BAR * (portrait ? 1 : 0.4) : 3].map((y) => new Vector3(x, y, z))));
-      const view = () => {
-        camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-        const p = corners.map((c) => c.clone().project(camera)), xs = p.map((q) => q.x), ys = p.map((q) => q.y);
-        return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-      };
-      // Mundurkan kamera sampai seluruh meja pas, lalu geser gambarnya ke tengah
-      let near = 60, far = 1400;
-      for (let i = 0; i < 22; i++) {
-        const d = (near + far) / 2;
-        camera.position.copy(dir).multiplyScalar(d); camera.lookAt(0, 0, 0);
-        const v = view();
-        if (v.x1 - v.x0 < 1.96 && v.y1 - v.y0 < 1.96) far = d; else near = d;
-      }
-      camera.position.copy(dir).multiplyScalar(far); camera.lookAt(0, 0, 0);
-      const v = view(), e = camera.projectionMatrix.elements;
-      e[8] += (v.x0 + v.x1) / 2; e[9] += (v.y0 + v.y1) / 2;
-      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-      back();
+      k.fit(corners, tilt, width, height);
+      if (last) self.draw(last);
     },
     ground(x, y) {
-      const r = canvas.getBoundingClientRect();
-      ray.setFromCamera(new Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
-      if (!ray.ray.intersectPlane(floor, hit)) return null;
-      pitch.worldToLocal(hit);
-      return [hit.x, hit.z];
+      const p = k.pick(x, y, H * 0.6, pitch);
+      return p && [p.x, p.z];
     },
     draw(s) {
       last = s;
@@ -204,12 +167,10 @@ export function stage3d(canvas: HTMLCanvasElement, side: 0 | 1): Stage {
         knob.position.set(ax - dx * (from + len), 2, az - dy * (from + len));
         bandMat.color.copy(cool).lerp(hot, power);
       }
-      gl.render(world, camera);
+      k.render();
     },
     dispose() {
-      canvas.removeEventListener("webglcontextrestored", back);
-      for (const t of trash) t.dispose();
-      dots.dispose(); sun.shadow.map?.dispose(); gl.dispose();
+      dots.dispose(); k.dispose();
     },
   };
   return self;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { PCard, RemiView, RoomView } from "../../server/src/protocol";
 import { act, oops } from "./net";
-import { around, clamp, Frame, Hand, lastLine, Me, Opponent, SPOTS, TopBar, useViewport } from "./parts";
+import { around, clamp, Frame, Hand, lastLine, Me, Opponent, SPOTS, thick, tilt, TopBar, useViewport } from "./parts";
 import { Face, name } from "./faces";
 
 export function Remi({ view, game }: { view: RoomView; game: RemiView }) {
@@ -26,6 +26,7 @@ export function Remi({ view, game }: { view: RoomView; game: RemiView }) {
     : tossing ? (game.closers.length ? "Kamu bisa tutup!" : "Buang satu kartu") : `Giliran ${view.seats.find((s) => s.id === game.turn)?.name}`;
   const last = view.events.findLast((x) => x.e.t === "toss" || x.e.t === "log" || x.e.t === "start")?.e;
   const line = last?.t === "toss" ? `${last.p === view.you ? "Kamu" : view.seats.find((s) => s.id === last.p)?.name} buang ${name(last.card)}` : lastLine(view);
+  const tossed = game.top ? view.events.filter((x) => x.e.t === "toss" && x.e.card.id !== game.top!.id).slice(-3) : [];
   const opps = others.map((s, i) => <Opponent key={s.id} seat={s} game={game} spot={portrait ? "" : SPOTS[others.length][i]} />);
   const buttons = (
     <div className="actions">
@@ -44,13 +45,14 @@ export function Remi({ view, game }: { view: RoomView; game: RemiView }) {
       onFling={toss} onTap={(c) => { if (picked === c.id && tossing) toss(c); else setPicked(picked === c.id ? null : c.id); }} />
   );
   return (
-    <Frame portrait={portrait} short={h < 480} cardW={cardW}>
+    <Frame portrait={portrait} short={h < 480} cardW={cardW} room="plum">
       <TopBar view={view} />
       {portrait ? <div className="row">{opps}</div> : opps}
       <div className="center">
         <div className="marble plain">
-          <button className={`deck back${drawing ? " hint" : ""}`} aria-disabled={!drawing} aria-label={`Ambil dari tumpukan, sisa ${game.deck}`} onClick={() => (drawing ? act({ t: "draw" }) : undefined)}><span>{game.deck}</span></button>
+          <button className={`deck back${drawing ? " hint" : ""}`} style={thick(game.deck * 2)} aria-disabled={!drawing} aria-label={`Ambil dari tumpukan, sisa ${game.deck}`} onClick={() => (drawing ? act({ t: "draw" }) : undefined)}><span>{game.deck}</span></button>
           <button className={`pile card${drawing ? " can" : ""}`} aria-disabled={!drawing || !game.top} aria-label={game.top ? `Pungut ${name(game.top)}` : "Buangan kosong"} onClick={() => (drawing && game.top ? act({ t: "take" }) : undefined)}>
+            {tossed.map((x) => x.e.t === "toss" && <span key={x.n} className="card under" style={{ rotate: `${tilt(x.n)}deg` }}><Face card={x.e.card} /></span>)}
             {game.top ? <Face card={game.top} /> : <span className="card slot" />}
           </button>
         </div>

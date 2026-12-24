@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { BlackjackView, RoomView } from "../../server/src/protocol";
 import { act } from "./net";
-import { around, away, clamp, Frame, lastLine, Timer, TopBar, useViewport } from "./parts";
+import { around, away, Chips, clamp, Frame, lastLine, Timer, TopBar, useViewport } from "./parts";
 import { Face, name } from "./faces";
 
 type P = BlackjackView["players"][number];
@@ -23,7 +23,7 @@ export function Blackjack({ view, game }: { view: RoomView; game: BlackjackView 
     : game.phase === "dealer" ? "Bandar buka kartu" : "Hasil";
   const p: Shared = { view, game, me, others: seats.others.flatMap((s) => find(s.id) ?? []), status };
   return (
-    <Frame portrait={portrait} short={h < 480} cardW={cardW}>
+    <Frame portrait={portrait} short={h < 480} cardW={cardW} room="green">
       <div className="bj">{portrait ? <Portrait {...p} /> : <Landscape {...p} />}</div>
     </Frame>
   );
@@ -86,11 +86,11 @@ function Player({ p, view, game, small = false }: Shared & { p: P; small?: boole
             <div className="bj-cards">{h.cards.map((c) => <div key={c.id} className="card" role="img" aria-label={name(c)}><Face card={c} /></div>)}</div>
             <p className="bj-total">
               <b>{h.total}</b>
-              {h.result ? <span className={`res ${h.net > 0 ? "good" : h.net < 0 ? "bad" : ""}`}>{RESULT[h.result]}{h.net ? ` ${h.net > 0 ? "+" : ""}${h.net}` : ""}</span> : <span className="coin">{h.bet}</span>}
+              {h.result ? <span className={`res ${h.net > 0 ? "good" : h.net < 0 ? "bad" : ""}`}>{RESULT[h.result]}{h.net ? ` ${h.net > 0 ? "+" : ""}${h.net}` : ""}</span> : <><Chips n={h.bet} /><span className="coin">{h.bet}</span></>}
             </p>
           </div>
         ))}
-        {!p.hands.length && <p className="bj-total">{p.out ? "Chip habis" : p.bet ? <span className="coin">{p.bet}</span> : "Belum pasang"}</p>}
+        {!p.hands.length && <p className="bj-total">{p.out ? "Chip habis" : p.bet ? <><Chips n={p.bet} /><span className="coin">{p.bet}</span></> : "Belum pasang"}</p>}
       </div>
       <div className="plate">
         <span className="who">{seat?.name}{away(seat)}</span><b>{p.chips}</b>

@@ -3,7 +3,7 @@ import { beats, evaluate, legalPlays, power } from "../../server/src/combo";
 import type { CapsaView, ComboType, GameEvent, PCard, RoomView, SeatView } from "../../server/src/protocol";
 import { act, oops } from "./net";
 import { Face, name } from "./faces";
-import { around, clamp, Frame, Hand, Me, Opponent, SPOTS, TopBar, useLanding, useViewport } from "./parts";
+import { around, clamp, Frame, Hand, Me, Opponent, SPOTS, tilt, TopBar, useLanding, useViewport } from "./parts";
 
 const COMBO: Record<ComboType, string> = {
   single: "Satuan", pair: "Pair", triple: "Tris", straight: "Straight", flush: "Flush",
@@ -95,7 +95,7 @@ export function Capsa({ view, game }: { view: RoomView; game: CapsaView }) {
     sort: () => setBySuit(!bySuit),
   };
   return (
-    <Frame portrait={portrait} short={h < 480} cardW={cardW}>
+    <Frame portrait={portrait} short={h < 480} cardW={cardW} room="green">
       {portrait ? <Portrait {...shared} /> : <Landscape {...shared} />}
     </Frame>
   );
@@ -144,7 +144,7 @@ function Center({ view, game, status, myTurn }: Shared) {
       <div className="marble plain">
         <div ref={pile} className={`combo n${t?.cards.length ?? 0}${game.open ? " old" : ""}`}
           aria-label={t ? `Di meja: ${t.cards.map(name).join(", ")}` : "Meja kosong"}>
-          {t?.cards.map((c) => <div key={c.id} className="card"><Face card={c} /></div>)}
+          {t?.cards.map((c, i) => <div key={c.id} className="card" style={{ rotate: `${tilt((last?.n ?? 0) + i * 3) / 4}deg` }}><Face card={c} /></div>)}
         </div>
         {t && !game.open && <span className="now tag">{COMBO[t.type]}</span>}
         {(!t || game.open) && !game.winner && <span className="now tag">Meja bebas</span>}

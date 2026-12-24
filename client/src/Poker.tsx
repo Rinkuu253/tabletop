@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { PokerView, RoomView } from "../../server/src/protocol";
 import { act } from "./net";
-import { around, away, clamp, Frame, lastLine, Timer, TopBar, useViewport } from "./parts";
+import { around, away, Chips, clamp, Frame, lastLine, Timer, TopBar, useViewport } from "./parts";
 import { Face, name } from "./faces";
 
 type P = PokerView["players"][number];
@@ -17,7 +17,7 @@ export function Poker({ view, game }: { view: RoomView; game: PokerView }) {
   const p = { view, game };
   const half = Math.ceil(others.length / 2);
   return (
-    <Frame portrait={portrait} short={h < 480} cardW={cardW}>
+    <Frame portrait={portrait} short={h < 480} cardW={cardW} room="wine">
       <div className="bj pk">
         <TopBar view={view} />
         {portrait ? <>
@@ -49,7 +49,7 @@ function Board({ view, game }: Shared) {
           return c ? <div key={c.id} className="card" role="img" aria-label={name(c)}><Face card={c} /></div> : <div key={i} className="card slot" />;
         })}
       </div>
-      <p className="bj-total">Pot <span className="coin">{game.pot}</span></p>
+      <p className="bj-total">Pot {game.pot > 0 && <Chips n={game.pot} />}<span className="coin">{game.pot}</span></p>
       <div className="say" aria-live="polite">
         <strong>{status}</strong><span>{lastLine(view)}</span>
         <small>Tangan {game.handNo} dari {game.hands}, blind {game.blinds.join("/")}</small>
@@ -71,7 +71,7 @@ function Player({ p, view, game, small = false }: Shared & { p: P; small?: boole
       </div>
       <p className="bj-total">
         {note && <span className={`res ${p.won ? "good" : ""}`}>{note}</span>}
-        {p.bet > 0 && game.phase !== "show" && <span className="coin">{p.bet}</span>}
+        {p.bet > 0 && game.phase !== "show" && <><Chips n={p.bet} /><span className="coin">{p.bet}</span></>}
         {label && <span>{label}</span>}
       </p>
       <div className="plate">

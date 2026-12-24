@@ -2,22 +2,15 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import type { MahjongView, MjMeld, MjTile, RoomView, SeatView } from "../../server/src/protocol";
 import { MahjongGuide } from "./Guide";
 import { act, oops } from "./net";
+import { HONOR, NUM, PIPS } from "./tileart";
+import type { MjScene, MjStage } from "./mahjong3d";
+import { useStage } from "./useStage";
 import { around, calm, clamp, Frame, Hand, lastLine, presence, Timer, TopBar, useViewport } from "./parts";
 
 const WIND = ["Timur", "Selatan", "Barat", "Utara"];
-const NUM = "一二三四五六七八九";
-const HONOR = ["東", "南", "西", "北", "中", "發"];
 export const tileName = (k: number) =>
   k < 27 ? `${(k % 9) + 1} ${["Karakter", "Lingkaran", "Bambu"][Math.floor(k / 9)]}`
     : k < 31 ? `Angin ${WIND[k - 27]}` : `Naga ${["Merah", "Hijau", "Putih"][k - 31]}`;
-
-/** Letak titik 1-9 pada bidang 30x40 */
-const PIPS: [number, number][][] = [
-  [[15, 20]], [[15, 11], [15, 29]], [[8, 9], [15, 20], [22, 31]], [[8, 11], [22, 11], [8, 29], [22, 29]],
-  [[8, 9], [22, 9], [15, 20], [8, 31], [22, 31]], [[8, 8], [22, 8], [8, 20], [22, 20], [8, 32], [22, 32]],
-  [[6, 6], [15, 10], [24, 14], [8, 23], [22, 23], [8, 33], [22, 33]], [[8, 6], [22, 6], [8, 15.300], [22, 15.300], [8, 24.600], [22, 24.600], [8, 34], [22, 34]],
-  [[6, 8], [15, 8], [24, 8], [6, 20], [15, 20], [24, 20], [6, 32], [15, 32], [24, 32]],
-];
 
 export function TileFace({ kind }: { kind: number }) {
   const suit = Math.floor(kind / 9), n = kind % 9;
@@ -83,21 +76,38 @@ export function Mahjong({ view, game }: { view: RoomView; game: MahjongView }) {
 
   // Giliran berputar ke kanan, jadi CHI selalu dari pemain di kirimu
   const sides = [["right", others[0]], ["top", others[1]], ["left", others[2]], ["me", me]] as const;
+  const { canvas, stage, flat } = useStage<MjStage>(() => import("./mahjong3d").then((m) => (el, giveUp) => m.mahjong3d(el, calm(), giveUp)));
+  const scene: MjScene = {
+    last: game.last, wall: game.wall,
+    sides: [me, ...others].map((s) => {
+      const p = game.players.find((x) => x.id === s.id)!;
+      return {
+        name: s.name + (presence(s) ? ` (${presence(s)})` : ""), wind: WIND[p.wind][0], turn: game.turn === s.id && !game.winner, riichi: p.riichi, hand: s === me ? 0 : s.cards,
+        discards: p.discards.map((t) => ({ id: t.id, kind: t.kind, side: t.id === p.sideways })),
+        melds: p.melds.map((m, i) => (m.tiles.length ? m.tiles.map((t) => ({ id: t.id, kind: t.kind })) : [0, 1, 2, 3].map((n) => ({ id: `k${s.id}${i}${n}`, kind: -1 })))),
+      };
+    }),
+  };
+  const key = JSON.stringify(scene);
+  const ready = !!stage.current;
+  useEffect(() => stage.current?.draw(scene), [key, ready]);
+
   return (
-    <Frame portrait={portrait} short={h < 480} cardW={cardW}>
+    <Frame portrait={portrait} short={h < 480} cardW={cardW} room="blue">
       <div className="mahjong">
         <TopBar view={view}><button className="link" onClick={() => setGuide(true)}>Panduan</button></TopBar>
         {guide && <MahjongGuide onClose={() => setGuide(false)} alert={game.claim ? "Ada pilihan!" : mine && !locked ? "Giliranmu!" : ""} />}
-        <div className="mj-table">
-          {sides.map(([side, s]) => <Side key={side} side={side} seat={s} game={game} />)}
+        <div className={flat ? "mj-table" : "mj-table solid"}>
+          {!flat && <canvas ref={canvas} role="img" aria-label={`Meja mahjong, sisa ${game.wall} ubin. ${game.players.map((p) => `Buangan ${nameOf(p.id)}: ${p.discards.map((t) => tileName(t.kind)).join(", ") || "belum ada"}`).join(". ")}`} />}
+          {flat && <>{sides.map(([side, s]) => <Side key={side} side={side} seat={s} game={game} />)}
           <div className="pond-box"><div className="pond">
             {sides.map(([side, s]) => <Pond key={side} side={side} seat={s} game={game} />)}
             <div className="core"><b>{game.wall}</b><small>sisa ubin</small></div>
-          </div></div>
+          </div></div></>}
           <Claims game={game} from={nameOf(game.lastBy)} arming={riichi} onRiichi={() => setArming(!riichi)} />
         </div>
         <div className="mj-info">
-          <div className="say" aria-live="polite"><strong>{status}</strong><span>{lastLine(view) || "Ronde dimulai"}</span></div>
+          <div className="say" aria-live="polite"><strong>{status}</strong><span>{lastLine(view) || "Ronde dimulai"}</span>{game.turn && !game.winner && !flat && <i className="turn-bar"><Timer game={game} /></i>}</div>
           {game.waits.length > 0 && <span className="waits">Nunggu {game.waits.map((k) => <Mini key={k} t={{ id: String(k), kind: k }} />)}</span>}
         </div>
         <Hand cards={hand} cardW={cardW} owner={view.you} fan={false} spread={1.05} fresh={game.drawnId}

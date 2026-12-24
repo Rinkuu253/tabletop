@@ -3,7 +3,7 @@ import type { Card, Color, GameEvent, RoomView, SatuView, SeatView } from "../..
 import { CardFace, cardName, COLOR_NAME, COLORS, Shape } from "./cards";
 import { Modal } from "./Modal";
 import { act, oops } from "./net";
-import { around, calm, clamp, Frame, Hand, Me, Opponent, SPOTS, TopBar, useLanding, useNewEvents, useViewport } from "./parts";
+import { around, calm, clamp, Frame, Hand, Me, Opponent, SPOTS, thick, tilt, TopBar, useLanding, useNewEvents, useViewport } from "./parts";
 
 /** Semua yang dibutuhkan kedua layout. Tidak ada aturan main di sini, itu urusan server. */
 interface Shared {
@@ -62,7 +62,7 @@ export function Satu({ view, game }: { view: RoomView; game: SatuView }) {
   };
 
   return (
-    <Frame portrait={portrait} short={h < 480} cardW={cardW}>
+    <Frame portrait={portrait} short={h < 480} cardW={cardW} room="navy">
       {portrait ? <Portrait {...shared} /> : <Landscape {...shared} />}
       {wild && <ColorPicker onPick={(color) => { act({ t: "play", cardId: wild.id, color }); setWild(null); }} onCancel={() => setWild(null)} />}
     </Frame>
@@ -82,8 +82,8 @@ function flyDraw(seat: string, n: number) {
     const dx = to.left + to.width / 2 - from.left - from.width / 2;
     const dy = to.top + to.height / 2 - from.top - from.height / 2;
     el.animate(
-      [{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px) rotate(${dx > 0 ? 40 : -40}deg) scale(.45)`, opacity: 0.7 }],
-      { duration: 380, delay: i * 80, easing: "cubic-bezier(.3,.1,.3,1)", fill: "backwards" },
+      [{ transform: "none" }, { transform: `translate(${dx * 0.4}px, ${dy * 0.4 - 50}px) rotateY(180deg) rotate(${dx > 0 ? 15 : -15}deg) scale(1.1)`, offset: 0.45 }, { transform: `translate(${dx}px, ${dy}px) rotateY(360deg) rotate(${dx > 0 ? 40 : -40}deg) scale(.45)`, opacity: 0.7 }],
+      { duration: 460, delay: i * 80, easing: "cubic-bezier(.3,.1,.3,1)", fill: "backwards" },
     ).finished.finally(() => el.remove());
   }
 }
@@ -130,6 +130,7 @@ function Center({ view, game, status, myTurn, draw }: Shared) {
   const n = last?.n ?? 0;
   const from = last?.e.t === "play" ? last.e.p : null;
   const top = useLanding(n, from);
+  const under = view.events.filter((x) => x.e.t === "play" && x.n !== n).slice(-3);
 
   const line = view.events.findLast((x) => x.e.t !== "start" && x.e.t !== "skip") ?? view.events.at(-1);
   return (
@@ -138,12 +139,13 @@ function Center({ view, game, status, myTurn, draw }: Shared) {
         <svg className={`dir${game.dir === 1 ? "" : " ccw"}`} viewBox="0 0 100 100" aria-label={game.dir === 1 ? "Arah searah jarum jam" : "Arah berlawanan jarum jam"}>
           {[0, 180].map((a) => <path key={a} transform={`rotate(${a} 50 50)`} d="M47 1.500l6 4-6 4" />)}
         </svg>
-        <button className={`deck back${game.canDraw && !game.playable.length ? " hint" : ""}`} onClick={draw} aria-disabled={!game.canDraw}
+        <button className={`deck back${game.canDraw && !game.playable.length ? " hint" : ""}`} onClick={draw} style={thick(game.deck)} aria-disabled={!game.canDraw}
           aria-label={game.pending && myTurn ? `Ambil ${game.pending} kartu` : `Ambil kartu, sisa ${game.deck}`}>
           <span>{game.pending ? `+${game.pending}` : game.deck}</span>
         </button>
         <div className="pile" aria-label={`Kartu teratas ${cardName(game.top)}, warna ${COLOR_NAME[game.color]}`}>
-          <div ref={top} className="card"><CardFace card={game.top} as={game.color} /></div>
+          {under.map((x) => x.e.t === "play" && <div key={x.n} className="card under" style={{ rotate: `${tilt(x.n)}deg` }}><CardFace card={x.e.card} as={x.e.color} /></div>)}
+          <div className="lay" style={{ rotate: `${n ? tilt(n) / 2 : 0}deg` }}><div ref={top} className="card"><CardFace card={game.top} as={game.color} /></div></div>
         </div>
         <span className={`now c-${game.color}`}><Shape color={game.color} />{COLOR_NAME[game.color]}</span>
       </div>

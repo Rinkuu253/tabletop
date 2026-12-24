@@ -88,7 +88,7 @@ export function Gaple({ view, game }: { view: RoomView; game: GapleView }) {
       onFling={(d) => play(d)} onTap={(d, touch) => { if (touch && picked !== d.id && (game.sides[d.id]?.length ?? 0) < 2) return setPicked(d.id); play(d); }} />
   );
   return (
-    <Frame portrait={portrait} short={h < 480} cardW={cardW}>
+    <Frame portrait={portrait} short={h < 480} cardW={cardW} room="green">
       <div className="gaple">
         <TopBar view={view} />
         {portrait ? <div className="row">{opps}</div> : opps}
