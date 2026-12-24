@@ -10,6 +10,7 @@ import { Modal } from "./Modal";
 import { CardGuide } from "./MonopolyCards";
 import { send } from "./net";
 import { Tiles } from "./Tiles";
+import { RempahGuide } from "./RempahGuide";
 
 interface Option { id: string; name: string; about: string }
 /** Tema sekeluarga (WNI Simulator) jadi satu pilihan; modenya dipilih di bawahnya */
@@ -28,6 +29,8 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
   { id: "capsa", name: "Capsa", about: "Capsa banting, 3 wajik jalan duluan." },
   { id: "blackjack", name: "Blackjack", about: "Lawan bandar. 8 tangan, chip terbanyak menang." },
   { id: "juragan", name: "Monopoly", about: "Beli petak, tagih sewa, jadi yang paling kaya." },
+  { id: "rempah", name: "Jalur Rempah", about: "Panen, barter, dan bangun kampung antar pulau. Papannya diacak tiap ronde.", modeLabel: "Target", modes: [
+    { id: "10", name: "10 poin", about: "Permainan penuh, kira-kira 15-30 putaran." }, { id: "8", name: "8 poin", about: "Lebih singkat, cocok untuk yang baru belajar." }, { id: "13", name: "13 poin", about: "Panjang. Cukup waktu untuk menguasai banyak pulau." }] },
   { id: "mahjong", name: "Mahjong", about: "Kursi kosong diisi bot. Aturan sederhana." },
   { id: "gaple", name: "Gaple", about: "Domino, 7 batu, yang tidak punya otomatis lewat." },
   { id: "remi", name: "Remi", about: "Susun 7 kartu jadi seri atau kembar, lalu tutup." },
@@ -54,7 +57,7 @@ export const gameTitle = (v: RoomView) => {
     const { bestOf, firstTo } = v.game?.kind === "bola" ? { bestOf: v.game.bestOf, firstTo: v.game.target } : readMode(v.mode);
     return `${g.name} · ${bestOf > 1 ? `Bo${bestOf} Ft${firstTo}` : `First to ${firstTo}`}`;
   }
-  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
+  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "rempah" ? `${v.game.goal}` : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
 
@@ -161,6 +164,8 @@ export function GamePicker({ view }: { view: RoomView }) {
     <>
       <Picked view={view} disabled={disabled} />
       {g.id === "mahjong" && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan mahjong</button>}
+      {g.id === "rempah" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {guide && g.id === "rempah" && <RempahGuide goal={Number(view.mode) || 10} onClose={() => setGuide(false)} />}
       {g.id === "juragan" && <button className="link guide-link" onClick={() => setGuide(true)}>Lihat semua kartu dan efeknya</button>}
       {guide && g.id === "juragan" && <CardGuide theme={view.mode.split("-")[0] as ThemeId} onClose={() => setGuide(false)} />}
       {guide && g.id === "mahjong" && <MahjongGuide onClose={() => setGuide(false)} />}

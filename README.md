@@ -1,6 +1,6 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, dan **Cangkulan**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, dan **Cangkulan**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - Sampai 6 pemain tergantung gamenya, bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, dan Billiard otomatis diisi bot
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
@@ -48,12 +48,13 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | File | Isi |
 |---|---|
 | `server/src/game.ts` | Kontrak yang dipenuhi tiap game |
-| `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts`, `cangkul.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
+| `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `rempah.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts`, `cangkul.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
 | `server/src/recap.ts` | Hitungan untuk halaman hasil. Game baru: tambah barisnya di `ROWS` dan `SCORE`, atau isi `recap()` sendiri seperti Monopoly |
 | `client/src/Finished.tsx`, `Chart.tsx` | Halaman hasil dan grafiknya |
 | `client/src/sound.ts`, `Stickers.tsx`, `fly.ts`, `Tips.tsx` | Suara, stiker, uang terbang, dan tips pertama Monopoly |
 | `server/src/seats.ts` | Jumlah pemain tiap game, dipakai room dan menu |
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Monopoly (di kode namanya `juragan`) |
+| `server/src/rempah-map.ts` | Peta, harga, dan kartu Jalur Rempah, dipakai server dan client. Gambarnya di `client/src/rempahart.tsx`, panduannya di `RempahGuide.tsx` |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
 | `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `juragan3d.ts`, `ular3d.ts`, `useStage.ts` | Panggung 3D tiap game; dadu dan pion bersama ada di `pieces3d.ts`. Hanya digambar saat ada yang bergerak |
@@ -127,6 +128,18 @@ Aturan rumah UNO dan paketnya ada di `uno-rules.ts`, permainannya di `satu.ts` (
 - Kartu pasif langsung berlaku: dapat atau bayar uang, patungan, pajak kekayaan, gaji, pindah petak, penjara, rumah roboh.
 - Tagihan lebih besar dari uang: pemain memilih menjual petak (0,8x sewanya) atau pinjam. Pinjam cuma sekali seumur permainan: semua uangnya jadi milik penagih, sisa tagihan lunas, uangnya 0. Kalau menjual semua petak pun tidak cukup dan pinjaman sudah dipakai, dia bangkrut: uangnya ke penagih, petaknya kembali ke bank. Ada tombol jual otomatis yang menjual petak secukupnya. Kalau waktunya habis, otomatis pinjam; petak baru dijual otomatis kalau pinjaman sudah dipakai.
 - Tema baru: tambah satu entri di `THEMES`. Papannya ditulis per sisi sebagai teks, lihat `lay()`.
+
+## Aturan Jalur Rempah
+
+Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta, kartu, dan gambarnya bikinan sendiri. Panduan untuk pemain ada di dalam game, dari lobby atau tombol **Panduan** di meja.
+
+- 2-4 pemain, target 8, 10 (bawaan), atau 13 poin. Menang hanya di giliran sendiri. Di simulasi bot berempat, 10 poin selesai di putaran 12-18; berdua sekitar 22-34. Setelah 60 putaran poin terbanyak menang.
+- Empat bentuk kepulauan (`SHAPES`), 20-22 petak darat. Isi petak, angka, dan 7 pelabuhan diacak tiap ronde. Angka 6 dan 8 tidak pernah bersebelahan.
+- Barang: kayu, garam, padi, cengkih, pala. Harganya di `COST`. Kampung 1 poin, bandar 2 poin, jalur bisa lewat darat dan laut.
+- Bonus: merintis pulau baru 1 poin, jalur terpanjang (minimal 5 ruas) 2 poin, Laksamana (minimal 3 Kapal Jaga) 2 poin, kartu Pusaka 1 poin rahasia.
+- Kepeng: tiap lemparan tanpa panen dapat 1 (paling banyak 6), dan 3 kepeng dibelikan satu barang apa saja.
+- Angka 7: yang memegang lebih dari 8 barang membuang separuh, lalu pelempar memindahkan perompak dan merampas 1 barang.
+- Barter: ditawarkan ke semua lawan sekaligus. Semua menjawab dulu; kalau lebih dari satu yang mau, penawar memilih. Paling banyak 3 tawaran tiap giliran.
 
 ## Aturan Mahjong
 

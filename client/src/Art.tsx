@@ -295,7 +295,7 @@ const Bola = () => <>
 /* ---------- Jalur Rempah ---------- */
 const HEX = "M0-34L29.4-17V17L0 34-29.4 17V-17z";
 const Pulau = ({ x, y, c, d, children }: P & { x: number; y: number; c: string; d: string }) => <g transform={`translate(${x} ${y})`}><path d={HEX} fill={d} transform="translate(0 9)" /><path d={HEX} fill={c} stroke="#f7e3b1" strokeWidth="4" />{children}</g>;
-export const Rempah = () => <>
+const Rempah = () => <>
   <circle cx="150" cy="52" r="34" fill="#ffe3a0" /><path d="M0 84H200V200H0z" fill="#14607f" />
   <g stroke="#3d93b3" strokeWidth="3.5" strokeLinecap="round" fill="none"><path d="M126 98H178M150 110H200M8 98H30M170 128H190" /></g>
   <Mv to="translate(-20px, 4px) rotate(-3deg)" o="124px 120px">
@@ -315,6 +315,7 @@ export const ART: Record<GameId, { g: string; b: string; t: string; Draw: FC }> 
   capsa: { g: "#14503a", b: "#0c3425", t: "#fff", Draw: Capsa },
   blackjack: { g: "#16213f", b: "#f2b01e", t: INK, Draw: Blackjack },
   juragan: { g: "#8ecfe0", b: "#154a5a", t: "#fff", Draw: Juragan },
+  rempah: { g: "#f2a65e", b: "#0d3f55", t: "#fff", Draw: Rempah },
   mahjong: { g: "#2f8f63", b: "#fffdf7", t: INK, Draw: Mahjong },
   gaple: { g: "#e09a2b", b: "#6b3115", t: "#fff", Draw: Gaple },
   remi: { g: "#6c3483", b: "#3f1b50", t: "#fff", Draw: Remi },

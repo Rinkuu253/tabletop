@@ -1,0 +1,126 @@
+// Panduan Jalur Rempah. Angkanya diambil dari server/src/rempah-map.ts supaya tidak pernah beda dengan aturannya.
+import { useState, type ReactNode } from "react";
+import { CARDS, chance, COIN_MAX, COIN_PRICE, COST, GOODS, GUARD_MIN, LONG_MIN, SAFE, type Build, type CardId } from "../../server/src/rempah-map";
+import { Modal } from "./Modal";
+import { GoodIcon, hex, Kepeng, Pile, Pirate, Route, Tile, Token, Town } from "./rempahart";
+
+const H = Math.sqrt(3) / 2;
+export const BUILDS: { id: Build; name: string; gain: string }[] = [
+  { id: "jalur", name: "Jalur", gain: "Membuka jalan ke titik baru, di darat atau menyeberang laut" },
+  { id: "kampung", name: "Kampung", gain: "1 poin, dan 1 barang tiap kali petaknya panen" },
+  { id: "bandar", name: "Bandar", gain: "Menggantikan kampung. Jadi 2 poin, dan panennya 2 barang" },
+  { id: "kartu", name: "Kartu kabar", gain: "Satu kartu rahasia dari tumpukan" },
+];
+export const CostTable = () => (
+  <ul className="rp-costs">{BUILDS.map((b) => <li key={b.id}><b>{b.name}</b><Pile goods={COST[b.id]} /><small>{b.gain}</small></li>)}</ul>
+);
+const Sample = ({ children, w, h, label }: { children: ReactNode; w: number; h: number; label: string }) => <svg className="rp-sample" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}><rect width={w} height={h} rx=".3" className="rp-sea" />{children}</svg>;
+const Point = ({ n, children }: { n: number; children: ReactNode }) => <tr><td>{children}</td><td>{n}</td></tr>;
+
+const TABS: { id: string; name: string; body: (goal: number) => ReactNode }[] = [
+  { id: "dasar", name: "Dasar", body: (goal) => <>
+    <h3>Tujuan</h3>
+    <p>Kamu pedagang yang membangun jaringan kampung di kepulauan. Yang duluan mencapai <b>{goal} poin</b> di gilirannya sendiri menang.</p>
+    <h3>Dari mana barang datang</h3>
+    <Sample w={5.2} h={3.5} label="Tiga petak dengan satu kampung di titik pertemuannya">
+      <polygon points={hex(1.7, 1.15, 1)} className="rp-sand" /><polygon points={hex(1.7 + H * 2, 1.15, 1)} className="rp-sand" />
+      <Tile x={1.7} y={1.15} good={0} num={8} /><Tile x={1.7 + H * 2} y={1.15} good={3} num={5} />
+      <Town x={1.7 + H} y={1.65} seat={1} />
+      <text className="cap" x="2.600" y="3">Dadu 8: dapat kayu. Dadu 5: dapat cengkih.</text>
+    </Sample>
+    <p>Tiap petak menghasilkan satu jenis barang dan punya satu angka. Di awal giliran, dua dadu dilempar. Semua petak dengan angka itu panen, dan <b>semua pemain</b> yang punya kampung di sudutnya dapat barang, bukan cuma yang melempar.</p>
+    <ul className="rp-legend">{GOODS.map((n, g) => <li key={n}><GoodIcon g={g} />{n}</li>)}</ul>
+    <h3>Jalannya giliran</h3>
+    <ol>
+      <li><b>Lempar dadu.</b> Barang hasil panen langsung masuk ke tangan.</li>
+      <li><b>Dagang dan bangun</b> sebanyak yang kamu sanggup, urutannya bebas.</li>
+      <li><b>Tekan Selesai.</b> Pemain berikutnya jalan.</li>
+    </ol>
+    <h3>Awal permainan</h3>
+    <p>Semua orang menaruh dua kampung, masing-masing dengan satu jalur, tanpa bayar. Urutannya maju lalu mundur, jadi yang terakhir memilih langsung menaruh dua kali. Kampung kedua langsung memberi satu barang dari tiap petak di sekitarnya.</p>
+    <h3>Kepeng</h3>
+    <p className="rp-inline"><Kepeng /> Tiap ada lemparan dan kamu tidak panen apa-apa, kamu dapat 1 kepeng (angka 7 tidak dihitung). {COIN_PRICE} kepeng bisa dibelikan satu barang apa saja. Paling banyak menyimpan {COIN_MAX}.</p>
+  </> },
+  { id: "bangun", name: "Bangun", body: () => <>
+    <h3>Daftar harga</h3>
+    <CostTable />
+    <h3>Aturan tempat</h3>
+    <Sample w={6} h={3.3} label="Jalur darat dan jalur laut menyambung dua kampung">
+      <polygon points={hex(1.3, 1.4, 1)} className="rp-sand" /><Tile x={1.3} y={1.4} good={2} num={9} />
+      <polygon points={hex(1.3 + H * 4, 1.4, 1)} className="rp-sand" /><Tile x={1.3 + H * 4} y={1.4} good={4} num={4} />
+      <Route a={{ x: 1.3, y: 2.4 }} b={{ x: 1.3 + H, y: 1.9 }} seat={1} sea={false} />
+      <Route a={{ x: 1.3 + H, y: 1.9 }} b={{ x: 1.3 + H * 2, y: 2.4 }} seat={1} sea />
+      <Route a={{ x: 1.3 + H * 2, y: 2.4 }} b={{ x: 1.3 + H * 3, y: 1.9 }} seat={1} sea />
+      <Town x={1.3} y={2.4} seat={1} /><Town x={1.3 + H * 3} y={1.9} seat={1} />
+      <text className="cap" x="3" y="3.050">Jalur menyeberang ke pulau sebelah</text>
+    </Sample>
+    <ul>
+      <li>Jalur harus menyambung ke jalur, kampung, atau bandarmu. Jalur tidak bisa menembus kampung lawan.</li>
+      <li>Kampung baru harus di ujung jalurmu, di darat, dan <b>berjarak minimal dua sisi</b> dari kampung mana pun.</li>
+      <li>Bandar selalu dibangun di atas kampungmu sendiri.</li>
+    </ul>
+    <h3>Semua sumber poin</h3>
+    <table><thead><tr><th>Yang dipunya</th><th>Poin</th></tr></thead><tbody>
+      <Point n={1}><b>Kampung</b></Point><Point n={2}><b>Bandar</b></Point>
+      <Point n={1}><b>Perintis</b><span>Kampung pertamamu di pulau yang belum pernah kamu tinggali, setelah penempatan awal</span></Point>
+      <Point n={2}><b>Jalur terpanjang</b><span>Minimal {LONG_MIN} ruas tanpa terputus. Pindah kalau ada yang lebih panjang</span></Point>
+      <Point n={2}><b>Laksamana</b><span>Paling banyak memakai Kapal Jaga, minimal {GUARD_MIN}</span></Point>
+      <Point n={1}><b>Kartu Pusaka</b><span>Rahasia, cuma kamu yang tahu</span></Point>
+    </tbody></table>
+  </> },
+  { id: "dagang", name: "Dagang", body: () => <>
+    <p>Tidak ada yang punya semua barang. Tekan <b>Tukar</b> setelah lempar dadu untuk dua cara ini.</p>
+    <h3>Ke pasar</h3>
+    <p>Selalu bisa, tanpa menunggu siapa pun: <b>4 barang sejenis</b> jadi 1 barang pilihanmu.</p>
+    <p>Kampung atau bandar di ujung dermaga pelabuhan membuatnya lebih murah. Papan <b>3:1</b> berlaku untuk semua barang, dan papan <b>2:1</b> hanya untuk barang yang gambarnya ada di situ.</p>
+    <h3>Ke pemain lain</h3>
+    <ol>
+      <li>Isi barang yang kamu beri dan yang kamu minta, lalu kirim.</li>
+      <li>Semua lawan menjawab mau atau tidak.</li>
+      <li>Kalau lebih dari satu yang mau, kamu yang memilih.</li>
+    </ol>
+    <p>Paling banyak 3 tawaran tiap giliran, dan cuma pemain yang sedang jalan yang boleh menawar.</p>
+  </> },
+  { id: "bahaya", name: "7 & kartu", body: () => <>
+    <h3>Dadu 7: perompak</h3>
+    <Sample w={5.2} h={2.4} label="Perompak menutup satu petak">
+      <polygon points={hex(2.6, 1.2, 1)} className="rp-sand" /><Tile x={2.6} y={1.2} good={1} num={6} /><Pirate x={2.6} y={0.75} />
+    </Sample>
+    <ol>
+      <li>Yang memegang <b>lebih dari {SAFE} barang</b> membuang separuhnya.</li>
+      <li>Pelempar memindahkan perompak ke petak lain. Petak itu <b>berhenti panen</b> selama perompaknya di sana.</li>
+      <li>Pelempar merampas 1 barang acak dari satu pemain di petak itu.</li>
+    </ol>
+    <h3>Kartu kabar</h3>
+    <p>Satu kartu tiap giliran, boleh sebelum atau sesudah lempar dadu. Kartu yang baru dibeli menunggu giliranmu berikutnya.</p>
+    <dl>{(Object.keys(CARDS) as CardId[]).map((c) => <div className="g-row" key={c}><dt>{CARDS[c].name}</dt><dd>{CARDS[c].about} <small className="muted">{CARDS[c].n} lembar</small></dd></div>)}</dl>
+  </> },
+  { id: "tips", name: "Tips", body: () => <>
+    <h3>Angka mana yang sering keluar</h3>
+    <div className="rp-odds">{[2, 3, 4, 5, 6, 8, 9, 10, 11, 12].map((n) => <span key={n}><svg viewBox="-.4 -.32 .8 .68" aria-hidden="true"><Token x={0} y={0} n={n} /></svg><small>{chance(n)} dari 36</small></span>)}</div>
+    <p>Makin banyak batang di bawah angkanya, makin sering panen. Angka merah, 6 dan 8, yang paling sering.</p>
+    <ul>
+      <li>Untuk kampung awal, cari titik yang dikelilingi tiga petak dengan barang berbeda dan angka yang ramai.</li>
+      <li>Kayu, garam, dan padi penting di awal untuk jalur dan kampung. Cengkih dan pala baru terasa saat membangun bandar.</li>
+      <li>Kalau satu barangmu melimpah, kejar pelabuhan 2:1 barang itu.</li>
+      <li>Pulau yang masih kosong bernilai lebih: kampung pertama di sana dihitung 2 poin.</li>
+      <li>Jangan menimbun. Lebih dari {SAFE} barang saat angka 7 keluar berarti hilang separuh.</li>
+      <li>Perhatikan poin lawan sebelum setuju barter. Barang yang kamu beri bisa jadi bandar terakhirnya.</li>
+    </ul>
+  </> },
+];
+
+/** `alert`: meja sedang menunggu pemain, padahal panduan menutupi papannya */
+export function RempahGuide({ goal, onClose, alert = "" }: { goal: number; onClose: () => void; alert?: string }) {
+  const [tab, setTab] = useState(TABS[0].id);
+  return (
+    <Modal label="Panduan Jalur Rempah" onClose={onClose} className="guide">
+      <header>
+        <h2>Panduan Jalur Rempah</h2>
+        <div className="chips" role="group" aria-label="Bab">{TABS.map((t) => <button key={t.id} aria-pressed={t.id === tab} onClick={() => setTab(t.id)}>{t.name}</button>)}</div>
+      </header>
+      <div className="g-body" key={tab} tabIndex={0}>{TABS.find((t) => t.id === tab)!.body(goal)}</div>
+      <footer><button className={`btn${alert ? " primary" : ""}`} onClick={onClose}>{alert ? `${alert} Kembali ke meja` : "Tutup"}</button></footer>
+    </Modal>
+  );
+}
