@@ -3,6 +3,7 @@ import { BALL, BALL_AT, clampSpot, DISC, formError, FORMS, kickoff, L, MAX_SPEED
 import type { BolaView, GameEvent, RoomView } from "../../server/src/protocol";
 import { act, oops } from "./net";
 import { away, calm, Frame, lastLine, Timer, TopBar, useQueue, useViewport } from "./parts";
+import { due, FRAME_MS } from "./pace";
 import { flatStage, type Stage } from "./stage";
 
 /** Tarikan sejauh ini = tenaga penuh */
@@ -55,7 +56,14 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
   const run = (f: (ms: number) => boolean) => new Promise<void>((done) => {
     cancelAnimationFrame(job.current);
     const t0 = performance.now();
-    const tick = () => { if (document.hidden || !stage.current || f(performance.now() - t0)) return done(); job.current = requestAnimationFrame(tick); };
+    let last = 0;
+    const tick = () => {
+      const now = performance.now();
+      if (!due(now, last) && !document.hidden && stage.current) { job.current = requestAnimationFrame(tick); return; }
+      last = now;
+      if (document.hidden || !stage.current || f(now - t0)) return done();
+      job.current = requestAnimationFrame(tick);
+    };
     tick();
   });
   const show = (s: Spots) => { live.current = s; paint.current(); };
@@ -110,7 +118,14 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
       aim: aim && ready ? { disc: own + aim.disc, dx: aim.x / len, dy: aim.y / len, power: pull / PULL, tip: reach(s, own + aim.disc, aim.x / len, aim.y / len) } : null,
     });
   };
-  useEffect(() => paint.current(), [aim, mine, arrange, !game.setup, moving]);
+  const painted = useRef(0);
+  useEffect(() => {
+    // Mouse dan jari mengirim lebih dari 60 gerakan per detik; gambarnya cukup 30
+    const go = () => { painted.current = performance.now(); paint.current(); };
+    if (due(performance.now(), painted.current)) return go();
+    const t = setTimeout(go, FRAME_MS - (performance.now() - painted.current));
+    return () => clearTimeout(t);
+  }, [aim, mine, arrange, !game.setup, moving]);
 
   useEffect(() => {
     let gone = false, watch: ResizeObserver | undefined;

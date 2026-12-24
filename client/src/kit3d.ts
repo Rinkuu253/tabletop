@@ -2,6 +2,7 @@
 import {
   CanvasTexture, DirectionalLight, HemisphereLight, type Object3D, PCFSoftShadowMap, PerspectiveCamera, Plane, Raycaster, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from "three";
+import { due } from "./pace";
 
 export const canvasTexture = (c: HTMLCanvasElement) => { const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t; };
 export const paper = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")!]; };
@@ -9,9 +10,9 @@ export const FONT = '"Bricolage Grotesque Variable", system-ui, sans-serif';
 
 /** Dari paling bagus ke paling ringan */
 const LEVELS = [{ dpr: 2, shadow: 2048 }, { dpr: 1.5, shadow: 1024 }, { dpr: 1.25, shadow: 1024 }, { dpr: 1, shadow: 0 }];
-const KEY = "meja.kualitas", FLAT = LEVELS.length, DAYS = 7 * 24 * 60 * 60 * 1000;
-/** Di atas ini animasi terasa berat: 21 ms = sedikit di bawah 50 fps */
-const SLOW_MS = 21, SAMPLE = 12;
+const KEY = "meja.kualitas30", FLAT = LEVELS.length, DAYS = 7 * 24 * 60 * 60 * 1000;
+/** Gambar dikunci 30 fps (33 ms). Di bawah 25 fps kualitas turun; di bawah 20 fps di tingkat paling ringan, 3D ditinggalkan. */
+const SLOW_MS = 40, HOPELESS_MS = 50, SAMPLE = 12;
 const saved = () => {
   try { const [level, at] = (localStorage.getItem(KEY) ?? "").split("@").map(Number); return Date.now() - at < DAYS ? Math.max(0, Math.min(FLAT, level || 0)) : 0; } catch { return 0; }
 };
@@ -42,10 +43,10 @@ export function kit(canvas: HTMLCanvasElement, reach: number, redraw: () => void
   };
   apply();
   /**
-   * Jarak antar frame selama animasi. Di bawah 50 fps kualitas turun bertahap; kalau tingkat paling ringan
+   * Jarak antar frame selama animasi. Kalau terlalu renggang kualitas turun bertahap; kalau tingkat paling ringan
    * pun masih berat, giveUp() memindahkan layar ke versi datar.
    */
-  let prev = 0, gaps: number[] = [], base = 1000 / 60;
+  let prev = 0, gaps: number[] = [];
   const watch = () => {
     const now = performance.now(), gap = now - prev;
     prev = now;
@@ -53,23 +54,14 @@ export function kit(canvas: HTMLCanvasElement, reach: number, redraw: () => void
     if (gaps.push(gap) < SAMPLE) return;
     const mid = [...gaps].sort((a, b) => a - b)[SAMPLE / 2];
     gaps = [];
-    // Mode hemat daya di HP membatasi layar ke 30 fps; itu bukan karena gambarnya berat
-    if (mid <= Math.max(SLOW_MS, base * 1.25)) return;
-    level = Math.min(FLAT, level + (mid > 34 ? 2 : 1));
+    if (mid <= SLOW_MS) return;
+    level = Math.min(FLAT, level + (mid > 70 ? 2 : 1));
     if (level < FLAT) { save(level); return apply(); }
-    if (mid < 26) { level = FLAT - 1; locked = true; return save(level); } // masih sekitar 40 fps: biarkan 3D paling ringan
+    if (mid < HOPELESS_MS) { level = FLAT - 1; locked = true; return save(level); }
     locked = true;
     save(FLAT);
     setTimeout(giveUp);
   };
-  /** Kecepatan layar saat tidak ada yang digambar */
-  const probe = setTimeout(() => {
-    const seen: number[] = [], drawn = prev; let t = 0;
-    const tick = (now: number) => { if (prev !== drawn || disposed) return; if (t) seen.push(now - t); t = now; if (seen.length < 10) requestAnimationFrame(tick); else base = seen.sort((a, b) => a - b)[5]; };
-    requestAnimationFrame(tick);
-  }, 1200);
-  let disposed = false;
-
   const trash: { dispose(): void }[] = [];
   const own = <T extends { dispose(): void }>(x: T) => { trash.push(x); return x; };
   canvas.addEventListener("webglcontextrestored", redraw);
@@ -106,7 +98,6 @@ export function kit(canvas: HTMLCanvasElement, reach: number, redraw: () => void
     },
     render() { watch(); gl.render(world, camera); },
     dispose() {
-      disposed = true; clearTimeout(probe);
       canvas.removeEventListener("webglcontextrestored", redraw);
       for (const t of trash) t.dispose();
       sun.shadow.map?.dispose(); gl.dispose();
@@ -116,7 +107,11 @@ export function kit(canvas: HTMLCanvasElement, reach: number, redraw: () => void
 
 /** Pengulang frame yang berhenti sendiri begitu tidak ada yang bergerak. */
 export function loop(frame: (now: number) => boolean) {
-  let id = 0;
-  const tick = (now: number) => { id = frame(now) ? requestAnimationFrame(tick) : 0; };
+  let id = 0, last = 0;
+  const tick = (now: number) => {
+    if (!due(now, last)) { id = requestAnimationFrame(tick); return; }
+    last = now;
+    id = frame(now) ? requestAnimationFrame(tick) : 0;
+  };
   return { wake: () => { if (!id) id = requestAnimationFrame(tick); }, stop: () => { cancelAnimationFrame(id); id = 0; } };
 }
