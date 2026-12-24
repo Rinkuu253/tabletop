@@ -363,7 +363,11 @@ it("perang kapal: letak armada lawan tidak pernah terkirim, dan susunan tetap ad
   await until(() => seas(a).phase === "fire" && seas(b).phase === "fire");
   const foe = seas(a).players.find((p) => p.id !== a.view!.you)!;
   expect(foe.ships.every((s) => s.spot === null)).toBe(true);
-  expect(a.raw).not.toContain('"at":50');
+  // Armada A sendiri acak dan boleh memakai petak 50, jadi yang diperiksa hanya sisa pesannya
+  const sent = JSON.parse(a.raw) as RoomView, others = sent.game as ReturnType<typeof seas>;
+  others.players = others.players.filter((p) => p.id !== sent.you);
+  expect(others.players).toHaveLength(1);
+  for (const s of ships) expect(JSON.stringify(sent)).not.toContain(`"at":${s.at}`);
   const b2 = track(await client().joinById(a.view!.code, { pid: pid("kb"), name: "L" }));
   await until(() => b2.view?.game);
   expect(seas(b2).players.find((p) => p.id === b2.view!.you)!.ships.map((s) => s.spot)).toEqual(ships);
