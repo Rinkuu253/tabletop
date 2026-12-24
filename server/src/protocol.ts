@@ -4,13 +4,17 @@ import type { ArtOp } from "./gambar-data.js";
 import type { Role } from "./werewolf-data.js";
 import type { Ship } from "./kapal-map.js";
 import type { BomKind } from "./bom-cards.js";
+import type { GoodsId, PasarAct, PasarCard, Stall } from "./pasar-cards.js";
+import type { Bekal } from "./bohong-cards.js";
 import type { CardId, Goods, RempahMap } from "./rempah-map.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang"
   /* sisi gelap UNO Flip */ | "mawar" | "toska" | "jingga" | "lembayung";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah"
-  | "catur" | "kapal" | "halma" | "bom" | "werewolf" | "gambar";
+  | "catur" | "kapal" | "halma" | "bom" | "werewolf" | "gambar"
+  | "truf" | "empatsatu"
+  | "pasar" | "bohong" | "receh";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -102,6 +106,12 @@ export type GameEvent =
   | { t: "discard"; p: string; tile: MjTile }
   /** Kartu Bom. take = p menerima satu kartu dari q, tanpa menyebut kartunya */
   | { t: "bom"; do: "play" | "retur" | "open" | "tick" | "safe" | "hide" | "boom" | "take" | "mix"; p: string; q: string }
+  /** Juragan Pasar. kinds = kartu yang terlihat semua orang; pay = p menyerahkan ke q */
+  | { t: "pasar"; do: "draw" | "put" | "bank" | "use" | "ogah" | "pay"; p: string; q: string; kinds: string[] }
+  /** Bohong Dong. n = banyaknya kartu; isinya tidak pernah ikut */
+  | { t: "bohong"; do: "play" | "open" | "take" | "clear"; p: string; n: number }
+  /** Kartu Receh: jawaban terkumpul semua, atau juri sudah memilih */
+  | { t: "receh"; do: "show" | "pick"; p: string }
   | { t: "toss"; p: string; card: PCard }
   | { t: "die"; p: string; n: number }
   /** Posisi seperti di ludo.ts; to -1 = dimakan */
@@ -458,6 +468,61 @@ export interface CangkulView extends BaseView {
   fresh: string[];
 }
 
+export interface TrufRound { targets: number[]; took: number[]; gains: number[]; trump: Suit }
+/** Semua daftar berisi dua angka urut tim: pemain ke-1 dan ke-3 tim 0, ke-2 dan ke-4 tim 1 */
+export interface TrufView extends BaseView {
+  kind: "truf";
+  /** reveal = tebakan dibuka, shift = jumlahnya pas 13 jadi penebak tertinggi naik atau turun, trick = trik selesai, score = poin ronde */
+  phase: "bid" | "reveal" | "shift" | "play" | "trick" | "score";
+  /** Tim yang menang; `winner` berisi "tim-0" atau "tim-1" */
+  winners: string[];
+  round: number; rounds: number;
+  score: number[];
+  /** card dan bid baru terisi setelah semua orang menebak */
+  players: { id: string; team: 0 | 1; ready: boolean; card: PCard | null; bid: number | null; took: number }[];
+  targets: number[] | null;
+  took: number[];
+  trump: Suit | null;
+  /** Truf sudah pernah keluar, jadi boleh dipakai membuka trik */
+  broken: boolean;
+  trick: { p: string; card: PCard }[];
+  prev: { p: string; card: PCard }[];
+  /** Pemenang trik yang baru selesai */
+  top: string | null;
+  hand: PCard[];
+  playable: string[];
+  /** Kartu tebakanmu, dan kartu yang disarankan untuk menebak */
+  mine: string | null;
+  tip: string | null;
+  history: TrufRound[];
+  pauseMs: number;
+}
+
+export interface EmpatSatuHand { id: string; hand: PCard[]; /** Lambang yang dihitung */ suit: Suit; value: number }
+export interface EmpatSatuView extends BaseView {
+  kind: "empatsatu";
+  phase: "draw" | "discard" | "show";
+  round: number; rounds: number;
+  deck: number;
+  /** Buangan tiap pemain, yang teratas paling belakang */
+  players: { id: string; score: number; pile: PCard[] }[];
+  /** Buangan pemain sebelumnya yang boleh kamu ambil sekarang */
+  offer: PCard | null;
+  /** Pemilik buangan yang bisa diambil pemain di giliran ini */
+  from: string | null;
+  hand: PCard[];
+  suit: Suit; value: number;
+  freshId: string | null;
+  takenId: string | null;
+  canClose: boolean;
+  /** Tumpukan habis: ambil buangan, atau buka semua kartu */
+  empty: boolean;
+  /** Isi tangan semua orang setelah ronde ditutup, dari nilai tertinggi */
+  result: { hands: EmpatSatuHand[]; by: string; how: "tutup" | "pas" | "habis" } | null;
+  history: { p: string; values: Record<string, number> }[];
+  pauseMs: number;
+}
+
 /** Barang selalu berupa 5 angka, urutannya sama dengan GOODS di rempah-map.ts */
 export interface RempahView extends BaseView {
   kind: "rempah";
@@ -588,6 +653,90 @@ export interface KapalView extends BaseView {
   players: { id: string; ready: boolean; shots: { at: number; hit: boolean }[]; ships: { spot: Ship | null; sunk: boolean }[] }[];
 }
 
+/** Satu tagihan atau serangan yang menunggu jawaban */
+export interface PasarAsk {
+  p: string; q: string; act: PasarAct;
+  /** Yang harus dibayar, 0 = bukan tagihan */
+  n: number;
+  /** Barang yang diincar, barang penukarnya, atau lapak yang diborong */
+  card: string | null; give: string | null; g: GoodsId | null;
+  /** Sedang ditolak dengan Ogah; yang ditunggu sekarang `p` */
+  refused: boolean;
+  /** Banyaknya Ogah yang sudah keluar */
+  chain: number;
+}
+export interface PasarView extends BaseView {
+  kind: "pasar";
+  /** ask = menunggu yang ditagih, discard = kartu di tangan kebanyakan */
+  phase: "turn" | "ask" | "discard";
+  goal: number;
+  round: number;
+  /** Pemilik giliran; turn bisa orang lain yang sedang ditunggu */
+  cur: string;
+  plays: number;
+  /** Pengali tagihan berikutnya */
+  boost: number;
+  deck: number;
+  top: string | null;
+  hand: PasarCard[];
+  /** Laci dan lapak terbuka untuk semua */
+  players: { id: string; cash: PasarCard[]; stalls: Stall[] }[];
+  asks: PasarAsk[];
+  /** Yang harus kamu jawab sekarang */
+  mine: PasarAsk | null;
+  /** Saran pembayaran untuk tagihanmu */
+  auto: string[];
+  waiting: string[];
+}
+
+export interface BekalCard { id: string; kind: Bekal }
+export interface BohongView extends BaseView {
+  kind: "bohong";
+  /** window = semua boleh menuduh; accused = sudah dituduh, belum dibuka; open = kotaknya dibuka */
+  phase: "turn" | "window" | "accused" | "open";
+  cur: string;
+  hand: BekalCard[];
+  /** Isi yang harus diakui sampai kotaknya kosong; null = bebas memilih */
+  claim: Bekal | null;
+  /** Yang ada di permainan ini, dan berapa lembar tiap jenis */
+  kinds: Bekal[]; copies: number;
+  /** Kiriman terakhir */
+  last: { p: string; n: number } | null;
+  /** Banyaknya kartu di kotak */
+  pile: number;
+  /** Yang lewat sejak kiriman terakhir */
+  passed: string[];
+  /** Yang sudah bilang percaya */
+  trust: string[];
+  canAccuse: boolean;
+  /** Terisi saat kotaknya dibuka */
+  proof: { by: string; p: string; cards: Bekal[]; lie: boolean; loser: string; n: number } | null;
+  /** Kartu yang baru kamu angkut */
+  fresh: string[];
+}
+
+export interface RecehView extends BaseView {
+  kind: "receh";
+  phase: "answer" | "judge" | "show";
+  round: number;
+  goal: number;
+  judge: string;
+  /** Kalimat dengan ___ sebanyak pick */
+  prompt: string; pick: number;
+  hand: { id: string; text: string }[];
+  /** Kartu yang sudah kamu kirim */
+  sent: string[];
+  /** Yang belum mengirim; kosong setelah semuanya terkumpul */
+  waiting: string[];
+  /** Diacak, tanpa nama. mine hanya benar di layar pengirimnya */
+  answers: { texts: string[]; laughs: number; mine: boolean; laughed: boolean }[];
+  /** Nomor jawaban pilihan juri dan pengirimnya */
+  won: { at: number; p: string } | null;
+  players: { id: string; score: number }[];
+  /** Jatah ganti semua kartu masih ada */
+  canSwap: boolean;
+}
+
 /** Nomor lubang dan sudutnya ada di halma-board.ts */
 export interface HalmaView extends BaseView {
   kind: "halma";
@@ -602,7 +751,8 @@ export interface HalmaView extends BaseView {
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
   | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView
-  | CaturView | KapalView | HalmaView | BomView | WerewolfView | GambarView;
+  | CaturView | KapalView | HalmaView | BomView | WerewolfView | GambarView
+  | TrufView | EmpatSatuView | PasarView | BohongView | RecehView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {

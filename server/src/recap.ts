@@ -22,6 +22,7 @@ const ROWS: Record<GameId, [string, Count][]> = {
   cangkul: [["Kartu hasil cangkul", log(/ cangkul (\d+)/)], ["Kartu meja diangkut", log(/ ambil (\d+) kartu di meja/)]],
   bom: [["Kartu dimainkan", (e) => (e.t === "bom" && e.do === "play" ? [e.p, 1] : null)], ["Paket dibuka", (e) => (e.t === "bom" && e.do === "open" ? [e.p, 1] : null)], ["Bom dijinakkan", log(/ menjinakkan bom/)], ["Kartu diretur", log(/ meretur kartu/)], ["Kartu didapat dari lawan", (e) => (e.t === "bom" && e.do === "take" ? [e.p, 1] : null)]],
   poker: [["Pot dimenangkan", log(/ ambil \d/)], ["Fold", log(/ fold$/)], ["All-in", log(/ all-in/)]],
+  truf: [], empatsatu: [],
   werewolf: [], gambar: [],
   ludo: [["Dapat angka 6", (e) => (e.t === "die" && e.n === 6 ? [e.p, 1] : null)], ["Makan pion lawan", log(/ makan pion/)], ["Pion dimakan", log(/ makan pion/, "q")]],
   congklak: [["Giliran jalan", on("sow")], ["Biji hasil nembak", log(/ nembak (\d+)/)]],
@@ -30,14 +31,17 @@ const ROWS: Record<GameId, [string, Count][]> = {
   pool: [["Sodokan", on("shot")], ["Bola masuk", log(/ masukkan (\d+) bola/)], ["Pelanggaran", log(/ pelanggaran:/)]],
   bola: [["Tendangan", on("kick")], ["Gol", log(/ GOL,/)], ["Gol bunuh diri", log(/ bunuh diri/)]],
   catur: [], kapal: [], halma: [],
+  pasar: [], receh: [],
+  bohong: [["Ketahuan bohong", log(/ ketahuan bohong/)], ["Tuduhan benar", log(/ ketahuan bohong/, "q")], ["Salah tuduh", log(/ salah tuduh/)], ["Kartu diangkut", (e) => (e.t === "bohong" && e.do === "take" ? [e.p, e.n] : null)]],
 };
 /** Skor yang menarik dilihat naik turunnya. low = makin kecil makin bagus */
 const SCORE: Partial<Record<GameId, { label: string; low?: boolean }>> = {
   satu: { label: "Sisa kartu", low: true }, capsa: { label: "Sisa kartu", low: true }, cangkul: { label: "Sisa kartu", low: true }, gaple: { label: "Titik di tangan", low: true },
   remi: { label: "Kartu mati", low: true }, blackjack: { label: "Chip" }, poker: { label: "Chip" }, congklak: { label: "Biji di lumbung" }, ular: { label: "Petak" }, ludo: { label: "Pion sampai" },
-  gambar: { label: "Poin" },
+  gambar: { label: "Poin" }, truf: { label: "Poin tim" }, empatsatu: { label: "Poin" },
   xox: { label: "Poin" }, rempah: { label: "Poin" }, bola: { label: "Skor" }, pool: { label: "Skor" }, juragan: { label: "Total" },
   catur: { label: "Nilai buah" }, kapal: { label: "Kapal tersisa" }, halma: { label: "Pion sampai" },
+  pasar: { label: "Lapak lengkap" }, bohong: { label: "Sisa kartu", low: true }, receh: { label: "Poin" },
 };
 const MAX_POINTS = 120;
 
@@ -87,7 +91,7 @@ export class Recap {
     const pace = this.ids.map((id) => { const t = this.thought.get(id); return t ? Math.round(t.ms / t.n / 100) / 10 : null; });
     return {
       ms: this.ended - this.began, players: this.final,
-      chart: own?.chart ?? (lines[0].length > 2 ? { label: this.gameId === "pool" && this.leftover ? "Sisa bola" : this.gameId === "satu" && !this.leftover ? "Poin" : SCORE[this.gameId]?.label ?? "Skor", x: "Jalannya ronde", lines } : null),
+      chart: own?.chart !== undefined ? own.chart : (lines[0].length > 2 ? { label: this.gameId === "pool" && this.leftover ? "Sisa bola" : this.gameId === "satu" && !this.leftover ? "Poin" : SCORE[this.gameId]?.label ?? "Skor", x: "Jalannya ronde", lines } : null),
       rows: [...rows, ...(pace.some((x) => x !== null) ? [{ label: "Rata-rata mikir", v: pace, unit: " dtk" }] : [])],
       facts: own?.facts ?? [],
     };
