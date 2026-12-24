@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Bola, MAX_KICKS } from "../src/bola.js";
-import { BALL_AT, clampSpot, formError, FORMS, kickoff, L, simulate, W } from "../src/pitch.js";
+import { Bola } from "../src/bola.js";
+import { BALL_AT, clampSpot, formError, FORMS, kickoff, L, MATCH_MODES, readMode, simulate, W } from "../src/pitch.js";
 import { END, land, makeBoard, pace, Ular } from "../src/ular.js";
 import { seeded } from "./rng.js";
 
@@ -123,7 +123,7 @@ describe("mini soccer", () => {
     }
     kicks.sort((a, b) => a - b);
     console.log("tendangan", kicks[0], kicks[12], kicks[23], wins, "bot terlama", slow.toFixed(0), "ms");
-    expect(kicks[23]).toBeLessThanOrEqual(MAX_KICKS);
+    expect(kicks[23]).toBeLessThanOrEqual(80);
     expect(Math.min(wins.a, wins.b)).toBeGreaterThan(4);
   }, 30_000);
   it("diam terus berakhir seri", () => {
@@ -167,5 +167,39 @@ describe("mini soccer", () => {
     expect(g.score).toEqual([1, 0]);
     g.step();
     expect([g.turn, g.view("b").setup, g.spots]).toEqual(["b", null, kickoff(FORMS[1].form, FORMS[3].form)]);
+  });
+  /** Tim p mencetak satu gol, apa pun gilirannya */
+  const goal = (g: Bola, p: 0 | 1) => {
+    for (let i = 0; i < 10; i++) { g.spots[i * 2] = 20 + i * 11; g.spots[i * 2 + 1] = 6; }
+    const k = p * 5 + 3;
+    g.spots = [...g.spots]; g.spots[k * 2] = p ? 40 : L - 40; g.spots[k * 2 + 1] = 45; g.spots[20] = p ? 25 : L - 25; g.spots[21] = 45;
+    g.cur = p;
+    g.act(g.turn, { t: "kick", disc: 3, vx: p ? -150 : 150, vy: 0 });
+    g.step();
+  };
+  it("best of 3, first to 2: gol diulang tiap babak dan berhenti begitu menang 2 babak", () => {
+    const g = new Bola(["a", "b"], 2, 0, seeded(1), 3);
+    g.timeout("a"); g.timeout("b");
+    goal(g, 0);
+    expect([g.score, g.sets, g.round]).toEqual([[1, 0], [0, 0], 1]);
+    goal(g, 0);
+    expect([g.score, g.sets, g.round, g.turn, g.view("a").setup]).toEqual([[0, 0], [1, 0], 2, "b", null]);
+    goal(g, 1); goal(g, 0); goal(g, 1);
+    expect([g.sets, g.round, g.winner, g.turn]).toEqual([[1, 1], 3, null, "a"]);
+    goal(g, 1); goal(g, 1);
+    expect([g.winner, g.sets, g.seat("b").score]).toEqual(["b", [1, 2], "2 babak"]);
+    const h = new Bola(["a", "b"], 1, 0, seeded(1), 3);
+    h.timeout("a"); h.timeout("b"); goal(h, 1); goal(h, 1);
+    expect([h.winner, h.round]).toEqual(["b", 2]); // babak ketiga tidak perlu dimainkan
+  });
+  it("babak yang mentok tanpa gol dihitung seri dan seri tetap berakhir", () => {
+    const g = new Bola(["a", "b"], 1, 0, seeded(1), 3);
+    while (!g.winner) if (g.actors.length) g.timeout(g.actors[0]); else g.step();
+    expect([g.winner, g.round]).toEqual(["draw", 3]);
+  });
+  it("mode pertandingan", () => {
+    expect(MATCH_MODES[0]).toBe("bo1-ft3");
+    expect(new Set(MATCH_MODES).size).toBe(50);
+    for (const m of MATCH_MODES) { const { bestOf, firstTo } = readMode(m); expect(`bo${bestOf}-ft${firstTo}`).toBe(m); }
   });
 });

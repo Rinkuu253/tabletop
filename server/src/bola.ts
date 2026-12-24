@@ -3,15 +3,23 @@ import { need, say, type Game, type Rng } from "./game.js";
 import { BALL, BALL_AT, DISC, formError, FORMS, GOAL, kickoff, L, MAX_SPEED, MIN_SPEED, simulate, TEAM, W, type Form, type Spots } from "./pitch.js";
 import type { BolaView, GameEvent } from "./protocol.js";
 
-export const MAX_KICKS = 80;
 
 export class Bola implements Game {
   seq = 0;
   winner: string | null = null;
   cur: number;
   spots: Spots = kickoff();
+  /** Gol di babak ini */
   score = [0, 0];
+  /** Babak yang dimenangkan */
+  sets = [0, 0];
+  /** Babak ke berapa, mulai dari 1 */
+  round = 1;
+  /** Tendangan di babak ini */
   kicks = 0;
+  /** Supaya babak tidak berjalan selamanya; makin banyak golnya makin panjang */
+  readonly maxKicks: number;
+  private readonly first: number;
   /** Hanya yang benar-benar ditendang; giliran yang hangus tidak dihitung */
   shots = 0;
   lagMs = 0;
@@ -24,9 +32,10 @@ export class Bola implements Game {
   /** Gol atau waktu habis: hasilnya baru berlaku setelah bolanya berhenti di layar */
   private pending: "goal" | "end" | null = null;
 
-  constructor(readonly ids: string[], readonly target: number, first: number, private rng: Rng) {
+  constructor(readonly ids: string[], readonly target: number, first: number, private rng: Rng, readonly bestOf = 1) {
     need(ids.length === 2, "Mini soccer untuk 2 pemain");
-    this.cur = first % 2;
+    this.cur = this.first = first % 2;
+    this.maxKicks = 20 + 20 * target;
   }
   get turn() { return this.pending || this.winner || this.phase === "setup" ? "" : this.ids[this.cur]; }
   get actors() {
@@ -80,19 +89,32 @@ export class Bola implements Game {
     return [...ev, ...this.pass()];
   }
   private pass(): GameEvent[] {
-    if (this.kicks >= MAX_KICKS) { this.pending = "end"; this.pauseMs = this.lagMs + 300; return [say("Waktu habis")]; }
+    if (this.kicks >= this.maxKicks) { this.pending = "end"; this.pauseMs = this.lagMs + 300; return [say("Waktu habis")]; }
     this.cur = 1 - this.cur;
     return [];
   }
   step(): GameEvent[] {
     this.seq++;
     this.lagMs = 0;
-    const [a, b] = this.score, late = this.kicks >= MAX_KICKS;
+    const [a, b] = this.score, late = this.kicks >= this.maxKicks;
     this.pending = null;
     if (late || Math.max(a, b) >= this.target) {
-      if (a === b) { this.winner = "draw"; return []; }
-      this.winner = this.ids[a > b ? 0 : 1];
-      return [{ t: "win", p: this.winner }];
+      if (a !== b) this.sets[a > b ? 0 : 1]++;
+      const [x, y] = this.sets;
+      if (Math.max(x, y) * 2 > this.bestOf || this.round >= this.bestOf) {
+        if (x === y) { this.winner = "draw"; return []; }
+        this.winner = this.ids[x > y ? 0 : 1];
+        return [{ t: "win", p: this.winner }];
+      }
+      // Babak baru: gol dari nol, dan yang mulai bergantian
+      const over = a === b ? say(`Babak ${this.round} seri`) : say(`{p} menang babak ${this.round}`, this.ids[a > b ? 0 : 1]);
+      this.round++;
+      this.score = [0, 0];
+      this.kicks = 0;
+      this.cur = (this.first + this.round - 1) % 2;
+      this.lagMs = 1200;
+      this.spots = kickoff(...(this.forms as [Form, Form]));
+      return [over];
     }
     // Formasi hanya disusun sekali di awal; habis gol semua kembali ke susunan itu
     this.lagMs = 600;
@@ -137,14 +159,14 @@ export class Bola implements Game {
     const a = best.a + (this.rng() + this.rng() - 1) * 0.07, v = Math.min(MAX_SPEED, Math.max(MIN_SPEED + 1, best.v * (0.94 + this.rng() * 0.12)));
     return this.act(id, { t: "kick", disc: best.disc, vx: Math.cos(a) * v, vy: Math.sin(a) * v });
   }
-  seat(id: string) { return { cards: 0, called: false, score: `${this.score[this.ids.indexOf(id)] ?? 0} gol` }; }
+  seat(id: string) { return { cards: 0, called: false, score: this.bestOf > 1 ? `${this.sets[this.ids.indexOf(id)] ?? 0} babak` : `${this.score[this.ids.indexOf(id)] ?? 0} gol` }; }
   view(id: string): Omit<BolaView, "remainingMs" | "totalMs"> {
     const me = this.ids.indexOf(id), setup = this.phase === "setup" && !this.winner;
     return {
       kind: "bola", turn: this.turn, winner: this.winner, ids: this.ids, side: this.ids.indexOf(id) === 1 ? 1 : 0,
       // Formasi lawan dirahasiakan sampai keduanya siap
       setup: setup ? { form: this.forms[Math.max(0, me)], ready: this.ids.filter((_, p) => this.ready[p]) } : null,
-      spots: setup ? kickoff() : this.spots, score: this.score, target: this.target, left: MAX_KICKS - this.kicks, shots: this.shots,
+      spots: setup ? kickoff() : this.spots, score: this.score, target: this.target, sets: this.sets, bestOf: this.bestOf, round: this.round, left: this.maxKicks - this.kicks, shots: this.shots,
     };
   }
 }

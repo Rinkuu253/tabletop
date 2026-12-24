@@ -6,6 +6,11 @@ export const MAX_SPEED = 150, MIN_SPEED = 20;
 /** Pantulan: 0 = mati, 1 = penuh. Bola dan pion sengaja redam supaya tidak saling melempar terlalu jauh. */
 const BOUNCE_BALL = 0.45, BOUNCE_DISC = 0.4;
 export const TEAM = 5;
+/** Mode pertandingan: "bo3-ft2" = terbaik dari 3 babak, tiap babak duluan 2 gol. Yang pertama jadi bawaan. */
+export const BEST_OF = [1, 3, 5, 7, 9], FIRST_TO = Array.from({ length: 10 }, (_, i) => i + 1);
+export const matchMode = (bestOf: number, firstTo: number) => `bo${bestOf}-ft${firstTo}`;
+export const MATCH_MODES = [matchMode(1, 3), ...BEST_OF.flatMap((b) => FIRST_TO.map((f) => matchMode(b, f))).filter((m) => m !== "bo1-ft3")];
+export const readMode = (mode: string) => { const [, b, f] = /^bo(\d+)-ft(\d+)$/.exec(mode) ?? []; return { bestOf: Number(b) || 1, firstTo: Number(f) || 3 }; };
 const DT = 1 / 120;
 /** Indeks 0-4 tim kiri, 5-9 tim kanan, 10 bola */
 export const BALL_AT = TEAM * 2;

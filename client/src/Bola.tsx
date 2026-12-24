@@ -62,6 +62,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
   const target = game.setup ? (game.side ? kickoff(undefined, form) : kickoff(form)) : game.spots;
   // Skor baru berubah setelah bolanya benar-benar masuk di layar
   const [score, setScore] = useState(game.score);
+  const [sets, setSets] = useState(game.sets);
   const paint = useRef(() => {});
   const [solid, setSolid] = useState(true);
 
@@ -101,10 +102,10 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
       });
       played.current = e.no;
     } else if (e.t === "log" && e.text.includes("-")) setScore(game.score);
-  }, () => { played.current = game.shots; setScore(game.score); settle(); });
+  }, () => { played.current = game.shots; setScore(game.score); setSets(game.sets); settle(); });
   // Tendangan sudah tiba tapi belum diputar juga dihitung bergerak; tanpa ini layar sempat loncat ke posisi akhir
   const moving = busy || played.current < game.shots;
-  useEffect(() => { if (!moving) { settle(); setScore(game.score); } }, [moving, target.join()]);
+  useEffect(() => { if (!moving) { settle(); setScore(game.score); setSets(game.sets); } }, [moving, target.join()]);
 
   const mine = game.turn === view.you && !moving;
   const arrange = placing && !moving;
@@ -217,10 +218,10 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
 
   const line = lastLine(view), power = Math.max(1, Math.round((shot?.power ?? 0) * 100));
   const status = game.winner ? "Pertandingan selesai" : !moving && ready0 ? `Menunggu ${seat(1 - game.side)?.name}` : moving ? "" : mine ? (aim ? (ready ? `Tenaga ${power}%` : "Tarik lebih jauh") : "Tarik pionmu ke belakang") : game.turn ? `Giliran ${seat(game.ids.indexOf(game.turn))?.name}` : "";
-  const hint = ready0 ? "Formasimu sudah terkunci" : line === "Ronde dimulai" ? `${game.target === 1 ? "Gol pertama menang" : `Duluan ${game.target} gol menang`}. Serang ke ${portrait ? "atas" : "kanan"}` : game.left <= 20 && !game.winner ? `Sisa ${game.left} tendangan` : line;
+  const hint = ready0 ? "Formasimu sudah terkunci" : line === "Ronde dimulai" ? `${game.target === 1 ? "Gol pertama menang" : `Duluan ${game.target} gol menang`}${game.bestOf > 1 ? " babak" : ""}. Serang ke ${portrait ? "atas" : "kanan"}` : game.left <= 20 && !game.winner ? `Sisa ${game.left} tendangan` : line;
   const team = (p: number) => {
     const on = !moving && (game.setup ? !game.setup.ready.includes(game.ids[p]) : game.turn === game.ids[p]);
-    return <div className={`bo-team p${p}${on ? " on" : ""}`}><span className="who">{seat(p)?.name}{away(seat(p))}</span>{on && <Timer game={game} />}</div>;
+    return <div className={`bo-team p${p}${on ? " on" : ""}`}><span className="who">{seat(p)?.name}{away(seat(p))}</span>{game.bestOf > 1 && <span className="bo-sets" role="img" aria-label={`${sets[p]} babak`}>{Array.from({ length: (game.bestOf + 1) / 2 }, (_, i) => <i key={i} className={i < sets[p] ? "won-set" : ""} />)}</span>}{on && <Timer game={game} />}</div>;
   };
   const left = game.side ? 1 : 0, right = 1 - left;
   return (
@@ -230,6 +231,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
         <div className="bo-score" aria-label={`Skor ${seat(left)?.name} ${score[left]}, ${seat(right)?.name} ${score[right]}`}>
           {team(left)}<b>{score[left]}<i>-</i>{score[right]}</b>{team(right)}
         </div>
+        {game.bestOf > 1 && <p className="bo-round">Babak {game.round} dari {game.bestOf}</p>}
         <div className={`bo-stage${mine ? " mine" : ""}`}>
           <canvas key={String(solid)} ref={canvas} tabIndex={0} role="application" aria-label="Lapangan. Saat menyusun formasi, tombol 1 sampai 5 memilih pion, panah menggesernya, Enter siap. Saat bermain, tombol 1 sampai 5 memilih pion, panah kiri kanan mengatur arah, panah atas bawah mengatur tenaga, Enter menendang."
             onPointerDown={down} onPointerMove={move} onPointerUp={kick} onPointerCancel={() => { setAim(null); setHeld(null); }} onKeyDown={keys} onKeyUp={(e) => { if (arrange && e.key.startsWith("Arrow")) place(form); }} />

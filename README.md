@@ -141,4 +141,4 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 
 - 5 pion per tim. Bergantian menyentil satu pion sendiri: tarik ke belakang, lepas. 25 detik per giliran. Tenaganya melengkung: setengah tarikan baru sekitar 19%.
 - Sebelum pertandingan, kedua pemain menyusun formasi bersamaan (45 detik). Habis gol semua kembali ke susunan itu. Hanya di wilayah sendiri, lingkaran tengah kosong, paling banyak 2 pion di kotak penalti. Susunan lawan baru terlihat setelah keduanya siap.
-- Duluan 3 gol, atau gol pertama. Yang kebobolan mulai dari tengah. Setelah 80 tendangan, gol terbanyak menang.
+- Host memilih **Best of** 1-9 babak dan **First to** 1-10 gol per babak. Pertandingan berhenti begitu ada yang menang mayoritas babak; babak baru mulai dari 0-0 dan yang menendang duluan bergantian. Yang kebobolan mulai dari tengah. Satu babak dibatasi 20 + 20 x target gol tendangan; setelah itu gol terbanyak menang.

@@ -293,6 +293,10 @@ export interface BolaView extends BaseView {
   spots: number[];
   score: number[];
   target: number;
+  /** Babak yang dimenangkan tiap tim */
+  sets: number[];
+  bestOf: number;
+  round: number;
   /** Terisi saat formasi sedang disusun; form = formasimu dilihat dari sisi kiri, lihat pitch.ts */
   setup: { form: number[]; ready: string[] } | null;
   /** Nomor tendangan terakhir, sama dengan `no` di event kick */

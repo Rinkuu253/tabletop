@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BEST_OF, FIRST_TO, matchMode, readMode } from "../../server/src/pitch";
 import { THEMES } from "../../server/src/juragan-data";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { MODES } from "./cards";
@@ -22,12 +23,15 @@ const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string })[] =
     { id: "hilang", name: "Tanda hilang", about: "Papan 3x3, cuma 3 tanda. Yang ke-4 menghapus yang paling lama. Sampai 3 poin." },
     { id: "luas", name: "Tanpa batas", about: "Papan tumbuh terus. 5 berjajar menang." }] },
   { id: "ular", name: "Ular Tangga", about: "2-6 pemain. Jumlah, letak, dan arah ular serta tangga diacak tiap ronde." },
-  { id: "bola", name: "Mini Soccer", about: "2 pemain, atau sendirian lawan bot. Tarik pion, lepas, dan bidik bola ke gawang.", modeLabel: "Menang kalau", modes: [
-    { id: "tiga", name: "3 gol", about: "Duluan 3 gol, sekitar 10 menit." }, { id: "satu", name: "Gol pertama", about: "Satu gol langsung menang." }] },
+  { id: "bola", name: "Mini Soccer", about: "2 pemain, atau sendirian lawan bot. Tarik pion, lepas, dan bidik bola ke gawang." },
 ];
 
 export const gameTitle = (v: RoomView) => {
   const g = GAMES.find((x) => x.id === (v.game?.kind ?? v.gameId))!;
+  if (g.id === "bola") {
+    const { bestOf, firstTo } = v.game?.kind === "bola" ? { bestOf: v.game.bestOf, firstTo: v.game.target } : readMode(v.mode);
+    return `${g.name} · ${bestOf > 1 ? `Bo${bestOf} Ft${firstTo}` : `First to ${firstTo}`}`;
+  }
   const mode = v.game?.kind === "juragan" ? v.game.theme : v.game?.kind === "xox" ? v.game.mode : g.id === v.gameId ? v.mode : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
@@ -50,6 +54,30 @@ function Choice({ legend, name, options, value, onPick, disabled }: {
   );
 }
 
+function Stepper({ label, unit, options, value, onPick, disabled }: { label: string; unit: string; options: number[]; value: number; onPick: (n: number) => void; disabled: boolean }) {
+  const i = options.indexOf(value);
+  return (
+    <div className="stepper" role="group" aria-label={label}>
+      <span>{label}</span>
+      <button type="button" aria-label={`Kurangi ${label}`} disabled={disabled || i <= 0} onClick={() => onPick(options[i - 1])}>−</button>
+      <b aria-live="polite">{value}</b>
+      <button type="button" aria-label={`Tambah ${label}`} disabled={disabled || i >= options.length - 1} onClick={() => onPick(options[i + 1])}>+</button>
+      <small>{unit}</small>
+    </div>
+  );
+}
+
+function MatchPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
+  const { bestOf, firstTo } = readMode(mode);
+  return (
+    <div className="match">
+      <Stepper label="Best of" unit="babak" options={BEST_OF} value={bestOf} disabled={disabled} onPick={(n) => send("mode", matchMode(n, firstTo))} />
+      <Stepper label="First to" unit="gol" options={FIRST_TO} value={firstTo} disabled={disabled} onPick={(n) => send("mode", matchMode(bestOf, n))} />
+      <p>{bestOf > 1 ? `Menang ${(bestOf + 1) / 2} babak dari ${bestOf}. Tiap babak ` : "Satu babak, "}{firstTo === 1 ? "gol pertama menang." : `duluan ${firstTo} gol menang.`}</p>
+    </div>
+  );
+}
+
 export function GamePicker({ view }: { view: RoomView }) {
   const disabled = view.host !== view.you;
   const g = GAMES.find((x) => x.id === view.gameId)!;
@@ -59,6 +87,7 @@ export function GamePicker({ view }: { view: RoomView }) {
       <Choice legend="Game" name="game" options={GAMES} value={view.gameId} disabled={disabled} onPick={(x) => send("game", x)} />
       {g.id === "mahjong" && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan mahjong</button>}
       {guide && <MahjongGuide onClose={() => setGuide(false)} />}
+      {g.id === "bola" && <MatchPicker mode={view.mode} disabled={disabled} />}
       {g.modes && <Choice legend={g.modeLabel!} name="mode" options={g.modes} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
     </>
   );
