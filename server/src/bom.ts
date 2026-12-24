@@ -1,6 +1,8 @@
 // Kartu Bom: buka paket bergiliran, yang membuka bom tanpa Gunting Kabel keluar. Yang tersisa terakhir menang.
+import type { BotLevel, Levels } from "./bots.js";
 import { BOM_CARDS, BOM_KINDS, DEAL, isItem, PEEK, pileOf, type BomKind } from "./bom-cards.js";
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
+import { pickAny, ponder, slips } from "./ponder.js";
 import type { BomCard, BomView, GameEvent } from "./protocol.js";
 
 type Phase = BomView["phase"];
@@ -244,7 +246,9 @@ export class Bom implements Game {
     }
   }
   /** Bot cuma memakai yang juga bisa dilihat pemain: tangannya sendiri, catatannya, dan jumlah bom di tumpukan */
-  bot(id: string): GameEvent[] {
+  bot(id: string, level: BotLevel = "sedang"): GameEvent[] {
+    if (slips(level, this.rng, this.phase === "turn" ? 0.55 : 0.8)) return this.timeout(id);
+    if (level === "sulit" && this.phase !== "bom") return this.act(id, ponder(this, id, this.choices(id), this.rng, { steps: 7000 }));
     if (this.phase === "hide") {
       const n = this.deck.length, mine = this.left > 1; // masih harus membuka lagi: jangan ditaruh di atas
       const at = !mine && this.rng() < 0.55 ? Math.floor(this.rng() * 2) : Math.floor((mine ? 0.4 + this.rng() * 0.6 : this.rng()) * (n + 1));
@@ -272,7 +276,40 @@ export class Bom implements Game {
     }
     return this.act(id, { t: "draw" });
   }
-  react(botIds: string[]) {
+  /** Semua pilihan yang masuk akal di fase ini, untuk ditimbang bot tingkat Sulit */
+  private choices(id: string): object[] {
+    const p = this.of(id), n = this.deck.length;
+    if (this.phase === "hide") return [...new Set([0, 1, 2, 3, Math.floor(n / 2), n - 1, n])].filter((at) => at >= 0 && at <= n).map((at) => ({ t: "hide", at }));
+    const kinds = [...new Map(p.hand.map((c) => [c.kind, c])).values()];
+    if (this.phase === "give") return kinds.map((c) => ({ t: "give", id: c.id }));
+    const foes = this.players.filter((x) => !x.out && x !== p && x.hand.length).sort((a, b) => b.hand.length - a.hand.length).slice(0, 2);
+    return [{ t: "draw" }, ...kinds.flatMap((c): object[] => {
+      if (c.kind === "gunting" || c.kind === "retur") return [];
+      if (c.kind === "jatah") return foes.map((f) => ({ t: "play", id: c.id, target: f.id }));
+      if (!isItem(c.kind)) return c.kind === "sinar" && p.known[0] ? [] : [{ t: "play", id: c.id }];
+      const ids = p.hand.filter((x) => x.kind === c.kind).map((x) => x.id);
+      return foes.flatMap((f) => [
+        ...(ids.length >= 2 ? [{ t: "combo", ids: ids.slice(0, 2), target: f.id }] : []),
+        ...(ids.length >= 3 ? [{ t: "combo", ids: ids.slice(0, 3), target: f.id, want: "gunting" }] : []),
+      ]);
+    })];
+  }
+  /** Letak paket dan tangan lawan ditebak ulang; yang sudah diintip pemain ini tetap di tempatnya */
+  blur(id: string, rng: Rng) {
+    const me = this.of(id), foes = this.players.filter((p) => p !== me && !p.out), at = me.known.flatMap((k, i) => (k ? [] : [i]));
+    const hidden = at.map((i) => this.deck[i]), bombs = hidden.filter((k) => k === "bom");
+    const pool = [...hidden.filter((k) => k !== "bom"), ...foes.flatMap((p) => p.hand.map((c) => c.kind))];
+    let tools = pool.filter((k) => k === "gunting").length;
+    const rest: BomKind[] = shuffle(pool.filter((k) => k !== "gunting"), rng), hands = foes.map((): BomKind[] => []);
+    // Hampir semua orang masih menyimpan guntingnya selama belum terpakai
+    for (const i of shuffle(foes.map((_, k) => k), rng)) if (tools && foes[i].hand.length && rng() < 0.85) { hands[i].push("gunting"); tools--; }
+    rest.push(...Array<BomKind>(tools).fill("gunting")); shuffle(rest, rng);
+    foes.forEach((p, i) => { while (hands[i].length < p.hand.length) hands[i].push(rest.pop()!); p.hand = p.hand.map((c, k) => ({ id: c.id, kind: hands[i][k] })); });
+    shuffle([...rest, ...bombs], rng).forEach((k, n) => { this.deck[at[n]] = k; });
+    // Siapa yang pernah mengintip itu terlihat semua orang, isinya tidak
+    for (const p of foes) p.known = p.known.map((k, i) => (k ? this.deck[i] : null));
+  }
+  react(botIds: string[], levels: Levels = {}) {
     const x = this.pending, seq = this.seq;
     if (this.phase !== "window" || !x) return null;
     const next = this.players[this.after(this.cur)].id;
@@ -280,7 +317,7 @@ export class Bom implements Game {
     const who = this.players.filter((p) => botIds.includes(p.id) && this.canRetur(p));
     if (!who.length) return null;
     return () => {
-      const p = this.seq === seq ? who.find((w) => this.rng() < keen(w.id)) : null;
+      const p = this.seq === seq ? who.find((w) => this.rng() < keen(w.id) * ({ pemula: 0.3, mudah: 0.3, sedang: 1, sulit: 1.35 })[levels[w.id] ?? "sedang"]) : null;
       return p ? this.retur(p) : [];
     };
   }

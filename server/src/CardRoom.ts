@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { CloseCode, Room, ServerError, matchMaker, type Client, type Deferred } from "@colyseus/core";
+import { botName, LEVEL_NAME, levelFor, type BotLevel, type Levels } from "./bots.js";
 import { RuleError, type Game } from "./game.js";
 import { GAMES } from "./games.js";
 import { Recap } from "./recap.js";
@@ -14,7 +15,6 @@ const RECONNECT_SECONDS = 60;
 const EMPTY_MS = 10 * 60_000;
 /** Banyaknya stiker, dan jarak minimal antar stiker dari orang yang sama */
 const STICKERS = 6, STICKER_MS = 900;
-const BOT_NAMES = ["Ujang", "Sari", "Bagas", "Wulan", "Togar", "Made", "Asep", "Ratna", "Bonar", "Tuti", "Yanto", "Dewi"];
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa I, O, 0, 1
 
 const rng = () => randomInt(0, 2 ** 32) / 2 ** 32;
@@ -47,6 +47,8 @@ export class CardRoom extends Room {
   private gameId: GameId = "satu";
   /** Mode terakhir yang dipilih untuk tiap game */
   private modes: Partial<Record<GameId, string>> = {};
+  /** Tingkat bot pilihan host; berlaku untuk semua bot, dan terbawa waktu ganti game */
+  private botLevel: BotLevel = "sedang";
   /** Yang dikeluarkan host, sampai diizinkan lagi */
   private kicked: { id: string; name: string; pid: string; device: string | null }[] = [];
   private phase: RoomView["phase"] = "lobby";
@@ -107,6 +109,9 @@ export class CardRoom extends Room {
     }));
     this.onMessage("mode", (c, m) => this.asHost(c, () => {
       if (this.phase !== "playing" && GAMES[this.gameId].modes.includes(m)) this.modes[this.gameId] = m;
+    }));
+    this.onMessage("level", (c, m) => this.asHost(c, () => {
+      if (this.phase !== "playing" && typeof m === "string" && Object.hasOwn(LEVEL_NAME, m)) this.botLevel = m as BotLevel;
     }));
     this.onMessage("game", (c, m) => this.asHost(c, () => {
       if (this.phase === "playing" || typeof m !== "string" || !Object.hasOwn(GAMES, m)) return;
@@ -227,8 +232,7 @@ export class CardRoom extends Room {
   }
 
   private addBot() {
-    const name = BOT_NAMES.find((n) => !this.seats.some((s) => s.name === n)) ?? "Bot";
-    this.seats.push(this.seat({ name, bot: true }));
+    this.seats.push(this.seat({ name: botName(this.seats.map((s) => s.name), rng), bot: true }));
   }
 
   private bind(seat: Seat, client: Client) {
@@ -254,6 +258,10 @@ export class CardRoom extends Room {
   private get mode() {
     return this.modes[this.gameId] ?? GAMES[this.gameId].modes[0] ?? "";
   }
+
+  private get level() { return levelFor(this.gameId, this.botLevel); }
+  /** Kursi yang ditinggal pemiliknya tidak tercatat di sini, jadi dimainkan dengan tingkat bawaan */
+  private get levels(): Levels { return Object.fromEntries(this.seats.filter((s) => s.bot).map((s) => [s.id, this.level])); }
 
   private get host() {
     return this.seats.find((s) => !s.bot && s.client) ?? null;
@@ -359,7 +367,7 @@ export class CardRoom extends Room {
     // Tidak ada orang yang tersambung: ronde dijeda, bot tidak main sendirian
     if (this.phase !== "playing" || !g || !this.seats.some((s) => s.client)) return this.stopTimers();
     clearTimeout(this.reactTimer);
-    g.crew?.(this.seats.filter((s) => s.bot).map((s) => s.id), this.seats.filter((s) => !s.bot && !s.client).map((s) => s.id));
+    g.crew?.(this.seats.filter((s) => s.bot).map((s) => s.id), this.seats.filter((s) => !s.bot && !s.client).map((s) => s.id), this.levels);
     this.scheduleReaction();
     const now = Date.now();
     const fresh = g.seq !== this.scheduledSeq;
@@ -390,7 +398,7 @@ export class CardRoom extends Room {
       const timer = setTimeout(() => {
         this.timers.delete(id);
         if (this.game !== g || this.phase !== "playing" || !g.actors.includes(id)) return;
-        this.safely(() => (auto ? g.bot(id) : g.timeout(id)));
+        this.safely(() => (auto ? g.bot(id, seat.bot ? this.level : "sedang") : g.timeout(id)));
       }, Math.max(0, at - now));
       this.timers.set(id, { at, auto, timer });
     }
@@ -412,7 +420,7 @@ export class CardRoom extends Room {
   /** Beri waktu manusia untuk bereaksi dulu, baru bot. */
   private scheduleReaction() {
     const game = this.game!;
-    const run = game.react?.(this.seats.filter((s) => s.bot).map((s) => s.id));
+    const run = game.react?.(this.seats.filter((s) => s.bot).map((s) => s.id), this.levels);
     if (!run) return;
     this.reactTimer = setTimeout(() => {
       if (this.phase !== "playing" || this.game !== game) return;
@@ -440,7 +448,7 @@ export class CardRoom extends Room {
   private viewFor(seat: Seat): RoomView {
     const g = this.game;
     return {
-      code: this.roomId, phase: this.phase, gameId: this.gameId, mode: this.mode, you: seat.id,
+      code: this.roomId, phase: this.phase, gameId: this.gameId, mode: this.mode, level: this.level, you: seat.id,
       host: this.host?.id ?? null, minSeats: SEATS[this.gameId][0], maxSeats: this.maxSeats,
       seats: this.seats.map((s) => {
         return {

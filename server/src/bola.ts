@@ -1,8 +1,11 @@
 // Mini soccer: bergantian menyentil satu pion untuk menendang bola sampai gol.
+import type { BotLevel } from "./bots.js";
 import { need, say, type Game, type Rng } from "./game.js";
 import { BALL, BALL_AT, DISC, formError, FORMS, GOAL, kickoff, L, MAX_SPEED, MIN_SPEED, simulate, TEAM, W, type Form, type Spots } from "./pitch.js";
 import type { BolaView, GameEvent } from "./protocol.js";
 
+/** Berapa tendangan yang ditimbang bot, dan seberapa jauh bidikannya bisa meleset (radian) */
+const AIM: Record<BotLevel, { tries: number; miss: number }> = { pemula: { tries: 12, miss: 0.2 }, mudah: { tries: 12, miss: 0.2 }, sedang: { tries: 70, miss: 0.07 }, sulit: { tries: 150, miss: 0.015 } };
 
 export class Bola implements Game {
   seq = 0;
@@ -130,7 +133,8 @@ export class Bola implements Game {
   }
 
   /** Mencoba beberapa puluh tendangan dan memilih yang terbaik, lalu bidikannya dibuat sedikit meleset. */
-  bot(id: string) {
+  bot(id: string, level: BotLevel = "sedang") {
+    const { tries, miss } = AIM[level];
     if (this.phase === "setup") {
       const p = this.ids.indexOf(id);
       this.forms[p] = FORMS[Math.floor(this.rng() * FORMS.length)].form;
@@ -146,7 +150,7 @@ export class Bola implements Game {
       return ahead - Math.abs(y - W / 2) * 0.25 + Math.min(gap, 30) * 0.4;
     };
     let best = { disc: 0, a: me ? Math.PI : 0, v: MAX_SPEED * 0.6, r: -Infinity };
-    for (let k = 0; k < 70; k++) {
+    for (let k = 0; k < tries; k++) {
       const disc = k % TEAM, x = s[(own + disc) * 2], y = s[(own + disc) * 2 + 1];
       // Titik kontak di belakang bola supaya bola lari ke gawang
       const ty = GOAL[0] + 4 + this.rng() * (GOAL[1] - GOAL[0] - 8), d = Math.hypot(gx - bx, ty - by) || 1;
@@ -156,7 +160,7 @@ export class Bola implements Game {
       const r = run.goal === me ? 1000 : run.goal !== null ? -1000 : rate(run.spots) + (run.touched ? 6 : 0) - (disc === 0 ? 8 : 0);
       if (r > best.r) best = { disc, a, v, r };
     }
-    const a = best.a + (this.rng() + this.rng() - 1) * 0.07, v = Math.min(MAX_SPEED, Math.max(MIN_SPEED + 1, best.v * (0.94 + this.rng() * 0.12)));
+    const a = best.a + (this.rng() + this.rng() - 1) * miss, v = Math.min(MAX_SPEED, Math.max(MIN_SPEED + 1, best.v * (0.94 + this.rng() * 0.12)));
     return this.act(id, { t: "kick", disc: best.disc, vx: Math.cos(a) * v, vy: Math.sin(a) * v });
   }
   seat(id: string) { return { cards: 0, called: false, score: this.bestOf > 1 ? `${this.sets[this.ids.indexOf(id)] ?? 0} babak` : `${this.score[this.ids.indexOf(id)] ?? 0} gol` }; }

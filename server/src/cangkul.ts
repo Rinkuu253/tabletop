@@ -1,6 +1,8 @@
 // Cangkulan: ikuti lambang yang keluar; yang tidak punya harus mencangkul (mengambil dari tumpukan) sampai dapat.
 import { deck52 } from "./capsa.js";
+import type { BotLevel } from "./bots.js";
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
+import { pickAny, ponder, slips } from "./ponder.js";
 import type { CangkulView, GameEvent, PCard, Suit } from "./protocol.js";
 
 /** As tertinggi, 2 terendah; di deck52 kartu 2 ditulis 15 */
@@ -99,8 +101,15 @@ export class Cangkul implements Game {
     const must = this.must;
     return this.act(id, must === "play" ? { t: "play", id: this.playable().reduce((a, b) => (num(b) < num(a) ? b : a)).id } : { t: must });
   }
-  bot(id: string) {
+  blur(id: string, rng: Rng) {
+    const foes = this.players.filter((p) => p.id !== id), pool = shuffle([...this.deck, ...foes.flatMap((p) => p.hand)], rng);
+    for (const p of foes) p.hand = pool.splice(0, p.hand.length);
+    this.deck = pool;
+  }
+  bot(id: string, level: BotLevel = "sedang") {
     if (this.must !== "play") return this.timeout(id);
+    if (slips(level, this.rng, 0.7)) return this.act(id, { t: "play", id: pickAny(this.playable(), this.rng).id });
+    if (level === "sulit") return this.act(id, ponder(this, id, this.playable().map((c) => ({ t: "play", id: c.id })), this.rng, { steps: 9000 }));
     const { hand } = this.players[this.cur], ok = this.playable();
     const count = (c: PCard) => hand.filter((x) => x.suit === c.suit).length;
     // Membuka: lambang yang paling banyak dipegang supaya giliran berikutnya aman. Mengikuti: yang tinggi, biar pegang kendali.

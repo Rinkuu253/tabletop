@@ -1,6 +1,8 @@
 // Remi: 7 kartu, ambil satu buang satu. Menang kalau semua kartu masuk seri atau kembar.
+import type { BotLevel } from "./bots.js";
 import { deck52 } from "./capsa.js";
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
+import { pickAny, slips } from "./ponder.js";
 import type { GameEvent, PCard, RemiView } from "./protocol.js";
 
 /** 2-14; di engine capsa kartu 2 ditulis 15 */
@@ -55,13 +57,15 @@ export class Remi implements Game {
   players: Player[];
   deck: PCard[];
   pile: PCard[];
+  /** Buangan yang dipungut tiap pemain; semua orang melihatnya */
+  private grabs: { p: string; c: PCard }[] = [];
   cur: number;
   private fresh: string | null = null;
   /** Kartu yang baru dipungut dari buangan tidak boleh langsung dibuang lagi */
   private taken: string | null = null;
   readonly clockMs = 35_000;
 
-  constructor(ids: string[], first: number, rng: Rng) {
+  constructor(ids: string[], first: number, private rng: Rng) {
     need(ids.length >= 2 && ids.length <= 4, "Remi untuk 2-4 pemain");
     this.deck = shuffle(deck52(), rng);
     this.players = ids.map((id) => ({ id, hand: this.deck.splice(0, 7) }));
@@ -85,6 +89,7 @@ export class Remi implements Game {
       need(c, "Kartunya habis");
       me.hand.push(c);
       this.fresh = c.id;
+      if (m.t === "take") this.grabs.push({ p: id, c });
       this.taken = m.t === "take" ? c.id : null;
       this.phase = "discard";
       this.seq++;
@@ -121,8 +126,43 @@ export class Remi implements Game {
       .sort((a, b) => a.v - b.v)[0];
   }
   timeout(id: string) { return this.act(id, this.phase === "draw" ? { t: "draw" } : { t: "discard", id: this.fresh === this.taken ? this.best(this.players[this.cur].hand).c.id : this.fresh }); }
-  bot(id: string) {
+  /** Tangan 7 kartu, makin kecil makin bagus: sisa sekarang ditambah rata-rata sisa setelah satu ambilan lagi */
+  private outlook(hand: PCard[], unseen: PCard[]) {
+    let sum = 0;
+    for (const c of unseen) {
+      const all = [...hand, c];
+      let low = Infinity;
+      for (const x of all) { low = Math.min(low, arrange(all.filter((y) => y !== x)).dead); if (!low) break; }
+      sum += low ? low : -18;
+    }
+    return arrange(hand).dead * 0.35 + sum / Math.max(1, unseen.length);
+  }
+  private sharp(id: string): GameEvent[] {
+    const me = this.players[this.cur], top = this.pile[this.pile.length - 1];
+    const gone = new Set([...me.hand, ...this.pile, ...this.grabs.filter((g) => g.p !== id).map((g) => g.c)].map((c) => c.id)), unseen = deck52().filter((c) => !gone.has(c.id));
+    const drop = (hand: PCard[], not: string | null) => hand.filter((c) => c.id !== not).map((c) => ({ c, dead: arrange(hand.filter((x) => x !== c)).dead })).sort((a, b) => a.dead - b.dead).slice(0, 4)
+      .map(({ c }) => ({ c, v: this.outlook(hand.filter((x) => x !== c), unseen) + this.gift(c) })).sort((a, b) => a.v - b.v)[0];
+    if (this.phase === "draw") {
+      if (!top) return this.act(id, { t: "draw" });
+      const all = [...me.hand, top];
+      if (all.some((c) => c !== top && arrange(all.filter((x) => x !== c)).dead === 0)) return this.act(id, { t: "take" });
+      const now = arrange(me.hand).dead, best = Math.min(...me.hand.map((c) => arrange(all.filter((x) => x !== c)).dead));
+      if (best >= now) return this.act(id, { t: "draw" });
+      // Memungut cuma kalau hasilnya lebih baik dari rata-rata ambilan tumpukan
+      const take = arrange(drop(all, top.id).c ? all.filter((x) => x !== drop(all, top.id).c) : me.hand).dead, blind = unseen.reduce((n, c) => { const h = [...me.hand, c]; return n + Math.min(...h.map((x) => arrange(h.filter((y) => y !== x)).dead)); }, 0) / unseen.length;
+      return this.act(id, { t: take < blind ? "take" : "draw" });
+    }
+    return this.act(id, { t: "discard", id: drop(me.hand, this.taken).c.id });
+  }
+  /** Rugi kecil kalau buangan ini cocok dengan yang pernah dipungut pemain berikutnya */
+  private gift(c: PCard) {
+    const next = this.players[(this.cur + 1) % this.players.length].id;
+    return this.grabs.some((g) => g.p === next && (g.c.rank === c.rank || (g.c.suit === c.suit && Math.abs(num(g.c) - num(c)) <= 2))) ? 3 : 0;
+  }
+  bot(id: string, level: BotLevel = "sedang") {
     const me = this.players[this.cur];
+    if (slips(level, this.rng, 0.4) && !this.closers(me.hand).length) return this.act(id, this.phase === "draw" ? { t: "draw" } : { t: "discard", id: pickAny(me.hand.filter((c) => c.id !== this.taken), this.rng).id });
+    if (level === "sulit" && !(this.phase === "discard" && this.closers(me.hand).length)) return this.sharp(id);
     if (this.phase === "draw") {
       const top = this.pile[this.pile.length - 1];
       if (!top) return this.act(id, { t: "draw" });

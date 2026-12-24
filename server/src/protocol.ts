@@ -1,4 +1,5 @@
 // Tipe yang dipakai bersama server dan client (client hanya import type).
+import type { BotLevel } from "./bots.js";
 import type { ActionId, ThemeId } from "./juragan-data.js";
 import type { ArtOp } from "./gambar-data.js";
 import type { Role } from "./werewolf-data.js";
@@ -649,6 +650,8 @@ export interface RoomView {
   gameId: GameId;
   /** Mode atau tema dari game terpilih; "" kalau tidak punya */
   mode: string;
+  /** Tingkat kesulitan semua bot di meja ini */
+  level: BotLevel;
   you: string;
   host: string | null;
   minSeats: number;

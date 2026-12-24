@@ -1,4 +1,5 @@
 // Billiard 8-ball: habiskan tujuh bola kelompokmu, lalu masukkan bola 8.
+import type { BotLevel } from "./bots.js";
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
 import type { GameEvent, PoolView } from "./protocol.js";
 import { BALLS, free, groupOf, isOut, KITCHEN, LONG, MAX_POWER, MIN_POWER, POCKETS, R, simulate, WIDE, type Balls } from "./table8.js";
@@ -29,6 +30,9 @@ function near(b: Balls, x: number, y: number, skip: number): [number, number] {
   }
   return [x, y];
 }
+
+/** Berapa sodokan yang dicoba bot dulu, dan seberapa jauh bidikannya bisa meleset (radian) */
+const AIM: Record<BotLevel, { plans: number; miss: number }> = { pemula: { plans: 3, miss: 0.06 }, mudah: { plans: 3, miss: 0.06 }, sedang: { plans: 10, miss: 0.02 }, sulit: { plans: 16, miss: 0.006 } };
 
 export class Pool implements Game {
   seq = 0;
@@ -148,7 +152,8 @@ export class Pool implements Game {
   }
 
   /** Mencari sodokan langsung ke tiap lubang, mencobanya di simulasi, lalu bidikannya dibuat sedikit meleset. */
-  bot(id: string) {
+  bot(id: string, level: BotLevel = "sedang") {
+    const { plans: many, miss } = AIM[level];
     const hit = (a: number, s: number, at?: [number, number]) => this.act(id, { t: "shot", vx: Math.cos(a) * s, vy: Math.sin(a) * s, ...(at && { x: at[0], y: at[1] }) });
     if (this.turns === 0) {
       const y = WIDE / 2 + (this.rng() - 0.5) * 30, x = KITCHEN - this.rng() * 12, b = this.balls;
@@ -183,7 +188,7 @@ export class Pool implements Game {
       }
     }
     plans.sort((p, q) => q.r - p.r);
-    const best = plans.slice(0, 10);
+    const best = plans.slice(0, many);
     if (best.length < 4) for (let k = 0; k < 60; k++) best.push({ a: this.rng() * Math.PI * 2, s: 90 + this.rng() * 170, r: -40 });
     const rate = (p: Plan) => {
       const from = [...this.balls];
@@ -194,7 +199,7 @@ export class Pool implements Game {
       return got.reduce((n, i) => n + (own === null || groupOf(i) === own ? 100 : -30), 0) + p.r * 0.5;
     };
     const pick = best.map((p) => ({ p, r: rate(p) })).sort((a, b) => b.r - a.r)[0].p;
-    return hit(pick.a + (this.rng() + this.rng() - 1) * 0.02, Math.max(MIN_POWER + 1, pick.s * (0.94 + this.rng() * 0.12)), pick.at);
+    return hit(pick.a + (this.rng() + this.rng() - 1) * miss, Math.max(MIN_POWER + 1, pick.s * (0.94 + this.rng() * 0.12)), pick.at);
   }
   seat(id: string) {
     const p = this.ids.indexOf(id), g = this.groups[p];

@@ -1,14 +1,12 @@
 // Catur: aturan lengkap, ditambah menyerah dan tawaran seri. Langkah dan bot ada di catur-rules.ts.
-import { evaluate, from, LEVELS, note, Position, promo, square, think, to, type Level, type Move } from "./catur-rules.js";
+import { evaluate, from, note, Position, promo, square, think, to, type Level, type Move } from "./catur-rules.js";
 import { need, say, type Game, type Rng } from "./game.js";
 import type { CaturEnd, CaturView, GameEvent } from "./protocol.js";
 
 export const PACES = [60, 180, 20];
-export const CATUR_MODES = (["sedang", "pemula", "mudah", "sulit"] as Level[]).flatMap((l) => PACES.map((s) => `${l}-${s}`));
-export const readCatur = (mode: string): { level: Level; pace: number } => {
-  const [l, s] = mode.split("-");
-  return { level: Object.hasOwn(LEVELS, l) ? (l as Level) : "sedang", pace: PACES.includes(Number(s)) ? Number(s) : PACES[0] };
-};
+/** Mode = waktu tiap langkah dalam detik; kekuatan botnya diatur dari tingkat bot di meja */
+export const CATUR_MODES = PACES.map(String);
+export const readCatur = (mode: string) => (PACES.includes(Number(mode)) ? Number(mode) : PACES[0]);
 const NAMES = ["", "pion", "kuda", "gajah", "benteng", "menteri", "raja"];
 /** Nilai buah yang biasa dipakai orang */
 export const POINTS = [0, 1, 3, 3, 5, 9, 0];
@@ -24,7 +22,6 @@ export class Catur implements Game {
   readonly reactMs = 1500;
   /** [putih, hitam] */
   readonly ids: string[];
-  private level: Level;
   private men: CaturView["men"] = [];
   private notes: string[] = [];
   private taken: number[][] = [[], []];
@@ -39,8 +36,7 @@ export class Catur implements Game {
   constructor(seats: string[], mode: string, first: number, private rng: Rng, private pos = new Position()) {
     need(seats.length === 2, "Catur untuk 2 pemain");
     this.ids = [seats[first % 2], seats[1 - (first % 2)]];
-    const { level, pace } = readCatur(mode);
-    this.level = level; this.clockMs = pace * 1000;
+    this.clockMs = readCatur(mode) * 1000;
     pos.board.forEach((p, at) => { if (p) this.men.push({ id: at, k: Math.abs(p), side: p > 0 ? 0 : 1, at }); });
     this.seen.set(pos.key, 1);
     this.legal = pos.legal();
@@ -105,7 +101,7 @@ export class Catur implements Game {
     need(move !== undefined, "Langkah itu tidak sah");
     return this.play(move);
   }
-  bot(): GameEvent[] { return this.play(think(this.pos, this.level, this.rng, this.seen).move); }
+  bot(_id = this.turn, level: Level = "sedang"): GameEvent[] { return this.play(think(this.pos, level, this.rng, this.seen).move); }
   timeout(): GameEvent[] { return [say("Waktu {p} habis, langkahnya dipilihkan", this.turn), ...this.play(think(this.pos, "mudah", this.rng, this.seen).move)]; }
   react(botIds: string[]) {
     const by = this.offer, bot = by && botIds.find((id) => id !== by && this.ids.includes(id));

@@ -1,5 +1,7 @@
 // Ludo. Posisi pion: -1 kandang, 0-50 jalur umum (dihitung dari petak keluar), 51-55 jalur pulang, 56 finis.
+import type { BotLevel } from "./bots.js";
 import { need, say, type Game, type Rng } from "./game.js";
+import { pickAny, ponder, slips } from "./ponder.js";
 import type { GameEvent, LudoView } from "./protocol.js";
 
 export const HOME = 56, TRACK = 52;
@@ -112,7 +114,20 @@ export class Ludo implements Game {
     }).sort((a, b) => b.v - a.v)[0].i;
   }
   timeout(id: string) { return this.act(id, this.phase === "roll" ? { t: "roll" } : { t: "move", pawn: this.pick() }); }
-  bot(id: string) { return this.timeout(id); }
+  /** Seberapa jauh pemain ini di depan lawan terdekatnya, 0-1; dihitung dari langkah yang sudah ditempuh semua pionnya */
+  private lead(id: string) {
+    const far = (p: Player) => p.pawns.reduce((n, x) => n + (x < 0 ? -8 : x + (x === HOME ? 6 : 0)), 0);
+    const me = this.players.find((p) => p.id === id)!, foe = Math.max(...this.players.filter((p) => p !== me).map(far));
+    return this.winner === id ? 1 : this.winner ? 0 : 1 / (1 + Math.exp((foe - far(me)) / 25));
+  }
+  /** Tidak ada yang tersembunyi di ludo */
+  blur() {}
+  bot(id: string, level: BotLevel = "sedang") {
+    if (this.phase === "roll") return this.timeout(id);
+    if (slips(level, this.rng, 0.7)) return this.act(id, { t: "move", pawn: pickAny(this.movable(), this.rng) });
+    if (level === "sulit") return this.act(id, ponder(this, id, this.movable().map((pawn) => ({ t: "move", pawn })), this.rng, { steps: 5000, depth: 40, score: (g) => g.lead(id) }));
+    return this.timeout(id);
+  }
   seat(id: string) {
     const p = this.players.find((x) => x.id === id);
     return { cards: 0, called: false, score: p ? `${p.pawns.filter((x) => x === HOME).length} dari ${p.pawns.length} pion` : "" };

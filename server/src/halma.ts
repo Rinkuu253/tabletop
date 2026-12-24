@@ -1,6 +1,8 @@
 // Halma di papan bintang: geser satu lubang atau lompat beruntun, sampai semua pion pindah ke sudut seberang.
+import type { BotLevel } from "./bots.js";
 import { need, say, type Game, type Rng } from "./game.js";
 import { away, camp, CORNERS, HOLES, opposite, reach } from "./halma-board.js";
+import { pickAny, slips } from "./ponder.js";
 import type { GameEvent, HalmaView } from "./protocol.js";
 
 /** Mulai putaran ini, pion lawan yang belum keluar dari sudut tujuanmu tidak lagi menghalangi kemenanganmu */
@@ -107,7 +109,7 @@ export class Halma implements Game {
     return v;
   }
   private gap(a: number, b: number) { return Math.max(...HOLES[a].map((v, i) => Math.abs(v - HOLES[b][i]))); }
-  bot(): GameEvent[] {
+  bot(_id = this.turn, level: BotLevel = "sedang"): GameEvent[] {
     const s = this.sides[this.cur], base = this.rate(s), back = this.last?.p === s.id ? this.last : this.trail.get(s.id);
     const all: { k: number; path: number[]; v: number }[] = [];
     s.pawns.forEach((from, k) => {
@@ -119,7 +121,8 @@ export class Halma implements Game {
       }
     });
     all.sort((a, b) => b.v - a.v);
-    const near = all.slice(0, 10).map((m) => {
+    if (slips(level, this.rng, 0.75)) { const m = pickAny(all.slice(0, Math.ceil(all.length * 0.45)), this.rng); this.trail.set(s.id, { p: s.id, pawn: m.k, path: m.path }); return this.go(m.k, m.path); }
+    const near = level === "sulit" ? this.plan(s, all) : all.slice(0, 10).map((m) => {
       const from = s.pawns[m.k], now = (s.pawns[m.k] = m.path[m.path.length - 1], this.rate(s));
       let next = 0;
       s.pawns.forEach((h, k) => { for (const to of this.moves(s, k).keys()) { s.pawns[k] = to; next = Math.max(next, now - this.rate(s)); s.pawns[k] = h; } });
@@ -129,6 +132,17 @@ export class Halma implements Game {
     const ev = this.go(near.k, near.path);
     this.trail.set(s.id, { p: s.id, pawn: near.k, path: near.path });
     return ev;
+  }
+  /** Tingkat Sulit: tiga langkah sendiri ke depan, cabangnya makin sempit */
+  private plan(s: Side, all: { k: number; path: number[]; v: number }[]) {
+    const best = (depth: number, wide: number): number => {
+      const now = this.rate(s), next: { k: number; to: number; v: number }[] = [];
+      s.pawns.forEach((h, k) => { for (const to of this.moves(s, k).keys()) { s.pawns[k] = to; next.push({ k, to, v: now - this.rate(s) }); s.pawns[k] = h; } });
+      next.sort((a, b) => b.v - a.v);
+      if (depth === 1 || !next.length) return next[0]?.v ?? 0;
+      return Math.max(...next.slice(0, wide).map((m) => { const h = s.pawns[m.k]; s.pawns[m.k] = m.to; const v = m.v + 0.85 * best(depth - 1, wide); s.pawns[m.k] = h; return v; }));
+    };
+    return all.slice(0, 8).map((m) => { const h = s.pawns[m.k]; s.pawns[m.k] = m.path[m.path.length - 1]; const v = m.v + 0.85 * best(2, 4); s.pawns[m.k] = h; return { ...m, v }; }).sort((a, b) => b.v - a.v)[0];
   }
   /** Langkah terakhir tiap bot */
   private trail = new Map<string, { p: string; pawn: number; path: number[] }>();

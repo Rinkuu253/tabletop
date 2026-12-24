@@ -1,6 +1,8 @@
 // Poker Texas Hold'em, chip virtual. Satu ronde = 12 tangan, chip terbanyak menang.
+import type { BotLevel } from "./bots.js";
 import { deck52 } from "./capsa.js";
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
+import { slips } from "./ponder.js";
 import type { GameEvent, PCard, PokerView } from "./protocol.js";
 
 export const STACK = 1000, HANDS = 12;
@@ -41,6 +43,8 @@ interface Player {
   /** Taruhan di putaran ini, dan total di tangan ini */
   bet: number; put: number;
   folded: boolean; acted: boolean; won: number;
+  /** Berapa kali menaikkan taruhan di tangan ini */
+  grit: number;
 }
 
 export class Holdem implements Game {
@@ -60,7 +64,7 @@ export class Holdem implements Game {
 
   constructor(ids: string[], first: number, private rng: Rng) {
     need(ids.length >= 2 && ids.length <= 6, "Poker untuk 2-6 pemain");
-    this.players = ids.map((id) => ({ id, chips: STACK, cards: [], bet: 0, put: 0, folded: true, acted: false, won: 0 }));
+    this.players = ids.map((id) => ({ id, chips: STACK, cards: [], bet: 0, put: 0, folded: true, acted: false, won: 0, grit: 0 }));
     this.dealer = (first + ids.length - 1) % ids.length;
     this.deal();
   }
@@ -87,7 +91,7 @@ export class Holdem implements Game {
     this.board = [];
     this.revealed = false;
     for (const p of this.players) {
-      Object.assign(p, { cards: [], bet: 0, put: 0, folded: p.chips <= 0, acted: false, won: 0 });
+      Object.assign(p, { cards: [], bet: 0, put: 0, folded: p.chips <= 0, acted: false, won: 0, grit: 0 });
       if (!p.folded) p.cards = this.deck.splice(0, 2);
     }
     const inGame = (p: Player) => !p.folded;
@@ -187,6 +191,7 @@ export class Holdem implements Game {
       const first = this.high === 0;
       this.pay(p, m.to - p.bet);
       this.high = m.to;
+      p.grit++;
       if (up >= this.minRaise) { this.minRaise = up; for (const x of this.players) if (x !== p) x.acted = false; }
       text = p.chips ? `{p} ${first ? "bet" : "raise ke"} ${m.to}` : `{p} all-in ${m.to}`;
     }
@@ -196,15 +201,20 @@ export class Holdem implements Game {
   timeout(id: string) { return this.act(id, { t: this.limits(this.players[this.cur]).call ? "fold" : "call" }); }
 
   /** Peluang menang dari simulasi acak; hanya memakai kartu sendiri dan kartu meja. */
-  private equity(p: Player, sims = 160) {
+  private equity(p: Player, sims = 160, read = false) {
     const known = new Set([...p.cards, ...this.board].map((c) => c.id));
     const rest = deck52().filter((c) => !known.has(c.id));
-    const foes = this.live.length - 1;
+    const rivals = this.live.filter((x) => x !== p), foes = rivals.length;
     let win = 0;
     for (let s = 0; s < sims; s++) {
       const need = 5 - this.board.length + foes * 2;
       for (let i = 0; i < need; i++) { const j = i + Math.floor(this.rng() * (rest.length - i)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
       const board = [...this.board, ...rest.slice(0, 5 - this.board.length)];
+      // Tingkat Sulit membaca taruhan: yang menaikkan kemungkinan besar memegang kartu bagus
+      if (read) rivals.forEach((x, f) => {
+        const at = 5 - this.board.length + f * 2;
+        for (let t = 0; t < 4 && x.grit && !this.fits(rest[at], rest[at + 1], x.grit); t++) for (const i of [at, at + 1]) { const j = need + Math.floor(this.rng() * (rest.length - need)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+      });
       const mine = strength([...p.cards, ...board]);
       let best = 0;
       for (let f = 0; f < foes; f++) { const at = 5 - this.board.length + f * 2; best = Math.max(best, strength([rest[at], rest[at + 1], ...board])); }
@@ -212,8 +222,35 @@ export class Holdem implements Game {
     }
     return win / sims;
   }
-  bot(id: string) {
+  /** Kartu tangan yang wajar untuk orang yang sudah menaikkan sekian kali */
+  private fits(a: PCard, b: PCard, grit: number) {
+    if (this.board.length && (num(a) === num(b) || this.board.some((c) => num(c) === num(a) || num(c) === num(b)))) return true;
+    const value = num(a) + num(b) + (num(a) === num(b) ? 14 : 0) + (a.suit === b.suit ? 2 : 0) + (Math.abs(num(a) - num(b)) === 1 ? 1 : 0);
+    return value >= (grit > 1 ? 23 : 20);
+  }
+  private sharp(id: string, p: Player) {
+    const l = this.limits(p), pot = this.pot, eq = this.equity(p, 260, true), fair = 1 / this.live.length, mood = this.rng();
+    const odds = l.call / (pot + l.call || 1), top = Math.max(...this.players.filter((x) => x !== p).map((x) => x.chips + x.bet));
+    // Tangan terakhir: yang tertinggal tidak rugi apa-apa kalau bertaruh habis-habisan
+    const last = this.handNo === HANDS, behind = last && p.chips + p.bet < top;
+    if (l.raise && behind && eq > fair * 1.05) return this.act(id, { t: "raise", to: l.max });
+    if (last && !behind && l.call > p.chips * 0.25 && eq < 0.7) return this.act(id, { t: "fold" });
+    if (l.raise && eq > Math.max(0.5, fair * 1.6) && mood < 0.9) {
+      const size = this.high + Math.round((pot * (0.6 + eq * 0.6)) / 10) * 10;
+      return this.act(id, { t: "raise", to: eq > 0.78 && mood < 0.5 ? l.max : Math.max(l.min, Math.min(size, l.max)) });
+    }
+    if (l.raise && this.live.length === 2 && mood > 0.93) return this.act(id, { t: "raise", to: l.min });
+    if (!l.call || eq > odds + 0.02 + (l.call > p.chips * 0.4 ? 0.06 : 0)) return this.act(id, { t: "call" });
+    return this.act(id, { t: "fold" });
+  }
+  bot(id: string, level: BotLevel = "sedang") {
     const p = this.players[this.cur], l = this.limits(p), pot = this.pot;
+    if (level === "sulit") return this.sharp(id, p);
+    // Tingkat Mudah penasaran: ikut terus dan sesekali menaikkan tanpa alasan
+    if (slips(level, this.rng, 0.65)) {
+      const r = this.rng();
+      return this.act(id, l.raise && r < 0.15 ? { t: "raise", to: l.min } : { t: r > 0.88 && l.call ? "fold" : "call" });
+    }
     const eq = this.equity(p), fair = 1 / this.live.length, mood = this.rng();
     const odds = l.call / (pot + l.call || 1);
     if (l.raise && (eq > Math.max(0.55, fair * 1.7) ? mood < 0.75 : mood < 0.07)) {

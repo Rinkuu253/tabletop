@@ -1,3 +1,4 @@
+import type { BotLevel, Levels } from "./bots.js";
 import type { GameEvent, GameView, RecapView } from "./protocol.js";
 
 type Bare<T> = T extends unknown ? Omit<T, "remainingMs" | "totalMs"> : never;
@@ -26,8 +27,8 @@ export interface Game {
   step?(): GameEvent[];
   /** Untuk game beregu: semua yang ikut menang. `winner` diisi nama regunya */
   readonly winners?: string[];
-  /** Dipanggil sebelum timer disusun: siapa yang bot, dan siapa yang sedang tidak tersambung */
-  crew?(bots: string[], away: string[]): void;
+  /** Dipanggil sebelum timer disusun: siapa yang bot, siapa yang sedang tidak tersambung, dan tingkat tiap bot */
+  crew?(bots: string[], away: string[], levels?: Levels): void;
   /** Pesan cepat yang tidak mengubah tampilan meja, misalnya goresan gambar. Hasilnya dibalas ke pengirimnya saja */
   quick?(id: string, msg: any): unknown;
   /** Paket cepat yang menunggu disiarkan ke semua orang di meja; dikosongkan begitu diambil */
@@ -38,9 +39,10 @@ export interface Game {
   /** Pesan mentah dari client. Melempar RuleError kalau tidak sah. */
   act(id: string, msg: any): GameEvent[];
   timeout(id: string): GameEvent[];
-  bot(id: string): GameEvent[];
+  /** `level`: tingkat kesulitan bot ini, bawaannya "sedang". Tidak boleh memakai yang tidak terlihat pemain itu */
+  bot(id: string, level?: BotLevel): GameEvent[];
   /** Kesempatan bot bereaksi di luar giliran */
-  react?(botIds: string[]): (() => GameEvent[]) | null;
+  react?(botIds: string[], levels?: Levels): (() => GameEvent[]) | null;
   /** Rekap khusus game ini; angkanya berurutan sesuai ids. Tanpa ini room memakai hitungan umum di recap.ts */
   recap?(ids: string[]): Partial<Pick<RecapView, "chart" | "rows" | "facts">>;
 }

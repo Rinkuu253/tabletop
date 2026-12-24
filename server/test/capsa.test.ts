@@ -19,7 +19,7 @@ const seeded = (a: number) => () => {
 };
 const ids = (t: string) => cs(t).map((c) => c.id);
 const table = (hands: string[], x: Partial<CapsaState> = {}): CapsaState => ({
-  players: hands.map((h, i) => ({ id: `p${i}`, hand: cs(h) })), turn: 0, current: null, last: null, passed: [], must: null, winner: null, seq: 0, ...x,
+  players: hands.map((h, i) => ({ id: `p${i}`, hand: cs(h) })), turn: 0, current: null, last: null, passed: [], must: null, winner: null, seen: [], seq: 0, ...x,
 });
 
 describe("kombinasi", () => {

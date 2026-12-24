@@ -1,5 +1,7 @@
 // Game engine murni: tidak tahu soal socket, timer, atau room.
 import { RuleError, shuffle, type Rng } from "./game.js";
+import type { BotLevel } from "./bots.js";
+import { pickAny, quickRng, slips } from "./ponder.js";
 import { LIMIT, rulesOf, type Rules } from "./uno-rules.js";
 import type { Action, Card, Color, GameEvent, Mode, Side, Value } from "./protocol.js";
 
@@ -203,13 +205,15 @@ function settle(s: State, events: GameEvent[]) {
 
 /** Mengembalikan state baru; state lama tidak diubah. Langkah ilegal melempar RuleError. */
 export function apply(prev: State, p: number, a: Action, rng: Rng): { state: State; events: GameEvent[] } {
-  const next = move(prev, p, a, rng);
+  const next = move(clone(prev), p, a, rng);
   settle(next.state, next.events);
   return next;
 }
-function move(prev: State, p: number, a: Action, rng: Rng): { state: State; events: GameEvent[] } {
-  if (prev.winner !== null) throw new RuleError("Ronde sudah selesai");
-  const s = structuredClone(prev);
+/** Kartunya sendiri tidak pernah diubah, jadi cukup daftarnya yang disalin */
+const clone = (s: State): State => ({ ...s, players: s.players.map((x) => ({ ...x, hand: [...x.hand] })), deck: [...s.deck], discard: [...s.discard] });
+/** Mengubah s langsung */
+function move(s: State, p: number, a: Action, rng: Rng): { state: State; events: GameEvent[] } {
+  if (s.winner !== null) throw new RuleError("Ronde sudah selesai");
   const me = s.players[p];
   const events: GameEvent[] = [];
   const rules = rulesOf(s.mode);
@@ -380,8 +384,71 @@ function move(prev: State, p: number, a: Action, rng: Rng): { state: State; even
   return { state: s, events };
 }
 
-/** Bot sederhana. Hanya melihat tangannya sendiri dan info publik. */
-export function botAction(s: State, p: number, rng: Rng): Action {
+/** Semua langkah yang sah untuk p; kartu yang sama persis cukup sekali */
+function choices(s: State, p: number): Action[] {
+  const me = s.players[p], out: Action[] = [], seen = new Set<string>(), foes = s.players.filter((x, i) => i !== p && !x.out);
+  if (canDare(s, p)) out.push({ t: "dare" });
+  for (const c of me.hand) {
+    const face = `${c.color}${c.value}`;
+    if (!canPlay(s, p, c) || seen.has(face)) continue;
+    seen.add(face);
+    if (!c.color) { const own = palette(s).filter((x) => me.hand.some((h) => h.color === x)); for (const color of own.length ? own : palette(s).slice(0, 1)) out.push({ t: "play", cardId: c.id, color }); }
+    else if (rulesOf(s.mode).swap && c.value === "7") for (const f of foes) out.push({ t: "play", cardId: c.id, target: f.id });
+    else out.push({ t: "play", cardId: c.id });
+  }
+  out.push(s.drawnId ? { t: "pass" } : { t: "draw" });
+  return out;
+}
+/** Tangan lawan dan tumpukan ambil dikocok ulang: pemain ini tidak tahu isinya, cuma jumlahnya */
+function blur(s: State, p: number, rng: Rng) {
+  const foes = s.players.filter((_, i) => i !== p), pool = shuffle([...s.deck, ...foes.flatMap((x) => x.hand)], rng);
+  for (const x of foes) x.hand = pool.splice(0, x.hand.length);
+  s.deck = pool;
+  if (s.bluff && s.bluff.by !== p) s.bluff = { by: s.bluff.by, guilty: rng() < (s.players[s.bluff.by].hand.length >= 5 ? 0.25 : 0.1) };
+}
+/** Banyaknya tebakan tangan lawan, dan berapa langkah ke depan tiap tebakan dimainkan */
+const WORLDS = 90, AHEAD = 14, STEPS = 7000;
+/** Keadaan p setelah percobaan, -1 sampai 1: sisa kartunya dibanding lawan yang paling sedikit */
+function outlook(s: State, p: number) {
+  if (s.winner !== null) return s.winner === p ? 1 : -1;
+  if (s.players[p].out) return -1;
+  const size = (x: Player) => x.hand.length + (x.hand.some((c) => !c.color) ? -0.5 : 0);
+  const foes = s.players.filter((x, i) => i !== p && !x.out).map(size), low = Math.min(...foes), mean = foes.reduce((a, b) => a + b, 0) / foes.length;
+  return Math.tanh((low * 0.6 + mean * 0.4 - size(s.players[p])) / 6) * 0.8;
+}
+/** Tingkat Sulit: tiap pilihan dicoba beberapa putaran di banyak kemungkinan tangan lawan. Kebiasaan bot biasa baru ditinggalkan kalau ada yang jelas lebih baik */
+function deepAction(s: State, p: number, rng: Rng): Action {
+  const fast = quickRng(rng), habit = botAction(s, p, rng), same = (a: Action) => JSON.stringify([a.t, "cardId" in a && s.players[p].hand.filter((c) => c.id === a.cardId).map((c) => [c.color, c.value]), "color" in a ? a.color : 0]);
+  const key = same(habit), all = [habit, ...choices(s, p).filter((a) => same(a) !== key)], n = s.players.length;
+  const sum = all.map(() => 0), sq = all.map(() => 0);
+  if (all.length < 2) return habit;
+  let used = 0, w = 0;
+  for (; w < WORLDS && used < STEPS; w++) {
+    const world = clone(s);
+    blur(world, p, fast);
+    let base = 0;
+    all.forEach((first, i) => {
+      const g = clone(world);
+      let a = first, who = p;
+      for (let k = 0; k < AHEAD + n; k++, used++) {
+        // UNO selalu sempat disebut di percobaan, jadi rebutannya tidak ikut dihitung
+        move(g, who, a, fast); settle(g, []); g.catchable = null;
+        if (g.winner !== null) break;
+        who = g.turn; a = botAction(g, who, fast);
+      }
+      const v = outlook(g, p);
+      if (!i) base = v;
+      sum[i] += v - base; sq[i] += (v - base) ** 2;
+    });
+  }
+  const sure = all.map((_, i) => { const mean = sum[i] / w; return i ? mean - Math.sqrt(Math.max(1e-6, sq[i] / w - mean * mean) / w) * 1.2 : 0; });
+  return all[sure.indexOf(Math.max(...sure))];
+}
+
+/** Hanya melihat tangannya sendiri dan info publik. */
+export function botAction(s: State, p: number, rng: Rng, level: BotLevel = "sedang"): Action {
+  if (level === "sulit") return deepAction(s, p, rng);
+  if (slips(level, rng, 0.6)) { const all = choices(s, p), play = all.filter((a) => a.t === "play"); return pickAny(play.length ? play : all.filter((a) => a.t !== "dare"), rng); }
   const me = s.players[p];
   const options = me.hand.filter((c) => canPlay(s, p, c));
   // Makin banyak kartu di tangannya, makin mungkin dia masih punya warnanya

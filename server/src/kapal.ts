@@ -1,10 +1,14 @@
 // Perang Kapal. Letak kapal yang belum tenggelam tidak pernah keluar dari sini kecuali ke pemiliknya.
+import type { BotLevel } from "./bots.js";
 import { need, say, type Game, type Rng } from "./game.js";
 import { cellName, cellsOf, FLEET, inside, randomFleet, SIZE, sound, type Ship } from "./kapal-map.js";
 import type { GameEvent, KapalMode, KapalView } from "./protocol.js";
 
 export const KAPAL_MODES: KapalMode[] = ["beruntun", "klasik", "salvo"];
 const CELLS = SIZE * SIZE;
+/** Berapa banyak letak kapal yang melewati tiap petak di laut kosong */
+const CROWD = Array<number>(CELLS).fill(0);
+for (const { len } of FLEET) for (let at = 0; at < CELLS; at++) for (const down of [false, true]) if (inside({ at, down }, len)) for (const c of cellsOf({ at, down }, len)) CROWD[c]++;
 interface Navy { ships: Ship[]; ready: boolean; /** Tembakan lawan ke laut ini, urut */ hits: number[]; shots: number; good: number }
 
 export class Kapal implements Game {
@@ -76,7 +80,7 @@ export class Kapal implements Game {
 
   // ---------- bot: cuma memakai yang juga terlihat pemain ----------
 
-  private aim(n: number): number[] {
+  private aim(n: number, level: BotLevel): number[] {
     const foe = this.navy[1 - this.cur], tried = new Set(foe.hits), gone = FLEET.map((_, k) => this.sunk(foe, k));
     const dead = new Set(foe.ships.flatMap((s, k) => (gone[k] ? cellsOf(s, FLEET[k].len) : [])));
     const burning = foe.hits.filter((c) => !dead.has(c) && foe.ships.some((s, k) => cellsOf(s, FLEET[k].len).includes(c)));
@@ -98,12 +102,20 @@ export class Kapal implements Game {
     while (out.length < n) {
       const rest = free.filter((c) => !out.includes(c)), top = Math.max(...rest.map((c) => heat[c]));
       // Saat mencari, sengaja tidak selalu memilih petak terbaik supaya masih bisa dikalahkan dan tidak tertebak
-      const good = rest.filter((c) => heat[c] >= top * (burning.length ? 0.9 : 0.55));
+      // Tingkat Mudah menebak asal saat mencari, dan sering lupa meneruskan kapal yang sudah kena
+      const near = level === "mudah" ? (burning.length && this.rng() < 0.6 ? 0.02 : 0) : level === "sulit" ? 0.97 : burning.length ? 0.9 : 0.55;
+      const good = rest.filter((c) => heat[c] >= top * near);
       out.push(good[Math.floor(this.rng() * good.length)]);
     }
     return out;
   }
-  bot(id: string): GameEvent[] { return this.phase === "setup" ? this.ready(this.ids.indexOf(id)) : this.fire(this.aim(this.rounds)); }
+  bot(id: string, level: BotLevel = "sedang"): GameEvent[] {
+    if (this.phase !== "setup") return this.fire(this.aim(this.rounds, level));
+    const me = this.ids.indexOf(id);
+    // Tingkat Sulit menaruh kapalnya di tempat yang jarang ditebak orang: jauh dari petak yang paling sering dilewati kapal
+    if (level === "sulit") this.navy[me].ships = Array.from({ length: 12 }, () => randomFleet(this.rng)).map((f) => ({ f, n: f.reduce((n, s, k) => n + cellsOf(s, FLEET[k].len).reduce((x, c) => x + CROWD[c], 0), 0) })).sort((a, b) => a.n - b.n)[0].f;
+    return this.ready(me);
+  }
   timeout(id: string): GameEvent[] {
     if (this.phase === "setup") return this.ready(this.ids.indexOf(id));
     const free = Array.from({ length: CELLS }, (_, c) => c).filter((c) => !this.navy[1 - this.cur].hits.includes(c)), at: number[] = [];

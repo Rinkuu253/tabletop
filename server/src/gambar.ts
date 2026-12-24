@@ -1,5 +1,6 @@
 // Tebak Gambar: satu orang menggambar kata rahasia, yang lain rebutan menebak lewat ketikan.
 // Goresannya lewat quick() dan packets(), bukan view(), supaya meja tidak dikirim ulang tiap garis.
+import type { BotLevel, Levels } from "./bots.js";
 import { need, say, type Game, type Rng } from "./game.js";
 import { doodle, DOODLES } from "./doodles.js";
 import { addOp, isOp, plain, WORDS, type ArtOp } from "./gambar-data.js";
@@ -18,6 +19,9 @@ const near = (a: string, b: string) => {
   let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
   return Math.max(a.length, b.length) - i - j === 1;
 };
+
+/** Berapa detik sebelum bot menebak pertama kali, dan jarak ke tebakan berikutnya */
+const GUESS: Record<BotLevel, { first: number; again: number }> = { pemula: { first: 28, again: 20 }, mudah: { first: 28, again: 20 }, sedang: { first: 15, again: 11 }, sulit: { first: 8, again: 5 } };
 
 export class Gambar implements Game {
   seq = 0;
@@ -65,7 +69,9 @@ export class Gambar implements Game {
   get actors() { return this.phase === "pick" && !this.winner ? [this.artist] : []; }
   get clockMs() { return this.phase === "pick" ? 15_000 : this.phase === "draw" ? this.left * 1000 : 6000; }
   get pauseMs() { return this.phase === "draw" ? 1000 : 6000; }
-  crew(bots: string[], away: string[]) { this.bots = bots; this.away = away; }
+  private levels: Levels = {};
+  crew(bots: string[], away: string[], levels: Levels = {}) { this.bots = bots; this.away = away; this.levels = levels; }
+  private tempo(id: string) { return GUESS[this.levels[id] ?? "sedang"]; }
   seat(id: string) { return { cards: 0, called: false, score: `${this.get(id)?.score ?? 0} poin` }; }
   private get(id: string) { return this.players.find((p) => p.id === id); }
   private any<T>(xs: T[]): T { return xs[Math.floor(this.rng() * xs.length)]; }
@@ -85,7 +91,7 @@ export class Gambar implements Game {
     this.phase = "draw";
     this.left = this.limit;
     this.seq++;
-    for (const id of this.bots) if (id !== this.artist) this.cues.set(id, this.limit - 15 - Math.floor(this.rng() * 15));
+    for (const id of this.bots) if (id !== this.artist) this.cues.set(id, this.limit - this.tempo(id).first - Math.floor(this.rng() * 15));
     return [say("{p} mulai menggambar", this.artist)];
   }
 
@@ -203,11 +209,12 @@ export class Gambar implements Game {
   // ---------- bot ----------
   /** Bot menebak dari yang juga terlihat di layar: banyaknya huruf, huruf yang sudah terbuka, dan tebakan yang salah */
   private guess(id: string): GameEvent[] {
-    this.cues.set(id, this.left - 11 - Math.floor(this.rng() * 10));
+    this.cues.set(id, this.left - this.tempo(id).again - Math.floor(this.rng() * 10));
     const me = this.get(id)!;
     if (!this.ops || me.hit) return [];
-    const mask = this.mask();
-    const fit = WORDS.flat().filter((w) => w.length === mask.length && !this.wrong.has(plain(w)) && [...w].every((c, i) => (mask[i] ? mask[i] === c : /[a-z]/.test(c))));
+    // Kata tidak pernah diulang selama masih ada yang baru; tingkat Sulit mengingat yang sudah keluar
+    const mask = this.mask(), sharp = this.levels[id] === "sulit";
+    const fit = WORDS.flat().filter((w) => w.length === mask.length && !this.wrong.has(plain(w)) && (!sharp || w === this.word || !this.used.has(w)) && [...w].every((c, i) => (mask[i] ? mask[i] === c : /[a-z]/.test(c))));
     return fit.length ? this.answer(me, this.any(fit)) : [];
   }
   bot(id: string): GameEvent[] {

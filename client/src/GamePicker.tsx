@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Art } from "./Art";
+import { LEVEL_NAME, levelsOf, NO_LEVEL, type BotLevel } from "../../server/src/bots";
 import { LEVELS } from "../../server/src/catur-rules";
 import { BEST_OF, FIRST_TO, matchMode, readMode } from "../../server/src/pitch";
 import { seatsText } from "../../server/src/seats";
@@ -82,7 +83,12 @@ export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
 const PACES: Option[] = [
   { id: "180", name: "Santai", about: "3 menit tiap langkah." }, { id: "60", name: "Normal", about: "1 menit tiap langkah." }, { id: "20", name: "Kilat", about: "20 detik tiap langkah." },
 ];
-const BOTS: Option[] = Object.entries(LEVELS).map(([id, l]) => ({ id, name: l.name, about: l.about }));
+const BOT_ABOUT: Record<BotLevel, string> = {
+  pemula: "Baru belajar, langkahnya sering asal.",
+  mudah: "Sering salah langkah. Cocok untuk yang baru belajar mainnya.",
+  sedang: "Lawan yang wajar, kadang masih keliru.",
+  sulit: "Main serius dan memikirkan langkah lawan. Tetap tidak mengintip yang kamu sembunyikan.",
+};
 
 function Choice({ legend, name, options, value, onPick, disabled }: {
   legend: string; name: string; options: Option[]; value: string; onPick: (x: string) => void; disabled: boolean;
@@ -100,6 +106,16 @@ function Choice({ legend, name, options, value, onPick, disabled }: {
       <p>{options.find((o) => o.id === value)?.about}</p>
     </fieldset>
   );
+}
+
+/** Satu tingkat untuk semua bot di meja */
+function BotPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
+  const all = levelsOf(view.gameId);
+  // Yang bukan host cukup melihat tingkatnya kalau memang ada botnya
+  if (disabled && !view.seats.some((s) => s.bot)) return null;
+  if (!all.length) return <p className="muted bot-note">{NO_LEVEL[view.gameId]}</p>;
+  const about = (l: BotLevel) => (view.gameId === "catur" ? LEVELS[l].about : BOT_ABOUT[l]);
+  return <Choice legend="Tingkat bot" name="level" options={all.map((l) => ({ id: l, name: LEVEL_NAME[l], about: about(l) }))} value={view.level} disabled={disabled} onPick={(x) => send("level", x)} />;
 }
 
 function Stepper({ label, unit, options, value, onPick, disabled }: { label: string; unit: string; options: number[]; value: number; onPick: (n: number) => void; disabled: boolean }) {
@@ -203,10 +219,8 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
       {guide && g.id === "catur" && <CaturGuide onClose={() => setGuide(false)} />}
       {guide && g.id === "kapal" && <KapalGuide onClose={() => setGuide(false)} />}
       {guide && g.id === "halma" && <HalmaGuide men={Number(view.mode) || 6} onClose={() => setGuide(false)} />}
-      {g.id === "catur" && (([level, pace]) => <>
-        <Choice legend="Kekuatan bot" name="level" options={BOTS} value={level} disabled={disabled} onPick={(x) => send("mode", `${x}-${pace}`)} />
-        <Choice legend="Waktu" name="pace" options={PACES} value={pace} disabled={disabled} onPick={(x) => send("mode", `${level}-${x}`)} />
-      </>)(view.mode.split("-"))}
+      <BotPicker view={view} disabled={disabled} />
+      {g.id === "catur" && <Choice legend="Waktu" name="pace" options={PACES} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
       {guide && g.id === "rempah" && <RempahGuide goal={Number(view.mode) || 10} onClose={() => setGuide(false)} />}
       {g.id === "juragan" && <button className="link guide-link" onClick={() => setGuide(true)}>Lihat semua kartu dan efeknya</button>}
       {guide && g.id === "juragan" && <CardGuide theme={view.mode.split("-")[0] as ThemeId} onClose={() => setGuide(false)} />}

@@ -1,5 +1,7 @@
 // Blackjack lawan bandar, chip virtual. Satu ronde = 8 tangan, chip terbanyak menang.
+import type { BotLevel } from "./bots.js";
 import { need, RuleError, say, shuffle, type Game, type Rng } from "./game.js";
+import { slips } from "./ponder.js";
 import type { BjHand, BlackjackView, GameEvent, PCard, Suit } from "./protocol.js";
 
 export const START_CHIPS = 1000, MIN_BET = 10, MAX_BET = 500, HANDS = 8;
@@ -158,7 +160,18 @@ export class Blackjack implements Game {
 
   timeout(id: string) { return this.act(id, this.phase === "bet" ? { t: "bet", n: MIN_BET } : { t: "stand" }); }
 
-  bot(id: string) {
+  /** Tingkat Sulit memasang taruhan untuk jadi yang teratas, bukan sekadar menambah chip: tertinggal berarti menyerang, unggul berarti menjaga jarak */
+  private stake(me: Player): number {
+    const left = HANDS - this.handNo, top = Math.max(0, ...this.players.filter((p) => p !== me).map((p) => p.chips + p.bet));
+    const lead = me.chips - top;
+    if (!left) return lead > MIN_BET ? Math.min(lead - MIN_BET, 100) : -lead + 120;
+    return lead > 150 ? Math.min(lead * 0.5, me.chips * 0.12) : me.chips * (left < 3 ? 0.5 : 0.3);
+  }
+  bot(id: string, level: BotLevel = "sedang") {
+    if (this.phase === "bet" && level === "sulit") {
+      const me = this.players.find((p) => p.id === id)!, n = Math.round(this.stake(me) / 10) * 10;
+      return this.act(id, { t: "bet", n: Math.max(MIN_BET, Math.min(n, MAX_BET, Math.floor(me.chips / 10) * 10)) });
+    }
     if (this.phase === "bet") {
       const c = this.players.find((p) => p.id === id)!.chips;
       const n = Math.round((c * (0.05 + this.rng() * 0.12)) / 10) * 10;
@@ -168,6 +181,13 @@ export class Blackjack implements Game {
     const { n, soft } = total(h.cards);
     const up = worth(this.dealer[0]);
     const v = worth(h.cards[0]);
+    // Tingkat Mudah main perasaan: jarang melihat kartu bandar, dan suka kebablasan
+    if (slips(level, this.rng, 0.7)) return this.act(id, { t: n < 12 + Math.floor(this.rng() * 7) ? "hit" : "stand" });
+    if (level === "sulit") {
+      if (split && ((v === 9 && up !== 7 && up < 10) || ([2, 3, 7].includes(v) && up <= 7))) return this.act(id, { t: "split" });
+      if (double && n === 11 && !soft) return this.act(id, { t: "double" });
+      if (double && soft && n >= 15 && n <= 18 && up >= 4 && up <= 6) return this.act(id, { t: "double" });
+    }
     if (split && (v === 11 || v === 8 || ([2, 3, 6, 7, 9].includes(v) && up <= 6))) return this.act(id, { t: "split" });
     if (double && !soft && (n === 11 || (n === 10 && up < 10) || (n === 9 && up >= 3 && up <= 6))) return this.act(id, { t: "double" });
     const stand = soft ? n >= 19 || (n === 18 && up <= 8) : n >= 17 || (n >= 13 && up <= 6) || (n === 12 && up >= 4 && up <= 6);

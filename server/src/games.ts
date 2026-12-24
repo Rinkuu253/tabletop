@@ -1,5 +1,6 @@
 // Daftar game. Menambah game baru = satu class yang memenuhi kontrak Game (game.ts),
 // satu baris di GAMES, dan satu layar di client.
+import type { BotLevel, Levels } from "./bots.js";
 import { Bola } from "./bola.js";
 import { Blackjack } from "./blackjack.js";
 import { Bom } from "./bom.js";
@@ -44,7 +45,7 @@ interface Entry {
 }
 export const GAMES: Record<GameId, Entry> = {
   satu: { modes: UNO_MODES, opener: "jalan duluan", create: (ids, mode, first, rng) => new Satu(ids, mode, first, rng) },
-  capsa: { modes: [], why: "Pemegang kartu terkecil jalan duluan", create: (ids, _m, _r, rng) => new Capsa(newCapsa(ids, rng)) },
+  capsa: { modes: [], why: "Pemegang kartu terkecil jalan duluan", create: (ids, _m, _r, rng) => new Capsa(newCapsa(ids, rng), rng) },
   blackjack: { modes: [], create: (ids, _m, _r, rng) => new Blackjack(ids, rng) },
   juragan: { modes: Object.keys(THEMES).flatMap((t) => LENGTHS.map((l) => `${t}-${l}`)), opener: "jalan duluan", create: (ids, mode, first, rng) => new Juragan(ids, mode.split("-")[0] as ThemeId, first, rng, mode.split("-")[1] as Length) },
   rempah: { modes: REMPAH_GOALS, opener: "jalan duluan", create: (ids, mode, first, rng) => new Rempah(ids, Number(mode) || 10, first, rng) },
@@ -76,6 +77,10 @@ const indexOf = (players: { id: string }[], id: string) => {
 const slow = (e: GameEvent) => (e.t === "draw" ? (e.n > 1 ? 900 : 0) : e.t === "swap" || e.t === "shift" ? 1300 : e.t === "dare" ? 1400 : e.t === "flip" ? 1900 : e.t === "out" ? 1300 : e.t === "purge" ? 700 : 0);
 /** Bot menunggu selama ini saat ada yang lupa bilang UNO, supaya tombol di tengah sempat diperebutkan */
 const RACE_MS = 3400;
+/** Peluang bot ingat bilang UNO */
+const CALLS: Record<BotLevel, number> = { pemula: 0.45, mudah: 0.45, sedang: 0.8, sulit: 0.98 };
+/** Peluang bot ikut berebut tombol UNO */
+const GRABS: Record<BotLevel, number> = { pemula: 0.35, mudah: 0.35, sedang: 0.7, sulit: 0.92 };
 class Satu implements Game {
   readonly clockMs = 25_000;
   /** Waktu untuk melihat efek kartunya sebelum bot jalan lagi */
@@ -143,12 +148,12 @@ class Satu implements Game {
     throw new RuleError("Pesan tidak dikenal");
   }
   timeout() { return this.do(this.s.turn, this.s.drawnId ? { t: "pass" } : { t: "draw" }); }
-  bot() {
+  bot(_id = this.turn, level: BotLevel = "sedang") {
     const p = this.s.turn, pal = this.jumper(this.botIds);
     if (pal && this.rng() < 0.5) return this.do(...pal);
-    const a = botAction(this.s, p, this.rng);
+    const a = botAction(this.s, p, this.rng, level);
     const card = a.t === "play" && this.s.players[p].hand.find((c) => c.id === a.cardId);
-    const called = card && leaves(this.s, p, card) === 1 && canCall(this.s, p) && this.rng() < 0.8 ? this.do(p, { t: "call" }) : [];
+    const called = card && leaves(this.s, p, card) === 1 && canCall(this.s, p) && this.rng() < CALLS[level] ? this.do(p, { t: "call" }) : [];
     return [...called, ...this.do(p, a)];
   }
   private botIds: string[] = [];
@@ -160,7 +165,7 @@ class Satu implements Game {
     }
     return null;
   }
-  react(botIds: string[]) {
+  react(botIds: string[], levels: Levels = {}) {
     this.botIds = botIds;
     const seq = this.s.seq, late = this.s.catchable;
     if (late !== null) {
@@ -168,7 +173,7 @@ class Satu implements Game {
       const who = botIds.map((id) => this.s.players.findIndex((x) => x.id === id)).filter((p) => p === late || (p >= 0 && canCatch(this.s, p)));
       if (!who.length) return null;
       const p = who[Math.floor(this.rng() * who.length)];
-      return () => (this.s.catchable === late && this.rng() < 0.7 ? this.do(p, { t: p === late ? "call" : "catch" }) : []);
+      return () => (this.s.catchable === late && this.rng() < GRABS[levels[this.s.players[p].id] ?? "sedang"] ? this.do(p, { t: p === late ? "call" : "catch" }) : []);
     }
     if (this.jumper(botIds)) return () => { const j = this.s.seq === seq ? this.jumper(botIds) : null; return j && this.rng() < 0.5 ? this.do(...j) : []; };
     return null;
@@ -196,7 +201,7 @@ class Satu implements Game {
 
 class Capsa implements Game {
   readonly clockMs = 40_000;
-  constructor(private s: CapsaState) {}
+  constructor(private s: CapsaState, private rng: Rng) {}
   get turn() { return this.s.players[this.s.turn].id; }
   get winner() { return this.s.winner === null ? null : this.s.players[this.s.winner].id; }
   get actors() { return this.winner ? [] : [this.turn]; }
@@ -219,7 +224,7 @@ class Capsa implements Game {
     throw new RuleError("Pesan tidak dikenal");
   }
   timeout() { return this.do(this.s.turn, capsaTimeout(this.s)); }
-  bot() { return this.do(this.s.turn, capsaBot(this.s, this.s.turn)); }
+  bot(_id = this.turn, level: BotLevel = "sedang") { return this.do(this.s.turn, capsaBot(this.s, this.s.turn, level, this.rng)); }
 
   view(id: string) {
     const g = this.s;
