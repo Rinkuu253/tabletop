@@ -328,3 +328,13 @@ it("semua orang hilang: ronde dijeda, meja ditunggu, dan pemiliknya dapat kursin
   await b.room.leave();
   await until(() => !matchMaker.getLocalRoomById(gone));
 }, 20000);
+
+it("game yang dipilih di halaman depan langsung terpasang, yang tidak dikenal diabaikan", async () => {
+  const a = track(await client().create("kartu", { pid: pid("pilih1"), name: "Ani", game: "ludo" }));
+  await until(() => a.view);
+  expect([a.view!.gameId, a.view!.mode, a.view!.maxSeats]).toEqual(["ludo", "cepat", 4]);
+  const b = track(await client().create("kartu", { pid: pid("pilih2"), name: "Budi", game: "constructor" }));
+  await until(() => b.view);
+  expect(b.view!.gameId).toBe("satu");
+  await Promise.all([a.room.leave(), b.room.leave()]);
+});

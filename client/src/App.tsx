@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { RoomView } from "../../server/src/protocol";
-import { GamePicker } from "./GamePicker";
+import type { GameId, RoomView } from "../../server/src/protocol";
+import { GamePicker, GAMES } from "./GamePicker";
 import { Kick, Kicked } from "./Kick";
 import { Modal } from "./Modal";
 import { codeFromUrl, create, join, lastTable, leave, oops, saveName, savedName, send, useNet } from "./net";
@@ -9,6 +9,7 @@ import { StickerButton, Stickers } from "./Stickers";
 import { Table } from "./Table";
 import { Settings } from "./Settings";
 import { ThemeToggle } from "./theme";
+import { Tiles } from "./Tiles";
 
 export function App() {
   const net = useNet();
@@ -39,37 +40,70 @@ function Home() {
   const invited = !!codeFromUrl();
   const busy = net.status === "connecting";
   const [back, setBack] = useState<string | null>(null);
+  /** Kotak yang ditekan */
+  const [game, setGame] = useState<GameId | null>(null);
+  const [asking, setAsking] = useState(false);
   useEffect(() => {
     if (invited) return;
     let on = true;
     void lastTable().then((c) => { if (on) setBack(c); });
     return () => { on = false; };
   }, [invited, net.error]);
+  // Kotaknya bisa jauh di bawah, sedangkan pesan salahnya di atas
+  useEffect(() => { if (net.error) scrollTo(0, 0); }, [net.error]);
 
   const go = (fn: () => void) => {
     if (!name.trim()) { oops("Isi nama dulu"); document.getElementById("name")?.focus(); return; }
     saveName(name.trim());
     fn();
   };
+  const play = (id: GameId) => {
+    setGame(id);
+    if (name.trim()) go(() => create(name, id)); else setAsking(true);
+  };
   const joining = code.length === 4;
 
   return (
-    <main className="home">
+    <main className={invited ? "home invited" : "home"}>
       <div className="corner-end"><ThemeToggle /></div>
-      <a className="lockup" href="https://satuinti.my.id" target="_blank" rel="noopener"><img src="/logo.png" alt="" width="52" height="52" /><span>SATU <b>INTI</b></span></a>
-      <h1>Meja</h1>
-      <p className="lead">{invited ? `Kamu diajak main di meja ${codeFromUrl()}.` : "Main game meja bareng, langsung dari browser."}</p>
-      {net.error && <p className="error" role="alert">{net.error}</p>}
-      {back && <button className="btn primary" disabled={busy} onClick={() => go(() => join(name, back))}>Kembali ke meja {back}</button>}
-      <form onSubmit={(e) => { e.preventDefault(); go(() => (joining ? join(name, code) : create(name))); }}>
-        <label htmlFor="name">Nama kamu</label>
-        <input id="name" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
-        <label htmlFor="code">Kode meja</label>
-        <input id="code" className="code-input" value={code} maxLength={4} placeholder="ABCD" autoCapitalize="characters" autoComplete="off" spellCheck={false}
-          onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
-        <button className="btn primary" disabled={busy || !joining}>{busy ? "Menyambung…" : "Masuk ke meja"}</button>
-        <button type="button" className="btn" disabled={busy} onClick={() => go(() => create(name))}>Buat meja baru</button>
-      </form>
+      <div className="door">
+        <a className="lockup" href="https://satuinti.my.id" target="_blank" rel="noopener"><img src="/logo.png" alt="" width="52" height="52" /><span>SATU <b>INTI</b></span></a>
+        <h1>Meja</h1>
+        <p className="lead">{invited ? `Kamu diajak main di meja ${codeFromUrl()}.` : "Main game meja bareng, langsung dari browser."}</p>
+        {net.error && <p className="error" role="alert">{net.error}</p>}
+        {back && <button className="btn primary" disabled={busy} onClick={() => go(() => join(name, back))}>Kembali ke meja {back}</button>}
+        <form onSubmit={(e) => { e.preventDefault(); if (joining) go(() => join(name, code)); }}>
+          <label htmlFor="name">Nama kamu</label>
+          <input id="name" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
+          <label htmlFor="code">{invited ? "Kode meja" : "Punya kode meja?"}</label>
+          <div className="code-row">
+            <input id="code" className="code-input" value={code} maxLength={4} placeholder="ABCD" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
+            <button className={back ? "btn" : "btn primary"} disabled={busy || !joining}>{busy && !game ? "Menyambung…" : "Masuk"}</button>
+          </div>
+          {invited && <button type="button" className="btn" disabled={busy} onClick={() => go(() => create(name))}>Buat meja baru</button>}
+        </form>
+      </div>
+      {!invited && (
+        <section className="shelf" aria-labelledby="shelf">
+          <h2 id="shelf">Mau main apa?</h2>
+          <p className="muted">Pilih satu, mejanya langsung dibuat. Ajak teman atau isi dengan bot.</p>
+          <Tiles games={GAMES} busy={busy ? game : null} disabled={busy} onPick={play} />
+        </section>
+      )}
+      {asking && game && (
+        <Modal label="Nama kamu" className="ask" onClose={() => setAsking(false)}>
+          <form onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; setAsking(false); go(() => create(name, game)); }}>
+            <h2>Main {GAMES.find((g) => g.id === game)!.name}</h2>
+            <p><label htmlFor="ask-name">Teman semeja melihat kamu dengan nama apa?</label></p>
+            <input id="ask-name" autoFocus value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
+            <div className="choices">
+              <button type="button" className="btn" onClick={() => setAsking(false)}>Batal</button>
+              <button className="btn primary" disabled={!name.trim()}>Buat meja</button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </main>
   );
 }

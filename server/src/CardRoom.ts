@@ -72,7 +72,9 @@ export class CardRoom extends Room {
   private deadline = 0;
   private scheduledSeq = -1;
 
-  async onCreate() {
+  /** opts.game: game yang dipilih di halaman depan */
+  async onCreate(opts?: any) {
+    if (typeof opts?.game === "string" && Object.hasOwn(GAMES, opts.game)) this.gameId = opts.game as GameId;
     for (let i = 0; i < 20; i++) {
       const code = Array.from({ length: 4 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
       if (!(await matchMaker.query({ roomId: code })).length) { this.roomId = code; break; }

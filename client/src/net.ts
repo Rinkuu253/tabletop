@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Client, type Room } from "@colyseus/sdk";
-import type { RoomView } from "../../server/src/protocol";
+import type { GameId, RoomView } from "../../server/src/protocol";
 
 const url = import.meta.env.VITE_SERVER_URL
   || (import.meta.env.DEV ? `http://${location.hostname}:2567` : location.origin);
@@ -142,7 +142,7 @@ async function open(fn: () => Promise<Room>) {
   try { attach(await fn()); } catch (e) { reset(message(e)); }
 }
 
-export const create = (name: string) => open(() => client.create("kartu", { pid, device, name }));
+export const create = (name: string, game?: GameId) => open(() => client.create("kartu", { pid, device, name, game }));
 export const join = (name: string, code: string) => open(async () => {
   await reclaim(code.toUpperCase());
   return client.joinById(code.toUpperCase(), { pid, device, name });

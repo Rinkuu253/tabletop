@@ -1,0 +1,334 @@
+// Ilustrasi tiap game untuk kotak di halaman depan dan pemilih game. Kanvasnya 200x200, semua digambar sendiri.
+// Bagian yang dibungkus <Mv> bergeser ke posisi `to` saat kotaknya disorot (lihat .gbox di style.css).
+import type { CSSProperties, FC, ReactNode } from "react";
+import type { GameId } from "../../server/src/protocol";
+
+const INK = "#10141c", PAPER = "#fffdf7", RED = "#d9381e", YELLOW = "#f2b01e", GREEN = "#2b8449", BLUE = "#2b5c9e", SHADE = "rgb(0 0 0 / .24)";
+type P = { children?: ReactNode };
+
+/** `o`: titik putar; `d`: jeda dalam milidetik */
+const Mv = ({ to, o = "100px 100px", d = 0, children }: P & { to: string; o?: string; d?: number }) =>
+  <g className="mv" style={{ "--to": to, "--o": o, "--d": `${d}ms` } as CSSProperties}>{children}</g>;
+const At = ({ x, y, r = 0, s = 1, children }: P & { x: number; y: number; r?: number; s?: number }) =>
+  <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}>{children}</g>;
+const T = ({ x = 0, y = 0, size, fill = INK, children }: P & { x?: number; y?: number; size: number; fill?: string }) =>
+  <text x={x} y={y} fontSize={size} fill={fill} fontWeight="800" textAnchor="middle" dominantBaseline="central" letterSpacing="-.04em">{children}</text>;
+
+const SUITS = {
+  h: "M0 10C-10 2-11-2-10-5.5-8-10-2-9.5 0-5 2-9.5 8-10 10-5.5 11-2 10 2 0 10z",
+  d: "M0-11.5L8.5 0 0 11.5-8.5 0z",
+  s: "M0-11C10-2 11 2 9.5 5.5 7.5 9 3 8.5 1.3 5.5L3.5 11H-3.5L-1.3 5.5C-3 8.5-7.5 9-9.5 5.5-11 2-10-2 0-11z",
+  c: "M-1.5 4.5A5.2 5.2 0 1 1-4.7-2.6 5.2 5.2 0 1 1 4.7-2.6 5.2 5.2 0 1 1 1.5 4.5L3.5 11H-3.5z",
+};
+type Suit = keyof typeof SUITS;
+const Pip = ({ k, x = 0, y = 0, s = 1, r = 0 }: { k: Suit; x?: number; y?: number; s?: number; r?: number }) =>
+  <path d={SUITS[k]} transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} fill={k === "h" || k === "d" ? RED : INK} />;
+
+/** Kartu berpusat di 0,0 */
+const Slab = ({ w, h, fill = PAPER, children }: P & { w: number; h: number; fill?: string }) => <>
+  <rect x={-w / 2 + 4} y={-h / 2 + 5} width={w} height={h} rx={w * .1} fill={SHADE} />
+  <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={w * .1} fill={fill} />
+  {children}
+</>;
+const Play = ({ rank, k, w = 64, children }: P & { rank: string; k: Suit; w?: number }) => {
+  const h = w * 1.42, c = k === "h" || k === "d" ? RED : INK, f = w * .27;
+  return (
+    <Slab w={w} h={h}>
+      {[0, 180].map((r) => <g key={r} transform={`rotate(${r})`}><T x={-w / 2 + w * .17} y={-h / 2 + w * .2} size={f} fill={c}>{rank}</T><Pip k={k} x={-w / 2 + w * .17} y={-h / 2 + w * .43} s={w * .0085} /></g>)}
+      {children ?? <Pip k={k} s={w * .026} />}
+    </Slab>
+  );
+};
+const Back = ({ w = 64, fill = BLUE }: { w?: number; fill?: string }) => {
+  const h = w * 1.42;
+  return <Slab w={w} h={h}><rect x={-w / 2 + 4} y={-h / 2 + 4} width={w - 8} height={h - 8} rx={w * .06} fill={fill} />
+    {[-1, 0, 1].map((i) => <g key={i} transform={`translate(0 ${i * w * .4})`} fill="none" stroke={PAPER} strokeWidth="2.5"><path d={`M0 ${-w * .17}L${w * .3} 0 0 ${w * .17} ${-w * .3} 0z`} /></g>)}</Slab>;
+};
+
+const PIPS: [number, number][][] = [[], [[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]];
+const Dots = ({ n, g, r, y = 0, fill = INK }: { n: number; g: number; r: number; y?: number; fill?: string }) => <>{PIPS[n].map(([a, b], i) => <circle key={i} cx={a * g} cy={y + b * g} r={r} fill={fill} />)}</>;
+const Die = ({ n, w }: { n: number; w: number }) => <>
+  <rect x={-w / 2 + 3} y={-w / 2 + 6} width={w} height={w} rx={w * .2} fill={SHADE} />
+  <rect x={-w / 2} y={-w / 2} width={w} height={w} rx={w * .2} fill={PAPER} /><Dots n={n} g={w * .27} r={w * .095} />
+</>;
+
+/* ---------- UNO ---------- */
+const Satu = () => {
+  const cards: [number, string, ReactNode][] = [
+    [-35, YELLOW, <T key="a" size={62} fill={INK}>7</T>],
+    [-12, GREEN, <g key="b" fill="none" stroke={PAPER} strokeWidth="8"><circle r="21" /><path d="M-15 15L15-15" /></g>],
+    [12, "#2a65b8", <T key="c" size={50} fill={PAPER}>+2</T>],
+    [35, INK, <g key="d">{[RED, YELLOW, GREEN, "#2a65b8"].map((c, i) => <path key={c} d="M2-2V-28A26 26 0 0 1 28-2z" fill={c} transform={`rotate(${i * 90})`} />)}</g>],
+  ];
+  return <>
+    <path d="M0 0H200L0 130z" fill="#e9573a" />
+    {cards.map(([a, c, g], i) => (
+      <Mv key={a} to={`rotate(${a * .16}deg)`} o="100px 218px" d={i * 30}>
+        <g transform={`rotate(${a} 100 218)`}><At x={100} y={98}><Slab w={76} h={112}><rect x="-32" y="-50" width="64" height="100" rx="6" fill={c} />{g}</Slab></At></g>
+      </Mv>
+    ))}
+    <path d="M46 200C44 178 60 168 78 172L122 176C146 176 152 188 152 200z" fill="#8f5230" />
+    <path d="M74 200L88 156C92 145 109 149 106 161L98 200z" fill="#a9673f" /><path d="M91 158C94 150 104 152 102 160L100 166C96 162 92 163 90 165z" fill="#dba27c" />
+  </>;
+};
+
+/* ---------- Capsa ---------- */
+const Capsa = () => <>
+  <path d="M0 200V96L200 20V200z" fill="#1b6448" />
+  {(["J", "Q", "K", "A"] as const).map((r, i) => (
+    <Mv key={r} to={`translate(${-10 + i * 2}px, ${-6}px)`} d={i * 30}><At x={30 + i * 36} y={74 - i * 7} r={-18 + i * 6}><Play rank={r} k={(["s", "h", "c", "s"] as const)[i]} w={70} /></At></Mv>
+  ))}
+  <Mv to="translate(-8px, -8px) rotate(-7deg) scale(1.06)" o="118px 132px"><At x={122} y={142} r={11}><Play rank="3" k="d" w={98}><g>{[-1, 0, 1].map((i) => <Pip key={i} k="d" y={i * 39} s={1.5} />)}</g></Play></At></Mv>
+</>;
+
+/* ---------- Blackjack ---------- */
+const Jack = () => <g>
+  <rect x="-27" y="-50" width="54" height="100" fill="#f6e3b4" />
+  <path d="M-27 50V28C-20 14-10 12 0 12S20 14 27 28V50z" fill={RED} /><path d="M-11 12L0 40 11 12z" fill={YELLOW} /><path d="M-27 34L-10 50H-27zM27 34L10 50H27z" fill={BLUE} />
+  <path d="M-19 14V-14H19V14C15 20 11 14 10 8H-10C-11 14-15 20-19 14z" fill="#5a2a18" />
+  <path d="M-12-14H12V2C12 12 5 17 0 17S-12 12-12 2z" fill="#e9b48a" />
+  <path d="M-22-16C-20-34-8-38 4-36 18-34 22-26 22-16z" fill={BLUE} /><rect x="-23" y="-19" width="46" height="8" rx="3" fill={YELLOW} />
+  <path d="M10-34C14-50 28-48 25-34 24-26 16-24 12-26z" fill={RED} />
+  <path d="M-8-5H-3M3-5H8" stroke={INK} strokeWidth="2.6" strokeLinecap="round" /><path d="M0-4V4L-3 5M-4 10H4" stroke={INK} strokeWidth="1.8" fill="none" strokeLinecap="round" />
+</g>;
+const Blackjack = () => <>
+  <circle cx="100" cy="104" r="82" fill="#22356a" /><circle cx="100" cy="104" r="68" fill="none" stroke="#3a5196" strokeWidth="3" strokeDasharray="2 9" strokeLinecap="round" />
+  <Mv to="translate(-4px, 2px) rotate(-4deg)" o="80px 180px"><At x={64} y={94} r={-13}><Play rank="J" k="h" w={94}><Jack /></Play></At></Mv>
+  <Mv to="translate(3px, -8px) rotate(6deg)" o="130px 190px"><At x={144} y={118} r={12}><Play rank="A" k="s" w={94}><Pip k="s" s={2.9} /></Play></At></Mv>
+</>;
+
+/* ---------- Monopoly: papan isometrik ---------- */
+const iso = (x: number, y: number, z = 0) => `${(100 + (x - y) * .866).toFixed(1)} ${(62 + (x + y) * .5 - z).toFixed(1)}`;
+const Quad = ({ p, fill }: { p: [number, number, number?][]; fill: string }) => <path d={`M${p.map((q) => iso(...q)).join("L")}z`} fill={fill} />;
+const Box = ({ x, y, w, d, h, c, z = 0 }: { x: number; y: number; w: number; d: number; h: number; z?: number; c: [string, string, string] }) => <>
+  <Quad p={[[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]]} fill={c[0]} />
+  <Quad p={[[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]]} fill={c[1]} />
+  <Quad p={[[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]]} fill={c[2]} />
+</>;
+const Rumah = ({ x, y, c, roof }: { x: number; y: number; c: [string, string, string]; roof: [string, string] }) => <>
+  <Box x={x} y={y} w={24} d={24} h={18} c={c} />
+  <Quad p={[[x + 24, y, 18], [x + 24, y + 24, 18], [x + 24, y + 12, 34]]} fill={c[2]} />
+  <Quad p={[[x - 2, y + 26, 17], [x + 26, y + 26, 17], [x + 26, y + 12, 35], [x - 2, y + 12, 35]]} fill={roof[0]} />
+  <Quad p={[[x - 2, y - 2, 17], [x + 26, y - 2, 17], [x + 26, y + 12, 35], [x - 2, y + 12, 35]]} fill={roof[1]} />
+  <Quad p={[[x + 8, y + 24], [x + 15, y + 24], [x + 15, y + 24, 11], [x + 8, y + 24, 11]]} fill={INK} />
+</>;
+const Juragan = () => {
+  const strip = ["#8a5a34", "#2f9fb8", "#c2408f", "#e07b1a", RED];
+  return <>
+    <Quad p={[[-30, -30], [150, -30], [150, 150], [-30, 150]]} fill="#5aa9bd" />
+    <Box x={-20} y={-20} w={140} d={140} h={6} z={-6} c={["#f6efdc", "#c9b98f", "#b5a477"]} />
+    <Quad p={[[-20, -20], [88, -20], [88, 88], [-20, 88]]} fill="#cfe6cf" />
+    {strip.map((c, i) => <g key={c}>
+      <Quad p={[[-20 + i * 21.6, 88], [1.6 + i * 21.6, 88], [1.6 + i * 21.6, 96], [-20 + i * 21.6, 96]]} fill={c} />
+      <Quad p={[[88, -20 + i * 21.6], [96, -20 + i * 21.6], [96, 1.6 + i * 21.6], [88, 1.6 + i * 21.6]]} fill={strip[4 - i]} />
+      <path d={`M${iso(1.6 + i * 21.6, 88)}L${iso(1.6 + i * 21.6, 120)}M${iso(88, 1.6 + i * 21.6)}L${iso(120, 1.6 + i * 21.6)}`} stroke={INK} strokeWidth="1.4" />
+    </g>)}
+    <path d={`M${iso(-20, 88)}L${iso(88, 88)}L${iso(88, -20)}`} stroke={INK} strokeWidth="1.4" fill="none" />
+    <Mv to="translate(0, -9px)"><Box x={-12} y={-12} w={34} d={34} h={74} c={["#f08a6e", RED, "#a82812"]} />
+      {[14, 32, 50].map((z) => <g key={z}>{[0, 1].map((k) => <g key={k}><Quad p={[[-7 + k * 15, 22, z], [2 + k * 15, 22, z], [2 + k * 15, 22, z + 10], [-7 + k * 15, 22, z + 10]]} fill="#ffe3a0" /><Quad p={[[22, -7 + k * 15, z], [22, 2 + k * 15, z], [22, 2 + k * 15, z + 10], [22, -7 + k * 15, z + 10]]} fill="#f2b01e" /></g>)}</g>)}</Mv>
+    <Mv to="translate(0, -12px)" d={70}><Rumah x={50} y={-4} c={["#fff", "#f6efdc", "#d8caa3"]} roof={[GREEN, "#1f6637"]} /></Mv>
+    <Mv to="translate(0, -12px)" d={120}><Rumah x={-6} y={50} c={["#fff", "#f6efdc", "#d8caa3"]} roof={[BLUE, "#1f4679"]} /></Mv>
+    <Mv to="translate(0, -15px)" d={170}><Rumah x={50} y={50} c={["#fff", "#f6efdc", "#d8caa3"]} roof={[YELLOW, "#c78a08"]} /></Mv>
+  </>;
+};
+
+/* ---------- Mahjong ---------- */
+const Batu = ({ children }: P) => <>
+  <rect x="-31" y="-52" width="70" height="106" rx="10" fill={SHADE} />
+  <rect x="-34" y="-62" width="68" height="110" rx="10" fill="#0f4f31" /><rect x="-34" y="-55" width="68" height="103" rx="10" fill="#d9cfae" /><rect x="-34" y="-48" width="68" height="96" rx="9" fill={PAPER} />
+  {children}
+</>;
+const Mahjong = () => <>
+  {[0, 1, 2, 3, 4, 5].map((i) => <g key={i} transform={`translate(${-14 + i * 40} 8)`}><rect width="37" height="56" rx="6" fill="#d9cfae" /><rect width="37" height="46" rx="6" fill="#0f4f31" /><rect x="5" y="5" width="27" height="33" rx="3" fill="none" stroke="#2f8f63" strokeWidth="2.5" /></g>)}
+  <Mv to="translate(-5px, 4px) rotate(-3deg)"><At x={38} y={142} r={-5}><Batu>{[-1, 0, 1].map((i) => [-1, 1].map((j) => <g key={`${i}${j}`} transform={`translate(${i * 18} ${j * 21})`}><rect x="-4.5" y="-17" width="9" height="34" rx="4.5" fill={i ? GREEN : RED} /><path d="M-4.5 0H4.5" stroke={PAPER} strokeWidth="2.5" /></g>))}</Batu></At></Mv>
+  <Mv to="translate(5px, 4px) rotate(3deg)"><At x={164} y={142} r={5}><Batu>{([[-15, -26, BLUE], [15, -26, GREEN], [0, 0, RED], [-15, 26, GREEN], [15, 26, BLUE]] as const).map(([x, y, c]) => <g key={`${x}${y}`}><circle cx={x} cy={y} r="11" fill={c} /><circle cx={x} cy={y} r="6.5" fill={PAPER} /><circle cx={x} cy={y} r="3" fill={c} /></g>)}</Batu></At></Mv>
+  <Mv to="translate(0, -26px)"><At x={101} y={132}><Batu><g fill="none" stroke={RED} strokeWidth="8" strokeLinecap="square"><path d="M-19-15H19V11H-19zM0-33V35" /></g></Batu></At></Mv>
+</>;
+
+/* ---------- Gaple ---------- */
+const Domino = ({ a, b }: { a: number; b: number }) => <>
+  <rect x="-22" y="-44" width="50" height="96" rx="9" fill={SHADE} /><rect x="-25" y="-49" width="50" height="98" rx="9" fill={PAPER} />
+  <path d="M-17 0H17" stroke={INK} strokeWidth="2.5" /><Dots n={a} g={12} r={5} y={-24} /><Dots n={b} g={12} r={5} y={24} />
+</>;
+const Gaple = () => <>
+  <g stroke="#c97f1c" strokeWidth="3" fill="none"><path d="M-10 40Q70 20 210 52M-10 92Q90 112 210 84M-10 150Q80 130 210 158M-10 186Q110 200 210 184" /></g>
+  <g transform="rotate(-14 100 100)">
+    <At x={4} y={62} r={90}><Domino a={3} b={6} /></At><At x={80} y={62}><Domino a={6} b={6} /></At><At x={156} y={62} r={90}><Domino a={2} b={6} /></At>
+    <At x={182} y={137}><Domino a={2} b={5} /></At>
+    <Mv to="translate(17px, 0) rotate(16deg)" o="91px 161px"><At x={91} y={161} r={74}><Domino a={5} b={1} /></At></Mv>
+  </g>
+</>;
+
+/* ---------- Remi: kartu yang kurang masuk ke serinya ---------- */
+const Remi = () => <>
+  <path d="M200 0V200H60z" fill="#7d459a" />
+  <g transform="rotate(-9 100 100)">
+    {[0, 1, 2].map((i) => <At key={i} x={64 + i * 36} y={200}><Play rank="9" k={(["s", "d", "c"] as const)[i]} w={78} /></At>)}
+    <At x={22} y={102}><Play rank="4" k="h" w={78} /></At><At x={64} y={102}><Play rank="5" k="h" w={78} /></At>
+    <Mv to="translate(-15px, 46px) rotate(-14deg)" o="126px 56px"><At x={126} y={56} r={14}><Play rank="6" k="h" w={78} /></At></Mv>
+    <At x={158} y={102}><Play rank="7" k="h" w={78} /></At>
+  </g>
+</>;
+
+/* ---------- Cangkulan: cangkul sungguhan menggali kartu ---------- */
+const Cangkul = () => <>
+  <circle cx="44" cy="46" r="24" fill="#ffe3a0" />
+  <path d="M0 118Q50 96 104 112T200 100V200H0z" fill="#8a431f" />
+  <Mv to="translate(-10px, -20px) rotate(-16deg)" d={160}><At x={42} y={114} r={-24}><Play rank="8" k="c" w={52} /></At></Mv>
+  <Mv to="translate(8px, -24px) rotate(14deg)" d={200}><At x={96} y={116} r={16}><Play rank="Q" k="d" w={52} /></At></Mv>
+  <path d="M0 142Q30 124 64 140T128 138 200 128V200H0z" fill="#6b3115" />
+  <g fill="#8a431f"><circle cx="30" cy="166" r="5" /><circle cx="84" cy="178" r="7" /><circle cx="156" cy="160" r="5" /><circle cx="180" cy="184" r="6" /></g>
+  <Mv to="rotate(24deg)" o="196px 74px">
+    <path d="M206 58L92 34" stroke="#3f1c0a" strokeWidth="14" strokeLinecap="round" /><path d="M206 56L92 32" stroke="#e8b26a" strokeWidth="9" strokeLinecap="round" />
+    <path d="M84 20L106 25 100 50 78 46z" fill="#2c3444" /><path d="M80 40L103 45C98 78 84 104 62 124 46 116 40 108 36 100 60 84 74 64 80 40z" fill="#5b677d" /><path d="M36 100C40 108 46 116 62 124L57 128C44 122 36 114 31 104z" fill="#dfe5ee" />
+  </Mv>
+  <Mv to="translate(-12px, -16px)" d={180}><g fill="#6b3115"><circle cx="24" cy="126" r="6" /><circle cx="66" cy="130" r="4" /></g></Mv>
+</>;
+
+/* ---------- Poker ---------- */
+const Chip = ({ y, c }: { y: number; c: string }) => <g transform={`translate(0 ${y})`}>
+  <path d="M-31 0V11A31 13 0 0 0 31 11V0z" fill={c} /><path d="M-31 3V11A31 13 0 0 0 31 11V3A31 13 0 0 1-31 3z" fill="rgb(0 0 0 / .22)" />
+  <path d="M-20 10V21L-9 23.5V12zM9 12V23.5L20 21V10z" fill={PAPER} /><ellipse rx="31" ry="13" fill={c} /><ellipse rx="20" ry="8" fill="none" stroke={PAPER} strokeWidth="2.5" strokeDasharray="7 5" />
+</g>;
+const Stack = ({ x, y, n, c, hop }: { x: number; y: number; n: number; c: string[]; hop: number }) => <g transform={`translate(${x} ${y})`}>
+  <ellipse cx="7" cy="16" rx="36" ry="15" fill={SHADE} />
+  {Array.from({ length: n }, (_, i) => { const chip = <Chip key={i} y={-i * 11} c={c[i % c.length]} />; return i >= n - 2 ? <Mv key={i} to={`translate(0, ${-hop * (i - n + 3)}px)`} d={i * 25}>{chip}</Mv> : chip; })}
+</g>;
+const Poker = () => <>
+  <ellipse cx="100" cy="190" rx="160" ry="104" fill="#9a2346" />
+  <Mv to="rotate(-7deg)" o="70px 190px"><At x={66} y={72} r={-16}><Play rank="A" k="h" w={78} /></At></Mv>
+  <Mv to="rotate(7deg)" o="90px 190px"><At x={116} y={66} r={6}><Play rank="K" k="s" w={78} /></At></Mv>
+  <Stack x={158} y={132} n={7} c={[INK, "#38425a"]} hop={9} />
+  <Stack x={50} y={150} n={3} c={[BLUE, "#4a80c8"]} hop={7} />
+  <Stack x={104} y={168} n={5} c={[YELLOW, RED]} hop={10} />
+</>;
+
+/* ---------- Ludo ---------- */
+const Bidak = ({ c, dark }: { c: string; dark: string }) => <>
+  <ellipse cx="6" cy="38" rx="32" ry="12" fill={SHADE} />
+  <path d="M-28 32C-28 18-12 12-9-14H9C12 12 28 18 28 32A28 10 0 0 1-28 32z" fill={c} /><path d="M4-14H9C12 12 28 18 28 32A28 10 0 0 1 8 41.5C14 20 6 8 4-14z" fill={dark} />
+  <ellipse cy="-14" rx="15" ry="5" fill={dark} /><circle cy="-32" r="19" fill={c} /><path d="M6-50A19 19 0 0 1 5-14C14-22 15-40 6-50z" fill={dark} /><circle cx="-7" cy="-39" r="4.5" fill="#fff" opacity=".75" />
+</>;
+const Ludo = () => {
+  const u = 17, homes: [number, number, string][] = [[0, 0, RED], [9, 0, GREEN], [0, 9, BLUE], [9, 9, YELLOW]];
+  return <>
+    <g transform="rotate(-18 100 100) translate(-46 -58)">
+      <rect x="5" y="7" width={u * 15} height={u * 15} fill={SHADE} /><rect width={u * 15} height={u * 15} fill={PAPER} />
+      <g stroke="#a9a28d" strokeWidth="1.3">{Array.from({ length: 16 }, (_, i) => <path key={i} d={i < 6 || i > 9 ? `M${i * u} ${6 * u}V${9 * u}M${6 * u} ${i * u}H${9 * u}` : `M${i * u} 0V${15 * u}M0 ${i * u}H${15 * u}`} />)}</g>
+      <rect x={u} y={7 * u} width={5 * u} height={u} fill={RED} /><rect x={7 * u} y={u} width={u} height={5 * u} fill={GREEN} /><rect x={7 * u} y={9 * u} width={u} height={5 * u} fill={BLUE} /><rect x={9 * u} y={7 * u} width={5 * u} height={u} fill={YELLOW} />
+      {homes.map(([x, y, c]) => <g key={c} transform={`translate(${x * u} ${y * u})`}><rect width={6 * u} height={6 * u} fill={c} /><rect x={u} y={u} width={4 * u} height={4 * u} rx="8" fill={PAPER} />{[2, 4].map((a) => [2, 4].map((b) => <circle key={`${a}${b}`} cx={a * u} cy={b * u} r="10" fill={c} />))}</g>)}
+      <g transform={`translate(${7.5 * u} ${7.5 * u})`}>{[RED, GREEN, YELLOW, BLUE].map((c, i) => <path key={c} d={`M0 0L${-1.5 * u} ${1.5 * u}V${-1.5 * u}z`} fill={c} transform={`rotate(${i * 90})`} />)}</g>
+    </g>
+    <Mv to="translate(-10px, 6px) rotate(-200deg)" o="50px 152px"><At x={50} y={152} r={14}><Die n={6} w={50} /></At></Mv>
+    <Mv to="translate(-12px, -30px)" d={60}><At x={136} y={132} s={1.35}><Bidak c={RED} dark="#a82812" /></At></Mv>
+  </>;
+};
+
+/* ---------- Congklak ---------- */
+const Biji = ({ x, y, r = 0 }: { x: number; y: number; r?: number }) => <g transform={`translate(${x} ${y}) rotate(${r})`}><ellipse rx="7.5" ry="5.5" fill="#fff4dc" /><path d="M-4.5 0Q0 2 4.5 0" stroke="#b08a55" strokeWidth="1.7" fill="none" /></g>;
+const Congklak = () => <>
+  <path d="M0 0H200V40Q100 70 0 34z" fill="#148086" />
+  <g transform="rotate(-20 100 112)">
+    <rect x="-52" y="66" width="330" height="112" rx="54" fill={SHADE} /><rect x="-58" y="62" width="330" height="108" rx="54" fill="#6f3a17" /><rect x="-58" y="54" width="330" height="106" rx="53" fill="#b86b32" />
+    <rect x="-50" y="61" width="314" height="92" rx="46" fill="none" stroke="#d9925a" strokeWidth="2.5" />
+    <ellipse cx="-8" cy="107" rx="29" ry="36" fill="#5a2c10" /><ellipse cx="-8" cy="111" rx="25" ry="31" fill="#7d4320" />
+    {[0, 1, 2, 3].map((i) => [0, 1].map((j) => <g key={`${i}${j}`} transform={`translate(${48 + i * 45} ${84 + j * 46})`}><circle r="19" fill="#5a2c10" /><circle cy="3" r="16" fill="#7d4320" /></g>))}
+    <Biji x={-14} y={98} r={20} /><Biji x={0} y={110} r={-30} /><Biji x={-14} y={120} r={70} /><Biji x={2} y={126} />
+    <Biji x={44} y={82} r={30} /><Biji x={53} y={92} r={-20} /><Biji x={92} y={128} r={10} /><Biji x={138} y={84} r={-40} /><Biji x={133} y={94} r={12} /><Biji x={144} y={134} r={50} /><Biji x={134} y={128} /><Biji x={186} y={86} r={15} />
+  </g>
+  {([[62, 26, 10, -17, 82], [100, 12, -30, -9, 72], [134, 30, 40, 1, 40], [166, 10, 0, 10, 48]] as const).map(([x, y, r, dx, dy], i) => <Mv key={x} to={`translate(${dx}px, ${dy}px) rotate(60deg)`} o={`${x}px ${y}px`} d={i * 60}><g transform={`translate(${x} ${y}) scale(1.5) translate(${-x} ${-y})`}><Biji x={x} y={y} r={r} /></g></Mv>)}
+</>;
+
+/* ---------- XOX ---------- */
+const Xox = () => {
+  const X = ({ x, y }: { x: number; y: number }) => <path d={`M${x - 17} ${y - 18}L${x + 18} ${y + 17}M${x + 17} ${y - 17}L${x - 18} ${y + 18}`} stroke={RED} strokeWidth="13" strokeLinecap="round" />;
+  const O = ({ x, y }: { x: number; y: number }) => <circle cx={x} cy={y} r="18" stroke={BLUE} strokeWidth="12" fill="none" />;
+  return <g transform="rotate(-7 100 100)">
+    <path d="M71 4Q68 100 73 198M131 2Q134 100 129 200M2 71Q100 68 200 73M0 131Q100 134 198 129" stroke={INK} strokeWidth="8" strokeLinecap="round" fill="none" />
+    <X x={38} y={38} /><O x={101} y={36} /><X x={101} y={101} /><O x={37} y={102} /><O x={164} y={37} /><X x={165} y={166} /><O x={102} y={166} />
+    <path className="ln" pathLength="1" d="M8 10L194 194" stroke={INK} strokeWidth="9" strokeLinecap="round" />
+  </g>;
+};
+
+/* ---------- Ular Tangga ---------- */
+const Ular = () => <>
+  <g transform="rotate(12 100 100)">
+    {Array.from({ length: 25 }, (_, i) => { const x = i % 5, y = Math.floor(i / 5); return <g key={i} transform={`translate(${-30 + x * 52} ${-30 + y * 52})`}>{(x + y) % 2 === 0 && <rect width="52" height="52" fill="#dbe9a4" />}<T x={12} y={13} size={14} fill="#5d7424">{(4 - y) * 5 + (y % 2 ? 4 - x : x) + 31}</T></g>; })}
+    <g stroke="#7a3c12" strokeLinecap="round"><path d="M126 210L164 6M156 216L194 12" strokeWidth="9" /><path d="M160 32L189 37M155 62L184 67M149 92L178 97M143 122L172 127M138 152L167 157M132 182L161 187" strokeWidth="7" /></g>
+  </g>
+  <path d="M212 158C150 196 118 176 122 138 126 100 74 96 66 128 58 164 8 162 14 112 18 82 40 70 58 62" stroke={SHADE} strokeWidth="32" strokeLinecap="round" fill="none" transform="translate(5 7)" />
+  <path d="M212 158C150 196 118 176 122 138 126 100 74 96 66 128 58 164 8 162 14 112 18 82 40 70 58 62" stroke="#6c3483" strokeWidth="32" strokeLinecap="round" fill="none" />
+  <path d="M212 158C150 196 118 176 122 138 126 100 74 96 66 128 58 164 8 162 14 112 18 82 40 70 50 65" stroke={YELLOW} strokeWidth="13" strokeDasharray="13 15" fill="none" />
+  <Mv to="translate(8px, -5px) rotate(-10deg)" o="50px 66px">
+    <Mv to="translate(13px, -5px)" d={90}><path d="M74 48L110 32M103 35L114 38M103 35L108 22" stroke={RED} strokeWidth="4.5" strokeLinecap="round" fill="none" /></Mv>
+    <path d="M38 62C36 40 60 22 82 26 100 30 104 44 94 56 82 70 62 82 48 78z" fill="#6c3483" /><path d="M66 74C80 68 92 58 97 50" stroke="#3f1b50" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+    <circle cx="66" cy="36" r="9.5" fill="#fff" /><circle cx="69" cy="36" r="4.5" fill={INK} /><circle cx="84" cy="50" r="8" fill="#fff" /><circle cx="87" cy="49" r="4" fill={INK} />
+  </Mv>
+</>;
+
+/* ---------- Billiard ---------- */
+const Bola8 = ({ c, n, band }: { c: string; n: string; band?: boolean }) => <>
+  <ellipse cx="6" cy="9" rx="29" ry="28" fill={SHADE} /><circle r="28" fill={band ? PAPER : c} />{band && <path d="M-25-13H25A28 28 0 0 1 25 13H-25A28 28 0 0 1-25-13z" fill={c} />}
+  <circle r="13" fill={PAPER} /><T size={18}>{n}</T><path d="M-17-13A22 22 0 0 1-6-21" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" fill="none" opacity=".8" />
+</>;
+const Pool = () => <>
+  <path d="M0 0H200V200H164V52A16 16 0 0 0 148 36H0z" fill="#6f3a17" /><path d="M0 26H140L150 36H0zM174 60V200H164V50z" fill="#134e78" />
+  <g fill="#f3d9a4"><path d="M36 8l4 5-4 5-4-5zM92 8l4 5-4 5-4-5zM188 96l4 5-4 5-4-5zM188 152l4 5-4 5-4-5z" /></g>
+  <circle cx="164" cy="36" r="29" fill="#c9a14a" /><circle cx="163" cy="37" r="24" fill={INK} />
+  <At x={52} y={78} s={.86}><Bola8 c={YELLOW} n="1" /></At><At x={138} y={164} s={.86}><Bola8 c={RED} n="11" band /></At>
+  <Mv to="translate(46px, -46px) rotate(50deg)" o="104px 97px" d={110}><At x={104} y={97} s={1.08}><Bola8 c={INK} n="8" /></At></Mv>
+  <Mv to="translate(17px, -17px)"><path d="M-14 214L62 138" stroke={SHADE} strokeWidth="12" transform="translate(6 8)" /><path d="M-16 212L42 154" stroke="#e8b26a" strokeWidth="13" /><path d="M-20 216L14 182" stroke="#3f1c0a" strokeWidth="15" /><path d="M42 154L58 138" stroke={PAPER} strokeWidth="11" /><path d="M57 139L62 134" stroke="#2a65b8" strokeWidth="11" /></Mv>
+</>;
+
+/* ---------- Mini Soccer ---------- */
+const Pion = ({ c, d, n }: { c: string; d: string; n: string }) => <><ellipse cx="4" cy="12" rx="25" ry="24" fill={SHADE} /><circle cy="6" r="24" fill={d} /><circle r="24" fill={c} /><circle r="18" fill="none" stroke="#fff" strokeWidth="2.5" /><T size={22} fill="#fff">{n}</T></>;
+const Bola = () => <>
+  {[0, 2, 4].map((i) => <path key={i} d={`M${-60 + i * 50} 200L${-10 + i * 50} 0H${40 + i * 50}L${-10 + i * 50} 200z`} fill="#5cae4c" />)}
+  <path d="M10 210V108Q10 96 22 96H178Q190 96 190 108V210" fill="none" stroke="#fff" strokeWidth="4.5" /><path d="M0 60H200" stroke="#fff" strokeWidth="4.5" />
+  <path d="M36 60L46 6H154L164 60z" fill="rgb(16 20 28 / .28)" /><path d="M46 60L54 8M62 60L67 8M78 60L81 8M94 60L95 8M110 60L108 8M126 60L122 8M142 60L135 8M156 60L148 8M42 24H158M39 42H161" stroke="#fff" strokeWidth="1.7" opacity=".85" /><path d="M34 62V8H166V62" fill="none" stroke="#fff" strokeWidth="7" strokeLinejoin="round" />
+  <Mv to="translate(-22px, 2px)"><At x={84} y={80}><Pion c={YELLOW} d="#a36f04" n="1" /></At></Mv>
+  <At x={162} y={144}><Pion c={YELLOW} d="#a36f04" n="5" /></At>
+  <Mv to="translate(12px, -14px)"><At x={46} y={166} s={1.15}><Pion c={RED} d="#8d200c" n="9" /></At></Mv>
+  <Mv to="translate(34px, -92px) rotate(190deg)" o="98px 128px" d={70}><At x={98} y={128}><ellipse cx="4" cy="6" rx="18" ry="17" fill={SHADE} /><circle r="17" fill="#fff" /><path d="M0-8L7.6-2.5 4.7 6.5H-4.7L-7.6-2.5z" fill={INK} /><path d="M0-8V-17M7.6-2.5L16-5M4.7 6.5L10 14M-4.7 6.5L-10 14M-7.6-2.5L-16-5" stroke={INK} strokeWidth="2.2" /></At></Mv>
+</>;
+
+/* ---------- Jalur Rempah ---------- */
+const HEX = "M0-34L29.4-17V17L0 34-29.4 17V-17z";
+const Pulau = ({ x, y, c, d, children }: P & { x: number; y: number; c: string; d: string }) => <g transform={`translate(${x} ${y})`}><path d={HEX} fill={d} transform="translate(0 9)" /><path d={HEX} fill={c} stroke="#f7e3b1" strokeWidth="4" />{children}</g>;
+export const Rempah = () => <>
+  <circle cx="150" cy="52" r="34" fill="#ffe3a0" /><path d="M0 84H200V200H0z" fill="#14607f" />
+  <g stroke="#3d93b3" strokeWidth="3.5" strokeLinecap="round" fill="none"><path d="M126 98H178M150 110H200M8 98H30M170 128H190" /></g>
+  <Mv to="translate(-20px, 4px) rotate(-3deg)" o="124px 120px">
+    <path d="M116 22V108M146 34V108" stroke="#3f1c0a" strokeWidth="4.5" /><path d="M112 26C86 48 78 74 74 98H112z" fill={PAPER} /><path d="M120 24C142 42 140 72 138 98H120z" fill={RED} /><path d="M150 38C168 54 172 78 172 98H150z" fill={PAPER} />
+    <path d="M56 100L74 106H178L190 94C188 118 176 130 162 132H92C76 130 64 118 56 100z" fill="#6f3a17" /><path d="M70 110H184L181 116H74z" fill={YELLOW} />
+  </Mv>
+  <path d="M44 132Q60 124 76 132T108 132 140 132 172 132 204 132V200H44z" fill="#14607f" /><path d="M60 133Q68 128 76 132T108 132 140 132 172 132 204 132" stroke="#3d93b3" strokeWidth="3.5" fill="none" />
+  <Pulau x={30} y={132} c={GREEN} d="#174f2b"><path d="M0 18V-4M0-4C-16-14-20-4-20 0M0-4C16-14 20-4 20 0M0-4C-8-22-2-24 2-22" stroke="#f7e3b1" strokeWidth="5" strokeLinecap="round" fill="none" /></Pulau>
+  <Pulau x={62} y={186} c="#e0852a" d="#8f4c0e"><circle cy="-6" r="15" fill="#7d2d12" /><path d="M-10-14Q0-2 10-14M-13-3Q0 9 12-3" stroke={RED} strokeWidth="4" fill="none" /></Pulau>
+  <Pulau x={124} y={186} c="#8fb84a" d="#4f6d1e"><path d="M-14 6L-4-18 4-4 10-14 18 6z" fill="#4a5a66" /></Pulau>
+  <Pulau x={186} y={186} c={YELLOW} d="#9a6a04"><path d="M-10 4V-16M0 4V-20M10 4V-16" stroke="#7a4a08" strokeWidth="5" strokeLinecap="round" /></Pulau>
+</>;
+
+/** g: warna latar gambar, b: warna pita nama, t: warna tulisannya */
+export const ART: Record<GameId, { g: string; b: string; t: string; Draw: FC }> = {
+  satu: { g: "#d9381e", b: "#8d1d0a", t: "#fff", Draw: Satu },
+  capsa: { g: "#14503a", b: "#0c3425", t: "#fff", Draw: Capsa },
+  blackjack: { g: "#16213f", b: "#f2b01e", t: INK, Draw: Blackjack },
+  juragan: { g: "#8ecfe0", b: "#154a5a", t: "#fff", Draw: Juragan },
+  mahjong: { g: "#2f8f63", b: "#fffdf7", t: INK, Draw: Mahjong },
+  gaple: { g: "#e09a2b", b: "#6b3115", t: "#fff", Draw: Gaple },
+  remi: { g: "#6c3483", b: "#3f1b50", t: "#fff", Draw: Remi },
+  cangkul: { g: "#f0a05a", b: "#43200d", t: "#fff", Draw: Cangkul },
+  poker: { g: "#7d1733", b: "#4b0a1c", t: "#fff", Draw: Poker },
+  ludo: { g: "#f3e3b8", b: "#2b8449", t: "#fff", Draw: Ludo },
+  congklak: { g: "#0d6b70", b: "#6f3a17", t: "#fff", Draw: Congklak },
+  xox: { g: "#f2b01e", b: "#1f4679", t: "#fff", Draw: Xox },
+  ular: { g: "#c5da82", b: "#6c3483", t: "#fff", Draw: Ular },
+  pool: { g: "#1d6fa8", b: "#0f3f63", t: "#fff", Draw: Pool },
+  bola: { g: "#4b9b3e", b: "#fffdf7", t: INK, Draw: Bola },
+};
+
+export function Art({ id }: { id: GameId }) {
+  const { g, Draw } = ART[id];
+  return <svg className="gart" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style={{ background: g }}><Draw /></svg>;
+}

@@ -1,14 +1,17 @@
 import { useState } from "react";
+import { Art } from "./Art";
 import { BEST_OF, FIRST_TO, matchMode, readMode } from "../../server/src/pitch";
-import { SEATS, seatsText } from "../../server/src/seats";
+import { seatsText } from "../../server/src/seats";
 import { KILAT, THEMES, type ThemeId } from "../../server/src/juragan-data";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { CLASH, GOALS, goalOf, HOUSE, modeName, modeOf, presetOf, PRESETS, rulesOf, type RuleId, type Rules } from "../../server/src/uno-rules";
 import { MahjongGuide } from "./Guide";
+import { Modal } from "./Modal";
 import { CardGuide } from "./MonopolyCards";
 import { send } from "./net";
+import { Tiles } from "./Tiles";
 
-interface Option { id: string; name: string; about: string; /** Jumlah pemain */ seats?: string; off?: boolean }
+interface Option { id: string; name: string; about: string }
 /** Tema sekeluarga (WNI Simulator) jadi satu pilihan; modenya dipilih di bawahnya */
 const siblings = (id: ThemeId) => Object.values(THEMES).filter((t) => t.id === id || (t.family && t.family === THEMES[id].family));
 const FAMILIES: Option[] = Object.values(THEMES).filter((t) => siblings(t.id)[0] === t)
@@ -20,7 +23,7 @@ const ENDS: Option[] = [
   { id: "30", name: "30 putaran", about: "Berhenti setelah 30 putaran, yang paling kaya menang." },
   { id: "x", name: "Sampai bangkrut", about: "Main terus sampai tinggal satu pemain. Mulai putaran 12 gaji berhenti dan sewa terus naik." },
 ];
-const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string })[] = [
+export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string })[] = [
   { id: "satu", name: "UNO", about: "Cocokkan warna atau angka, habiskan kartu." },
   { id: "capsa", name: "Capsa", about: "Capsa banting, 3 wajik jalan duluan." },
   { id: "blackjack", name: "Blackjack", about: "Lawan bandar. 8 tangan, chip terbanyak menang." },
@@ -63,8 +66,8 @@ function Choice({ legend, name, options, value, onPick, disabled }: {
       <legend>{legend}</legend>
       <div className="chips">
         {options.map((o) => (
-          <label key={o.id} className={`${o.id === value ? "on" : ""}${o.off ? " off" : ""}`} title={o.off ? "Pemain di meja terlalu banyak untuk game ini" : undefined}>
-            <input type="radio" name={name} checked={o.id === value} disabled={o.off} onChange={() => onPick(o.id)} />{o.name}{o.seats && <small aria-label={`${o.seats} pemain`}>{o.seats}</small>}
+          <label key={o.id} className={o.id === value ? "on" : ""}>
+            <input type="radio" name={name} checked={o.id === value} onChange={() => onPick(o.id)} />{o.name}
           </label>
         ))}
       </div>
@@ -126,14 +129,37 @@ function UnoPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
   );
 }
 
+/** Game yang sedang dipilih, dan rak untuk menggantinya */
+function Picked({ view, disabled }: { view: RoomView; disabled: boolean }) {
+  const [open, setOpen] = useState(false);
+  const g = GAMES.find((x) => x.id === view.gameId)!;
+  const people = view.seats.filter((s) => !s.bot).length;
+  return (
+    <section className="picked" aria-label="Game">
+      <Art id={g.id} />
+      <div>
+        <h2>{g.name}</h2>
+        <p>{g.about}</p>
+        <small>{seatsText(g.id)} pemain</small>
+        {!disabled && <button type="button" className="btn" onClick={() => setOpen(true)}>Ganti game</button>}
+      </div>
+      {open && (
+        <Modal label="Pilih game" className="rack" onClose={() => setOpen(false)}>
+          <header><h2>Pilih game</h2><button type="button" className="btn" onClick={() => setOpen(false)}>Tutup</button></header>
+          <Tiles games={GAMES} value={g.id} people={people} onPick={(id) => { setOpen(false); if (id !== g.id) send("game", id); }} />
+        </Modal>
+      )}
+    </section>
+  );
+}
+
 export function GamePicker({ view }: { view: RoomView }) {
   const disabled = view.host !== view.you;
   const g = GAMES.find((x) => x.id === view.gameId)!;
   const [guide, setGuide] = useState(false);
-  const people = view.seats.filter((s) => !s.bot).length;
   return (
     <>
-      <Choice legend="Game" name="game" options={GAMES.map((x) => ({ ...x, seats: seatsText(x.id), off: people > SEATS[x.id][1] }))} value={view.gameId} disabled={disabled} onPick={(x) => send("game", x)} />
+      <Picked view={view} disabled={disabled} />
       {g.id === "mahjong" && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan mahjong</button>}
       {g.id === "juragan" && <button className="link guide-link" onClick={() => setGuide(true)}>Lihat semua kartu dan efeknya</button>}
       {guide && g.id === "juragan" && <CardGuide theme={view.mode.split("-")[0] as ThemeId} onClose={() => setGuide(false)} />}
