@@ -7,15 +7,15 @@ import { Man } from "./caturart";
 import { Hull } from "./kapalart";
 import { BomTile } from "./bomart";
 
-const INK = "#10141c", PAPER = "#fffdf7", RED = "#d9381e", YELLOW = "#f2b01e", GREEN = "#2b8449", BLUE = "#2b5c9e", SHADE = "rgb(0 0 0 / .24)";
+export const INK = "#10141c", PAPER = "#fffdf7", RED = "#d9381e", YELLOW = "#f2b01e", GREEN = "#2b8449", BLUE = "#2b5c9e", SHADE = "rgb(0 0 0 / .24)";
 type P = { children?: ReactNode };
 
 /** `o`: titik putar; `d`: jeda dalam milidetik */
-const Mv = ({ to, o = "100px 100px", d = 0, children }: P & { to: string; o?: string; d?: number }) =>
+export const Mv = ({ to, o = "100px 100px", d = 0, children }: P & { to: string; o?: string; d?: number }) =>
   <g className="mv" style={{ "--to": to, "--o": o, "--d": `${d}ms` } as CSSProperties}>{children}</g>;
-const At = ({ x, y, r = 0, s = 1, children }: P & { x: number; y: number; r?: number; s?: number }) =>
+export const At = ({ x, y, r = 0, s = 1, children }: P & { x: number; y: number; r?: number; s?: number }) =>
   <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}>{children}</g>;
-const T = ({ x = 0, y = 0, size, fill = INK, children }: P & { x?: number; y?: number; size: number; fill?: string }) =>
+export const T = ({ x = 0, y = 0, size, fill = INK, children }: P & { x?: number; y?: number; size: number; fill?: string }) =>
   <text x={x} y={y} fontSize={size} fill={fill} fontWeight="800" textAnchor="middle" dominantBaseline="central" letterSpacing="-.04em">{children}</text>;
 
 const SUITS = {
@@ -25,16 +25,16 @@ const SUITS = {
   c: "M-1.5 4.5A5.2 5.2 0 1 1-4.7-2.6 5.2 5.2 0 1 1 4.7-2.6 5.2 5.2 0 1 1 1.5 4.5L3.5 11H-3.5z",
 };
 type Suit = keyof typeof SUITS;
-const Pip = ({ k, x = 0, y = 0, s = 1, r = 0 }: { k: Suit; x?: number; y?: number; s?: number; r?: number }) =>
+export const Pip = ({ k, x = 0, y = 0, s = 1, r = 0 }: { k: Suit; x?: number; y?: number; s?: number; r?: number }) =>
   <path d={SUITS[k]} transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} fill={k === "h" || k === "d" ? RED : INK} />;
 
 /** Kartu berpusat di 0,0 */
-const Slab = ({ w, h, fill = PAPER, children }: P & { w: number; h: number; fill?: string }) => <>
+export const Slab = ({ w, h, fill = PAPER, children }: P & { w: number; h: number; fill?: string }) => <>
   <rect x={-w / 2 + 4} y={-h / 2 + 5} width={w} height={h} rx={w * .1} fill={SHADE} />
   <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={w * .1} fill={fill} />
   {children}
 </>;
-const Play = ({ rank, k, w = 64, children }: P & { rank: string; k: Suit; w?: number }) => {
+export const Play = ({ rank, k, w = 64, children }: P & { rank: string; k: Suit; w?: number }) => {
   const h = w * 1.42, c = k === "h" || k === "d" ? RED : INK, f = w * .27;
   return (
     <Slab w={w} h={h}>
@@ -43,7 +43,7 @@ const Play = ({ rank, k, w = 64, children }: P & { rank: string; k: Suit; w?: nu
     </Slab>
   );
 };
-const Back = ({ w = 64, fill = BLUE }: { w?: number; fill?: string }) => {
+export const Back = ({ w = 64, fill = BLUE }: { w?: number; fill?: string }) => {
   const h = w * 1.42;
   return <Slab w={w} h={h}><rect x={-w / 2 + 4} y={-h / 2 + 4} width={w - 8} height={h - 8} rx={w * .06} fill={fill} />
     {[-1, 0, 1].map((i) => <g key={i} transform={`translate(0 ${i * w * .4})`} fill="none" stroke={PAPER} strokeWidth="2.5"><path d={`M0 ${-w * .17}L${w * .3} 0 0 ${w * .17} ${-w * .3} 0z`} /></g>)}</Slab>;
@@ -51,7 +51,7 @@ const Back = ({ w = 64, fill = BLUE }: { w?: number; fill?: string }) => {
 
 const PIPS: [number, number][][] = [[], [[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]];
 const Dots = ({ n, g, r, y = 0, fill = INK }: { n: number; g: number; r: number; y?: number; fill?: string }) => <>{PIPS[n].map(([a, b], i) => <circle key={i} cx={a * g} cy={y + b * g} r={r} fill={fill} />)}</>;
-const Die = ({ n, w }: { n: number; w: number }) => <>
+export const Die = ({ n, w }: { n: number; w: number }) => <>
   <rect x={-w / 2 + 3} y={-w / 2 + 6} width={w} height={w} rx={w * .2} fill={SHADE} />
   <rect x={-w / 2} y={-w / 2} width={w} height={w} rx={w * .2} fill={PAPER} /><Dots n={n} g={w * .27} r={w * .095} />
 </>;

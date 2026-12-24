@@ -34,8 +34,10 @@ const server = new Server({
     app.use("/assets", express.static(path.join(clientDir, "assets"), { immutable: true, maxAge: "1y" }));
     // Saat deploy, container lama bisa kebagian permintaan file baru. Tanpa no-store, Cloudflare menyimpan 404-nya berjam-jam dan situs jadi kosong
     app.use("/assets", (_req, res) => { res.set("Cache-Control", "no-store").sendStatus(404); });
+    // no-store: Cloudflare menambah umur simpan 4 jam ke file .js, sedangkan yang ini harus selalu versi terbaru
+    app.get("/sw.js", (_req, res) => { res.set("Cache-Control", "no-store").sendFile(path.join(clientDir, "sw.js"), { cacheControl: false }); });
     app.use(express.static(clientDir, { maxAge: 0 }));
-    app.get("/r/:code", (_req, res) => { res.sendFile(path.join(clientDir, "index.html")); });
+    app.get(["/r/:code", "/sendiri", "/sendiri/:id"], (_req, res) => { res.sendFile(path.join(clientDir, "index.html")); });
   },
 });
 
