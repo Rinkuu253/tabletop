@@ -4,6 +4,8 @@ import { RuleError, type Game } from "./game.js";
 import { GAMES } from "./games.js";
 import { Recap } from "./recap.js";
 import { SEATS } from "./seats.js";
+import { decode, encode, stale, type Round } from "./snapshot.js";
+import type { Saved, Store } from "./store.js";
 import type { GameEvent, GameId, OpeningView, Peek, RoomView } from "./protocol.js";
 
 /** Lama layar pembuka: animasi penentuannya, lalu waktu membaca urutan main. Lebih cepat kalau semua menekan siap. */
@@ -14,12 +16,32 @@ const RECONNECT_SECONDS = 60;
 const EMPTY_MS = 10 * 60_000;
 /** Banyaknya stiker, dan jarak minimal antar stiker dari orang yang sama */
 const STICKERS = 6, STICKER_MS = 900;
+/** Setelah meja dihidupkan lagi: ronde menunggu yang lain selama ini sejak orang pertama kembali */
+const HOLD_MS = 15_000;
+/** Sisa waktu giliran paling sedikit setelah meja dihidupkan lagi */
+const LEAST_MS = 10_000;
+/** Kode tutup koneksi saat server mati; client tahu mejanya akan muncul lagi */
+const MOVING = 4100;
 const BOT_NAMES = ["Ujang", "Sari", "Bagas", "Wulan", "Togar", "Made", "Asep", "Ratna", "Bonar", "Tuti", "Yanto", "Dewi"];
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa I, O, 0, 1
 
 const rng = () => randomInt(0, 2 ** 32) / 2 ** 32;
 const cleanName = (x: unknown) =>
   (typeof x === "string" ? x : "").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, 14) || "Tamu";
+
+let store: Store | null = null;
+export const useStore = (x: Store | null) => { store = x; };
+/** Simpanan yang sedang dihidupkan. Kuncinya acak, jadi tidak bisa ditebak lewat opsi dari client */
+const reviving = new Map<string, Saved>();
+/** Naikkan kalau bentuk Shell berubah; simpanan lama lalu dibuang */
+const SHELL = 1;
+interface Shell {
+  v: number; gameId: GameId; modes: Partial<Record<GameId, string>>; phase: RoomView["phase"]; eventNo: number;
+  kicked: { id: string; name: string; pid: string; device: string | null }[]; events: { n: number; e: GameEvent }[];
+  seats: (Pick<Seat, "id" | "pid" | "name" | "bot" | "gone" | "device" | "wins"> & { on: boolean })[];
+  /** Isi rondenya (encode), rev gamenya, dan sisa waktu giliran */
+  round: string | null; rev: number; left: number;
+}
 
 interface Seat {
   id: string;
@@ -72,15 +94,49 @@ export class CardRoom extends Room {
   private deadline = 0;
   private scheduledSeq = -1;
 
+  /** Sudah diserahkan ke server lain; tidak boleh ada yang berubah lagi */
+  private frozen = false;
+  /** Setelah dihidupkan lagi: kursi yang belum kembali */
+  private late = new Set<string>();
+  /** Yang tersambung tepat sebelum pindah; ronde ditahan sampai mereka lengkap */
+  private holdFor = new Set<string>();
+  private holding = false;
+  private holdTimer?: NodeJS.Timeout;
+  private lateTimer?: NodeJS.Timeout;
+  private okTimer?: NodeJS.Timeout;
+  /** Sisa waktu giliran dari server sebelumnya */
+  private carry: number | null = null;
+  /** Kabar untuk tiap kursi yang kembali, kalau rondenya tidak bisa diteruskan */
+  private sorry = new Set<string>();
+
+  /** Menghidupkan lagi satu meja dari simpanan */
+  static async restore(x: Saved) {
+    const key = randomUUID();
+    reviving.set(key, x);
+    try { await matchMaker.createRoom("kartu", { revive: key }); } finally { reviving.delete(key); }
+  }
+
   /** opts.game: game yang dipilih di halaman depan */
   async onCreate(opts?: any) {
+    this.handlers();
+    const old = typeof opts?.revive === "string" ? reviving.get(opts.revive) : undefined;
+    if (old) {
+      this.roomId = old.code;
+      this.revive(old);
+      await this.setPrivate(true);
+      store?.keep(this);
+      return;
+    }
     if (typeof opts?.game === "string" && Object.hasOwn(GAMES, opts.game)) this.gameId = opts.game as GameId;
     for (let i = 0; i < 20; i++) {
       const code = Array.from({ length: 4 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
-      if (!(await matchMaker.query({ roomId: code })).length) { this.roomId = code; break; }
+      if (!store?.has(code) && !(await matchMaker.query({ roomId: code })).length) { this.roomId = code; break; }
     }
     await this.setPrivate(true);
+    store?.keep(this);
+  }
 
+  private handlers() {
     this.onMessage("sync", (c) => this.sendView(c));
     this.onMessage("action", (c, m) => this.guard(c, (seat) => {
       if (this.phase !== "playing" || !this.game) throw new RuleError("Ronde belum mulai");
@@ -131,6 +187,7 @@ export class CardRoom extends Room {
   }
 
   onJoin(client: Client, opts: any) {
+    if (this.frozen) throw new ServerError(MOVING, "Meja sedang pindah server");
     const pid = typeof opts?.pid === "string" && /^[\w-]{16,64}$/.test(opts.pid) ? opts.pid : null;
     if (!pid) throw new ServerError(4400, "Identitas pemain tidak valid");
 
@@ -155,10 +212,13 @@ export class CardRoom extends Room {
     }
     clearTimeout(this.emptyTimer);
     this.autoDispose = true;
+    this.back();
     this.changed();
+    if (this.sorry.delete(this.seatOf(client)?.id ?? "")) client.send("oops", "Gamenya baru diperbarui, jadi ronde tadi tidak bisa diteruskan. Mulai ronde baru, ya.");
   }
 
   onDrop(client: Client) {
+    if (this.frozen) return;
     const seat = this.seatOf(client);
     if (!seat) return;
     seat.client = null;
@@ -177,6 +237,7 @@ export class CardRoom extends Room {
   }
 
   onLeave(client: Client, code?: number) {
+    if (this.frozen) return;
     if (code !== CloseCode.CONSENTED) this.waitUntil = Date.now() + EMPTY_MS;
     this.waitIfEmpty();
     const seat = this.seats.find((s) => s.sessionId === client.sessionId);
@@ -215,6 +276,92 @@ export class CardRoom extends Room {
     this.stopTimers();
     clearTimeout(this.openTimer);
     clearTimeout(this.emptyTimer);
+    for (const t of [this.holdTimer, this.lateTimer, this.okTimer]) clearTimeout(t);
+    if (!this.frozen) store?.drop(this.roomId);
+  }
+
+  // ---------- pindah server ----------
+
+  /** Isi meja untuk disimpan. Berisi kartu semua orang dan kunci kursinya: jangan pernah dikirim ke client */
+  snapshot(): string {
+    const { gameId, modes, phase, eventNo, kicked, events, game, recap } = this;
+    const shell: Shell = {
+      v: SHELL, gameId, modes, phase, eventNo, kicked, events,
+      seats: this.seats.map(({ id, pid, name, bot, gone, device, wins, client }) => ({ id, pid, name, bot, gone, device, wins, on: !!client || this.holdFor.has(id) })),
+      round: game && phase !== "lobby" ? encode({ game, recap } satisfies Round, rng) : null, rev: GAMES[gameId].rev ?? 0,
+      left: this.left,
+    };
+    return JSON.stringify(shell);
+  }
+
+  /** Sisa waktu giliran yang sedang jalan; 0 = tidak ada yang ditunggu */
+  private get left() {
+    const g = this.game;
+    return this.phase === "playing" && g?.actors.length && this.scheduledSeq === g.seq ? this.deadline - Date.now() : this.carry ?? 0;
+  }
+
+  private revive({ state, tries, code }: Saved) {
+    const s = JSON.parse(state) as Shell;
+    if (s.v !== SHELL || !Object.hasOwn(GAMES, s.gameId)) throw new Error("bentuk simpanannya sudah berubah");
+    this.gameId = s.gameId; this.modes = s.modes; this.phase = s.phase; this.eventNo = s.eventNo; this.kicked = s.kicked; this.events = s.events;
+    this.seats = s.seats.map(({ on, ...x }) => this.seat(x));
+    if (s.round) {
+      // Ronde yang sudah berkali-kali dihidupkan tapi servernya mati terus: kemungkinan rondenya sendiri penyebabnya
+      const bad = tries > 3 ? "server mati terus" : stale(s.round, s.gameId, this.mode, s.seats.map((x) => x.id), rng, s.rev);
+      if (bad) {
+        console.error(`Ronde ${s.gameId} di meja ${code} tidak diteruskan: ${bad}`);
+        if (this.phase === "playing") this.sorry = new Set(this.seats.filter((x) => !x.bot).map((x) => x.id));
+        this.phase = "lobby";
+        this.events = [];
+        this.seats = this.seats.filter((x) => x.bot || !x.gone);
+      } else {
+        const { game, recap } = decode<Round>(s.round, rng);
+        this.game = game; this.recap = recap;
+        this.carry = s.left > 0 ? s.left : null;
+      }
+    }
+    this.late = new Set(this.seats.filter((x) => !x.bot && !x.gone).map((x) => x.id));
+    this.holding = this.phase === "playing";
+    // Yang tadinya sudah putus tidak ikut ditunggu
+    this.holdFor = new Set(s.seats.filter((x) => x.on).map((x) => x.id));
+    this.waitUntil = Date.now() + EMPTY_MS;
+    this.waitIfEmpty();
+    this.okTimer = setTimeout(() => store?.healthy(this.roomId), 60_000);
+  }
+  /** Ada yang duduk lagi setelah meja dihidupkan: hitung siapa yang masih ditunggu */
+  private back() {
+    if (!this.late.size && !this.holding) return;
+    for (const s of this.seats) if (s.client) { this.late.delete(s.id); this.holdFor.delete(s.id); }
+    if (!this.late.size) this.waitUntil = 0; // semua sudah kembali: pamit berarti bubar, seperti biasa
+    if (this.holding && !this.holdFor.size) this.go();
+    if (this.holding) this.holdTimer ??= setTimeout(() => { this.go(); this.changed(); }, HOLD_MS);
+    // Sama seperti jatah menyambung lagi: yang tidak kembali dianggap pergi
+    if (this.late.size) this.lateTimer ??= setTimeout(() => {
+      const lost = this.seats.filter((s) => this.late.has(s.id) && !s.client);
+      this.late.clear();
+      for (const s of lost) s.gone = true;
+      if (this.phase !== "playing") this.seats = this.seats.filter((s) => !lost.includes(s));
+      this.changed();
+    }, RECONNECT_SECONDS * 1000);
+  }
+  private go() {
+    clearTimeout(this.holdTimer);
+    this.holding = false;
+    this.holdFor.clear();
+  }
+
+  freeze() {
+    this.carry = this.left; // dicatat sebelum timernya hilang
+    this.stopTimers();
+    this.frozen = true;
+    for (const t of [this.openTimer, this.emptyTimer, this.holdTimer, this.lateTimer, this.okTimer]) clearTimeout(t);
+  }
+  evict() {
+    this.freeze();
+    void this.disconnect(MOVING);
+  }
+  onBeforeShutdown() {
+    void this.disconnect(MOVING);
   }
 
   // ---------- kursi ----------
@@ -263,7 +410,7 @@ export class CardRoom extends Room {
 
   private guard(client: Client, fn: (seat: Seat) => void) {
     const seat = this.seatOf(client);
-    if (!seat) return;
+    if (!seat || this.frozen) return;
     try {
       fn(seat);
     } catch (e) {
@@ -324,7 +471,9 @@ export class CardRoom extends Room {
   }
 
   private relay() {
-    for (const x of this.game?.packets?.() ?? []) this.broadcast("live", x);
+    const xs = this.game?.packets?.() ?? [];
+    for (const x of xs) this.broadcast("live", x);
+    if (xs.length) store?.touch(this.roomId);
   }
 
   private log(es: GameEvent[]) {
@@ -335,6 +484,8 @@ export class CardRoom extends Room {
   // ---------- timer ----------
 
   private changed() {
+    if (this.frozen) return;
+    store?.touch(this.roomId);
     // Semua orang yang ada di meja sudah siap: langsung mulai, dengan waktu giliran yang utuh
     const people = this.seats.filter((s) => !s.bot && s.client);
     if (this.opening && people.length && people.every((s) => this.opening!.ready.has(s.id))) {
@@ -358,6 +509,10 @@ export class CardRoom extends Room {
     const g = this.game;
     // Tidak ada orang yang tersambung: ronde dijeda, bot tidak main sendirian
     if (this.phase !== "playing" || !g || !this.seats.some((s) => s.client)) return this.stopTimers();
+    if (this.holding) { // baru pindah server: tunggu yang lain dulu
+      this.deadline = Date.now() + this.carried(g);
+      return this.stopTimers();
+    }
     clearTimeout(this.reactTimer);
     g.crew?.(this.seats.filter((s) => s.bot).map((s) => s.id), this.seats.filter((s) => !s.bot && !s.client).map((s) => s.id));
     this.scheduleReaction();
@@ -369,7 +524,8 @@ export class CardRoom extends Room {
       this.scheduledSeq = g.seq;
       this.lag = (g.lagMs ?? 0) + this.openMs;
       this.openMs = 0;
-      this.deadline = now + g.clockMs + this.lag;
+      this.deadline = now + (this.carry === null ? g.clockMs + this.lag : this.carried(g));
+      this.carry = null;
     }
     const actors = g.actors;
     if (!actors.length) {
@@ -394,6 +550,11 @@ export class CardRoom extends Room {
       }, Math.max(0, at - now));
       this.timers.set(id, { at, auto, timer });
     }
+  }
+
+  /** Waktu giliran yang tersisa dari server sebelumnya, tapi cukup untuk melihat meja dulu */
+  private carried(g: Game) {
+    return this.carry === null ? g.clockMs : Math.min(g.clockMs, Math.max(this.carry, LEAST_MS));
   }
 
   /** Bug di satu game cukup membubarkan ronde itu, bukan mematikan server dan meja lain. */
@@ -452,7 +613,7 @@ export class CardRoom extends Room {
         ? { ...g.view(seat.id), remainingMs: Math.max(0, this.deadline - Date.now()), totalMs: g.clockMs }
         : null,
       kicked: this.kicked.map(({ id, name }) => ({ id, name })),
-      events: this.events,
+      events: this.events, resuming: this.phase === "playing" && this.holding,
       opening: this.phase === "playing" && this.opening
         ? (({ until, ready, ...o }) => ({ ...o, ready: [...ready], leftMs: Math.max(0, until - Date.now()) }))(this.opening) : null,
       recap: this.phase === "over" ? this.recap?.view() ?? null : null,

@@ -8,11 +8,13 @@ const client = new Client(url);
 
 interface Net {
   status: "idle" | "connecting" | "on" | "reconnecting";
+  /** Putusnya karena server sedang diperbarui */
+  updating: boolean;
   view: RoomView | null;
   error: string | null;
   oops: { n: number; msg: string } | null;
 }
-let net: Net = { status: "idle", view: null, error: null, oops: null };
+let net: Net = { status: "idle", updating: false, view: null, error: null, oops: null };
 let room: Room | null = null;
 const subs = new Set<() => void>();
 const set = (x: Partial<Net>) => { net = { ...net, ...x }; subs.forEach((f) => f()); };
@@ -73,22 +75,30 @@ async function reclaim(code: string): Promise<OldSeat | null> {
   return null;
 }
 
+/** wait = mejanya sedang pindah ke server yang baru. web = nama file utama halaman di server itu */
+interface Status { ok: boolean; table: Peek | null; wait?: boolean; web?: string | null }
+async function status(code: string): Promise<Status> {
+  const res = await fetch(`${url}/meja/${encodeURIComponent(code)}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 /** Meja terakhir yang ditinggal tanpa pamit, masih ada, dan tidak sedang dibuka di tab lain. */
 export async function lastTable(): Promise<string | null> {
   try {
     const held = new Set((await navigator.locks?.query())?.held?.map((l) => l.name));
     const s = oldSeats().find((x) => !x.left && (x.pid === pid || !held.has(`meja:${x.pid}`)));
     if (!s) return null;
-    const res = await fetch(`${url}/meja/${encodeURIComponent(s.code)}`);
-    return (await res.json()).ok === true ? s.code : null;
+    const x = await status(s.code);
+    return x.ok || x.wait ? s.code : null;
   } catch { return null; }
 }
 
-/** Isi meja untuk yang baru membuka link-nya. null = meja sudah tidak ada; error = server tidak terjangkau */
+/** Isi meja untuk yang baru membuka link-nya. null = meja sudah tidak ada; error = belum bisa diketahui */
 export async function peek(code: string): Promise<Peek | null> {
-  const res = await fetch(`${url}/meja/${encodeURIComponent(code)}`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return (await res.json()).table ?? null;
+  const x = await status(code);
+  if (x.wait) throw new Error("Meja sedang pindah server");
+  return x.table ?? null;
 }
 /** Browser ini pernah duduk di meja itu, jadi boleh masuk walau ronde sedang jalan */
 export const hasSeat = (code: string) => oldSeats().some((s) => s.code === code);
@@ -108,12 +118,14 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function attach(r: Room) {
   room = r;
-  r.onMessage("view", (view: RoomView) => { if (room === r) set({ view, status: "on" }); });
+  r.onMessage("view", (view: RoomView) => { if (room === r) set({ view, status: "on", updating: false }); });
   r.onMessage("sticker", (m: Sticker) => { if (room === r) stickerSubs.forEach((f) => f(m)); });
   r.onMessage("live", (x: unknown) => { if (room === r) liveSubs.forEach((f) => f(x)); });
   r.onMessage("oops", (msg: string) => { if (room === r) oops(msg); });
+  // Setelah beberapa kali gagal, lost() mengambil alih; dia juga bisa kembali ke meja yang pindah server
+  r.reconnection.maxRetries = 4;
   r.onDrop(() => { if (room === r) set({ status: "reconnecting" }); });
-  r.onReconnect(() => { if (room === r) { set({ status: "on" }); r.send("sync"); } });
+  r.onReconnect(() => { if (room === r) { set({ status: "on", updating: false }); r.send("sync"); } });
   r.onLeave((code) => { if (room === r) void lost(r.roomId, code); });
   r.send("sync");
   write(session, "meja.room", r.roomId);
@@ -122,28 +134,68 @@ function attach(r: Room) {
   set({ error: null });
 }
 
-/** Reconnect otomatis SDK menyerah: coba duduk lagi pakai identitas yang sama. */
+/** Kode tutup dari server yang akan mati; mejanya muncul lagi di server penggantinya */
+const MOVING = 4100;
+/** Selama ini mencoba kembali sebelum menyerah */
+const RETURN_MS = 3 * 60_000;
+class Gone extends Error {}
+
+/** Mencoba duduk lagi pakai identitas yang sama sampai mejanya ada. Gone = mejanya memang sudah tidak ada. */
+async function comeBack(code: string, still: () => boolean): Promise<Room | null> {
+  const end = Date.now() + RETURN_MS;
+  let none = 0;
+  for (let n = 0; Date.now() < end; n++) {
+    await wait(n ? 1000 + Math.random() * 1000 : 400);
+    if (!still()) return null;
+    try {
+      const x = await status(code);
+      if (x.ok) {
+        const r = await client.joinById(code, { pid, device, name: savedName() });
+        if (still()) return r;
+        void r.leave();
+        return null;
+      }
+      // Selama pergantian, jawaban bisa datang dari server lama atau baru; baru percaya setelah beberapa kali
+      if (!x.wait && ++none >= 5) throw new Gone();
+    } catch (e) {
+      if (e instanceof Gone || /dikeluarkan|sedang berjalan|sudah penuh/.test(message(e))) throw e;
+    }
+  }
+  throw new Error("Koneksi ke meja terputus.");
+}
+
+/** Putus dan SDK menyerah, atau servernya diganti: cari mejanya lagi. */
 async function lost(code: string, reason: number) {
   room = null;
   if (reason === 4001) return reset("Meja ini dibuka di tab lain.");
   if (reason === 4002) { remember(code, true); return reset("Kamu dikeluarkan host dari meja ini."); }
-  set({ status: "reconnecting" });
-  for (const ms of [500, 2000, 5000]) {
-    await wait(ms);
-    if (net.status !== "reconnecting") return;
-    try {
-      const r = await client.joinById(code, { pid, device, name: savedName() });
-      if (net.status !== "reconnecting") { void r.leave(); return; }
-      return attach(r);
-    } catch (e) { if (/dikeluarkan/.test(message(e))) { remember(code, true); return reset(message(e)); } }
+  const updating = reason === MOVING;
+  set({ status: "reconnecting", updating });
+  try {
+    const r = await comeBack(code, () => net.status === "reconnecting" && !room);
+    if (!r) return;
+    attach(r);
+    void refresh(code);
+  } catch (e) {
+    if (e instanceof Gone) return reset(updating ? "Server baru diperbarui dan meja tadi tidak bisa dilanjutkan. Buat meja baru, ya." : "Meja tadi sudah bubar. Buat meja baru, ya.");
+    if (/dikeluarkan/.test(message(e))) remember(code, true);
+    reset(message(e));
   }
-  reset("Koneksi ke meja terputus.");
+}
+
+/** Server yang baru bisa membawa halaman yang baru juga. Kursinya aman saat dimuat ulang. */
+async function refresh(code: string) {
+  if (import.meta.env.DEV || new URL(url).origin !== location.origin) return;
+  try {
+    const { web } = await status(code), mine = document.querySelector<HTMLScriptElement>('script[type="module"][src]');
+    if (web && mine && new URL(mine.src).pathname !== web) location.reload();
+  } catch { /* nanti saja */ }
 }
 
 function reset(error: string | null) {
   room = null;
   write(session, "meja.room", "");
-  set({ status: "idle", view: null, error });
+  set({ status: "idle", updating: false, view: null, error });
 }
 
 async function open(fn: () => Promise<Room>) {
@@ -154,8 +206,11 @@ async function open(fn: () => Promise<Room>) {
 
 export const create = (name: string, game?: GameId) => open(() => client.create("kartu", { pid, device, name, game }));
 export const join = (name: string, code: string) => open(async () => {
-  await reclaim(code.toUpperCase());
-  return client.joinById(code.toUpperCase(), { pid, device, name });
+  code = code.toUpperCase();
+  await reclaim(code);
+  // Halaman dibuka pas server sedang berganti: tunggu mejanya pindah
+  if (await status(code).then((x) => x.wait, () => false)) return (await comeBack(code, () => net.status === "connecting")) ?? Promise.reject(new Error("Batal"));
+  return client.joinById(code, { pid, device, name });
 });
 export function leave() {
   const r = room;
