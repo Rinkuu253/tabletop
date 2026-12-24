@@ -1,13 +1,18 @@
 import { useState, useSyncExternalStore } from "react";
 import { Modal } from "./Modal";
 import { CHOICES, fpsChoice } from "./pace";
-import { sound } from "./sound";
+import { play, sound, volume } from "./sound";
 import { setTheme, useTheme } from "./theme";
 import { forgetTips } from "./Tips";
 
 const ABOUT: Record<string, string> = {
   auto: "30 fps, khusus Mini Soccer 45.", 30: "Paling hemat baterai.", 45: "Tengah-tengah.", 60: "Paling halus, tapi HP lebih cepat panas.",
 };
+
+function Volume({ label, dial, onMove }: { label: string; dial: (typeof volume)["music"]; onMove?: () => void }) {
+  const v = useSyncExternalStore(dial.watch, dial.get);
+  return <label><span>{label}</span><input type="range" min="0" max="100" step="5" value={v} aria-valuetext={`${v} persen`} onChange={(e) => { dial.set(Number(e.target.value)); onMove?.(); }} /><output>{v}</output></label>;
+}
 
 /** Tombol roda gigi: pengaturan tampilan untuk perangkat ini */
 export function Settings() {
@@ -23,6 +28,7 @@ export function Settings() {
         <Modal label="Pengaturan" onClose={() => setOpen(false)} className="prefs">
           <h2>Pengaturan</h2>
           <fieldset className="modes"><legend>Suara</legend><div className="chips">{[true, false].map((x) => <label key={String(x)} className={loud === x ? "on" : ""}><input type="radio" name="sound" checked={loud === x} onChange={() => sound.set(x)} />{x ? "Nyala" : "Mati"}</label>)}</div></fieldset>
+          <fieldset className="volumes" disabled={!loud}><legend>Volume</legend><Volume label="Musik" dial={volume.music} /><Volume label="Efek suara" dial={volume.effects} onMove={() => play("step")} /></fieldset>
           <fieldset className="modes"><legend>Tema</legend><div className="chips">{(["light", "dark"] as const).map((x) => <label key={x} className={theme === x ? "on" : ""}><input type="radio" name="look" checked={theme === x} onChange={() => setTheme(x)} />{x === "light" ? "Terang" : "Gelap"}</label>)}</div></fieldset>
           <fieldset className="modes">
             <legend>Batas fps</legend>

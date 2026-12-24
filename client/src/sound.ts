@@ -1,4 +1,4 @@
-// Semua suara dibuat langsung di browser dengan WebAudio, tanpa file. Dipanggil lewat announce() dan langkah pion.
+// Efek suara dibuat langsung di browser dengan WebAudio, tanpa file. Musik latar ada di music.ts. Dipanggil lewat announce() dan langkah pion.
 const KEY = "meja.suara";
 let on = (() => { try { return localStorage.getItem(KEY) !== "mati"; } catch { return true; } })();
 const subs = new Set<() => void>();
@@ -8,18 +8,42 @@ export const sound = {
   set(x: boolean) { on = x; try { localStorage.setItem(KEY, x ? "nyala" : "mati"); } catch { /* mode privat */ } subs.forEach((f) => f()); if (x) { wake(); play("turn"); } },
 };
 
-let ctx: AudioContext | null = null, master: GainNode, hiss: AudioBuffer;
+/** Volume 0 sampai 100 yang diingat di perangkat ini */
+function dial(key: string, start: number, apply: () => void) {
+  let v = (() => { try { const x = localStorage.getItem(key), n = Number(x); return x !== null && n >= 0 && n <= 100 ? n : start; } catch { return start; } })();
+  const subs = new Set<() => void>();
+  return {
+    get: () => v,
+    /** Telinga mendengar volume tidak lurus, jadi angkanya dilengkungkan */
+    gain: () => (v / 100) ** 1.5,
+    watch: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; },
+    set(x: number) { v = x; try { localStorage.setItem(key, String(x)); } catch { /* mode privat */ } apply(); subs.forEach((f) => f()); },
+  };
+}
+export const volume = { effects: dial("meja.volume.efek", 100, () => mix()), music: dial("meja.volume.musik", 50, () => mix()) };
+
+let ctx: AudioContext | null = null, master: GainNode, music: GainNode, hiss: AudioBuffer;
+function mix() {
+  if (!ctx) return;
+  master.gain.setTargetAtTime(0.5 * volume.effects.gain(), ctx.currentTime, 0.02);
+  music.gain.setTargetAtTime(volume.music.gain(), ctx.currentTime, 0.02);
+}
+const awake = new Set<() => void>();
+/** Jalur untuk musik; null sampai layar disentuh. `watch` dipanggil tiap browser menyalakan atau menahan suara */
+export const audio = Object.assign(() => (ctx ? { ctx, music } : null), { watch: (f: () => void) => { awake.add(f); } });
 /** Browser baru mengizinkan suara setelah layarnya disentuh */
 function wake() {
   if (!ctx) {
     if (typeof AudioContext === "undefined") return;
     ctx = new AudioContext();
-    master = ctx.createGain(); master.gain.value = 0.5;
+    master = ctx.createGain(); master.gain.value = 0.5 * volume.effects.gain();
+    music = ctx.createGain(); music.gain.value = volume.music.gain(); music.connect(ctx.destination);
+    ctx.onstatechange = () => awake.forEach((f) => f());
     const limit = ctx.createDynamicsCompressor(); master.connect(limit).connect(ctx.destination);
     hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  if (ctx.state !== "running") void ctx.resume();
 }
 for (const e of ["pointerdown", "keydown"]) addEventListener(e, () => { if (on) wake(); }, { passive: true });
 
