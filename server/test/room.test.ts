@@ -347,3 +347,25 @@ it("link undangan memperlihatkan game dan nama, tanpa id atau rahasia", async ()
   expect(seen).toEqual({ gameId: "capsa", mode: "", phase: "lobby", maxSeats: 4, host: "Ani", seats: [{ name: "Ani", bot: false }, { name: a.view!.seats[1].name, bot: true }] });
   await a.room.leave();
 });
+
+it("perang kapal: letak armada lawan tidak pernah terkirim, dan susunan tetap ada setelah refresh", async () => {
+  const a = track(await client().create("kartu", { pid: pid("ka"), name: "K", game: "kapal" }));
+  await until(() => a.view);
+  const b = track(await client().joinById(a.view!.code, { pid: pid("kb"), name: "L" }));
+  await until(() => a.view!.seats.length === 2 && b.view);
+  a.room.send("start");
+  await until(() => a.view!.game && b.view!.game);
+  const seas = (t: { view: RoomView | null }) => { const g = t.view!.game!; if (g.kind !== "kapal") throw new Error("salah game"); return g; };
+  const ships = [0, 1, 2, 3, 4].map((k) => ({ at: 50 + k * 10, down: false }));
+  a.room.send("ready"); b.room.send("ready");
+  b.room.send("action", { t: "lay", ships });
+  b.room.send("action", { t: "ready" }); a.room.send("action", { t: "ready" });
+  await until(() => seas(a).phase === "fire" && seas(b).phase === "fire");
+  const foe = seas(a).players.find((p) => p.id !== a.view!.you)!;
+  expect(foe.ships.every((s) => s.spot === null)).toBe(true);
+  expect(a.raw).not.toContain('"at":50');
+  const b2 = track(await client().joinById(a.view!.code, { pid: pid("kb"), name: "L" }));
+  await until(() => b2.view?.game);
+  expect(seas(b2).players.find((p) => p.id === b2.view!.you)!.ships.map((s) => s.spot)).toEqual(ships);
+  await a.room.leave(); await b2.room.leave();
+}, 20000);

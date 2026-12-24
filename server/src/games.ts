@@ -4,17 +4,20 @@ import { Bola } from "./bola.js";
 import { Blackjack } from "./blackjack.js";
 import { Cangkul } from "./cangkul.js";
 import { applyCapsa, capsaBot, capsaTimeout, newCapsa, type CapsaState } from "./capsa.js";
+import { Catur, CATUR_MODES } from "./catur.js";
 import { Congklak } from "./congklak.js";
 import { RuleError, type Game, type Rng } from "./game.js";
 import { Gaple } from "./gaple.js";
+import { Halma } from "./halma.js";
 import { Holdem } from "./holdem.js";
 import { LENGTHS, THEMES, type Length, type ThemeId } from "./juragan-data.js";
 import { Juragan } from "./juragan.js";
+import { Kapal, KAPAL_MODES } from "./kapal.js";
 import { Ludo } from "./ludo.js";
 import { Mahjong } from "./mahjong.js";
 import { MATCH_MODES, readMode } from "./pitch.js";
 import { Pool } from "./pool.js";
-import type { Color, GameEvent, GameId, SatuMatch, XoxMode } from "./protocol.js";
+import type { Color, GameEvent, GameId, KapalMode, SatuMatch, XoxMode } from "./protocol.js";
 import { Remi } from "./remi.js";
 import { Rempah, REMPAH_GOALS } from "./rempah.js";
 import {
@@ -51,6 +54,9 @@ export const GAMES: Record<GameId, Entry> = {
   ular: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Ular(ids, first, rng) },
   pool: { modes: ["bo1", "bo3", "bo5"], opener: "break", create: (ids, mode, first, rng) => new Pool(ids, first, rng, Number(mode.slice(2)) || 1) },
   bola: { modes: MATCH_MODES, opener: "tendang duluan", create: (ids, mode, first, rng) => new Bola(ids, readMode(mode).firstTo, first, rng, readMode(mode).bestOf) },
+  catur: { modes: CATUR_MODES, opener: "pegang putih", create: (ids, mode, first, rng) => new Catur(ids, mode, first, rng) },
+  kapal: { modes: KAPAL_MODES, opener: "menembak duluan", create: (ids, mode, first, rng) => new Kapal(ids, mode as KapalMode, first, rng) },
+  halma: { modes: ["6", "10"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Halma(ids, Number(mode) || 6, first, rng) },
 };
 
 const indexOf = (players: { id: string }[], id: string) => {

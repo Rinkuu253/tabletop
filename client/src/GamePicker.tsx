@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Art } from "./Art";
+import { LEVELS } from "../../server/src/catur-rules";
 import { BEST_OF, FIRST_TO, matchMode, readMode } from "../../server/src/pitch";
 import { seatsText } from "../../server/src/seats";
 import { KILAT, THEMES, type ThemeId } from "../../server/src/juragan-data";
@@ -10,6 +11,7 @@ import { Modal } from "./Modal";
 import { CardGuide } from "./MonopolyCards";
 import { send } from "./net";
 import { Tiles } from "./Tiles";
+import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
 import { RempahGuide } from "./RempahGuide";
 
 interface Option { id: string; name: string; about: string }
@@ -47,6 +49,13 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
   { id: "pool", name: "Billiard 8-Ball", about: "Bisa sendirian lawan bot. Habiskan bolamu, lalu masukkan bola 8.", modeLabel: "Babak", modes: [
     { id: "bo1", name: "Satu babak", about: "Sekali main, langsung ketahuan pemenangnya." }, { id: "bo3", name: "Best of 3", about: "Duluan menang 2 babak." }, { id: "bo5", name: "Best of 5", about: "Duluan menang 3 babak." }] },
   { id: "bola", name: "Mini Soccer", about: "Bisa sendirian lawan bot. Tarik pion, lepas, dan bidik bola ke gawang." },
+  { id: "catur", name: "Catur", about: "Bisa sendirian lawan bot, dari yang masih belajar sampai yang susah dikalahkan." },
+  { id: "kapal", name: "Perang Kapal", about: "Bisa sendirian lawan bot. Sembunyikan armadamu, lalu tebak letak kapal lawan.", modeLabel: "Mode", modes: [
+    { id: "beruntun", name: "Beruntun", about: "Tembakan yang kena memberi tembakan lagi. Paling seru untuk mengejar ketinggalan." },
+    { id: "klasik", name: "Klasik", about: "Satu tembakan bergantian, kena atau tidak." },
+    { id: "salvo", name: "Salvo", about: "Sekali giliran menembak sebanyak kapalmu yang masih mengapung." }] },
+  { id: "halma", name: "Halma", about: "Lompat beruntun sampai semua pionmu pindah ke sudut seberang.", modeLabel: "Pion", modes: [
+    { id: "6", name: "6 pion", about: "Lebih singkat, kira-kira 25-35 putaran." }, { id: "10", name: "10 pion", about: "Papan penuh, kira-kira 30-45 putaran." }] },
 ];
 
 export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
@@ -57,9 +66,15 @@ export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
     const { bestOf, firstTo } = v.game?.kind === "bola" ? { bestOf: v.game.bestOf, firstTo: v.game.target } : readMode(v.mode);
     return `${g.name} · ${bestOf > 1 ? `Bo${bestOf} Ft${firstTo}` : `First to ${firstTo}`}`;
   }
-  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "rempah" ? `${v.game.goal}` : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
+  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "rempah" ? `${v.game.goal}` : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
+
+/** Waktu tiap langkah catur, dalam detik */
+const PACES: Option[] = [
+  { id: "180", name: "Santai", about: "3 menit tiap langkah." }, { id: "60", name: "Normal", about: "1 menit tiap langkah." }, { id: "20", name: "Kilat", about: "20 detik tiap langkah." },
+];
+const BOTS: Option[] = Object.entries(LEVELS).map(([id, l]) => ({ id, name: l.name, about: l.about }));
 
 function Choice({ legend, name, options, value, onPick, disabled }: {
   legend: string; name: string; options: Option[]; value: string; onPick: (x: string) => void; disabled: boolean;
@@ -166,6 +181,14 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
       <Picked view={view} disabled={disabled} art={art} />
       {g.id === "mahjong" && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan mahjong</button>}
       {g.id === "rempah" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {(g.id === "catur" || g.id === "kapal" || g.id === "halma") && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan {g.name}</button>}
+      {guide && g.id === "catur" && <CaturGuide onClose={() => setGuide(false)} />}
+      {guide && g.id === "kapal" && <KapalGuide onClose={() => setGuide(false)} />}
+      {guide && g.id === "halma" && <HalmaGuide men={Number(view.mode) || 6} onClose={() => setGuide(false)} />}
+      {g.id === "catur" && (([level, pace]) => <>
+        <Choice legend="Kekuatan bot" name="level" options={BOTS} value={level} disabled={disabled} onPick={(x) => send("mode", `${x}-${pace}`)} />
+        <Choice legend="Waktu" name="pace" options={PACES} value={pace} disabled={disabled} onPick={(x) => send("mode", `${level}-${x}`)} />
+      </>)(view.mode.split("-"))}
       {guide && g.id === "rempah" && <RempahGuide goal={Number(view.mode) || 10} onClose={() => setGuide(false)} />}
       {g.id === "juragan" && <button className="link guide-link" onClick={() => setGuide(true)}>Lihat semua kartu dan efeknya</button>}
       {guide && g.id === "juragan" && <CardGuide theme={view.mode.split("-")[0] as ThemeId} onClose={() => setGuide(false)} />}

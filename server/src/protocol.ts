@@ -1,11 +1,13 @@
 // Tipe yang dipakai bersama server dan client (client hanya import type).
 import type { ActionId, ThemeId } from "./juragan-data.js";
+import type { Ship } from "./kapal-map.js";
 import type { CardId, Goods, RempahMap } from "./rempah-map.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang"
   /* sisi gelap UNO Flip */ | "mawar" | "toska" | "jingga" | "lembayung";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
-  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah";
+  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah"
+  | "catur" | "kapal" | "halma";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -88,6 +90,12 @@ export type GameEvent =
   | { t: "news"; i: number }
   /** Jalur Rempah: hasil panen satu lemparan; dry = yang tidak dapat apa-apa dan menerima 1 kepeng */
   | { t: "yield"; got: { p: string; good: number; n: number; tile: number }[]; dry: string[] }
+  /** Catur: satu buah berpindah; take = memakan */
+  | { t: "place"; p: string; take: boolean }
+  /** Perang Kapal: tembakan p ke laut lawan */
+  | { t: "fire"; p: string; at: number; hit: boolean }
+  /** Halma: lubang yang diinjak pion, termasuk asalnya */
+  | { t: "leap"; p: string; pawn: number; path: number[] }
   | { t: "discard"; p: string; tile: MjTile }
   | { t: "toss"; p: string; card: PCard }
   | { t: "die"; p: string; n: number }
@@ -449,9 +457,54 @@ export interface RempahView extends BaseView {
   trade: { by: string; give: Goods; get: Goods; yes: string[]; no: string[]; wait: string[] } | null;
 }
 
+export type CaturEnd = "mat" | "menyerah" | "sepakat" | "pat" | "ulang" | "limapuluh" | "kurang";
+/** Petak 0 = a1, 63 = h8 */
+export interface CaturView extends BaseView {
+  kind: "catur";
+  /** [putih, hitam] */
+  ids: string[];
+  /** k: 1 pion, 2 kuda, 3 gajah, 4 benteng, 5 menteri, 6 raja */
+  men: { id: number; k: number; side: 0 | 1; at: number }[];
+  /** [asal, tujuan, promosi atau 0]; kosong kalau bukan giliranmu */
+  moves: [number, number, number][];
+  last: [number, number] | null;
+  /** Petak raja yang sedang diskak */
+  check: number | null;
+  notes: string[];
+  /** Buah yang dimakan tiap sisi */
+  taken: number[][];
+  /** Yang sedang menawar seri */
+  offer: string | null;
+  canOffer: boolean;
+  end: CaturEnd | null;
+}
+
+export type KapalMode = "beruntun" | "klasik" | "salvo";
+export interface KapalView extends BaseView {
+  kind: "kapal";
+  mode: KapalMode;
+  phase: "setup" | "fire";
+  /** Banyaknya petak yang harus dipilih di giliran ini */
+  rounds: number;
+  /** Laut tiap pemain. shots = tembakan lawan ke sana; spot null = letaknya masih rahasia */
+  players: { id: string; ready: boolean; shots: { at: number; hit: boolean }[]; ships: { spot: Ship | null; sunk: boolean }[] }[];
+}
+
+/** Nomor lubang dan sudutnya ada di halma-board.ts */
+export interface HalmaView extends BaseView {
+  kind: "halma";
+  /** Pion tiap pemain, 6 atau 10 */
+  men: number;
+  round: number;
+  /** Urut giliran. home = pion yang sudah masuk sudut tujuan */
+  players: { id: string; corner: number; pawns: number[]; home: number }[];
+  last: { p: string; pawn: number; path: number[] } | null;
+}
+
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
-  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView;
+  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView
+  | CaturView | KapalView | HalmaView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {
