@@ -1,12 +1,12 @@
 // Panduan Jalur Rempah. Angkanya diambil dari server/src/rempah-map.ts supaya tidak pernah beda dengan aturannya.
 import { useState, type ReactNode } from "react";
-import { CARDS, chance, COIN_MAX, COIN_PRICE, COST, GOODS, GUARD_MIN, LONG_MIN, SAFE, type Build, type CardId } from "../../server/src/rempah-map";
+import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GOODS, GUARD_MIN, LONG_MIN, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type SizeId } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
 import { GoodIcon, hex, Kepeng, Pile, Pirate, Route, Tile, Token, Town } from "./rempahart";
 
 const H = Math.sqrt(3) / 2;
 export const BUILDS: { id: Build; name: string; gain: string }[] = [
-  { id: "jalur", name: "Jalur", gain: "Membuka jalan ke titik baru, di darat atau menyeberang laut" },
+  { id: "jalur", name: "Jalur", gain: "Membuka jalan ke titik baru untuk kampung" },
   { id: "kampung", name: "Kampung", gain: "1 poin, dan 1 barang tiap kali petaknya panen" },
   { id: "bandar", name: "Bandar", gain: "Menggantikan kampung. Jadi 2 poin, dan panennya 2 barang" },
   { id: "kartu", name: "Kartu kabar", gain: "Satu kartu rahasia dari tumpukan" },
@@ -17,10 +17,10 @@ export const CostTable = () => (
 const Sample = ({ children, w, h, label }: { children: ReactNode; w: number; h: number; label: string }) => <svg className="rp-sample" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}><rect width={w} height={h} rx=".3" className="rp-sea" />{children}</svg>;
 const Point = ({ n, children }: { n: number; children: ReactNode }) => <tr><td>{children}</td><td>{n}</td></tr>;
 
-const TABS: { id: string; name: string; body: (goal: number) => ReactNode }[] = [
+const TABS: { id: string; name: string; body: (goal: number, size: SizeId) => ReactNode }[] = [
   { id: "dasar", name: "Dasar", body: (goal) => <>
     <h3>Tujuan</h3>
-    <p>Kamu pedagang yang membangun jaringan kampung di kepulauan. Yang duluan mencapai <b>{goal} poin</b> di gilirannya sendiri menang.</p>
+    <p>Kamu pedagang yang membangun jaringan kampung di tanah rempah. Yang duluan mencapai <b>{goal} poin</b> di gilirannya sendiri menang.</p>
     <h3>Dari mana barang datang</h3>
     <Sample w={5.2} h={3.5} label="Tiga petak dengan satu kampung di titik pertemuannya">
       <polygon points={hex(1.7, 1.15, 1)} className="rp-sand" /><polygon points={hex(1.7 + H * 2, 1.15, 1)} className="rp-sand" />
@@ -41,6 +41,24 @@ const TABS: { id: string; name: string; body: (goal: number) => ReactNode }[] = 
     <h3>Kepeng</h3>
     <p className="rp-inline"><Kepeng /> Tiap ada lemparan dan kamu tidak panen apa-apa, kamu dapat 1 kepeng (angka 7 tidak dihitung). {COIN_PRICE} kepeng bisa dibelikan satu barang apa saja. Paling banyak menyimpan {COIN_MAX}.</p>
   </> },
+  { id: "peta", name: "Peta", body: (_, size) => <>
+    <p>Petanya diacak tiap ronde, tapi ada aturannya. Yang berubah cuma letaknya; <b>jumlahnya selalu sama</b> untuk satu ukuran, jadi tidak ada barang yang tiba-tiba langka.</p>
+    <table className="rp-sizes"><thead><tr><th>Ukuran</th><th>Petak tiap barang</th><th>Pelabuhan</th><th>Poin</th></tr></thead><tbody>
+      {SIZE_IDS.map((id) => { const z = SIZES[id]; return <tr key={id} className={id === size ? "on" : ""}><td><b>{z.name}</b><span>{z.shapes[0].isles.length > 1 ? "Kepulauan" : "Satu daratan"}, {z.per * GOODS.length} petak</span></td><td>{z.per}</td><td>{z.own * GOODS.length + z.any}</td><td>{z.goals[0]}</td></tr>; })}
+    </tbody></table>
+    <h3>Aturan pengacakan</h3>
+    <ul>
+      <li>Angka 6 dan 8 tidak pernah bersebelahan, begitu juga dua angka yang sama.</li>
+      <li>Barang yang sama paling banyak dua petak yang menyambung.</li>
+      <li>Peluang panen kelima barang dibuat hampir seimbang.</li>
+    </ul>
+    <h3>Jatah bangunan</h3>
+    <p>Di ukuran {SIZES[size].name}, tiap pemain paling banyak punya {SIZES[size].stock.jalur} jalur, {SIZES[size].stock.kampung} kampung, dan {SIZES[size].stock.bandar} bandar. Kampung yang naik jadi bandar mengembalikan jatah kampungnya.</p>
+    <h3>Kepulauan</h3>
+    <p>Di peta Besar dan Kerajaan, jalur bisa menyeberang laut, dan kampung pertamamu di pulau baru dapat bonus 1 poin. Di Kecil dan Sedang jalur hanya mengikuti sisi petak darat.</p>
+    <h3>Melihat papan</h3>
+    <p>Cubit atau pakai tombol + dan − untuk memperbesar, geser untuk berpindah. Papan mendekat sendiri saat kamu memilih tempat membangun.</p>
+  </> },
   { id: "bangun", name: "Bangun", body: () => <>
     <h3>Daftar harga</h3>
     <CostTable />
@@ -52,7 +70,7 @@ const TABS: { id: string; name: string; body: (goal: number) => ReactNode }[] = 
       <Route a={{ x: 1.3 + H, y: 1.9 }} b={{ x: 1.3 + H * 2, y: 2.4 }} seat={1} sea boat />
       <Route a={{ x: 1.3 + H * 2, y: 2.4 }} b={{ x: 1.3 + H * 3, y: 1.9 }} seat={1} sea boat />
       <Town x={1.3} y={2.4} seat={1} /><Town x={1.3 + H * 3} y={1.9} seat={1} />
-      <text className="cap" x="3" y="3.050">Jalur menyeberang ke pulau sebelah</text>
+      <text className="cap" x="3" y="3.050">Peta kepulauan: jalur menyeberang laut</text>
     </Sample>
     <ul>
       <li>Jalur harus menyambung ke jalur, kampung, atau bandarmu. Jalur tidak bisa menembus kampung lawan.</li>
@@ -62,7 +80,7 @@ const TABS: { id: string; name: string; body: (goal: number) => ReactNode }[] = 
     <h3>Semua sumber poin</h3>
     <table><thead><tr><th>Yang dipunya</th><th>Poin</th></tr></thead><tbody>
       <Point n={1}><b>Kampung</b></Point><Point n={2}><b>Bandar</b></Point>
-      <Point n={1}><b>Perintis</b><span>Kampung pertamamu di pulau yang belum pernah kamu tinggali, setelah penempatan awal</span></Point>
+      <Point n={1}><b>Perintis</b><span>Kampung pertamamu di pulau yang belum pernah kamu tinggali, setelah penempatan awal. Hanya di peta kepulauan</span></Point>
       <Point n={2}><b>Jalur terpanjang</b><span>Minimal {LONG_MIN} ruas tanpa terputus. Pindah kalau ada yang lebih panjang</span></Point>
       <Point n={2}><b>Laksamana</b><span>Paling banyak memakai Kapal Jaga, minimal {GUARD_MIN}</span></Point>
       <Point n={1}><b>Kartu Pusaka</b><span>Rahasia, cuma kamu yang tahu</span></Point>
@@ -81,7 +99,7 @@ const TABS: { id: string; name: string; body: (goal: number) => ReactNode }[] = 
     </ol>
     <p>Paling banyak 3 tawaran tiap giliran, dan cuma pemain yang sedang jalan yang boleh menawar.</p>
   </> },
-  { id: "bahaya", name: "7 & kartu", body: () => <>
+  { id: "bahaya", name: "7 & kartu", body: (_, size) => <>
     <h3>Dadu 7: perompak</h3>
     <Sample w={5.2} h={2.4} label="Perompak menutup satu petak">
       <polygon points={hex(2.6, 1.2, 1)} className="rp-sand" /><Tile x={2.6} y={1.2} good={1} num={6} /><Pirate x={2.6} y={0.75} />
@@ -93,7 +111,7 @@ const TABS: { id: string; name: string; body: (goal: number) => ReactNode }[] = 
     </ol>
     <h3>Kartu kabar</h3>
     <p>Satu kartu tiap giliran, boleh sebelum atau sesudah lempar dadu. Kartu yang baru dibeli menunggu giliranmu berikutnya.</p>
-    <dl>{(Object.keys(CARDS) as CardId[]).map((c) => <div className="g-row" key={c}><dt>{CARDS[c].name}</dt><dd>{CARDS[c].about} <small className="muted">{CARDS[c].n} lembar</small></dd></div>)}</dl>
+    <dl>{(Object.keys(CARDS) as CardId[]).map((c) => <div className="g-row" key={c}><dt>{CARDS[c].name}</dt><dd>{CARDS[c].about} <small className="muted">{cardCount(c, size)} lembar</small></dd></div>)}</dl>
   </> },
   { id: "tips", name: "Tips", body: () => <>
     <h3>Angka mana yang sering keluar</h3>
@@ -104,7 +122,7 @@ const TABS: { id: string; name: string; body: (goal: number) => ReactNode }[] = 
       <li>Langitnya petunjuk: pagi di awal, sore dan malam berarti sudah ada yang dekat dengan kemenangan.</li>
       <li>Kayu, garam, dan padi penting di awal untuk jalur dan kampung. Cengkih dan pala baru terasa saat membangun bandar.</li>
       <li>Kalau satu barangmu melimpah, kejar pelabuhan 2:1 barang itu.</li>
-      <li>Pulau yang masih kosong bernilai lebih: kampung pertama di sana dihitung 2 poin.</li>
+      <li>Di peta kepulauan, pulau yang masih kosong bernilai lebih: kampung pertama di sana dihitung 2 poin.</li>
       <li>Jangan menimbun. Lebih dari {SAFE} barang saat angka 7 keluar berarti hilang separuh.</li>
       <li>Perhatikan poin lawan sebelum setuju barter. Barang yang kamu beri bisa jadi bandar terakhirnya.</li>
     </ul>
@@ -112,7 +130,7 @@ const TABS: { id: string; name: string; body: (goal: number) => ReactNode }[] = 
 ];
 
 /** `alert`: meja sedang menunggu pemain, padahal panduan menutupi papannya */
-export function RempahGuide({ goal, onClose, alert = "" }: { goal: number; onClose: () => void; alert?: string }) {
+export function RempahGuide({ goal, size, onClose, alert = "" }: { goal: number; size: SizeId; onClose: () => void; alert?: string }) {
   const [tab, setTab] = useState(TABS[0].id);
   return (
     <Modal label="Panduan Jalur Rempah" onClose={onClose} className="guide">
@@ -120,7 +138,7 @@ export function RempahGuide({ goal, onClose, alert = "" }: { goal: number; onClo
         <h2>Panduan Jalur Rempah</h2>
         <div className="chips" role="group" aria-label="Bab">{TABS.map((t) => <button key={t.id} aria-pressed={t.id === tab} onClick={() => setTab(t.id)}>{t.name}</button>)}</div>
       </header>
-      <div className="g-body" key={tab} tabIndex={0}>{TABS.find((t) => t.id === tab)!.body(goal)}</div>
+      <div className="g-body" key={tab} tabIndex={0}>{TABS.find((t) => t.id === tab)!.body(goal, size)}</div>
       <footer><button className={`btn${alert ? " primary" : ""}`} onClick={onClose}>{alert ? `${alert} Kembali ke meja` : "Tutup"}</button></footer>
     </Modal>
   );

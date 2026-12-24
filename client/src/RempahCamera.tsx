@@ -1,0 +1,148 @@
+// Kamera papan Jalur Rempah: digeser, dicubit, dan mendekat sendiri ke tempat yang bisa dipilih. Dibutuhkan peta Besar dan Kerajaan di layar HP.
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { gridOf, type RempahMap } from "../../server/src/rempah-map";
+import { calm } from "./parts";
+
+export interface XY { x: number; y: number }
+export interface Box { x: number; y: number; w: number; h: number }
+/** u = piksel tiap sisi segi enam; cx, cy = titik papan di tengah layar */
+interface Cam { u: number; cx: number; cy: number }
+
+/** Di bawah ini titiknya terlalu kecil untuk jari: ketukan mendekatkan papan dulu */
+const TOUCH_U = 29;
+const NEAR_U = 46, MAX_U = 68, DRAG_PX = 8, MOVE_MS = 480;
+
+let last: { key: string; box: Box } | null = null;
+/** Bidang gambar secukupnya untuk daratan dan pelabuhannya, dalam satuan sisi segi enam */
+export function viewOf(map: RempahMap): Box {
+  const key = `${map.size}${map.island}${map.ports.map((p) => p.edge)}`;
+  if (last?.key === key) return last.box;
+  const land = gridOf(map.size).cells.filter((_, i) => map.island[i] >= 0);
+  const x0 = Math.min(...land.map((c) => c.x - 1.05), ...map.ports.map((p) => p.x - 0.5)), x1 = Math.max(...land.map((c) => c.x + 1.05), ...map.ports.map((p) => p.x + 0.5));
+  const y0 = Math.min(...land.map((c) => c.y - 1.15), ...map.ports.map((p) => p.y - 0.35)), y1 = Math.max(...land.map((c) => c.y + 1.4), ...map.ports.map((p) => p.y + 0.35));
+  last = { key, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
+  return last.box;
+}
+
+/** `spots`: tempat yang sedang bisa dipilih, null kalau tidak sedang memilih. `stay`: jangan mundur ke seluruh peta walau tidak sedang memilih */
+export function Camera({ view, spots, stay, over, children }: { view: Box; spots: XY[] | null; stay: boolean; over?: ReactNode; children: (u: number) => ReactNode }) {
+  const stage = useRef<HTMLDivElement>(null), el = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 }), [cam, setCam] = useState<Cam | null>(null);
+  /** Yang sedang terlihat; selama jari bergerak ini mendahului `cam` */
+  const live = useRef<Cam | null>(null), from = useRef<Cam | null>(null), glide = useRef<Animation | null>(null);
+  const fingers = useRef(new Map<number, XY>()), moved = useRef(false);
+  /** Pemain mengatur sendiri letaknya saat tidak sedang memilih: jangan diubah lagi */
+  const own = useRef(false);
+
+  const home: Cam = { u: Math.min(size.w / view.w, size.h / view.h), cx: view.x + view.w / 2, cy: view.y + view.h / 2 };
+  const clamp = (c: Cam): Cam => {
+    const u = Math.min(Math.max(c.u, home.u), Math.max(MAX_U, home.u));
+    const keep = (v: number, start: number, len: number, half: number) => (len <= half * 2 ? start + len / 2 : Math.min(Math.max(v, start + half), start + len - half));
+    return { u, cx: keep(c.cx, view.x, view.w, size.w / 2 / u), cy: keep(c.cy, view.y, view.h, size.h / 2 / u) };
+  };
+  /** Letak bidang yang digambar pada ukuran `drawn` supaya terlihat seperti kamera c */
+  const css = (c: Cam, drawn: number) => `translate(${size.w / 2 - (c.cx - view.x) * c.u}px, ${size.h / 2 - (c.cy - view.y) * c.u}px) scale(${c.u / drawn})`;
+  const go = (c: Cam, smooth = true) => {
+    const to = clamp(c), now = live.current;
+    if (now && Math.abs(now.u - to.u) < 0.01 && Math.hypot(now.cx - to.cx, now.cy - to.cy) < 0.01 && cam === now) return;
+    from.current = smooth && !calm() ? now : null;
+    setCam((live.current = to));
+  };
+
+  useLayoutEffect(() => {
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(stage.current!);
+    return () => ro.disconnect();
+  }, []);
+  useLayoutEffect(() => { if (size.w && size.h) go(cam && cam.u > home.u * 1.02 ? cam : home, false); }, [size.w, size.h, view]);
+  useLayoutEffect(() => {
+    if (!cam || !el.current) return;
+    glide.current?.cancel();
+    el.current.style.transform = css(cam, cam.u);
+    if (from.current) glide.current = el.current.animate([{ transform: css(from.current, cam.u) }, { transform: css(cam, cam.u) }], { duration: MOVE_MS, easing: "cubic-bezier(.3, .1, .2, 1)" });
+    from.current = null;
+  }, [cam]);
+
+  const want = spots && spots.map((s) => `${s.x.toFixed(1)},${s.y.toFixed(1)}`).join();
+  useEffect(() => {
+    if (!cam) return;
+    if (spots?.length) {
+      own.current = false;
+      const xs = spots.map((s) => s.x), ys = spots.map((s) => s.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      // Kalau sudah dekat dan semuanya terlihat, papannya tidak perlu bergerak
+      const seen = cam.u >= TOUCH_U && spots.every((s) => Math.abs(s.x - cam.cx) * cam.u < size.w / 2 - 14 && Math.abs(s.y - cam.cy) * cam.u < size.h / 2 - 14);
+      if (!seen) go({ u: Math.min(NEAR_U, size.w / (x1 - x0 + 2.2), size.h / (y1 - y0 + 2.2)), cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 });
+    } else if (!stay && !own.current) go(home);
+  }, [want, stay, !cam]);
+
+  const at = (e: { clientX: number; clientY: number }): XY => { const r = stage.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  /** Titik papan di bawah a pindah ke bawah b, sambil diperbesar k kali */
+  const shift = (c: Cam, a: XY, b: XY, k: number): Cam => {
+    const u = clamp({ ...c, u: c.u * k }).u;
+    return clamp({ u, cx: c.cx + (a.x - size.w / 2) / c.u - (b.x - size.w / 2) / u, cy: c.cy + (a.y - size.h / 2) / c.u - (b.y - size.h / 2) / u });
+  };
+  const byHand = () => { if (!spots) own.current = true; };
+  const zoom = (k: number, p: XY = { x: size.w / 2, y: size.h / 2 }) => { if (live.current) { byHand(); go(shift(live.current, p, p, k)); } };
+
+  const down = (e: PointerEvent) => {
+    if (e.button || !cam) return;
+    if (!fingers.current.size) moved.current = false;
+    fingers.current.set(e.pointerId, at(e));
+  };
+  const move = (e: PointerEvent) => {
+    const fs = fingers.current, old = fs.get(e.pointerId);
+    if (!old || !cam || !live.current) return;
+    const now = at(e);
+    if (!moved.current) {
+      if (fs.size === 1 && Math.hypot(now.x - old.x, now.y - old.y) < DRAG_PX) return;
+      moved.current = true;
+      glide.current?.cancel();
+    }
+    if (!stage.current!.hasPointerCapture(e.pointerId)) stage.current!.setPointerCapture(e.pointerId);
+    const other = [...fs].find(([id]) => id !== e.pointerId)?.[1];
+    fs.set(e.pointerId, now);
+    const mid = (p: XY) => (other ? { x: (p.x + other.x) / 2, y: (p.y + other.y) / 2 } : p), far = (p: XY) => (other ? Math.max(20, Math.hypot(p.x - other.x, p.y - other.y)) : 1);
+    live.current = shift(live.current, mid(old), mid(now), far(now) / far(old));
+    el.current!.style.transform = css(live.current, cam.u);
+  };
+  const up = (e: PointerEvent) => {
+    if (!fingers.current.delete(e.pointerId) || fingers.current.size || !moved.current || !live.current) return;
+    byHand();
+    from.current = null;
+    setCam({ ...live.current });
+  };
+  const click = (e: MouseEvent) => {
+    if ((e.target as Element).closest(".rp-zoom")) return;
+    // Habis digeser atau dicubit, sentuhannya bukan pilihan. Papan yang masih kecil didekatkan dulu
+    if (moved.current) { e.stopPropagation(); moved.current = false; return; }
+    if (!e.detail || !cam || cam.u >= TOUCH_U) return;
+    e.stopPropagation();
+    const p = at(e);
+    byHand();
+    go({ u: NEAR_U, cx: cam.cx + (p.x - size.w / 2) / cam.u, cy: cam.cy + (p.y - size.h / 2) / cam.u });
+  };
+  const wheel = useRef((_: WheelEvent) => {});
+  wheel.current = (e) => { e.preventDefault(); if (live.current) { byHand(); go(shift(live.current, at(e), at(e), Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016))), false); } };
+  useEffect(() => {
+    const s = stage.current!, on = (e: WheelEvent) => wheel.current(e);
+    s.addEventListener("wheel", on, { passive: false });
+    return () => s.removeEventListener("wheel", on);
+  }, []);
+
+  const near = !!cam && cam.u > home.u * 1.02;
+  // Selagi seluruh peta terlihat, tombolnya hanya tampil kalau ada tempat kosong di samping, supaya tidak menutupi petak
+  return (
+    <div className={`rp-stage${near ? " near" : ""}`} ref={stage} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={click}>
+      {cam && <div className="rp-cam" ref={el} style={{ width: view.w * cam.u, height: view.h * cam.u } as CSSProperties}><div className="rp-world">{children(cam.u)}</div></div>}
+      {over}
+      {spots && cam && cam.u < TOUCH_U && <p className="rp-near">Ketuk papan untuk mendekat</p>}
+      {cam && (near || size.w - view.w * home.u > 120) && (
+        <div className="rp-zoom" role="group" aria-label="Perbesaran papan" onPointerDown={(e) => e.stopPropagation()}>
+          <button type="button" aria-label="Perbesar" disabled={cam.u >= Math.max(MAX_U, home.u) - 0.1} onClick={() => zoom(1.5)}>+</button>
+          {near && <button type="button" aria-label="Perkecil" onClick={() => zoom(1 / 1.5)}>−</button>}
+          {near && <button type="button" aria-label="Lihat seluruh peta" onClick={() => { own.current = false; go(home); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg></button>}
+        </div>
+      )}
+    </div>
+  );
+}

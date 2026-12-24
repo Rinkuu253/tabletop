@@ -182,10 +182,20 @@ Menambah game: terima tingkatnya di `bot(id, level)` (juga `react` dan `crew` ka
 
 Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta, kartu, dan gambarnya bikinan sendiri. Panduan untuk pemain ada di dalam game, dari lobby atau tombol **Panduan** di meja.
 
-- 2-4 pemain, target 8, 10 (bawaan), atau 13 poin. Menang hanya di giliran sendiri. Di simulasi bot berempat, 10 poin selesai di putaran 12-18; berdua sekitar 22-34. Setelah 60 putaran poin terbanyak menang.
-- Empat bentuk kepulauan (`SHAPES`), 20-22 petak darat. Isi petak, angka, dan 7 pelabuhan diacak tiap ronde. Angka 6 dan 8 tidak pernah bersebelahan.
-- Barang: kayu, garam, padi, cengkih, pala. Harganya di `COST`. Kampung 1 poin, bandar 2 poin, jalur bisa lewat darat dan laut.
-- Bonus: merintis pulau baru 1 poin, jalur terpanjang (minimal 5 ruas) 2 poin, Laksamana (minimal 3 Kapal Jaga) 2 poin, kartu Pusaka 1 poin rahasia.
+- 2-4 pemain. Menang hanya di giliran sendiri. Host memilih ukuran peta dan target poin; mode di lobby berbentuk `ukuran-target`, misalnya `sedang-10`. Semua angkanya di `SIZES` (`rempah-map.ts`), dan aturan mainnya sama di semua ukuran:
+
+  | Ukuran | Daratan | Petak | Tiap barang | Pelabuhan | Target (bawaan dulu) | Putaran bot berempat |
+  |---|---|---|---|---|---|---|
+  | Kecil | satu | 15 | 3 | 6 | 8, 6, 10 | sekitar 13 |
+  | Sedang (bawaan) | satu | 20 | 4 | 7 | 10, 8, 13 | sekitar 15 |
+  | Besar | kepulauan | 35 | 7 | 9 | 14, 11, 18 | sekitar 18 |
+  | Kerajaan | kepulauan | 60 | 12 | 15 | 20, 15, 26 | sekitar 20 |
+
+- `makeMap` mengacak bentuk pulau, isi petak, angka, dan pelabuhan tiap ronde, tapi jumlahnya tetap untuk satu ukuran. Aturan sebarannya di `faults`: 6 dan 8 tidak bersebelahan, angka yang sama tidak bersebelahan, barang sejenis paling banyak dua petak menyambung, dan peluang panen tiap barang hampir seimbang. Peta yang melanggar tidak pernah dipakai.
+- Di Kecil dan Sedang jalur tidak bisa ke laut. Jatah bangunan, tumpukan kartu, dan batas putaran (60-100, lalu poin terbanyak menang) ikut membesar.
+- Papannya bisa digeser dan dicubit (`RempahCamera.tsx`). Kalau petaknya terlalu kecil untuk jari, ketukan pertama mendekatkan papan, bukan memilih.
+- Barang: kayu, garam, padi, cengkih, pala. Harganya di `COST`. Kampung 1 poin, bandar 2 poin, jalur lewat sisi petak, dan di kepulauan juga menyeberang laut.
+- Bonus: merintis pulau baru 1 poin (hanya di kepulauan), jalur terpanjang (minimal 5 ruas) 2 poin, Laksamana (minimal 3 Kapal Jaga) 2 poin, kartu Pusaka 1 poin rahasia.
 - Kepeng: tiap lemparan tanpa panen dapat 1 (paling banyak 6), dan 3 kepeng dibelikan satu barang apa saja.
 - Angka 7: yang memegang lebih dari 8 barang membuang separuh, lalu pelempar memindahkan perompak dan merampas 1 barang.
 - Suasananya ada di `RempahLife.tsx` dan `rempah.css`: ombak, awan, pedagang di jalur terpanjang tiap pemain, hewan laut, dadu besar, dan pagi sampai malam menurut poin tertinggi dibanding target. Semuanya cuma hiasan. Yang bergerak terus hanya boleh `transform` dan `opacity` di elemen HTML, bukan isi SVG, supaya ringan di HP. Berhenti setelah 2 menit tanpa sentuhan, dan mati kalau perangkatnya meminta kurangi gerakan.

@@ -22,6 +22,7 @@ import { deckOf } from "../../server/src/werewolf-data";
 import { WerewolfGuide } from "./WerewolfGuide";
 import { EmpatSatuGuide, TrufGuide } from "./KartuGuides";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
+import { readRempah, SIZE_IDS, SIZES, type SizeId } from "../../server/src/rempah-map";
 import { RempahGuide } from "./RempahGuide";
 
 interface Option { id: string; name: string; about: string }
@@ -41,8 +42,7 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
   { id: "capsa", name: "Capsa", about: "Capsa banting, 3 wajik jalan duluan." },
   { id: "blackjack", name: "Blackjack", about: "Lawan bandar. 8 tangan, chip terbanyak menang." },
   { id: "juragan", name: "Monopoly", about: "Beli petak, tagih sewa, jadi yang paling kaya." },
-  { id: "rempah", name: "Jalur Rempah", about: "Panen, barter, dan bangun kampung antar pulau. Papannya diacak tiap ronde.", modeLabel: "Target", modes: [
-    { id: "10", name: "10 poin", about: "Permainan penuh, kira-kira 15-30 putaran." }, { id: "8", name: "8 poin", about: "Lebih singkat, cocok untuk yang baru belajar." }, { id: "13", name: "13 poin", about: "Panjang. Cukup waktu untuk menguasai banyak pulau." }] },
+  { id: "rempah", name: "Jalur Rempah", about: "Panen, barter, dan bangun kampung. Petanya diacak tiap ronde, dari pulau kecil sampai kerajaan." },
   { id: "mahjong", name: "Mahjong", about: "Kursi kosong diisi bot. Aturan sederhana." },
   { id: "gaple", name: "Gaple", about: "Domino, 7 batu, yang tidak punya otomatis lewat." },
   { id: "remi", name: "Remi", about: "Susun 7 kartu jadi seri atau kembar, lalu tutup." },
@@ -85,12 +85,16 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
 export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
   const g = GAMES.find((x) => x.id === (v.game?.kind ?? v.gameId))!;
   if (g.id === "juragan") return `${g.name} · ${THEMES[v.game?.kind === "juragan" ? v.game.theme : (v.mode.split("-")[0] as ThemeId)].name}`;
+  if (g.id === "rempah") {
+    const { size, goal } = v.game?.kind === "rempah" ? { size: v.game.map.size, goal: v.game.goal } : readRempah(v.mode);
+    return `${g.name} · ${SIZES[size].name}, ${goal} poin`;
+  }
   if (g.id === "satu") return `${g.name} · ${modeName(v.game?.kind === "satu" ? v.game.mode : v.mode)}`;
   if (g.id === "bola") {
     const { bestOf, firstTo } = v.game?.kind === "bola" ? { bestOf: v.game.bestOf, firstTo: v.game.target } : readMode(v.mode);
     return `${g.name} · ${bestOf > 1 ? `Bo${bestOf} Ft${firstTo}` : `First to ${firstTo}`}`;
   }
-  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "rempah" ? `${v.game.goal}` : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
+  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
 
@@ -208,6 +212,16 @@ function Pairs({ view, disabled }: { view: RoomView; disabled: boolean }) {
   );
 }
 
+/** Jalur Rempah: ukuran peta, dan target poin yang cocok untuk ukuran itu */
+function MapPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
+  const { size, goal } = readRempah(mode), goals = SIZES[size].goals;
+  const about = (n: number) => (n === goals[0] ? "Target yang pas untuk ukuran ini." : n < goals[0] ? "Lebih singkat." : "Lebih lama, cukup waktu untuk menguasai peta.");
+  return <>
+    <Choice legend="Ukuran peta" name="map-size" options={SIZE_IDS.map((id) => ({ id, name: SIZES[id].name, about: SIZES[id].about }))} value={size} disabled={disabled} onPick={(x) => send("mode", `${x}-${SIZES[x as SizeId].goals[0]}`)} />
+    <Choice legend="Target" name="map-goal" options={[...goals].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => send("mode", `${size}-${x}`)} />
+  </>;
+}
+
 /** Game yang sedang dipilih, dan rak untuk menggantinya */
 function Picked({ view, disabled, art }: { view: RoomView; disabled: boolean; art: boolean }) {
   const [open, setOpen] = useState(false);
@@ -263,7 +277,8 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
       {guide && g.id === "halma" && <HalmaGuide men={Number(view.mode) || 6} onClose={() => setGuide(false)} />}
       <BotPicker view={view} disabled={disabled} />
       {g.id === "catur" && <Choice legend="Waktu" name="pace" options={PACES} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
-      {guide && g.id === "rempah" && <RempahGuide goal={Number(view.mode) || 10} onClose={() => setGuide(false)} />}
+      {guide && g.id === "rempah" && <RempahGuide {...readRempah(view.mode)} onClose={() => setGuide(false)} />}
+      {g.id === "rempah" && <MapPicker mode={view.mode} disabled={disabled} />}
       {g.id === "juragan" && <button className="link guide-link" onClick={() => setGuide(true)}>Lihat semua kartu dan efeknya</button>}
       {guide && g.id === "juragan" && <CardGuide theme={view.mode.split("-")[0] as ThemeId} onClose={() => setGuide(false)} />}
       {guide && g.id === "mahjong" && <MahjongGuide onClose={() => setGuide(false)} />}

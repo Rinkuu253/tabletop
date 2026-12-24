@@ -32,7 +32,7 @@ for (const [id, entry] of Object.entries(GAMES) as [GameId, (typeof GAMES)[GameI
         if (n < 3 || n % 9 === 0) {
           const text = encode({ game: g, recap } satisfies Round, rng), copy = seeded(7);
           for (let i = 0; i < calls; i++) copy();
-          if (n < 3 || n % 18 === 0) expect(stale(text, id, mode, ids, seeded(n), 0)).toBe("");
+          if (n < 3 || n % 18 === 0) expect(stale(text, id, mode, ids, seeded(n), entry.rev ?? 0)).toBe("");
           twin = decode<Round>(text, copy);
           expect(look(twin.game, ids)).toBe(look(g, ids));
         }
@@ -40,7 +40,7 @@ for (const [id, entry] of Object.entries(GAMES) as [GameId, (typeof GAMES)[GameI
         expect(move(twin!.game, twin!.recap)).toEqual(move(g, recap));
         expect(look(twin!.game, ids)).toBe(look(g, ids));
       }
-      if (g.winner) expect(stale(encode({ game: g, recap }, rng), id, mode, ids, seeded(1), 0)).toBe("");
+      if (g.winner) expect(stale(encode({ game: g, recap }, rng), id, mode, ids, seeded(1), entry.rev ?? 0)).toBe("");
     }, 60_000);
   });
 }

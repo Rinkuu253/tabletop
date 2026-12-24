@@ -2,13 +2,11 @@
 // Semua yang bergerak terus adalah elemen HTML yang cuma digeser atau dipudarkan, jadi cukup ditangani GPU dan papannya tidak digambar ulang.
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { RempahView } from "../../server/src/protocol";
-import { GRID, type RempahMap } from "../../server/src/rempah-map";
+import { gridOf, type RempahMap } from "../../server/src/rempah-map";
 import { Die } from "./Die";
 import { calm } from "./parts";
+import { viewOf, type Box, type XY } from "./RempahCamera";
 
-export interface XY { x: number; y: number }
-/** Bidang gambar papan, dalam satuan sisi segi enam */
-export const VIEW = { x: -0.45, y: -0.55, w: GRID.w + 0.9, h: GRID.h + 1.2 };
 /** Tanpa sentuhan selama ini, semua gerakan suasana berhenti supaya baterai tidak terbuang */
 const SLEEP_MS = 120_000;
 const EDGE_MS = 1700, REST_MS = 1400;
@@ -45,6 +43,7 @@ export const Sky = memo(() => (
 
 /** Rangkaian jalur terpanjang seorang pemain, dari ujung ke ujung */
 export function pathOf(game: RempahView, p: string): { at: XY[]; sea: boolean[] } {
+  const GRID = gridOf(game.map.size);
   const mine = new Set(game.routes.filter((r) => r.p === p).map((r) => r.e)), block = new Set(game.towns.filter((t) => t.p !== p).map((t) => t.v));
   let best: { v: number[]; e: number[] } = { v: [], e: [] };
   const used = new Set<number>();
@@ -62,9 +61,9 @@ export function pathOf(game: RempahView, p: string): { at: XY[]; sea: boolean[] 
 }
 
 /** Pedagang yang bolak-balik di jalurnya: gerobak di darat, perahu di laut */
-function Trader({ path, seat, u, asleep }: { path: { at: XY[]; sea: boolean[] }; seat: number; u: number; asleep: boolean }) {
+function Trader({ view, path, seat, u, asleep }: { view: Box; path: { at: XY[]; sea: boolean[] }; seat: number; u: number; asleep: boolean }) {
   const box = useRef<HTMLDivElement>(null), face = useRef<HTMLDivElement>(null), boat = useRef<HTMLElement>(null), cart = useRef<HTMLElement>(null);
-  const runs = useRef<Animation[]>([]), key = `${path.at.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ")}`;
+  const runs = useRef<Animation[]>([]), left = useRef<{ key: string; t: number } | null>(null), key = `${path.at.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ")}`;
   useLayoutEffect(() => {
     const n = path.sea.length;
     if (!n || !u || !box.current) return;
@@ -72,7 +71,7 @@ function Trader({ path, seat, u, asleep }: { path: { at: XY[]; sea: boolean[] };
     const near = (a: XY, b: XY): XY => ({ x: a.x + (b.x - a.x) * 0.36, y: a.y + (b.y - a.y) * 0.36 });
     const at = path.at.map((p, i) => (i === 0 ? near(p, path.at[1]) : i === n ? near(p, path.at[n - 1]) : p));
     const go = [...at, ...at.slice(0, -1).reverse()], sea = [...path.sea, ...[...path.sea].reverse()];
-    const total = 2 * (n * EDGE_MS + REST_MS), spot = (p: XY) => `translate(${(p.x - VIEW.x) * u}px, ${(p.y - VIEW.y) * u}px)`;
+    const total = 2 * (n * EDGE_MS + REST_MS), spot = (p: XY) => `translate(${(p.x - view.x) * u}px, ${(p.y - view.y) * u}px)`;
     const move: Keyframe[] = [], turn: Keyframe[] = [], sail: Keyframe[] = [], roll: Keyframe[] = [];
     let t = 0;
     sea.forEach((s, i) => {
@@ -87,7 +86,9 @@ function Trader({ path, seat, u, asleep }: { path: { at: XY[]; sea: boolean[] };
     const opt = { duration: total, iterations: calm() ? 1 : Infinity };
     runs.current = ([[box, move], [face, turn], [boat, sail], [cart, roll]] as const).map(([el, k]) => el.current!.animate(k, opt));
     if (calm()) runs.current.forEach((r) => { r.pause(); r.currentTime = EDGE_MS / 2; });
-    return () => runs.current.forEach((r) => r.cancel());
+    // Papannya diperbesar di tengah jalan: lanjutkan dari tempat yang sama
+    else if (left.current?.key === key) runs.current.forEach((r) => { r.currentTime = left.current!.t; });
+    return () => { left.current = { key, t: Number(runs.current[0].currentTime ?? 0) }; runs.current.forEach((r) => r.cancel()); };
   }, [key, u]);
   useEffect(() => { if (!calm()) runs.current.forEach((r) => (asleep ? r.pause() : r.play())); }, [asleep, key, u]);
   return (
@@ -106,11 +107,11 @@ const CRITTERS = {
 };
 type Kind = keyof typeof CRITTERS;
 /** Sesekali ada yang muncul di petak laut. Cuma hiasan, tidak berpengaruh ke permainan */
-function Critters({ map, u, asleep }: { map: RempahMap; u: number; asleep: boolean }) {
+function Critters({ view, map, u, asleep }: { view: Box; map: RempahMap; u: number; asleep: boolean }) {
   const [now, setNow] = useState<{ n: number; kind: Kind; x: number; y: number } | null>(null);
   useEffect(() => {
     if (asleep || calm()) { setNow(null); return; }
-    const sea = GRID.cells.filter((c, i) => map.island[i] < 0 && map.ports.every((p) => Math.hypot(p.x - c.x, p.y - c.y) > 0.8));
+    const sea = gridOf(map.size).cells.filter((c, i) => map.island[i] < 0 && c.x > view.x && c.x < view.x + view.w && c.y > view.y && c.y < view.y + view.h && map.ports.every((p) => Math.hypot(p.x - c.x, p.y - c.y) > 0.8));
     if (!sea.length) return;
     let t = 0;
     const next = (first: boolean) => {
@@ -122,12 +123,13 @@ function Critters({ map, u, asleep }: { map: RempahMap; u: number; asleep: boole
     };
     next(true);
     return () => clearTimeout(t);
-  }, [asleep, map.name]);
-  return now && <div key={now.n} className={`rp-critter ${now.kind}`} style={{ left: (now.x - VIEW.x) * u, top: (now.y - VIEW.y) * u, "--u": `${u}px` } as CSSProperties}>{CRITTERS[now.kind]}<i /></div>;
+  }, [asleep, view]);
+  return now && <div key={now.n} className={`rp-critter ${now.kind}`} style={{ left: (now.x - view.x) * u, top: (now.y - view.y) * u, "--u": `${u}px` } as CSSProperties}>{CRITTERS[now.kind]}<i /></div>;
 }
 
 /** Nama pembangun muncul di atas bangunan barunya, supaya giliran orang lain gampang diikuti */
-function Banners({ game, u, seatOf, nameOf }: { game: RempahView; u: number; seatOf: (id: string) => number; nameOf: (id: string) => string }) {
+function Banners({ view, game, u, seatOf, nameOf }: { view: Box; game: RempahView; u: number; seatOf: (id: string) => number; nameOf: (id: string) => string }) {
+  const { verts } = gridOf(game.map.size);
   const known = useRef<Set<string> | null>(null), count = useRef(0);
   const [list, setList] = useState<{ n: number; v: number; p: string; big: boolean }[]>([]);
   useEffect(() => {
@@ -140,28 +142,27 @@ function Banners({ game, u, seatOf, nameOf }: { game: RempahView; u: number; sea
     const last = count.current;
     setTimeout(() => setList((x) => x.filter((b) => b.n > last)), 2000);
   }, [game.towns.map((t) => `${t.v}${t.big}`).join()]);
-  return <>{list.map((b) => <div key={b.n} className="rp-banner" style={{ left: (GRID.verts[b.v].x - VIEW.x) * u, top: (GRID.verts[b.v].y - VIEW.y) * u, "--pc": `var(--s${seatOf(b.p)})`, "--u": `${u}px` } as CSSProperties}><i /><b>{nameOf(b.p)}{b.big ? ": bandar!" : ""}</b></div>)}</>;
+  return <>{list.map((b) => <div key={b.n} className="rp-banner" style={{ left: (verts[b.v].x - view.x) * u, top: (verts[b.v].y - view.y) * u, "--pc": `var(--s${seatOf(b.p)})`, "--u": `${u}px` } as CSSProperties}><i /><b>{nameOf(b.p)}{b.big ? ": bandar!" : ""}</b></div>)}</>;
 }
 
 export interface Throw { n: number; dice: [number, number]; seat: number; still: boolean }
 /** Dadu dilempar ke tengah papan dari sisi pemainnya */
-const Dice = ({ roll }: { roll: Throw }) => (
+export const Dice = ({ roll }: { roll: Throw }) => (
   <div key={roll.n} className={`rp-throw from${roll.seat}${roll.dice[0] + roll.dice[1] === 7 ? " seven" : ""}`}>
     {roll.dice.map((d, i) => <span key={i} className={`d${i}`}><Die n={d} rolling={!roll.still} /></span>)}
     {roll.still && <b>{roll.dice[0] + roll.dice[1]}</b>}
   </div>
 );
 
-export function Life({ game, u, asleep, roll, seatOf, nameOf }: { game: RempahView; u: number; asleep: boolean; roll: Throw | null; seatOf: (id: string) => number; nameOf: (id: string) => string }) {
-  const routes = game.routes.map((r) => `${r.e}${r.p}`).join() + game.towns.map((t) => t.v).join();
+export function Life({ game, u, asleep, seatOf, nameOf }: { game: RempahView; u: number; asleep: boolean; seatOf: (id: string) => number; nameOf: (id: string) => string }) {
+  const view = viewOf(game.map), routes = game.routes.map((r) => `${r.e}${r.p}`).join() + game.towns.map((t) => t.v).join();
   const [paths, setPaths] = useState<{ p: string; path: ReturnType<typeof pathOf> }[]>([]);
   useEffect(() => { setPaths(game.round > 0 ? game.players.map((x) => ({ p: x.id, path: pathOf(game, x.id) })) : []); }, [routes, game.round > 0]);
   return (
     <div className="rp-life" aria-hidden="true">
-      <Critters map={game.map} u={u} asleep={asleep} />
-      {paths.map(({ p, path }) => path.sea.length > 0 && <Trader key={p} path={path} seat={seatOf(p)} u={u} asleep={asleep} />)}
-      <Banners game={game} u={u} seatOf={seatOf} nameOf={nameOf} />
-      {roll && <Dice roll={roll} />}
+      <Critters view={view} map={game.map} u={u} asleep={asleep} />
+      {paths.map(({ p, path }) => path.sea.length > 0 && <Trader key={p} view={view} path={path} seat={seatOf(p)} u={u} asleep={asleep} />)}
+      <Banners view={view} game={game} u={u} seatOf={seatOf} nameOf={nameOf} />
     </div>
   );
 }

@@ -318,7 +318,7 @@ export class CardRoom extends Room {
   private revive({ state, tries, code }: Saved) {
     const s = JSON.parse(state) as Shell;
     if (s.v !== SHELL || !Object.hasOwn(GAMES, s.gameId)) throw new Error("bentuk simpanannya sudah berubah");
-    this.gameId = s.gameId; this.modes = s.modes; this.botLevel = s.level && Object.hasOwn(LEVEL_NAME, s.level) ? s.level : "sedang"; this.phase = s.phase; this.eventNo = s.eventNo; this.kicked = s.kicked; this.events = s.events;
+    this.gameId = s.gameId; this.modes = Object.fromEntries(Object.entries(s.modes).filter(([id, m]) => GAMES[id as GameId]?.modes.includes(m))); this.botLevel = s.level && Object.hasOwn(LEVEL_NAME, s.level) ? s.level : "sedang"; this.phase = s.phase; this.eventNo = s.eventNo; this.kicked = s.kicked; this.events = s.events;
     this.seats = s.seats.map(({ on, ...x }) => this.seat(x));
     if (s.round) {
       // Ronde yang sudah berkali-kali dihidupkan tapi servernya mati terus: kemungkinan rondenya sendiri penyebabnya
