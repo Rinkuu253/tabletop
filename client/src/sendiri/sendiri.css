@@ -33,3 +33,4 @@
   .sn-board { grid-area: 1 / 1 / -1 / 2; height: 100%; margin: 0; max-width: none; } .sn-top { grid-area: 1 / 2; } .sn-nums { grid-area: 2 / 2; } .sn-tools { grid-area: 4 / 2; flex-wrap: wrap; }
   .sn-result { left: auto; width: 300px; margin: 0; max-height: 100dvh; overflow: auto; border-radius: 22px 0 0 0; padding-top: 12px; } .sn-score b { font-size: 36px; }
 }
+@media (max-width: 359px), (max-height: 500px) { .sn-top { gap: 0; padding-inline: 4px; } .sn-top h1 { font-size: 17px; } .sn-top .theme { width: 40px; } }
