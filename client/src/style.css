@@ -631,6 +631,12 @@ button { cursor: pointer; }
 .portrait .pool .pl-power { width: 46px; margin: 10px 8px 10px 0; } .pool .bo-stage.mine canvas { cursor: crosshair; } .pool .bo-say span { text-align: center; }
 .short .pool .pl-score { margin-top: -29px; width: 390px; } .short .pl-team { padding: 1px 8px 5px; font-size: 13px; grid-template-columns: auto 1fr; align-items: center; gap: 8px; } .short .pl-pips { justify-content: end; } .short .pl-pips i { flex-basis: 13px; } .short .pl-power { margin: 4px 10px 4px 0; }
 
+/* ---------- cangkulan ---------- */
+.marble.ck-table { width: auto; max-width: 100%; height: auto; display: flex; align-items: flex-start; gap: calc(var(--cw) * .45); overflow: visible; } .ck-table .deck.gone { opacity: .35; }
+.ck-trick { list-style: none; padding: 0; display: flex; gap: calc(var(--cw) * .14); } .ck-trick li { display: grid; justify-items: center; gap: 8px; width: var(--cw); } .ck-trick small { max-width: 125%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; border-radius: 6px; background: rgb(0 0 0 / .5); color: #fff; font-size: 13px; font-weight: 700; }
+.ck-trick .face { box-shadow: 0 0 0 1px rgb(0 0 0 / .2), 0 2px 0 #cfd6e0, 0 8px 12px rgb(0 0 0 / .4); } .ck-trick .best { translate: 0 -8px; } .ck-trick .best .face { box-shadow: 0 0 0 3px var(--kunyit), 0 12px 18px rgb(0 0 0 / .5); } .ck-trick .beaten { opacity: .62; } .ck-trick li { transition: translate .2s, opacity .2s; }
+.portrait .ck-table { --cw: min(var(--cwp), 15.5vw, 7.3dvh); align-items: center; } .portrait .ck-trick { flex-wrap: wrap; width: calc(var(--cw) * 3.3); row-gap: 6px; } .portrait .ck-trick li { gap: 5px; } .short .ck-table, .short .ck-table .card { --cw: 46px; } .short .ck-trick li { gap: 3px; } .short .ck-trick small { font-size: 11px; }
+
 /* panduan mahjong */
 .guide-link { justify-self: start; align-self: flex-start; padding: 6px 0; }
 .sheet.guide { width: min(640px, calc(100vw - 24px)); height: min(760px, calc(100dvh - 24px)); padding: 0; overflow: hidden; --mj: clamp(22px, 6vw, 30px); }

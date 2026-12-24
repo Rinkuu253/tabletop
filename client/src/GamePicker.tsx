@@ -15,6 +15,7 @@ const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string })[] =
   { id: "mahjong", name: "Mahjong", about: "4 pemain, kursi kosong diisi bot. Aturan sederhana." },
   { id: "gaple", name: "Gaple", about: "2-4 pemain. Domino, 7 batu, yang tidak punya otomatis lewat." },
   { id: "remi", name: "Remi", about: "2-4 pemain. Susun 7 kartu jadi seri atau kembar, lalu tutup." },
+  { id: "cangkul", name: "Cangkulan", about: "2-5 pemain. Ikuti lambangnya; tidak punya, cangkul sampai dapat. Kartu habis duluan menang." },
   { id: "poker", name: "Poker", about: "2-6 pemain. Texas Hold'em, 12 tangan, chip virtual." },
   { id: "ludo", name: "Ludo", about: "2-4 pemain. Pulangkan semua pion duluan.", modeLabel: "Pion", modes: [
     { id: "cepat", name: "Cepat", about: "2 pion per orang, sekitar 5-10 menit." }, { id: "normal", name: "Normal", about: "4 pion per orang, bisa lebih dari 15 menit." }] },

@@ -198,7 +198,7 @@ export function Hand<T extends { id: string }>({ cards, cardW, owner, fan, up, m
   multi?: boolean;
   /** Jarak antar kartu sebagai kelipatan lebar kartu; > 1 berarti tidak bertumpuk */
   spread?: number;
-  fresh?: string | null; dim: (c: T) => boolean;
+  fresh?: string | string[] | null; dim: (c: T) => boolean;
   label: (c: T) => string; face: (c: T) => ReactNode;
   onTap: (c: T, touch: boolean) => void; onFling: (c: T) => void;
 }) {
@@ -264,7 +264,7 @@ export function Hand<T extends { id: string }>({ cards, cardW, owner, fan, up, m
               "--y": arc ? `${mid * mid * Math.min(1.2, 36 / (n * n))}px` : "0px",
               ...(isDrag ? { transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.060)`, zIndex: 50, transition: "none" } : {}),
             } as CSSProperties;
-            const cls = ["card", dim(c) ? "dim" : "ok", up(c) && "up", fresh === c.id && "fresh"].filter(Boolean).join(" ");
+            const cls = ["card", dim(c) ? "dim" : "ok", up(c) && "up", (Array.isArray(fresh) ? fresh.includes(c.id) : fresh === c.id) && "fresh"].filter(Boolean).join(" ");
             return (
               <button key={c.id} className={cls} style={style} aria-label={label(c)} aria-pressed={up(c)}
                 onPointerDown={(e) => down(e, c.id)} onPointerMove={move} onPointerUp={(e) => release(e, c)}

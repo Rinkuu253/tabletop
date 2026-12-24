@@ -44,7 +44,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | File | Isi |
 |---|---|
 | `server/src/game.ts` | Kontrak yang dipenuhi tiap game |
-| `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
+| `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts`, `cangkul.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Juragan |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
@@ -139,6 +139,13 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 
 - Papan 100 petak. Tiap ronde dapat 4-9 tangga dan 4-9 ular dengan letak dan arah acak. Papan yang terlalu cepat atau terlalu lama dibuang.
 - Dadu 6 lempar lagi, paling banyak tiga lemparan berturut-turut. Harus pas di 100; kelebihan memantul mundur.
+
+## Aturan Cangkulan
+
+- 7 kartu per orang, satu kartu dibuka dari tumpukan. Semua wajib mengikuti lambangnya. As tertinggi, 2 terendah.
+- Tidak punya lambangnya: cangkul, yaitu ambil dari tumpukan sampai dapat, lalu mainkan kartunya.
+- Tumpukan habis: yang tidak punya harus mengangkut semua kartu di meja, dan pemain berikutnya bebas membuka.
+- Kartu tertinggi memimpin putaran berikutnya dengan kartu bebas. Yang kartunya habis duluan menang. Setelah tumpukan habis, ronde dibatasi 24 putaran; yang kartunya paling sedikit menang.
 
 ## Aturan Billiard 8-Ball
 

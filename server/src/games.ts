@@ -2,6 +2,7 @@
 // satu baris di GAMES, dan satu layar di client.
 import { Bola } from "./bola.js";
 import { Blackjack } from "./blackjack.js";
+import { Cangkul } from "./cangkul.js";
 import { applyCapsa, capsaBot, capsaTimeout, newCapsa, type CapsaState } from "./capsa.js";
 import { Congklak } from "./congklak.js";
 import { RuleError, type Game, type Rng } from "./game.js";
@@ -38,6 +39,7 @@ export const GAMES: Record<GameId, Entry> = {
   mahjong: { min: 4, max: 4, modes: [], opener: "jadi bandar", create: (ids, _m, first, rng) => new Mahjong(ids, first, rng) },
   gaple: { min: 2, max: 4, modes: [], create: (ids, _m, _r, rng) => new Gaple(ids, rng) },
   remi: { min: 2, max: 4, modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Remi(ids, first, rng) },
+  cangkul: { min: 2, max: 5, modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Cangkul(ids, first, rng) },
   poker: { min: 2, max: 6, modes: [], opener: "jadi dealer", create: (ids, _m, first, rng) => new Holdem(ids, first + 1, rng) },
   ludo: { min: 2, max: 4, modes: ["cepat", "normal"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Ludo(ids, mode === "normal" ? 4 : 2, first, rng) },
   congklak: { min: 2, max: 2, modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Congklak(ids, first, rng) },

@@ -1,6 +1,7 @@
 import type { RoomView } from "../../server/src/protocol";
 import { Blackjack } from "./Blackjack";
 import { Bola } from "./Bola";
+import { Cangkul } from "./Cangkul";
 import { Capsa } from "./Capsa";
 import { Congklak } from "./Congklak";
 import { Gaple } from "./Gaple";
@@ -26,6 +27,7 @@ function Screen({ view }: { view: RoomView }) {
     case "mahjong": return <Mahjong view={view} game={game} />;
     case "gaple": return <Gaple view={view} game={game} />;
     case "remi": return <Remi view={view} game={game} />;
+    case "cangkul": return <Cangkul view={view} game={game} />;
     case "poker": return <Poker view={view} game={game} />;
     case "ludo": return <Ludo view={view} game={game} />;
     case "congklak": return <Congklak view={view} game={game} />;

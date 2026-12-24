@@ -3,7 +3,7 @@ import type { ThemeId } from "./juragan-data.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
-  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool";
+  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul";
 /** Varian aturan game "satu" */
 export type Mode = "normal" | "reverse" | "attack";
 export type Value =
@@ -327,9 +327,25 @@ export interface PoolView extends BaseView {
   shots: number;
 }
 
+export interface CangkulView extends BaseView {
+  kind: "cangkul";
+  deck: number;
+  /** p kosong = kartu pembuka dari tumpukan */
+  trick: { p: string; card: PCard }[];
+  suit: Suit | null;
+  /** Pemenang putaran yang baru selesai */
+  top: string | null;
+  hand: PCard[];
+  /** draw = harus mencangkul, take = tumpukan habis jadi ambil kartu meja; null kalau bukan giliranmu */
+  must: "play" | "draw" | "take" | null;
+  playable: string[];
+  /** Kartu yang baru masuk ke tanganmu */
+  fresh: string[];
+}
+
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
-  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView;
+  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView;
 
 export interface RoomView {
   code: string;
