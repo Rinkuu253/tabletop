@@ -7,6 +7,8 @@ import { Cangkul } from "./cangkul.js";
 import { applyCapsa, capsaBot, capsaTimeout, newCapsa, type CapsaState } from "./capsa.js";
 import { Catur, CATUR_MODES } from "./catur.js";
 import { Congklak } from "./congklak.js";
+import { EmpatSatu } from "./empatsatu.js";
+import { ES_ROUNDS } from "./empatsatu-rules.js";
 import { RuleError, type Game, type Rng } from "./game.js";
 import { Gambar } from "./gambar.js";
 import { GAMBAR_MODES } from "./gambar-data.js";
@@ -26,6 +28,8 @@ import { Rempah, REMPAH_GOALS } from "./rempah.js";
 import {
   apply, botAction, canCall, canCatch, canDare, canDraw, canJump, fewest, leaves, nextTurn, canPass, canPlay, newGame, spoils, topCard, type State,
 } from "./satu.js";
+import { Truf } from "./truf.js";
+import { TRUF_ROUNDS } from "./truf-rules.js";
 import { Ular } from "./ular.js";
 import { goalOf, rulesOf, UNO_MODES } from "./uno-rules.js";
 import { Werewolf } from "./werewolf.js";
@@ -53,6 +57,8 @@ export const GAMES: Record<GameId, Entry> = {
   remi: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Remi(ids, first, rng) },
   cangkul: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Cangkul(ids, first, rng) },
   bom: { modes: ["normal", "kilat"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Bom(ids, mode, first, rng) },
+  truf: { modes: TRUF_ROUNDS, create: (ids, mode, first, rng) => new Truf(ids, Number(mode) || 4, first, rng) },
+  empatsatu: { modes: ES_ROUNDS, opener: "jalan duluan", create: (ids, mode, first, rng) => new EmpatSatu(ids, Number(mode) || 5, first, rng) },
   poker: { modes: [], opener: "jadi dealer", create: (ids, _m, first, rng) => new Holdem(ids, first + 1, rng) },
   werewolf: { modes: WEREWOLF_MODES, create: (ids, mode, _r, rng) => new Werewolf(ids, mode, rng) },
   gambar: { modes: GAMBAR_MODES, opener: "menggambar duluan", create: (ids, mode, first, rng) => new Gambar(ids, mode, first, rng) },

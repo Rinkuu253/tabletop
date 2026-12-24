@@ -1,6 +1,6 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Werewolf** (moderator otomatis), dan **Tebak Gambar**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), dan **Empat Satu**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
@@ -62,6 +62,9 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/kapal-map.ts`, `halma-board.ts` | Armada dan laut Perang Kapal, papan bintang dan lompatan Halma; dipakai server dan client |
 | `client/src/Papan.tsx`, `papan.css`, `PapanGuides.tsx` | Kerangka layar, gaya, dan panduan Catur, Perang Kapal, dan Halma. Gambarnya di `caturart.tsx`, `kapalart.tsx`, `halmaart.tsx` |
 | `server/src/bom.ts`, `bom-cards.ts` | Aturan dan bot Kartu Bom, dan isi deknya (dipakai server dan client). Layarnya `client/src/KartuBom.tsx`, gambarnya `bomart.tsx`, panduannya `BomGuide.tsx`, gayanya `bom.css` |
+| `server/src/truf.ts`, `truf-rules.ts`, `truf-bot.ts` | Truf: aturan, hitungan poin (dipakai client juga), dan botnya. Layarnya `client/src/Truf.tsx` |
+| `server/src/empatsatu.ts`, `empatsatu-rules.ts` | Empat Satu: aturan dan bot, dan hitungan nilai tangan (dipakai client juga). Layarnya `client/src/EmpatSatu.tsx` |
+| `client/src/KartuMeja.tsx`, `KartuGuides.tsx`, `kartumeja.css` | Kerangka layar, panduan, dan gaya Truf dan Empat Satu |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
 | `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `juragan3d.ts`, `ular3d.ts`, `useStage.ts` | Panggung 3D tiap game; dadu dan pion bersama ada di `pieces3d.ts`. Hanya digambar saat ada yang bergerak |
@@ -222,6 +225,23 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 - Tidak punya lambangnya: cangkul, yaitu ambil dari tumpukan sampai dapat, lalu mainkan kartunya.
 - Tumpukan habis: yang tidak punya harus mengangkut semua kartu di meja, dan pemain berikutnya bebas membuka.
 - Kartu tertinggi memimpin putaran berikutnya dengan kartu bebas. Yang kartunya habis duluan menang. Setelah tumpukan habis, ronde dibatasi 24 putaran; yang kartunya paling sedikit menang.
+
+## Aturan Truf
+
+- 4 pemain, yang duduk berhadapan satu tim. Host menukar pasangan lewat pesan `pairs` (memutar tiga kursi selain host). 4 (bawaan), 8, atau 13 ronde; kalau seri ditambah satu ronde.
+- Semua menebak bersamaan dengan satu kartu: angkanya jumlah trik (As 1; J, Q, K nol), lambangnya usul truf. Kartunya kembali ke tangan. Tebakan teman setim dijumlahkan.
+- Penebak tertinggi menentukan truf dan membuka trik pertama. Seri: sekop, hati, keriting, wajik. Jumlah tebakan tidak boleh 13: penebak tertinggi menaikkan atau menurunkan tebakannya satu, jadi kedua tim tidak bisa sama-sama pas.
+- Wajib mengikuti lambang. Truf baru boleh membuka trik setelah pernah keluar. Truf dimainkan terbuka.
+- Pas: 10 + tebakan tim. Meleset: minus selisihnya. Tangan yang isinya cuma angka atau cuma gambar dan As dikocok ulang.
+- Bot membagi kartu yang belum terlihat secara acak 36 kali lalu memilih langkah yang rata-ratanya terbaik, sekitar 20 ms tiap langkah. Dia hanya memakai yang memang terlihat olehnya. Di simulasi menang 34 dari 40 lawan pemain yang asal tinggi-rendah.
+
+## Aturan Empat Satu
+
+- 2-4 pemain, 4 kartu. As 11; K, Q, J, 10 bernilai 10. Satu lambang dijumlahkan, lambang lain dikurangkan.
+- Ambil dari tumpukan atau buangan terakhir pemain sebelumnya, lalu buang satu. Yang diambil dari buangan tidak boleh langsung dibuang.
+- Menutup hanya di awal giliran, dengan empat kartu selambang. Dapat 41 pas langsung mengakhiri ronde. Tumpukan habis: ambil buangan terakhir atau buka kartu.
+- Nilai tertinggi menang, bukan yang menutup. Nilai sama: kartu terkecil yang lebih besar, lalu lambangnya.
+- 1, 5 (bawaan), atau 10 ronde. Nilai tangan dijumlahkan, termasuk yang minus. Di simulasi bot satu ronde sekitar 5 putaran.
 
 ## Aturan Kartu Bom
 

@@ -10,7 +10,8 @@ export type Color = "cabai" | "kunyit" | "pandan" | "telang"
   /* sisi gelap UNO Flip */ | "mawar" | "toska" | "jingga" | "lembayung";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah"
-  | "catur" | "kapal" | "halma" | "bom" | "werewolf" | "gambar";
+  | "catur" | "kapal" | "halma" | "bom" | "werewolf" | "gambar"
+  | "truf" | "empatsatu";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -458,6 +459,61 @@ export interface CangkulView extends BaseView {
   fresh: string[];
 }
 
+export interface TrufRound { targets: number[]; took: number[]; gains: number[]; trump: Suit }
+/** Semua daftar berisi dua angka urut tim: pemain ke-1 dan ke-3 tim 0, ke-2 dan ke-4 tim 1 */
+export interface TrufView extends BaseView {
+  kind: "truf";
+  /** reveal = tebakan dibuka, shift = jumlahnya pas 13 jadi penebak tertinggi naik atau turun, trick = trik selesai, score = poin ronde */
+  phase: "bid" | "reveal" | "shift" | "play" | "trick" | "score";
+  /** Tim yang menang; `winner` berisi "tim-0" atau "tim-1" */
+  winners: string[];
+  round: number; rounds: number;
+  score: number[];
+  /** card dan bid baru terisi setelah semua orang menebak */
+  players: { id: string; team: 0 | 1; ready: boolean; card: PCard | null; bid: number | null; took: number }[];
+  targets: number[] | null;
+  took: number[];
+  trump: Suit | null;
+  /** Truf sudah pernah keluar, jadi boleh dipakai membuka trik */
+  broken: boolean;
+  trick: { p: string; card: PCard }[];
+  prev: { p: string; card: PCard }[];
+  /** Pemenang trik yang baru selesai */
+  top: string | null;
+  hand: PCard[];
+  playable: string[];
+  /** Kartu tebakanmu, dan kartu yang disarankan untuk menebak */
+  mine: string | null;
+  tip: string | null;
+  history: TrufRound[];
+  pauseMs: number;
+}
+
+export interface EmpatSatuHand { id: string; hand: PCard[]; /** Lambang yang dihitung */ suit: Suit; value: number }
+export interface EmpatSatuView extends BaseView {
+  kind: "empatsatu";
+  phase: "draw" | "discard" | "show";
+  round: number; rounds: number;
+  deck: number;
+  /** Buangan tiap pemain, yang teratas paling belakang */
+  players: { id: string; score: number; pile: PCard[] }[];
+  /** Buangan pemain sebelumnya yang boleh kamu ambil sekarang */
+  offer: PCard | null;
+  /** Pemilik buangan yang bisa diambil pemain di giliran ini */
+  from: string | null;
+  hand: PCard[];
+  suit: Suit; value: number;
+  freshId: string | null;
+  takenId: string | null;
+  canClose: boolean;
+  /** Tumpukan habis: ambil buangan, atau buka semua kartu */
+  empty: boolean;
+  /** Isi tangan semua orang setelah ronde ditutup, dari nilai tertinggi */
+  result: { hands: EmpatSatuHand[]; by: string; how: "tutup" | "pas" | "habis" } | null;
+  history: { p: string; values: Record<string, number> }[];
+  pauseMs: number;
+}
+
 /** Barang selalu berupa 5 angka, urutannya sama dengan GOODS di rempah-map.ts */
 export interface RempahView extends BaseView {
   kind: "rempah";
@@ -602,7 +658,7 @@ export interface HalmaView extends BaseView {
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
   | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView
-  | CaturView | KapalView | HalmaView | BomView | WerewolfView | GambarView;
+  | CaturView | KapalView | HalmaView | BomView | WerewolfView | GambarView | TrufView | EmpatSatuView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {

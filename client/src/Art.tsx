@@ -189,6 +189,24 @@ const Cangkul = () => <>
   <Mv to="translate(-12px, -16px)" d={180}><g fill="#6b3115"><circle cx="24" cy="126" r="6" /><circle cx="66" cy="130" r="4" /></g></Mv>
 </>;
 
+/* ---------- Truf: kartu truf kecil menghantam kartu-kartu besar ---------- */
+const Truf = () => <>
+  <path d="M0 0H200L0 200z" fill="#2f64b8" />
+  <Mv to="translate(-9px, 8px) rotate(-9deg)" o="60px 190px" d={150}><At x={54} y={118} r={-20}><Play rank="K" k="h" w={74} /></At></Mv>
+  <Mv to="translate(9px, 8px) rotate(9deg)" o="140px 190px" d={150}><At x={146} y={118} r={20}><Play rank="Q" k="h" w={74} /></At></Mv>
+  <Mv to="translate(0, 12px)" d={150}><At x={100} y={134}><Play rank="A" k="h" w={74} /></At></Mv>
+  <Mv to="translate(0, 16px) scale(1.06)" o="100px 74px"><At x={100} y={72} r={-7}><Play rank="2" k="s" w={82} /></At></Mv>
+  <g stroke={YELLOW} strokeWidth="7" strokeLinecap="round"><path className="ln" pathLength="1" d="M42 58L20 44" /><path className="ln" pathLength="1" d="M158 58L180 44" /><path className="ln" pathLength="1" d="M40 26L30 10" /><path className="ln" pathLength="1" d="M160 26L170 10" /></g>
+</>;
+
+/* ---------- Empat Satu: kartu keempat melengkapi 41 ---------- */
+const EmpatSatu = () => <>
+  <path d="M0 96Q100 60 200 96V200H0z" fill="#e6cfa2" />
+  {([["10", -27, 34, 142], ["J", -10, 76, 128], ["K", 8, 119, 128]] as const).map(([r, a, x, y]) => <At key={r} x={x} y={y} r={a}><Play rank={r} k="h" w={66} /></At>)}
+  <Mv to="translate(-8px, 26px) rotate(-6deg)" o="164px 110px"><At x={168} y={112} r={32}><Play rank="A" k="h" w={66} /></At></Mv>
+  <Mv to="scale(1.12) rotate(4deg)" o="60px 48px" d={220}><At x={62} y={48} r={-8}><circle r="42" fill={SHADE} cx="3" cy="5" /><circle r="42" fill={RED} /><circle r="35" fill="none" stroke={PAPER} strokeWidth="2.500" /><T size={46} fill={PAPER} y={2}>41</T></At></Mv>
+</>;
+
 /* ---------- Poker ---------- */
 const Chip = ({ y, c }: { y: number; c: string }) => <g transform={`translate(0 ${y})`}>
   <path d="M-31 0V11A31 13 0 0 0 31 11V0z" fill={c} /><path d="M-31 3V11A31 13 0 0 0 31 11V3A31 13 0 0 1-31 3z" fill="rgb(0 0 0 / .22)" />
@@ -399,6 +417,8 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   remi: { g: "#6c3483", b: "#3f1b50", t: "#fff", Draw: Remi },
   cangkul: { g: "#f0a05a", room: "#a4541c", b: "#43200d", t: "#fff", Draw: Cangkul },
   bom: { g: "#33446a", room: "#33446a", b: "#c8321e", t: "#fff", Draw: BomTile },
+  truf: { g: "#2456a6", b: "#12305f", t: "#fff", Draw: Truf },
+  empatsatu: { g: "#f4e6c6", room: "#a5301f", b: "#7d1d11", t: "#fff", Draw: EmpatSatu },
   poker: { g: "#7d1733", b: "#4b0a1c", t: "#fff", Draw: Poker },
   werewolf: { g: "#2a2f6b", room: "#2a2f6b", b: "#141a3d", t: "#fff", Draw: Werewolf },
   gambar: { g: "#6ec1e4", room: "#1f5fa8", b: "#174a85", t: "#fff", Draw: Gambar },

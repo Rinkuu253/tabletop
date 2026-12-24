@@ -9,7 +9,7 @@ const SUIT_PATH = [
 ];
 const rankName = (r: number) => ({ 11: "J", 12: "Q", 13: "K", 14: "A", 15: "2" })[r] ?? String(r);
 export const name = (c: PCard) => `${rankName(c.rank)} ${SUIT_NAME[c.suit]}`;
-const SuitMark = ({ suit }: { suit: Suit }) => <svg className="shape" viewBox="0 0 20 20" aria-hidden="true"><path d={SUIT_PATH[suit]} /></svg>;
+export const SuitMark = ({ suit }: { suit: Suit }) => <svg className="shape" viewBox="0 0 20 20" aria-hidden="true"><path d={SUIT_PATH[suit]} /></svg>;
 export const Face = ({ card }: { card: PCard }) => (
   <span className={`face poker ${card.suit % 2 ? "black" : "red"}`}>
     <span className="corner">{rankName(card.rank)}<SuitMark suit={card.suit} /></span>

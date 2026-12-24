@@ -116,6 +116,14 @@ export class CardRoom extends Room {
       while (this.seats.length > max) this.seats.splice(this.seats.findLastIndex((s) => s.bot), 1);
       this.gameId = m as GameId;
     }));
+    // Truf: yang duduk berhadapan satu tim, jadi menukar pasangan = memutar tiga kursi selain host
+    this.onMessage("pairs", (c) => this.asHost(c, () => {
+      if (this.phase === "playing" || this.gameId !== "truf") return;
+      if (this.seats.length !== 4) throw new RuleError("Isi dulu keempat kursinya");
+      const host = this.host!, at = this.seats.indexOf(host), [a, b, d] = this.seats.filter((s) => s !== host);
+      this.seats = [b, d, a];
+      this.seats.splice(at, 0, host);
+    }));
     this.onMessage("addBot", (c) => this.asHost(c, () => {
       if (this.phase === "playing") return;
       if (this.seats.length >= this.maxSeats) throw new RuleError("Meja sudah penuh");
