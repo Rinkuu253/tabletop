@@ -1,7 +1,8 @@
 // Yang muncul sebentar di atas meja: dadu pembuka dan teriakan (PON!, RON!, ALL-IN!, dan seterusnya).
-import { useEffect, useRef, useState } from "react";
-import type { GameEvent, RoomView } from "../../server/src/protocol";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { GameEvent, OpeningView, RoomView } from "../../server/src/protocol";
 import { Die } from "./Die";
+import { send } from "./net";
 import { calm, nameIn } from "./parts";
 import { play, type SoundId } from "./sound";
 
@@ -73,31 +74,62 @@ function Coin({ names, side }: { names: string[]; side: number }) {
   );
 }
 
-/** Dua dadu, atau koin kalau cuma berdua, menunjuk siapa yang mulai. Hanya tampil di awal ronde, sebelum ada yang jalan. */
+/** Lama dadu berputar, dan lama tiap hitungan kursi */
+const SPIN_MS = 1000, HOP_MS = 130;
+
+/**
+ * Layar pembuka tiap ronde: dadu (atau koin, atau kartu) menunjuk siapa yang mulai, lalu daftarnya disusun menurut urutan main.
+ * Permainannya sendiri baru jalan setelah waktunya habis atau semua orang menekan siap; itu diatur server.
+ */
 export function Opening({ view }: { view: RoomView }) {
-  const last = view.events.at(-1);
-  const game = view.game!;
-  const fresh = last?.e.t === "opener" && game.remainingMs > game.totalMs ? last : null;
-  const [open, setOpen] = useState(fresh);
-  const [rolling, setRolling] = useState(!calm());
-  const n = useRef(open?.n);
-  // "Main lagi" memakai layar yang sama, jadi ronde baru dikenali dari nomor event
-  if (fresh && fresh.n !== n.current) { n.current = fresh.n; setOpen(fresh); setRolling(!calm()); }
+  return view.opening && <Intro key={view.opening.n} view={view} o={view.opening} />;
+}
+
+function Intro({ view, o }: { view: RoomView; o: OpeningView }) {
+  const ids = view.seats.map((s) => s.id), sum = o.dice ? o.dice[0] + o.dice[1] : 0, count = ids.length;
+  // Baru masuk di tengah pembuka (misalnya refresh): langsung ke urutannya
+  const [step, setStep] = useState<"spin" | "count" | "order">(calm() || o.totalMs - o.leftMs > 800 ? "order" : o.why ? "count" : "spin");
+  const [hop, setHop] = useState(0);
+  const go = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!open) return;
-    const a = setTimeout(() => setRolling(false), 1000), b = setTimeout(() => setOpen(null), 2700);
-    return () => { clearTimeout(a); clearTimeout(b); };
-  }, [open]);
-  const e = open?.e;
-  if (e?.t !== "opener") return null;
-  const i = view.seats.findIndex((s) => s.id === e.p);
+    if (step === "order") { go.current?.focus({ preventScroll: true }); return; }
+    if (step === "spin") { play(o.dice ? "dice" : "coin"); const t = setTimeout(() => setStep("count"), SPIN_MS); return () => clearTimeout(t); }
+    // Jumlah dadu dihitung satu per satu dari kursi pertama
+    if (o.dice && hop < sum) { const t = setTimeout(() => { play("step"); setHop(hop + 1); }, HOP_MS); return () => clearTimeout(t); }
+    const t = setTimeout(() => { play("turn"); setStep("order"); }, 700);
+    return () => clearTimeout(t);
+  }, [step, hop]);
+
+  const sorted = step === "order", list = sorted ? o.order : ids;
+  const lit = sorted ? o.order[0] : step === "spin" ? null : o.dice && hop < sum ? (hop ? ids[(hop - 1) % count] : null) : o.p;
+  const mine = o.order.indexOf(view.you), before = mine > 0 ? nameIn(view, o.order[mine - 1]) : "";
+  const people = view.seats.filter((s) => !s.bot && s.online), ready = people.filter((s) => o.ready.includes(s.id)).length, pressed = o.ready.includes(view.you);
+  const title = sorted ? "Urutan main" : step === "spin" ? (o.dice ? "Kocok dadu…" : "Lempar koin…") : o.why || (o.dice && hop < sum ? `Hitung ${hop || 1} dari ${sum}` : `${nameIn(view, o.p)} ${o.role}`);
   return (
-    <div className="opening" role="status">
-      {e.dice ? <div className="opening-dice">{e.dice.map((d, k) => <Die key={k} n={d} rolling={rolling} />)}</div>
-        : <Coin key={open!.n} names={view.seats.map((s) => nameIn(view, s.id))} side={i} />}
-      <ol>{view.seats.map((s, k) => <li key={s.id} className={!rolling && k === i ? "on" : ""}>{nameIn(view, s.id)}</li>)}</ol>
-      <strong>{rolling ? (e.dice ? "Kocok dadu…" : "Lempar koin…") : `${nameIn(view, e.p)} ${e.role}`}</strong>
-      <small>{rolling || !e.dice ? "\u00a0" : `Jumlah ${e.dice[0] + e.dice[1]}, dihitung berurutan mulai dari ${nameIn(view, view.seats[0].id)}`}</small>
+    <div className="opening">
+      <div className="op-how">
+        {o.dice ? <div className="opening-dice">{o.dice.map((d, k) => <Die key={k} n={d} rolling={step === "spin"} />)}</div>
+          : !o.why && <Coin names={view.seats.map((s) => nameIn(view, s.id))} side={ids.indexOf(o.p)} />}
+        <strong role="status">{title}</strong>
+        <small>{sorted ? (mine === 0 ? "Kamu jalan pertama" : `Kamu jalan ke-${mine + 1}, setelah ${before}`) : "\u00a0"}</small>
+      </div>
+      <div className="op-list">
+        <ol style={{ "--n": count } as CSSProperties}>
+          {view.seats.map((s, seat) => {
+            const at = list.indexOf(s.id);
+            return (
+              <li key={s.id} aria-posinset={at + 1} aria-setsize={count} className={`${s.id === lit ? "on" : ""}${s.id === view.you ? " you" : ""}`} style={{ "--at": at } as CSSProperties}>
+                <b>{sorted ? at + 1 : ""}</b><i className={`p${seat}`}>{s.name[0].toUpperCase()}</i><span>{nameIn(view, s.id)}</span>
+                <small>{sorted && s.id === o.p && o.role !== "jalan duluan" ? o.role.replace("jadi ", "") : s.bot ? "bot" : o.ready.includes(s.id) ? "siap" : ""}</small>
+              </li>
+            );
+          })}
+        </ol>
+        <button ref={go} className="btn primary" disabled={!sorted || pressed} onClick={() => send("ready")}>{pressed && ready < people.length ? `Menunggu yang lain, ${ready} dari ${people.length} siap` : "Siap main"}</button>
+        <span className="op-left"><i style={{ animationDuration: `${o.totalMs}ms`, animationDelay: `${useOnce(o.leftMs - o.totalMs)}ms` }} /></span>
+      </div>
     </div>
   );
 }
+/** Nilai saat pertama dipasang; pesan server berikutnya tidak mengulang animasinya */
+function useOnce<T>(x: T) { return useState(x)[0]; }

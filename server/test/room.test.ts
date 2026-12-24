@@ -259,3 +259,23 @@ it("stiker sampai ke semua orang dan dibatasi, rekap baru dikirim setelah selesa
   a.room.send("start"); await until(() => a.view!.phase === "playing"); expect(a.view!.recap).toBeNull();
   await a.room.leave(); await b.room.leave();
 }, 20000);
+
+it("layar pembuka: urutan main dimulai dari yang jalan, dan selesai begitu semua orang siap", async () => {
+  const a = track(await client().create("kartu", { pid: pid("o1"), name: "Ani" }));
+  await until(() => a.view);
+  const b = track(await client().joinById(a.view!.code, { pid: pid("o2"), name: "Budi" }));
+  await until(() => b.view && a.view!.seats.length === 2);
+  a.room.send("game", "juragan"); a.room.send("addBot"); a.room.send("start");
+  await until(() => a.view!.opening && b.view!.opening);
+  const o = a.view!.opening!, ids = a.view!.seats.map((s) => s.id), at = ids.indexOf(a.view!.game!.turn);
+  expect(o.order).toEqual([...ids.slice(at), ...ids.slice(0, at)]);
+  expect(o.p).toBe(o.order[0]);
+  expect(a.view!.game!.remainingMs).toBeGreaterThan(a.view!.game!.totalMs + 5000);
+  a.room.send("ready");
+  await until(() => b.view!.opening?.ready.length === 1);
+  expect(a.view!.opening).not.toBeNull();
+  b.room.send("ready");
+  await until(() => !a.view!.opening && !b.view!.opening);
+  expect(a.view!.game!.remainingMs).toBeLessThanOrEqual(a.view!.game!.totalMs);
+  await a.room.leave(); await b.room.leave();
+});

@@ -388,6 +388,22 @@ export interface RecapView {
   facts: { label: string; text: string; p: string; q: string }[];
 }
 
+export interface OpeningView {
+  /** Nomor ronde, supaya "main lagi" dikenali sebagai pembuka baru */
+  n: number;
+  /** Kursi menurut giliran, mulai dari yang pertama jalan */
+  order: string[];
+  /** Yang ditunjuk dadu atau koin, dan sebutannya */
+  p: string; role: string;
+  /** Cara menentukannya; null = lempar koin kalau berdua */
+  dice: [number, number] | null;
+  /** Diisi kalau kartunya sendiri yang menentukan, tanpa dadu dan koin */
+  why: string;
+  /** Yang sudah menekan siap */
+  ready: string[];
+  leftMs: number; totalMs: number;
+}
+
 export interface RoomView {
   code: string;
   phase: "lobby" | "playing" | "over";
@@ -403,6 +419,8 @@ export interface RoomView {
   /** Yang dikeluarkan host dan belum diizinkan masuk lagi */
   kicked: { id: string; name: string }[];
   events: { n: number; e: GameEvent }[];
+  /** Layar pembuka: siapa mulai dan urutannya. null = permainan sudah jalan */
+  opening: OpeningView | null;
   /** Terisi begitu ronde selesai */
   recap: RecapView | null;
 }

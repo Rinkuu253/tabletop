@@ -4,9 +4,10 @@ import { RuleError, type Game } from "./game.js";
 import { GAMES } from "./games.js";
 import { Recap } from "./recap.js";
 import { SEATS } from "./seats.js";
-import type { GameEvent, GameId, RoomView } from "./protocol.js";
+import type { GameEvent, GameId, OpeningView, RoomView } from "./protocol.js";
 
-const OPENER_MS = 2_800;
+/** Lama layar pembuka: animasi penentuannya, lalu waktu membaca urutan main. Lebih cepat kalau semua menekan siap. */
+const SHOW_MS = { dice: 3_400, coin: 1_600, cards: 1_200 }, READ_MS = 6_000;
 const OFFLINE_TURN_MS = 6_000;
 const RECONNECT_SECONDS = 60;
 /** Banyaknya stiker, dan jarak minimal antar stiker dari orang yang sama */
@@ -52,6 +53,8 @@ export class CardRoom extends Room {
   private recap: Recap | null = null;
   /** Jeda giliran pertama selama dadu pembuka diputar di layar */
   private openMs = 0;
+  private opening: (Omit<OpeningView, "leftMs" | "ready"> & { until: number; ready: Set<string> }) | null = null;
+  private openTimer?: NodeJS.Timeout;
   private lag = 0;
   private events: { n: number; e: GameEvent }[] = [];
   private eventNo = 0;
@@ -83,6 +86,11 @@ export class CardRoom extends Room {
       if (!Number.isInteger(k) || k < 0 || k >= STICKERS || Date.now() - seat.stuck < STICKER_MS) return;
       seat.stuck = Date.now();
       this.broadcast("sticker", { p: seat.id, k });
+    }));
+    this.onMessage("ready", (c) => this.guard(c, (seat) => {
+      if (!this.opening) return;
+      this.opening.ready.add(seat.id);
+      this.changed();
     }));
     this.onMessage("mode", (c, m) => this.asHost(c, () => {
       if (this.phase !== "playing" && GAMES[this.gameId].modes.includes(m)) this.modes[this.gameId] = m;
@@ -179,6 +187,7 @@ export class CardRoom extends Room {
 
   onDispose() {
     this.stopTimers();
+    clearTimeout(this.openTimer);
   }
 
   // ---------- kursi ----------
@@ -251,18 +260,26 @@ export class CardRoom extends Room {
     const [min] = SEATS[this.gameId];
     if (min === this.maxSeats) while (this.seats.length < min) this.addBot(); // mahjong: kursi kosong diisi bot
     if (this.seats.length < min) throw new RuleError(`Butuh minimal ${min} pemain. Ajak teman atau tambah bot.`);
-    const { create, opener } = GAMES[this.gameId];
+    const { create, opener, why = "" } = GAMES[this.gameId];
     // Seperti di meja sungguhan: jumlah dadu dihitung berurutan mulai dari kursi pertama
     // Berdua cukup lempar koin
     const dice: [number, number] | null = this.seats.length === 2 ? null : [1 + randomInt(6), 1 + randomInt(6)];
     const first = dice ? (dice[0] + dice[1] - 1) % this.seats.length : randomInt(2);
     this.game = create(this.seats.map((s) => s.id), this.mode, first, rng);
     this.recap = new Recap(this.gameId, this.game, this.seats.map((s) => s.id));
-    this.openMs = opener ? OPENER_MS : 0;
     this.phase = "playing";
     this.events = [];
     this.stopTimers();
     this.log([{ t: "start" }, ...(opener ? [{ t: "opener" as const, p: this.seats[first].id, dice, role: opener }] : [])]);
+    clearTimeout(this.openTimer);
+    this.opening = null; this.openMs = 0;
+    if (!opener && !why) return;
+    // Yang jalan pertama ditanyakan ke gamenya: di poker itu bukan dealernya
+    const ids = this.seats.map((s) => s.id), lead = Math.max(0, ids.indexOf(this.game.turn));
+    const totalMs = SHOW_MS[why ? "cards" : dice ? "dice" : "coin"] + READ_MS;
+    this.openMs = totalMs;
+    this.opening = { n: this.eventNo, order: [...ids.slice(lead), ...ids.slice(0, lead)], p: why ? ids[lead] : ids[first], role: opener ?? "jalan duluan", dice: why ? null : dice, why, ready: new Set(), until: Date.now() + totalMs, totalMs };
+    this.openTimer = setTimeout(() => { this.opening = null; this.changed(); }, totalMs);
   }
 
   /** Dipanggil setelah game berubah. */
@@ -287,6 +304,13 @@ export class CardRoom extends Room {
   // ---------- timer ----------
 
   private changed() {
+    // Semua orang yang ada di meja sudah siap: langsung mulai, dengan waktu giliran yang utuh
+    const people = this.seats.filter((s) => !s.bot && s.client);
+    if (this.opening && people.length && people.every((s) => this.opening!.ready.has(s.id))) {
+      clearTimeout(this.openTimer);
+      this.opening = null; this.openMs = 0;
+      this.stopTimers();
+    }
     this.schedule();
     for (const c of this.clients) this.sendView(c);
   }
@@ -388,6 +412,8 @@ export class CardRoom extends Room {
         : null,
       kicked: this.kicked.map(({ id, name }) => ({ id, name })),
       events: this.events,
+      opening: this.phase === "playing" && this.opening
+        ? (({ until, ready, ...o }) => ({ ...o, ready: [...ready], leftMs: Math.max(0, until - Date.now()) }))(this.opening) : null,
       recap: this.phase === "over" ? this.recap?.view() ?? null : null,
     };
   }
