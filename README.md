@@ -2,6 +2,7 @@
 
 Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Werewolf** (moderator otomatis), dan **Tebak Gambar**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
+- **Main sendiri** (`/sendiri`), dibuat untuk HP dan satu tangan: **2048**, **Susun Balok**, **Tebak Kata**, **Ular**, **Solitaire**, **Sudoku**, **Penyapu Ranjau**, **Sortir Warna**, **Menara Kartu**, dan **Turun Gua**. Langsung main tanpa meja, progres dan rekornya disimpan di perangkat, dan tetap bisa dibuka tanpa internet setelah sekali berkunjung
 - Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
 - Host bisa mengeluarkan pemain kapan saja, dan mengizinkannya masuk lagi. Di tengah ronde kursinya diteruskan bot
@@ -49,6 +50,12 @@ Kalau tunnel sudah punya rule wildcard ke Traefik, tidak perlu rule ingress baru
 - Ronde yang disimpan dicoba dulu di salinannya sebelum diteruskan. Kalau bentuk gamenya sudah berubah, rondenya dibatalkan dengan kabar dan mejanya kembali ke lobby. Kalau **arti** datanya yang berubah (urutan petak, isi kartu), naikkan `rev` game itu di `GAMES`.
 - Game baru: daftarkan class-nya di `CLASSES` (`games.ts`), dan jangan menyimpan fungsi di dalam isian class. `snapshot.test.ts` dan `restart.test.ts` otomatis mengujinya.
 
+## Main tanpa internet
+
+Service worker (`client/src/sendiri/sw.js`) hanya melayani `/`, `/sendiri`, dan file yang dipakai game sendirian. Halaman selalu diminta ke server dulu, jadi rilis baru langsung terpakai; simpanannya cuma cadangan saat jaringan gagal. `/sw.js` dikirim dengan `no-store` supaya Cloudflare tidak menahannya. Meja bareng teman tidak lewat sini.
+
+Daftar kata Tebak Kata berasal dari hunspell-id (LGPL-3.0) dan FrequencyWords (CC BY-SA 4.0), dicatat di `client/src/sendiri/games/kata/words.ts`.
+
 ## Client di Vercel (opsional)
 
 Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.id`.
@@ -60,6 +67,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/game.ts` | Kontrak yang dipenuhi tiap game |
 | `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `rempah.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts`, `cangkul.ts`, `catur.ts`, `kapal.ts`, `halma.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
 | `server/src/store.ts`, `snapshot.ts` | Menyimpan meja ke SQLite, dan mengubah isi ronde jadi teks lalu sebaliknya |
+| `client/src/sendiri/` | Game sendirian: kerangka layar, simpanan, dan cara main tanpa internet. Satu folder per game di `games/`; cara menambahnya ada di `README.md` di folder itu |
 | `server/src/recap.ts` | Hitungan untuk halaman hasil. Game baru: tambah barisnya di `ROWS` dan `SCORE`, atau isi `recap()` sendiri seperti Monopoly |
 | `client/src/Finished.tsx`, `Chart.tsx` | Halaman hasil dan grafiknya |
 | `client/src/sound.ts`, `Stickers.tsx`, `fly.ts`, `Tips.tsx` | Suara, stiker, uang terbang, dan tips pertama Monopoly |
