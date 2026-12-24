@@ -70,7 +70,7 @@ describe("catur: aturan", () => {
   });
   it("papan yang dikirim selalu sama dengan posisi mesinnya", () => {
     for (let s = 0; s < 6; s++) {
-      const g = new Catur(["a", "b"], "pemula-60", s, seeded(s));
+      const g = new Catur(["a", "b"], "60", s, seeded(s));
       play(g, () => { const b = new Int8Array(64); for (const m of g.view("a").men) b[m.at] = m.side ? -m.k : m.k; expect(b).toEqual((g as any).pos.board); });
     }
   }, 60_000);
@@ -137,9 +137,9 @@ describe("catur: bot", () => {
     console.log("langkah bot paling lama", slowest.toFixed(0), "ms");
     expect(slowest).toBeLessThan(1500);
   }, 240_000);
-  it("mode menentukan kekuatan bot dan waktunya", () => {
-    expect(readCatur(CATUR_MODES[0])).toEqual({ level: "sedang", pace: 60 });
-    expect(chess(undefined, "sulit-20").clockMs).toBe(20_000); expect(readCatur("ngawur")).toEqual({ level: "sedang", pace: 60 });
+  it("mode menentukan waktu per langkah", () => {
+    expect(readCatur(CATUR_MODES[0])).toBe(60);
+    expect(chess(undefined, "20").clockMs).toBe(20_000); expect(readCatur("ngawur")).toBe(60);
   });
 });
 
