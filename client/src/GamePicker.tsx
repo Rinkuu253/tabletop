@@ -21,6 +21,9 @@ const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string })[] =
   { id: "xox", name: "Unlimited XOX", about: "2 pemain, atau sendirian lawan bot.", modeLabel: "Mode", modes: [
     { id: "hilang", name: "Tanda hilang", about: "Papan 3x3, cuma 3 tanda. Yang ke-4 menghapus yang paling lama. Sampai 3 poin." },
     { id: "luas", name: "Tanpa batas", about: "Papan tumbuh terus. 5 berjajar menang." }] },
+  { id: "ular", name: "Ular Tangga", about: "2-6 pemain. Jumlah, letak, dan arah ular serta tangga diacak tiap ronde." },
+  { id: "bola", name: "Mini Soccer", about: "2 pemain, atau sendirian lawan bot. Tarik pion, lepas, dan bidik bola ke gawang.", modeLabel: "Menang kalau", modes: [
+    { id: "tiga", name: "3 gol", about: "Duluan 3 gol, sekitar 10 menit." }, { id: "satu", name: "Gol pertama", about: "Satu gol langsung menang." }] },
 ];
 
 export const gameTitle = (v: RoomView) => {

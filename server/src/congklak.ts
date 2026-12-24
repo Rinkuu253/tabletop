@@ -9,6 +9,13 @@ const holes = (p: number) => [0, 1, 2, 3, 4, 5, 6].map((k) => p * 8 + k);
 const MAX_EXTRA = 2;
 type End = "again" | "stop" | "shoot";
 
+/** Lama satu biji di layar. Langkah yang sangat panjang dipercepat supaya totalnya tidak lebih dari 20 detik. */
+const BEAT = 300, LONGEST = 20_000;
+/** Mengambil isi lubang dihitung dua ketukan, supaya kelihatan dari mana biji berikutnya datang */
+export const beats = (n: number) => (n === 0 ? 2 : 1);
+export const beatMs = (steps: [number, number][]) => Math.min(BEAT, LONGEST / steps.reduce((t, [, n]) => t + beats(n), 0));
+export const sowMs = (steps: [number, number][]) => beatMs(steps) * steps.reduce((t, [, n]) => t + beats(n), 0);
+
 /** Menjalankan satu langkah. steps = [lubang, isi sesudahnya] berurutan untuk animasi. */
 export function sow(pits: number[], p: number, from: number): { pits: number[]; steps: [number, number][]; end: End; got: number } {
   const b = [...pits], steps: [number, number][] = [];
@@ -46,6 +53,9 @@ export class Congklak implements Game {
   pits: number[] = Array.from({ length: 16 }, (_, i) => (i % 8 === 7 ? 0 : 7));
   cur: number;
   lagMs = 0;
+  pauseMs = 0;
+  /** Pemenang yang diumumkan setelah biji terakhir selesai berjalan di layar */
+  private result: string | null = null;
   /** Giliran ke berapa di ronde ini, dan sudah berapa kali jalan di giliran ini */
   private turns = 0;
   private streak = 0;
@@ -55,18 +65,23 @@ export class Congklak implements Game {
     need(ids.length === 2, "Congklak untuk 2 pemain");
     this.cur = first % 2;
   }
-  get turn() { return this.ids[this.cur]; }
-  get actors() { return this.winner ? [] : [this.turn]; }
+  get turn() { return this.result ? "" : this.ids[this.cur]; }
+  get actors() { return this.turn ? [this.turn] : []; }
+  step(): GameEvent[] {
+    this.seq++;
+    this.winner = this.result;
+    return this.winner === "draw" ? [] : [{ t: "win", p: this.winner! }];
+  }
   private options(p = this.cur, b = this.pits) { return holes(p).filter((i) => b[i]); }
 
   act(id: string, m: any): GameEvent[] {
-    need(!this.winner, "Ronde sudah selesai");
-    need(id === this.turn, "Belum giliran kamu");
+    need(this.actors.includes(id), "Belum giliran kamu");
     need(m?.t === "sow" && this.options().includes(m.pit), "Pilih lubangmu yang ada isinya");
     const r = sow(this.pits, this.cur, m.pit);
     this.pits = r.pits;
     this.seq++;
-    this.lagMs = Math.min(9000, r.steps.length * 130) + 300;
+    this.lagMs = Math.round(sowMs(r.steps)) + 400;
+    this.pauseMs = this.lagMs;
     const ev: GameEvent[] = [{ t: "sow", p: id, steps: r.steps }];
     if (r.end === "shoot") ev.push(say(`{p} nembak ${r.got} biji`, id));
     // Tanpa batas ini yang jalan duluan hampir selalu menang sebelum lawan sempat jalan (lihat tes)
@@ -84,12 +99,11 @@ export class Congklak implements Game {
     if (!this.options().length) {
       for (const p of [0, 1]) for (const i of holes(p)) { this.pits[store(p)] += this.pits[i]; this.pits[i] = 0; }
       const [a, b] = [this.pits[7], this.pits[15]];
-      this.winner = a === b ? "draw" : this.ids[a > b ? 0 : 1];
-      if (a !== b) ev.push({ t: "win", p: this.winner });
+      this.result = a === b ? "draw" : this.ids[a > b ? 0 : 1];
     } else if (this.pits[7] > 49 || this.pits[15] > 49) {
       const w = this.ids[this.pits[7] > 49 ? 0 : 1];
-      this.winner = w;
-      ev.push(say("{p} sudah pegang lebih dari separuh biji", w), { t: "win", p: w });
+      this.result = w;
+      ev.push(say("{p} sudah pegang lebih dari separuh biji", w));
     }
     return ev;
   }

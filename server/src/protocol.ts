@@ -3,7 +3,7 @@ import type { ThemeId } from "./juragan-data.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
-  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox";
+  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola";
 /** Varian aturan game "satu" */
 export type Mode = "normal" | "reverse" | "attack";
 export type Value =
@@ -67,7 +67,13 @@ export type GameEvent =
   /** Posisi seperti di ludo.ts; to -1 = dimakan */
   | { t: "pawn"; p: string; pawn: number; from: number; to: number }
   /** Urutan [lubang, isi sesudahnya] */
-  | { t: "sow"; p: string; steps: [number, number][] };
+  | { t: "sow"; p: string; steps: [number, number][] }
+  /** Jalan `die` petak dari `from`; lewat 100 memantul */
+  | { t: "hop"; p: string; from: number; die: number }
+  /** Naik tangga atau turun lewat ular */
+  | { t: "slide"; p: string; from: number; to: number }
+  /** Client memutar ulang tendangan ini dengan simulate() dari pitch.ts */
+  | { t: "kick"; p: string; disc: number; vx: number; vy: number; from: number[] };
 
 /** a di kiri, b di kanan */
 export interface Domino { id: string; a: number; b: number }
@@ -269,9 +275,31 @@ export interface XoxView extends BaseView {
   fading: [number, number] | null;
 }
 
+export interface UlarView extends BaseView {
+  kind: "ular";
+  die: number | null;
+  /** to > from = tangga, to < from = ular */
+  jumps: { from: number; to: number }[];
+  players: { id: string; pos: number }[];
+  canRoll: boolean;
+}
+
+export interface BolaView extends BaseView {
+  kind: "bola";
+  ids: string[];
+  /** Timmu: 0 menyerang ke kanan, 1 ke kiri */
+  side: 0 | 1;
+  /** Lihat pitch.ts */
+  spots: number[];
+  score: number[];
+  target: number;
+  /** Sisa tendangan sebelum pertandingan dihentikan */
+  left: number;
+}
+
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
-  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView;
+  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView;
 
 export interface RoomView {
   code: string;

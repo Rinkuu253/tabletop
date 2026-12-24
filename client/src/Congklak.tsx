@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { CongklakView, GameEvent, RoomView } from "../../server/src/protocol";
+import { beatMs, beats } from "../../server/src/congklak";
 import { act, oops } from "./net";
 import { away, Frame, lastLine, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
 
@@ -16,11 +17,11 @@ export function Congklak({ view, game }: { view: RoomView; game: CongklakView })
   const [hot, setHot] = useState<number | null>(null);
   const busy = useQueue(view, async (e: GameEvent) => {
     if (e.t !== "sow") return;
-    const ms = Math.max(45, Math.min(130, 8500 / e.steps.length));
+    const ms = beatMs(e.steps);
     for (const [i, n] of e.steps) {
       setPits((x) => x.map((v, k) => (k === i ? n : v)));
       setHot(i);
-      await wait(ms);
+      await wait(ms * beats(n));
     }
   }, () => { setPits(game.pits); setHot(null); });
 

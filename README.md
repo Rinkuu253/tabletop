@@ -1,8 +1,8 @@
 # Meja
 
-Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Juragan** (papan properti, 4 tema), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, dan **Unlimited XOX**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Juragan** (papan properti, 4 tema), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **Unlimited XOX**, **Ular Tangga**, dan **Mini Soccer**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
-- Sampai 6 pemain tergantung gamenya, bisa diisi bot. Kursi kosong Mahjong, Congklak, dan XOX otomatis diisi bot
+- Sampai 6 pemain tergantung gamenya, bisa diisi bot. Kursi kosong Mahjong, Congklak, XOX, dan Mini Soccer otomatis diisi bot
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
 - Host memilih game di lobby, dan bisa ganti antar ronde
 - Satu! punya tiga mode: Normal, Reverse, Attack
@@ -44,9 +44,10 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | File | Isi |
 |---|---|
 | `server/src/game.ts` | Kontrak yang dipenuhi tiap game |
-| `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
+| `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Juragan |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
+| `server/src/pitch.ts` | Fisika mini soccer, dipakai server dan client. Jangan pakai sin/cos di sini: hasilnya harus sama persis di semua browser |
 | `server/src/combo.ts` | Kombinasi capsa, dipakai server dan client |
 | `server/src/games.ts` | Penghubung room dan engine; game baru didaftarkan di sini |
 | `server/src/CardRoom.ts` | Room: kursi, giliran, timer, bot, reconnect |
@@ -127,3 +128,13 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 
 - **Tanda hilang**: papan 3x3, tiap pemain cuma punya 3 tanda, yang ke-4 menghapus yang paling lama. Duluan 3 poin.
 - **Tanpa batas**: papan tumbuh terus, 5 berjajar menang.
+
+## Aturan Ular Tangga
+
+- Papan 100 petak. Tiap ronde dapat 4-9 tangga dan 4-9 ular dengan letak dan arah acak. Papan yang terlalu cepat atau terlalu lama dibuang.
+- Dadu 6 lempar lagi, paling banyak tiga lemparan berturut-turut. Harus pas di 100; kelebihan memantul mundur.
+
+## Aturan Mini Soccer
+
+- 5 pion per tim. Bergantian menyentil satu pion sendiri: tarik ke belakang, lepas. 25 detik per giliran.
+- Duluan 3 gol, atau gol pertama. Yang kebobolan mulai dari tengah. Setelah 80 tendangan, gol terbanyak menang.

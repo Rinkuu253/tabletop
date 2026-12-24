@@ -1,5 +1,6 @@
 import type { RoomView } from "../../server/src/protocol";
 import { Blackjack } from "./Blackjack";
+import { Bola } from "./Bola";
 import { Capsa } from "./Capsa";
 import { Congklak } from "./Congklak";
 import { Gaple } from "./Gaple";
@@ -11,6 +12,7 @@ import { Poker } from "./Poker";
 import { Remi, Reveal } from "./Remi";
 import { Satu } from "./Satu";
 import { announce, Opening, Shouts } from "./Show";
+import { Ular } from "./Ular";
 import { Xox } from "./Xox";
 
 function Screen({ view }: { view: RoomView }) {
@@ -27,13 +29,15 @@ function Screen({ view }: { view: RoomView }) {
     case "ludo": return <Ludo view={view} game={game} />;
     case "congklak": return <Congklak view={view} game={game} />;
     case "xox": return <Xox view={view} game={game} />;
+    case "ular": return <Ular view={view} game={game} />;
+    case "bola": return <Bola view={view} game={game} />;
   }
 }
 
 export function Table({ view }: { view: RoomView }) {
   const game = view.game!;
   // Game dengan antrean animasi (useQueue) berteriak sendiri tepat saat animasinya sampai
-  const queued = ["juragan", "ludo", "congklak"].includes(game.kind);
+  const queued = ["juragan", "ludo", "congklak", "ular", "bola"].includes(game.kind);
   useNewEvents(view, (e) => { if (!queued) announce(e, view); });
   return (
     <>

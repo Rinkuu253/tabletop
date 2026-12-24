@@ -1,5 +1,6 @@
 // Daftar game. Menambah game baru = satu class yang memenuhi kontrak Game (game.ts),
 // satu baris di GAMES, dan satu layar di client.
+import { Bola } from "./bola.js";
 import { Blackjack } from "./blackjack.js";
 import { applyCapsa, capsaBot, capsaTimeout, newCapsa, type CapsaState } from "./capsa.js";
 import { Congklak } from "./congklak.js";
@@ -15,6 +16,7 @@ import { Remi } from "./remi.js";
 import {
   apply, botAction, canCall, canCatch, canDraw, canPass, canPlay, newGame, topCard, type State,
 } from "./satu.js";
+import { Ular } from "./ular.js";
 import { Xox } from "./xox.js";
 
 interface Entry {
@@ -38,6 +40,8 @@ export const GAMES: Record<GameId, Entry> = {
   ludo: { min: 2, max: 4, modes: ["cepat", "normal"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Ludo(ids, mode === "normal" ? 4 : 2, first, rng) },
   congklak: { min: 2, max: 2, modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Congklak(ids, first, rng) },
   xox: { min: 2, max: 2, modes: ["hilang", "luas"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Xox(ids, mode as "hilang" | "luas", first, rng) },
+  ular: { min: 2, max: 6, modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Ular(ids, first, rng) },
+  bola: { min: 2, max: 2, modes: ["tiga", "satu"], opener: "tendang duluan", create: (ids, mode, first, rng) => new Bola(ids, mode === "satu" ? 1 : 3, first, rng) },
 };
 
 const indexOf = (players: { id: string }[], id: string) => {
