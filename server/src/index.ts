@@ -22,6 +22,8 @@ const server = new Server({
     });
     if (!existsSync(clientDir)) return;
     app.use("/assets", express.static(path.join(clientDir, "assets"), { immutable: true, maxAge: "1y" }));
+    // Saat deploy, container lama bisa kebagian permintaan file baru. Tanpa no-store, Cloudflare menyimpan 404-nya berjam-jam dan situs jadi kosong
+    app.use("/assets", (_req, res) => { res.set("Cache-Control", "no-store").sendStatus(404); });
     app.use(express.static(clientDir, { maxAge: 0 }));
     app.get("/r/:code", (_req, res) => { res.sendFile(path.join(clientDir, "index.html")); });
   },
