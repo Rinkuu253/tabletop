@@ -1,13 +1,14 @@
 // Tipe yang dipakai bersama server dan client (client hanya import type).
 import type { ActionId, ThemeId } from "./juragan-data.js";
 import type { Ship } from "./kapal-map.js";
+import type { BomKind } from "./bom-cards.js";
 import type { CardId, Goods, RempahMap } from "./rempah-map.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang"
   /* sisi gelap UNO Flip */ | "mawar" | "toska" | "jingga" | "lembayung";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah"
-  | "catur" | "kapal" | "halma";
+  | "catur" | "kapal" | "halma" | "bom";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -97,6 +98,8 @@ export type GameEvent =
   /** Halma: lubang yang diinjak pion, termasuk asalnya */
   | { t: "leap"; p: string; pawn: number; path: number[] }
   | { t: "discard"; p: string; tile: MjTile }
+  /** Kartu Bom. take = p menerima satu kartu dari q, tanpa menyebut kartunya */
+  | { t: "bom"; do: "play" | "retur" | "open" | "tick" | "safe" | "hide" | "boom" | "take" | "mix"; p: string; q: string }
   | { t: "toss"; p: string; card: PCard }
   | { t: "die"; p: string; n: number }
   /** Posisi seperti di ludo.ts; to -1 = dimakan */
@@ -410,6 +413,33 @@ export interface PoolView extends BaseView {
   shots: number;
 }
 
+export interface BomCard { id: string; kind: BomKind }
+export interface BomView extends BaseView {
+  kind: "bom";
+  /** window = kartu yang baru dimainkan masih bisa diretur; boom = bom terbuka tanpa gunting, sebentar lagi meledak */
+  phase: "turn" | "window" | "give" | "bom" | "hide" | "boom";
+  /** Pemilik giliran; turn bisa orang lain yang sedang ditunggu */
+  cur: string;
+  left: number;
+  next: string;
+  deck: number;
+  bombs: number;
+  /** Peluang paket teratas berisi bom menurut yang kamu tahu, 0 sampai 1 */
+  risk: number;
+  hand: BomCard[];
+  /** Kartu buangan terakhir, yang teratas paling belakang */
+  pile: { kind: BomKind; p: string }[];
+  /** off = sedang diretur; last = pemain kartu terakhir di rangkaian ini */
+  pending: { what: "card" | "pair" | "trio"; kind: BomKind; p: string; q: string; want: BomKind | null; off: boolean; last: string } | null;
+  canRetur: boolean;
+  /** Paket yang kamu tahu isinya; at 0 = paling atas */
+  known: { at: number; kind: BomKind }[];
+  /** Yang sudah meledak, berurutan */
+  out: string[];
+  /** Kartu yang baru kamu dapat atau hilang; cuma dikirim ke kamu */
+  news: { n: number; how: "open" | "got" | "lost"; kind: BomKind; who: string; id: string | null } | null;
+}
+
 export interface CangkulView extends BaseView {
   kind: "cangkul";
   deck: number;
@@ -504,7 +534,7 @@ export interface HalmaView extends BaseView {
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
   | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView
-  | CaturView | KapalView | HalmaView;
+  | CaturView | KapalView | HalmaView | BomView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {

@@ -85,7 +85,7 @@ export function Kapal({ view, game }: { view: RoomView; game: KapalView }) {
     const sea = e.p === me.id ? foe.id : me.id;
     setShell({ sea, at: e.at });
     await wait(360);
-    sound(e.hit ? "boom" : "splash");
+    sound(e.hit ? "cannon" : "splash");
     setShell(null); setShown((s) => ({ ...s, [sea]: s[sea] + 1 }));
     await wait(80);
   }, () => { setShell(null); setShown(real()); });

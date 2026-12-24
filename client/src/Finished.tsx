@@ -11,6 +11,7 @@ const time = (ms: number) => { const s = Math.max(1, Math.round(ms / 1000)); ret
 const WHY: Partial<Record<GameView["kind"], string>> = {
   satu: "Kartunya habis duluan.", capsa: "Kartunya habis duluan.", cangkul: "Kartunya habis duluan.", ludo: "Semua pionnya sampai duluan.", ular: "Sampai di petak 100 duluan.", congklak: "Biji di lumbungnya paling banyak.", gaple: "Batunya habis duluan.",
   halma: "Semua pionnya sampai di seberang duluan.", kapal: "Semua kapal lawan tenggelam.",
+  bom: "Satu-satunya yang tidak meledak.",
   blackjack: "Chipnya paling banyak setelah semua tangan.", poker: "Chipnya paling banyak di akhir.",
 };
 function why(view: RoomView, game: GameView): string {

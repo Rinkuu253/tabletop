@@ -2,6 +2,7 @@
 // satu baris di GAMES, dan satu layar di client.
 import { Bola } from "./bola.js";
 import { Blackjack } from "./blackjack.js";
+import { Bom } from "./bom.js";
 import { Cangkul } from "./cangkul.js";
 import { applyCapsa, capsaBot, capsaTimeout, newCapsa, type CapsaState } from "./capsa.js";
 import { Catur, CATUR_MODES } from "./catur.js";
@@ -47,6 +48,7 @@ export const GAMES: Record<GameId, Entry> = {
   gaple: { modes: [], why: "Pemegang balak tertinggi jalan duluan", create: (ids, _m, _r, rng) => new Gaple(ids, rng) },
   remi: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Remi(ids, first, rng) },
   cangkul: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Cangkul(ids, first, rng) },
+  bom: { modes: ["normal", "kilat"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Bom(ids, mode, first, rng) },
   poker: { modes: [], opener: "jadi dealer", create: (ids, _m, first, rng) => new Holdem(ids, first + 1, rng) },
   ludo: { modes: ["cepat", "normal"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Ludo(ids, mode === "normal" ? 4 : 2, first, rng) },
   congklak: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Congklak(ids, first, rng) },
