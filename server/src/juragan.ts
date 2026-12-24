@@ -1,7 +1,7 @@
 // Monopoly, 40 petak. Selesai setelah sekian putaran (kekayaan terbesar menang) atau saat tinggal satu pemain.
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
 import {
-  ACTIONS, buildCost, CARD_MS, PAY_MS, TURN_MS, builtCost, DRY, heat, JAIL, LANDMARK, levelName, MAX_LEVEL, OPEN_TAKE, PALAK, rentOf, SALARY, saleOf, SIZE, START_CASH, stationRent, stepMs, takeoverOf, TAX, TERM, THEMES, utilRent, NEWS_EVERY, NEWS_LAST, newsBuild, newsRent,
+  ACTIONS, buildCost, CARD_MS, PAY_MS, TURN_MS, builtCost, DRY, heat, JAIL, KILAT, LANDMARK, levelName, MAX_LEVEL, OPEN_TAKE, PALAK, rentOf, SALARY, saleOf, SIZE, START_CASH, stationRent, stepMs, takeoverOf, TAX, TERM, THEMES, utilRent, NEWS_EVERY, NEWS_LAST, newsBuild, newsRent,
   type ActionId, type Effect, type Length, type ThemeId,
 } from "./juragan-data.js";
 import type { GameEvent, JuraganView, RecapView } from "./protocol.js";
@@ -77,8 +77,18 @@ export class Juragan implements Game {
     this.cur = this.first = first % ids.length;
     const zero = () => ids.map(() => 0);
     this.nagged = zero();
-    this.worths = ids.map(() => [START_CASH]);
+    if (this.rounds === KILAT.rounds) this.dealTiles();
+    this.worths = ids.map((_, p) => [this.worth(p)]);
     this.tally = { paid: zero(), got: zero(), built: zero(), taken: zero(), traded: zero() };
+  }
+
+  /** Kilat: satu petak acak dari tiap kelas harga, sisanya uang */
+  private dealTiles() {
+    for (const groups of KILAT.deal) {
+      const pool = shuffle(this.B.flatMap((t, i) => (t.t === "prop" && groups.includes(t.group) ? [i] : [])), this.rng);
+      this.players.forEach((_, p) => { this.own[pool[p]] = { p, level: 0 }; });
+    }
+    this.players.forEach((x, p) => { x.cash = KILAT.worth - this.assets(p).land; });
   }
 
   get turn() { return this.players[this.cur].id; }

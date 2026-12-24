@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DRY, effectText, heat, LENGTHS, SALARY, SIZE, START_CASH, THEMES, type ThemeId } from "../src/juragan-data.js";
+import { DRY, effectText, heat, KILAT, LENGTHS, newsText, SALARY, SIZE, START_CASH, THEMES, type ThemeId } from "../src/juragan-data.js";
+import { GAMES } from "../src/games.js";
 import { Juragan } from "../src/juragan.js";
 import { seeded } from "./rng.js";
 
@@ -17,6 +18,9 @@ it.each(Object.values(THEMES))("tema $name lengkap dan namanya unik", (t) => {
   expect(t.cards.every((c) => c.text)).toBe(true);
   for (const c of t.cards) expect(effectText(c.fx, t)).not.toMatch(/undefined|NaN/);
   expect(new Set(t.cards.map((c) => c.text)).size).toBe(18);
+  expect(t.news).toHaveLength(6);
+  for (const x of t.news) expect(newsText(x.fx, t)).not.toMatch(/undefined|NaN| di $/);
+  expect(t.board.filter((x) => x.t === "station").length).toBeLessThanOrEqual(4); // stationRent cuma sampai 4
   const names = t.tiles.filter((_, i) => "price" in t.board[i]);
   expect(new Set(names).size).toBe(names.length);
   for (const n of t.tiles) expect(n.length).toBeLessThanOrEqual(20);
@@ -294,9 +298,9 @@ describe("kabar papan", () => {
 });
 
 it("tiap perubahan uang punya event pay yang cocok, dan rekapnya lengkap", () => {
-  for (const [k, len] of (["30", "x"] as const).entries()) for (let i = 0; i < 12; i++) {
-    const ids = ["a", "b", "c", "d"].slice(0, 2 + (i % 3)), g = new Juragan(ids, (Object.keys(THEMES) as ThemeId[])[i % 4], i, seeded(i * 11 + k), len);
-    const cash = Object.fromEntries(ids.map((id) => [id, START_CASH]));
+  for (const [k, len] of (["30", "x", "10"] as const).entries()) for (let i = 0; i < 12; i++) {
+    const ids = ["a", "b", "c", "d"].slice(0, 2 + (i % 3)), g = new Juragan(ids, (Object.keys(THEMES) as ThemeId[])[i % Object.keys(THEMES).length], i, seeded(i * 11 + k), len);
+    const cash = Object.fromEntries(g.players.map((p) => [p.id, p.cash]));
     for (let n = 0; !g.winner && n < 20000; n++) for (const e of g.actors.length ? g.bot(g.actors[0]) : g.step()) if (e.t === "pay") { if (e.p) cash[e.p] -= e.n; if (e.q) cash[e.q] += e.n; }
     expect(g.players.map((p) => p.cash)).toEqual(ids.map((id) => cash[id]));
     const r = g.recap([...ids].reverse());
@@ -344,6 +348,42 @@ describe("kartu pasif", () => {
   });
 });
 
+describe("mode Kilat", () => {
+  const kilat = (theme: ThemeId, n: number, seed: number) => new Juragan(["a", "b", "c", "d"].slice(0, n), theme, 0, seeded(seed), "10");
+  it("tiap pemain dapat satu petak dari tiap kelas harga, dan kekayaan awalnya sama", () => {
+    for (const theme of Object.keys(THEMES) as ThemeId[]) for (let i = 0; i < 40; i++) {
+      const n = 2 + (i % 3), g = kilat(theme, n, i), own = Object.entries(g.own);
+      expect(own).toHaveLength(n * KILAT.deal.length);
+      g.players.forEach((x, p) => {
+        const groups = own.filter(([, o]) => o.p === p && o.level === 0).map(([k]) => { const t = THEMES[theme].board[+k]; return t.t === "prop" ? t.group : -1; }).sort((a, b) => a - b);
+        expect(groups.map((v, k) => KILAT.deal[k].includes(v))).toEqual(KILAT.deal.map(() => true));
+        expect([g.worth(p), x.cash >= KILAT.worth - 160 - 280 - 400]).toEqual([KILAT.worth, true]);
+      });
+    }
+  });
+  it("petaknya diundi, dan mode lain tetap mulai kosong dengan modal biasa", () => {
+    expect(new Set([1, 2, 3, 4, 5].map((s) => Object.keys(kilat("kos", 4, s).own).join())).size).toBeGreaterThan(1);
+    for (const len of ["20", "30", "x"] as const) {
+      const g = new Juragan(["a", "b"], "jakarta", 0, seeded(1), len);
+      expect([Object.keys(g.own).length, ...g.players.map((p) => p.cash)]).toEqual([0, START_CASH, START_CASH]);
+    }
+  });
+  it("berhenti setelah 10 putaran, dan grafiknya mulai dari kekayaan awal", () => {
+    for (const theme of Object.keys(THEMES) as ThemeId[]) {
+      const g = kilat(theme, 4, 7);
+      for (let k = 0; !g.winner; k++) { if (k > 2000) throw new Error("macet"); if (g.actors.length) g.bot(g.actors[0]); else g.step(); }
+      const lines = g.recap(["a", "b", "c", "d"]).chart!.lines;
+      expect([g.round, ...lines.map((l) => l[0]), lines[0].length]).toEqual([KILAT.rounds, ...lines.map(() => KILAT.worth), KILAT.rounds + 1]);
+    }
+  });
+  it("lobby menerima tema baru dan Kilat, dan bawaannya tetap 30 putaran", () => {
+    const { modes, create } = GAMES.juragan;
+    expect(modes[0]).toBe("normal-30");
+    for (const m of ["kos-30", "jakarta-30", "kos-10", "jakarta-10", "normal-10"]) expect(modes).toContain(m);
+    expect(create(["a", "b"], "jakarta-10", 0, seeded(1)).view("a")).toMatchObject({ theme: "jakarta", rounds: KILAT.rounds });
+  });
+});
+
 describe("akhir permainan", () => {
   it("tiap tema punya papan dan kartu sendiri, tapi pojok dan lahannya setara", () => {
     const all = Object.values(THEMES), maps = new Set<string>(), sets = new Set<string>();
@@ -355,7 +395,7 @@ describe("akhir permainan", () => {
       for (const c of t.cards) if ("to" in c.fx) expect(c.fx.to).toBeGreaterThanOrEqual(0);
       maps.add(t.board.map((x) => x.t + ("group" in x ? x.group : "")).join()); sets.add(JSON.stringify(t.cards.map((c) => c.fx)));
     }
-    expect([maps.size, sets.size]).toEqual([4, 4]);
+    expect([maps.size, sets.size]).toEqual([all.length, all.length]);
     const texts = all.flatMap((t) => t.cards.map((c) => c.text)); expect(new Set(texts).size).toBe(texts.length);
   });
   it("listrik dan air: sewa kelipatan dadu", () => {
@@ -387,7 +427,7 @@ describe("akhir permainan", () => {
 it("simulasi bot di semua tema selesai tanpa uang negatif", () => {
   let rounds = 0, ko = 0, n = 0;
   for (const theme of Object.keys(THEMES) as ThemeId[]) for (let i = 0; i < 100; i++) {
-    const g = new Juragan(["a", "b", "c", "d"].slice(0, 2 + (i % 3)), theme, i, seeded(i * 13 + 5), LENGTHS[i % 3]);
+    const g = new Juragan(["a", "b", "c", "d"].slice(0, 2 + (i % 3)), theme, i, seeded(i * 13 + 5), LENGTHS[i % LENGTHS.length]);
     for (let k = 0; !g.winner; k++) {
       if (k > 5000) throw new Error("macet");
       if (g.actors.length) { if (k % 11 === 5) g.timeout(g.actors[0]); else g.bot(g.actors[0]); } else g.step();

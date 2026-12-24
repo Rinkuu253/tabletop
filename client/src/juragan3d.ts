@@ -26,7 +26,7 @@ export interface JuraganStage extends Fits { draw(s: JuraganScene): void; /** Se
 /** Lebar petak di layar kalau seluruh papan terlihat, dan letak tulisan tengah papan */
 export interface JuraganFit { cell: number; x: number; y: number }
 
-const FELT: Record<Theme["id"], string> = { normal: "#1f6b57", wni: "#8c3a2b", it: "#1f4272", corporate: "#4a4560" };
+const FELT: Record<Theme["id"], string> = { normal: "#1f6b57", wni: "#8c3a2b", it: "#1f4272", corporate: "#4a4560", kos: "#7d5a1c", jakarta: "#3b4046" };
 const GROUPS = ["#8a5a34", "#2f9fb8", "#c2408f", "#e07b1a", "#d9381e", "#d9a514", "#2b8449", "#2f6fc4"];
 /** Lebar petak dalam satuan three.js; papannya selalu 14 satuan */
 const S = 14 / CELLS;
