@@ -93,36 +93,36 @@ export class Halma implements Game {
   // ---------- bot ----------
 
   /** Makin kecil makin bagus: jarak ke lubang tujuan yang masih kosong, dan yang tertinggal di belakang dihukum lebih berat */
-  private rate(s: Side) {
+  private rate(s: Side, sharp = false) {
     const tip = opposite(s.corner), open = [...s.goal].filter((h) => !this.full(h));
     let v = 0;
     for (const h of s.pawns) {
       const d = away(h, tip);
-      v += d + d * d * 0.045;
+      v += d + d * d * (sharp ? 0.12 : 0.045);
       if (!s.goal.has(h)) {
         v += 1.5;
         if (open.length) v += Math.min(...open.map((g) => this.gap(h, g))) * 0.35;
       }
       // Lewat tengah papan lebih banyak batu loncatan
       const [x, y, z] = HOLES[h], c = s.corner % 3 === 0 ? x - y : s.corner % 3 === 1 ? y - z : z - x;
-      v += Math.abs(c) * 0.03;
+      v += Math.abs(c) * (sharp ? 0.1 : 0.03);
     }
     return v;
   }
   private gap(a: number, b: number) { return Math.max(...HOLES[a].map((v, i) => Math.abs(v - HOLES[b][i]))); }
   bot(_id = this.turn, level: BotLevel = "sedang"): GameEvent[] {
-    const s = this.sides[this.cur], base = this.rate(s), back = this.last?.p === s.id ? this.last : this.trail.get(s.id);
+    const s = this.sides[this.cur], sharp = level === "sulit", base = this.rate(s, sharp), back = this.last?.p === s.id ? this.last : this.trail.get(s.id);
     const all: { k: number; path: number[]; v: number }[] = [];
     s.pawns.forEach((from, k) => {
       for (const [to, path] of this.moves(s, k)) {
         s.pawns[k] = to;
         // Bolak-balik di tempat yang sama tidak ada gunanya
-        all.push({ k, path, v: base - this.rate(s) + this.rng() * 0.6 - (back && back.pawn === k && back.path[0] === to ? 3 : 0) });
+        all.push({ k, path, v: base - this.rate(s, sharp) + this.rng() * 0.6 - (back && back.pawn === k && back.path[0] === to ? 3 : 0) });
         s.pawns[k] = from;
       }
     });
     all.sort((a, b) => b.v - a.v);
-    if (slips(level, this.rng, 0.75)) { const m = pickAny(all.slice(0, Math.ceil(all.length * 0.45)), this.rng); this.trail.set(s.id, { p: s.id, pawn: m.k, path: m.path }); return this.go(m.k, m.path); }
+    if (slips(level, this.rng, 0.75, 0.12)) { const m = pickAny(all.slice(0, Math.ceil(all.length * 0.45)), this.rng); this.trail.set(s.id, { p: s.id, pawn: m.k, path: m.path }); return this.go(m.k, m.path); }
     const near = level === "sulit" ? this.plan(s, all) : all.slice(0, 10).map((m) => {
       const from = s.pawns[m.k], now = (s.pawns[m.k] = m.path[m.path.length - 1], this.rate(s));
       let next = 0;
@@ -137,8 +137,8 @@ export class Halma implements Game {
   /** Tingkat Sulit: tiga langkah sendiri ke depan, cabangnya makin sempit */
   private plan(s: Side, all: { k: number; path: number[]; v: number }[]) {
     const best = (depth: number, wide: number): number => {
-      const now = this.rate(s), next: { k: number; to: number; v: number }[] = [];
-      s.pawns.forEach((h, k) => { for (const to of this.moves(s, k).keys()) { s.pawns[k] = to; next.push({ k, to, v: now - this.rate(s) }); s.pawns[k] = h; } });
+      const now = this.rate(s, true), next: { k: number; to: number; v: number }[] = [];
+      s.pawns.forEach((h, k) => { for (const to of this.moves(s, k).keys()) { s.pawns[k] = to; next.push({ k, to, v: now - this.rate(s, true) }); s.pawns[k] = h; } });
       next.sort((a, b) => b.v - a.v);
       if (depth === 1 || !next.length) return next[0]?.v ?? 0;
       return Math.max(...next.slice(0, wide).map((m) => { const h = s.pawns[m.k]; s.pawns[m.k] = m.to; const v = m.v + 0.85 * best(depth - 1, wide); s.pawns[m.k] = h; return v; }));

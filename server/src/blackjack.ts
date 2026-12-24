@@ -172,6 +172,8 @@ export class Blackjack implements Game {
       const me = this.players.find((p) => p.id === id)!, n = Math.round(this.stake(me) / 10) * 10;
       return this.act(id, { t: "bet", n: Math.max(MIN_BET, Math.min(n, MAX_BET, Math.floor(me.chips / 10) * 10)) });
     }
+    // Mudah: taruhannya kecil terus, jadi jarang bisa mengejar
+    if (this.phase === "bet" && level === "mudah") return this.timeout(id);
     if (this.phase === "bet") {
       const c = this.players.find((p) => p.id === id)!.chips;
       const n = Math.round((c * (0.05 + this.rng() * 0.12)) / 10) * 10;

@@ -7,8 +7,8 @@ export interface Ponderable extends Game {
   /** Mengganti isi yang tidak boleh diketahui pemain ini (tangan lawan, tumpukan) dengan tebakan acak yang masih mungkin */
   blur(id: string, rng: Rng): void;
 }
-/** Peluang salah langkah: true kalau bot tingkat Mudah sebaiknya memilih asal */
-export const slips = (level: BotLevel, rng: Rng, chance: number) => level === "mudah" && rng() < chance;
+/** Salah langkah: true kalau bot sebaiknya memilih asal. `mid` = peluangnya di tingkat Sedang, untuk game yang bot biasanya sudah hampir sempurna */
+export const slips = (level: BotLevel, rng: Rng, easy: number, mid = 0) => level !== "sulit" && rng() < (level === "sedang" ? mid : easy);
 export const pickAny = <T>(xs: T[], rng: Rng): T => xs[Math.floor(rng() * xs.length)];
 
 /** Pengacak ringan untuk salinan; benihnya dari pengacak ronde */

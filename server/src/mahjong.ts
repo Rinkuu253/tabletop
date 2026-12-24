@@ -5,7 +5,7 @@ import { pickAny, slips } from "./ponder.js";
 import type { GameEvent, MahjongView, MjClaim, MjMeld, MjTile } from "./protocol.js";
 import { counts, fans, isWin, shanten, waits } from "./tiles.js";
 
-interface Player { id: string; hand: MjTile[]; melds: MjMeld[]; discards: MjTile[]; riichi: boolean; sideways: string | null; /** Jenis yang dibuang orang sesudah dia riichi dan tidak dia ambil, jadi pasti aman */ safe: number[] }
+interface Player { id: string; hand: MjTile[]; melds: MjMeld[]; discards: MjTile[]; riichi: boolean; sideways: string | null }
 const kindsOf = (ts: MjTile[]) => ts.map((t) => t.kind);
 const PRIORITY = { hu: 3, kan: 2, pon: 2, chi: 1, pass: 0 };
 
@@ -28,7 +28,7 @@ export class Mahjong implements Game {
     // Id diacak supaya tidak membocorkan jenis ubin
     const names = shuffle(this.wall.map((_, i) => `u${i}`), rng);
     this.wall.forEach((t, i) => (t.id = names[i]));
-    this.players = ids.map((id) => ({ id, hand: this.wall.splice(0, 13), melds: [], discards: [], riichi: false, sideways: null, safe: [] }));
+    this.players = ids.map((id) => ({ id, hand: this.wall.splice(0, 13), melds: [], discards: [], riichi: false, sideways: null }));
     this.dealer = this.cur = first % 4;
     this.draw();
   }
@@ -104,7 +104,6 @@ export class Mahjong implements Game {
   private sorted(ts: MjTile[]) { return [...ts].sort((a, b) => a.kind - b.kind || (a.id < b.id ? -1 : 1)); }
 
   private nextTurn(): GameEvent[] {
-    for (const x of this.players) if (x.riichi) x.safe.push(this.last!.tile.kind);
     this.phase = "discard";
     this.cur = (this.last!.by + 1) % 4;
     this.seq++;
@@ -211,57 +210,21 @@ export class Mahjong implements Game {
     return best;
   }
 
-  /** Tingkat Sulit: selain jarak ke tangan jadi, dihitung juga seberapa banyak ubin yang memajukannya dua langkah ke depan */
-  private keen(p: number, hand = this.players[p].hand, melds = this.players[p].melds.length): { id: string; sh: number; v: number } {
-    const c = counts(kindsOf(hand)), seen = this.seen(p), left = (k: number) => Math.max(0, 4 - seen[k]);
-    const kinds = [...new Set(kindsOf(hand))], rated = kinds.map((k) => { c[k]--; const sh = shanten(c, melds); c[k]++; return { k, sh }; }), low = Math.min(...rated.map((x) => x.sh));
-    const gain = (sh: number) => { let v = 0; for (let k = 0; k < 34; k++) if (left(k)) { c[k]++; if (shanten(c, melds) < sh) v += left(k); c[k]--; } return v; };
-    const threats = this.players.filter((x, i) => i !== p && x.riichi);
-    // Jauh dari jadi sementara ada yang riichi: mengalah, buang yang pasti aman
-    if (threats.length && low >= 2) { const safe = rated.filter((x) => threats.every((t) => t.safe.includes(x.k))).sort((a, b) => a.sh - b.sh)[0]; if (safe) return { id: hand.find((t) => t.kind === safe.k)!.id, sh: safe.sh, v: 0 }; }
-    let best = rated.filter((x) => x.sh === low).map((x) => { c[x.k]--; const v = gain(low); c[x.k]++; return { ...x, v }; }).sort((a, b) => b.v - a.v).slice(0, 5);
-    if (low > 0 && low <= 2) best = best.map((x) => {
-      let v = 0;
-      c[x.k]--;
-      for (let k = 0; k < 34; k++) if (left(k)) {
-        c[k]++;
-        if (shanten(c, melds) < low) { let next = 0; for (let d = 0; d < 34; d++) if (c[d]) { c[d]--; if (shanten(c, melds) < low) next = Math.max(next, gain(low - 1)); c[d]++; } v += left(k) * next; }
-        c[k]--;
-      }
-      c[x.k]++;
-      return { ...x, v: x.v + v / 12 };
-    }).sort((a, b) => b.v - a.v);
-    return { id: hand.find((t) => t.kind === best[0].k)!.id, sh: low, v: best[0].v };
-  }
-  private sharp(id: string, p: number): GameEvent[] {
-    const x = this.players[p];
-    if (this.phase === "discard") {
-      const best = this.keen(p), kan = this.kans(p).find((k) => shanten(counts(kindsOf(x.hand.filter((t) => t.kind !== k))), x.melds.some((m) => m.type === "pon" && m.tiles[0].kind === k) ? x.melds.length : x.melds.length + 1) <= best.sh);
-      if (kan !== undefined) return this.act(id, { t: "kan", kind: kan });
-      // Riichi mengunci tangan, jadi hanya kalau yang ditunggu masih banyak
-      return this.act(id, { t: "discard", id: best.id, riichi: best.v >= 5 && this.riichiOptions(p).includes(best.id) });
-    }
-    const o = this.options.get(p)!, now = shanten(counts(kindsOf(x.hand)), x.melds.length), same = x.hand.filter((t) => t.kind === this.last!.tile.kind).map((t) => t.id);
-    const ways = [...(o.pon ? [{ m: { t: "pon" }, use: same.slice(0, 2) }] : []), ...o.chi.map((use, i) => ({ m: { t: "chi", i }, use }))]
-      .map((w) => ({ m: w.m as object, ...this.keen(p, x.hand.filter((t) => !w.use.includes(t.id)), x.melds.length + 1) })).filter((w) => w.sh < now).sort((a, b) => a.sh - b.sh || b.v - a.v);
-    return this.act(id, ways[0]?.m ?? { t: "pass" });
-  }
+  /** Hitungannya sudah hampir setajam mungkin, jadi tingkat dibedakan dari seberapa sering salah buang dan melewatkan ubin */
   bot(id: string, level: BotLevel = "sedang") {
     const p = this.players.findIndex((x) => x.id === id), x = this.players[p];
     if (this.phase === "discard") {
       if (this.drawn && this.canHu(p)) return this.act(id, { t: "hu" });
-      const kan = level === "sulit" ? undefined : this.kans(p).find((k) => k >= 27);
+      const kan = this.kans(p).find((k) => k >= 27);
       if (kan !== undefined) return this.act(id, { t: "kan", kind: kan });
       if (x.riichi) return this.timeout(id);
-      if (slips(level, this.rng, 0.3)) return this.act(id, { t: "discard", id: pickAny(x.hand, this.rng).id });
-      if (level === "sulit") return this.sharp(id, p);
+      if (slips(level, this.rng, 0.3, 0.07)) return this.act(id, { t: "discard", id: pickAny(x.hand, this.rng).id });
       const best = this.bestDiscard(p).id;
       return this.act(id, { t: "discard", id: best, riichi: this.riichiOptions(p).includes(best) });
     }
     const o = this.options.get(p)!;
     if (o.hu) return this.act(id, { t: "hu" });
-    if (slips(level, this.rng, 0.5)) return this.act(id, { t: "pass" });
-    if (level === "sulit") return this.sharp(id, p);
+    if (slips(level, this.rng, 0.5, 0.3)) return this.act(id, { t: "pass" });
     const now = shanten(counts(kindsOf(x.hand)), x.melds.length);
     const after = (use: string[]) => this.bestDiscard(p, x.hand.filter((t) => !use.includes(t.id)), x.melds.length + 1).sh;
     const same = x.hand.filter((t) => t.kind === this.last!.tile.kind).map((t) => t.id);

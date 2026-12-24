@@ -448,7 +448,7 @@ function deepAction(s: State, p: number, rng: Rng): Action {
 /** Hanya melihat tangannya sendiri dan info publik. */
 export function botAction(s: State, p: number, rng: Rng, level: BotLevel = "sedang"): Action {
   if (level === "sulit") return deepAction(s, p, rng);
-  if (slips(level, rng, 0.6)) { const all = choices(s, p), play = all.filter((a) => a.t === "play"); return pickAny(play.length ? play : all.filter((a) => a.t !== "dare"), rng); }
+  if (slips(level, rng, 0.75, 0.2)) { const all = choices(s, p), play = all.filter((a) => a.t === "play"); return pickAny(play.length ? play : all.filter((a) => a.t !== "dare"), rng); }
   const me = s.players[p];
   const options = me.hand.filter((c) => canPlay(s, p, c));
   // Makin banyak kartu di tangannya, makin mungkin dia masih punya warnanya

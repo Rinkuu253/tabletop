@@ -124,7 +124,7 @@ export class Ludo implements Game {
   blur() {}
   bot(id: string, level: BotLevel = "sedang") {
     if (this.phase === "roll") return this.timeout(id);
-    if (slips(level, this.rng, 0.7)) return this.act(id, { t: "move", pawn: pickAny(this.movable(), this.rng) });
+    if (slips(level, this.rng, 0.85, 0.15)) return this.act(id, { t: "move", pawn: pickAny(this.movable(), this.rng) });
     if (level === "sulit") return this.act(id, ponder(this, id, this.movable().map((pawn) => ({ t: "move", pawn })), this.rng, { steps: 5000, depth: 40, score: (g) => g.lead(id) }));
     return this.timeout(id);
   }

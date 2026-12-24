@@ -328,6 +328,8 @@ export class Werewolf implements Game {
       const wolf = [...me.seen].find(([t, bad]) => bad && this.get(t)!.alive);
       if (wolf && !(this.level(id) === "mudah" && this.rng() < 0.6)) return this.claim(id, wolf[0], true);
     }
+    // Serigala tingkat Mudah suka mengaku-ngaku, dan ketahuan bohong begitu yang dituduhnya terbukti warga
+    if (me.role === "serigala" && this.level(id) === "mudah" && !this.claims.some((c) => c.by === id) && this.rng() < 0.5) return this.claim(id, this.any(this.living.filter((p) => p.role !== "serigala")).id, true);
     const accuser = this.claims.find((c) => c.day === this.day && c.to === id && c.wolf);
     if (accuser && me.role === "serigala" && this.rng() < 0.4 && this.get(accuser.by)!.alive) return this.claim(id, accuser.by, true);
     const q = this.suspect(me);

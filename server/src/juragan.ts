@@ -5,7 +5,7 @@ import {
   ACTIONS, buildCost, CARD_MS, PAY_MS, TURN_MS, builtCost, DRY, heat, JAIL, KILAT, LANDMARK, levelName, MAX_LEVEL, OPEN_TAKE, PALAK, rentOf, kilatWorth, saleOf, SIZE, stationRent, stepMs, takeoverOf, THEMES, utilRent, NEWS_EVERY, NEWS_LAST, newsBuild, newsRent,
   type ActionId, type Effect, type Length, type ThemeId,
 } from "./juragan-data.js";
-import { pickAny, ponder, slips } from "./ponder.js";
+import { slips } from "./ponder.js";
 import type { GameEvent, JuraganView, RecapView } from "./protocol.js";
 
 interface Player {
@@ -23,6 +23,10 @@ interface Deal { by: number; to: number; give: number[]; get: number[]; cash: nu
 const MAX_ASKS = 2, MAX_TILES = 4;
 /** Serangan yang bisa dibatalkan korbannya dengan kartu Tolak */
 interface Attack { kind: "takeover" | ActionId; victim: number; tile: number | null; cost: number }
+
+/** Uang yang disisakan bot setelah membangun, membeli petak, mengambil alih, dan melengkapi warna; dan jarak putaran antar tawaran tukar petak */
+export interface Style { build: number; buy: number; take: number; close: number; nag: number; /** Mencari tukaran apa saja yang menguntungkan, bukan cuma yang melengkapi warna */ sly: boolean }
+export const STYLE: Record<"sedang" | "sulit", Style> = { sedang: { build: 150, buy: 150, take: 150, close: 60, nag: 4, sly: false }, sulit: { build: 150, buy: 150, take: 150, close: 60, nag: 2, sly: true } };
 
 export class Juragan implements Game {
   seq = 0;
@@ -575,9 +579,27 @@ export class Juragan implements Game {
     return { by: gain(d.by) - d.cash, to: gain(d.to) + d.cash };
   }
   /** Bot mau kalau dia untung, dan untungnya tidak kalah jauh dari yang menawar */
-  private fair(d: Deal) {
+  private fair(d: Deal, share = 0.4) {
     const g = this.gains(d), cash = this.players[d.to].cash;
-    return g.to >= 20 + 0.4 * Math.max(0, g.by) && cash + d.cash >= Math.min(50, cash);
+    return g.to >= 20 + share * Math.max(0, g.by) && cash + d.cash >= Math.min(50, cash);
+  }
+  /** Tingkat Sulit mencari tukaran yang paling menguntungkannya tapi masih pantas diterima lawan: satu petak, dibayar uang dan mungkin satu petak balasan */
+  private bargain(p: number): Deal | null {
+    const mine = this.assetsOf(p);
+    let best: { d: Deal; n: number } | null = null;
+    for (let i = 0; i < SIZE; i++) {
+      const o = this.own[i];
+      if (!o || o.p === p) continue;
+      for (const g of [null, ...mine]) {
+        const d: Deal = { by: p, to: o.p, give: g === null ? [] : [g], get: [i], cash: 0 }, x = this.gains(d);
+        // Uang yang pas supaya lawan merasa untungnya sepadan, lihat fair()
+        d.cash = Math.ceil((20 + 0.4 * Math.max(0, x.by) - x.to) / 1.4 / 10) * 10;
+        if (d.cash > this.players[p].cash - 100 || -d.cash > this.players[o.p].cash - 50 || !this.fair(d)) continue;
+        const n = this.gains(d).by;
+        if (n >= 30 && (!best || n > best.n)) best = { d, n };
+      }
+    }
+    return best && best.d;
   }
   /** Bot mencari petak terakhir yang melengkapi satu warna */
   private wish(p: number): Deal | null {
@@ -722,50 +744,14 @@ export class Juragan implements Game {
   }
 
   bot(id: string, level: BotLevel = "sedang"): GameEvent[] {
-    const p = this.cur, usual = this.habit();
     if (slips(level, this.rng, 0.45)) return this.timeout(id);
-    if (level !== "sulit") return this.act(id, usual);
-    const seat = this.players.findIndex((x) => x.id === id), more = this.others(p).filter((m) => JSON.stringify(m) !== JSON.stringify(usual));
-    return this.act(id, more.length ? ponder(this, id, [usual, ...more], this.rng, { steps: 3000, depth: 60, habit: true, score: (g) => g.outlook(seat) }) : usual);
+    return this.act(id, this.plan(level === "sulit" ? STYLE.sulit : STYLE.sedang));
   }
-  /** Pilihan lain yang layak dibandingkan dengan kebiasaan bot */
-  private others(p: number): object[] {
-    const me = this.players[p], i = me.pos, o = this.own[i];
-    switch (this.phase) {
-      case "trade": return [{ t: "decline" }, { t: "accept" }];
-      case "react": return [{ t: "block" }, { t: "allow" }];
-      case "rent": return [{ t: "pay" }, { t: "card" }];
-      case "swap": return [{ t: "keep", fresh: true }, { t: "keep", fresh: false }];
-      case "debt": return [...(me.loaned ? [] : [{ t: "loan" }]), ...this.assetsOf(p).sort((a, b) => this.price(a) - this.price(b)).slice(0, 4).map((tile) => ({ t: "sell", tile }))];
-      case "offer": {
-        const card = this.cardTakes(p) || this.canRush(p) ? [{ t: "card" }] : [];
-        if (i === 0) return [{ t: "skip" }, ...this.sites(p).filter((x) => me.cash >= this.cost(x, this.own[x].level + 1)).slice(-4).map((tile) => ({ t: "buy", tile }))];
-        const cost = !o ? this.price(i) : o.p === p ? this.cost(i, o.level + 1) : o.level > OPEN_TAKE ? Infinity : this.takeoverCost(i);
-        return [{ t: "skip" }, ...(me.cash >= cost ? [{ t: "buy" }] : []), ...card];
-      }
-    }
-    return this.playable(p) ? [{ t: "roll" }] : [];
-  }
-  /** Posisi p dibanding lawan terkayanya, 0-1: uang, petak, bangunan, dan warna yang hampir lengkap */
-  private outlook(p: number) {
-    if (this.winner) return this.winner === this.players[p].id ? 1 : 0;
-    if (this.players[p].out) return 0;
-    const value = (q: number) => (this.players[q].out ? 0 : this.players[q].cash + this.value(q, this.own));
-    return 1 / (1 + Math.exp((Math.max(...this.players.map((_, q) => (q === p ? 0 : value(q)))) - value(p)) / 350));
-  }
-  /** Urutan kartu, kabar berikutnya, dan kartu simpanan lawan ditebak ulang */
-  blur(id: string, rng: Rng) {
-    for (const d of this.decks) shuffle(d, rng);
-    shuffle(this.upcoming, rng);
-    for (const x of this.players) if (x.card && x.id !== id) x.card = pickAny(Object.keys(ACTIONS) as ActionId[], rng);
-  }
-
-  /** Langkah kebiasaan bot; bot tingkat Sulit memakainya sebagai pembanding */
-  private habit(): object {
+  private plan(st = STYLE.sedang): object {
     const p = this.cur, me = this.players[p], i = me.pos, o = this.own[i];
     const spare = (n: number, keep: number) => me.cash - n >= keep;
     switch (this.phase) {
-      case "trade": return { t: this.fair(this.deal!) ? "accept" : "decline" };
+      case "trade": return { t: this.fair(this.deal!, st.sly ? 0.9 : 0.4) ? "accept" : "decline" };
       case "react": {
         const a = this.attack!, level = a.tile === null ? 0 : this.own[a.tile].level;
         return { t: a.kind !== "takeover" || level > 0 || this.price(a.tile!) >= 200 ? "block" : "allow" };
@@ -781,19 +767,19 @@ export class Juragan implements Game {
       }
       case "offer": {
         if (i === 0) {
-          const best = this.sites(p).filter((x) => spare(this.cost(x, this.own[x].level + 1), 150)).pop();
+          const best = this.sites(p).filter((x) => spare(this.cost(x, this.own[x].level + 1), st.build)).pop();
           return best === undefined ? { t: "skip" } : { t: "buy", tile: best };
         }
         if (o?.p === p && this.canRush(p)) return { t: "card" };
-        if (o?.p === p) return { t: spare(this.cost(i, o.level + 1), 150) ? "buy" : "skip" };
+        if (o?.p === p) return { t: spare(this.cost(i, o.level + 1), st.build) ? "buy" : "skip" };
         if (o && this.cardTakes(p) && o.level >= 1) return { t: "card" };
         if (o && (o.level > OPEN_TAKE || me.cash < this.takeoverCost(i))) return { t: "skip" };
         const completes = this.group(i).every((j) => j === i || this.own[j]?.p === p);
-        return { t: spare(o ? this.takeoverCost(i) : this.price(i), completes ? 60 : 150) ? "buy" : "skip" };
+        return { t: spare(o ? this.takeoverCost(i) : this.price(i), completes ? st.close : o ? st.take : st.buy) ? "buy" : "skip" };
       }
     }
-    if (!this.asked && this.round >= this.nagged[p] + 4 && this.rng() < 0.5) {
-      const d = this.wish(p);
+    if (!this.asked && this.round >= this.nagged[p] + st.nag && this.rng() < 0.5) {
+      const d = st.sly ? this.bargain(p) : this.wish(p);
       if (d) { this.nagged[p] = this.round; return { t: "trade", target: this.players[d.to].id, give: d.give, get: d.get, cash: d.cash }; }
     }
     if (this.playable(p)) {

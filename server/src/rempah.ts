@@ -28,6 +28,10 @@ type Phase = RempahView["phase"];
 interface Harvest { p: string; good: number; n: number; tile: number }
 interface Trade { give: Goods; get: Goods; yes: string[]; no: string[] }
 
+/** Selera bot: seberapa penting jenis barang baru, seberapa asal pilihannya, seberapa sering menawar, dan kapan membeli kartu */
+export const STYLE = { sedang: { fresh: 1.45, noise: 0.6, offer: 0.35, card: 4, city: false, near: 0.8, isle: 5, port: 1 }, sulit: { fresh: 1.45, noise: 0, offer: 1, card: 7, city: false, near: 0.8, isle: 9, port: 1 } };
+type Style = typeof STYLE.sedang;
+
 export class Rempah implements Game {
   seq = 0;
   winner: string | null = null;
@@ -416,7 +420,7 @@ export class Rempah implements Game {
   }
 
   /** Nilai titik untuk membangun: seberapa sering panen, barang yang belum dipunya, dan pelabuhan */
-  private worth(p: number, v: number) {
+  private worth(p: number, v: number, st: Style = STYLE.sedang) {
     const mine = none();
     for (const [w, t] of this.towns) if (t.p === p) for (const c of GRID.verts[w].cells) if (this.map.good[c] >= 0) mine[this.map.good[c]] += chance(this.map.num[c]);
     let n = 0;
@@ -425,22 +429,22 @@ export class Rempah implements Game {
       const g = this.map.good[c];
       if (g < 0) continue;
       const k = chance(this.map.num[c]);
-      n += k * (mine[g] ? 1 : 1.45) * (seen.has(g) ? 0.8 : 1);
+      n += k * (mine[g] ? 1 : st.fresh) * (seen.has(g) ? 0.8 : 1);
       seen.add(g);
     }
     const port = portAt(this.map, v);
-    if (port) n += port.good < 0 ? 1.5 : mine[port.good] > 4 ? 3 : 0.8;
-    if (!this.setup && !this.players[p].isles.has(islandAt(this.map, v))) n += 5;
+    if (port) n += st.port * (port.good < 0 ? 1.5 : mine[port.good] > 4 ? 3 : 0.8);
+    if (!this.setup && !this.players[p].isles.has(islandAt(this.map, v))) n += st.isle;
     return n;
   }
   /** Sisi pertama menuju titik kosong terbaik, dihitung dari jaringan sendiri */
-  private headFor(p: number): number | null {
+  private headFor(p: number, st: Style = STYLE.sedang): number | null {
     let best: { e: number; n: number } | null = null;
     const dist = new Map<number, { d: number; e: number }>(), queue: number[] = [];
     GRID.verts.forEach((_, v) => { if (this.linked(p, v)) { dist.set(v, { d: 0, e: -1 }); queue.push(v); } });
     for (let v = queue.shift(); v !== undefined; v = queue.shift()) {
       const at = dist.get(v)!;
-      if (at.d && this.roomy(v)) { const n = this.worth(p, v) / (at.d + 0.8); if (!best || n > best.n) best = { e: at.e, n }; }
+      if (at.d && this.roomy(v)) { const n = this.worth(p, v, st) / (at.d + st.near); if (!best || n > best.n) best = { e: at.e, n }; }
       const t = this.towns.get(v);
       if (at.d >= 4 || (t && t.p !== p)) continue;
       for (const e of GRID.verts[v].edges) {
@@ -481,14 +485,14 @@ export class Rempah implements Game {
   }
 
   bot(id: string, level: BotLevel = "sedang"): GameEvent[] {
-    const usual = this.habit(id);
+    const usual = this.habit(id, level === "sulit" ? STYLE.sulit : STYLE.sedang);
     if (slips(level, this.rng, 0.5)) {
       const p = this.at(id);
       if (this.phase === "town") return this.act(id, { t: "town", v: pickAny(this.townSpots(p), this.rng) });
       if (this.phase === "main") return this.act(id, { t: "end" });
     }
     if (level !== "sulit" || this.phase === "discard") return this.act(id, usual);
-    return this.act(id, ponder(this, id, [usual, ...this.others(id, usual)], this.rng, { steps: 2600, depth: 45, habit: true, score: (g) => g.outlook(this.at(id)) }));
+    return this.act(id, ponder(this, id, [usual, ...this.others(id, usual)], this.rng, { steps: 1600, depth: 45, habit: true, score: (g) => g.outlook(this.at(id)) }));
   }
   /** Pilihan lain yang layak dibandingkan dengan kebiasaan bot */
   private others(id: string, usual: object): object[] {
@@ -528,22 +532,24 @@ export class Rempah implements Game {
   /** Isi tangan dan kartu lawan ditebak ulang; jumlahnya terlihat semua orang */
   blur(id: string, rng: Rng) {
     const foes = this.players.filter((x) => x.id !== id), pool = shuffle([...this.deck, ...foes.flatMap((x) => x.cards.map((c) => c.id))], rng);
-    const goods = shuffle(foes.flatMap((x) => x.goods.flatMap((n, g) => Array<number>(n).fill(g))), rng);
+    // Yang menawar pasti punya barangnya, begitu juga yang sudah setuju
+    const sure = (x: Player) => (!this.trade ? none() : x === this.players[this.cur] ? this.trade.give : this.trade.yes.includes(x.id) ? this.trade.get : none());
+    const goods = shuffle(foes.flatMap((x) => x.goods.flatMap((n, g) => Array<number>(n - sure(x)[g]).fill(g))), rng);
     for (const x of foes) {
       for (const c of x.cards) c.id = pool.pop()!;
-      const n = total(x.goods); x.goods = none(); for (let k = 0; k < n; k++) x.goods[goods.pop()!]++;
+      const n = total(x.goods) - total(sure(x)); x.goods = [...sure(x)]; for (let k = 0; k < n; k++) x.goods[goods.pop()!]++;
     }
     this.deck = pool;
   }
   /** Langkah kebiasaan bot; bot tingkat Sulit memakainya sebagai pembanding */
-  private habit(id: string): object {
+  private habit(id: string, st: Style = STYLE.sedang): object {
     const p = this.players.findIndex((x) => x.id === id), me = this.players[p];
-    const top = (vs: number[]) => vs.map((v) => ({ v, n: this.worth(p, v) + this.rng() * 0.6 })).sort((a, b) => b.n - a.n)[0].v;
+    const top = (vs: number[]) => vs.map((v) => ({ v, n: this.worth(p, v, st) + this.rng() * st.noise })).sort((a, b) => b.n - a.n)[0].v;
     switch (this.phase) {
       case "town": return { t: "town", v: top(this.townSpots(p)) };
       case "route": {
         // Arahkan ke titik kosong terbaik dua langkah dari kampung baru
-        const far = (e: number) => { const w = GRID.edges[e].a === this.placed ? GRID.edges[e].b : GRID.edges[e].a; return Math.max(0, ...GRID.verts[w].near.map((x) => (this.roomy(x) ? this.worth(p, x) : 0))); };
+        const far = (e: number) => { const w = GRID.edges[e].a === this.placed ? GRID.edges[e].b : GRID.edges[e].a; return Math.max(0, ...GRID.verts[w].near.map((x) => (this.roomy(x) ? this.worth(p, x, st) : 0))); };
         return { t: "route", e: this.routeSpots(p).map((e) => ({ e, n: far(e) })).sort((a, b) => b.n - a.n)[0].e };
       }
       case "discard": return { t: "discard", goods: this.spare(p, this.owe.get(id)!) };
@@ -555,12 +561,13 @@ export class Rempah implements Game {
       }
     }
     const wish = this.wishes(p);
+    if (st.city && wish[0] === "kampung" && wish[1] === "bandar") wish.splice(0, 2, "bandar", "kampung");
     for (const w of wish) {
       if (!covers(me.goods, COST[w])) continue;
       if (w === "kampung") return { t: "town", v: top(this.townSpots(p)) };
       if (w === "bandar") return { t: "city", v: top(this.bigSpots(p)) };
-      if (w === "jalur") return { t: "route", e: this.headFor(p) };
-      if (total(me.goods) > 4 || !wish.includes("bandar")) return { t: "buy" };
+      if (w === "jalur") return { t: "route", e: this.headFor(p, st) };
+      if (total(me.goods) > st.card || !wish.includes("bandar")) return { t: "buy" };
     }
     const aim = wish[0];
     if (this.usable(me, "jaga") && (me.guards >= 1 || total(me.goods) < 6)) return { t: "card", card: "jaga" };
@@ -581,7 +588,7 @@ export class Rempah implements Game {
       const from = extra.findIndex((x) => x > 0);
       if (from >= 0) return { t: "bank", give: from, get: g };
     }
-    if (aim && !this.offers && this.rng() < 0.35) {
+    if (aim && !this.offers && this.rng() < st.offer) {
       const lack = this.lack(p, aim), g = lack.findIndex((x) => x > 0), over = me.goods.map((x, i) => x - COST[aim][i]), s = over.indexOf(Math.max(...over));
       if (g >= 0 && total(lack) <= 2 && over[s] > 0 && s !== g) return { t: "offer", give: none().map((_, i) => Number(i === s)), get: none().map((_, i) => Number(i === g)) };
     }
