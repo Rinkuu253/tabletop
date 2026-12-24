@@ -32,7 +32,7 @@ export function Receh({ view, game }: { view: RoomView; game: RecehView }) {
   else body = (
     <ul className="rc-strips answers" aria-label="Jawaban">{game.answers.map((a, i) => (
       <li key={i} className={won?.at === i ? "won" : won ? "lost" : ""} style={{ animationDelay: `${i * 90}ms` }}>
-        <button aria-pressed={choice === i} disabled={game.phase !== "judge"} onClick={() => setChoice(choice === i ? null : i)}><span>{a.texts.map((t, k) => <Fragment key={k}>{k > 0 && <i> + </i>}{start(t)}</Fragment>)}</span>{a.mine && <small>Punyamu</small>}{won?.at === i && <small>Punya {low(view, won.p)}</small>}</button>
+        <button aria-pressed={choice === i} disabled={game.phase !== "judge"} onClick={() => setChoice(choice === i ? null : i)}><span>{a.texts.map((t, k) => <Fragment key={k}>{k > 0 && <i> + </i>}{start(t)}</Fragment>)}</span>{a.mine && won?.at !== i && <small>Punyamu</small>}{won?.at === i && <small>Punya {low(view, won.p)}</small>}</button>
         {judge || a.mine ? a.laughs > 0 && <span className="rc-laugh" aria-label={`${a.laughs} ketawa`}><Laugh />{a.laughs}</span> : <button className="rc-laugh" aria-pressed={a.laughed} disabled={!!game.winner} aria-label={`Ketawa, ${a.laughs} orang`} onClick={() => act({ t: "laugh", at: i })}><Laugh />{a.laughs || ""}</button>}
       </li>
     ))}</ul>

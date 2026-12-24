@@ -268,7 +268,7 @@ Game orisinal bertema pasar; nama barang, teks, dan gambarnya bikinan sendiri. B
 
 ## Aturan Kartu Receh
 
-- 3-10 pemain, sampai 3, 5, atau 8 poin. Jurinya bergantian tiap ronde; yang lain mengisi kalimat rumpang dengan satu dari 7 kartunya.
+- 3-10 pemain, sampai 3, 5, atau 8 poin. Jurinya bergantian tiap ronde; yang lain mengisi kalimat rumpang dengan satu atau dua dari 7 kartunya.
 - Server mengacak urutan jawaban dan tidak mengirim pemiliknya ke siapa pun, termasuk juri, sampai pemenangnya dipilih.
 - Pemain selain juri bisa menekan muka ketawa di jawaban orang lain. Sekali tiap permainan boleh mengganti seluruh kartu di tangan.
 - Menambah kartu: hindari agama, suku, orang sungguhan, partai, dan kalimat yang bisa memancing emosi.
