@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { BlackjackView, RoomView } from "../../server/src/protocol";
 import { act } from "./net";
-import { around, clamp, Frame, lastLine, Timer, TopBar, useViewport } from "./parts";
+import { around, away, clamp, Frame, lastLine, Timer, TopBar, useViewport } from "./parts";
 import { Face, name } from "./faces";
 
 type P = BlackjackView["players"][number];
@@ -93,7 +93,7 @@ function Player({ p, view, game, small = false }: Shared & { p: P; small?: boole
         {!p.hands.length && <p className="bj-total">{p.out ? "Chip habis" : p.bet ? <span className="coin">{p.bet}</span> : "Belum pasang"}</p>}
       </div>
       <div className="plate">
-        <span className="who">{seat?.name}{seat && !seat.online ? " (terputus)" : ""}</span><b>{p.chips}</b>
+        <span className="who">{seat?.name}{away(seat)}</span><b>{p.chips}</b>
         {active && !game.winner && <Timer game={game} />}
       </div>
     </section>

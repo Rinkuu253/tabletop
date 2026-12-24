@@ -94,7 +94,7 @@ it("bot bermain sendiri setelah pemain keluar di tengah ronde", async () => {
   await until(() => {
     const g = a.view!.game!;
     if (g.kind === "satu" && g.turn === a.view!.you && g.canDraw) { a.room.send("action", { t: "draw" }); g.canDraw = false; }
-    return a.view!.events.filter((e) => "p" in e.e && e.e.p === a.view!.seats[1].id).length > 0;
+    return a.view!.events.filter((e) => e.e.t !== "opener" && "p" in e.e && e.e.p === a.view!.seats[1].id).length > 0;
   }, 15000);
   await a.room.leave();
 }, 20000);
@@ -157,8 +157,13 @@ it("satu meja bergiliran memainkan game baru, dan kursi kosong mahjong diisi bot
   b.room.send("start");
   await until(() => b.view!.game?.kind === "mahjong");
   expect(b.view!.seats).toHaveLength(4);
-  expect(hand(b)).toHaveLength(14);
-  b.room.send("action", { t: "discard", id: hand(b)[0].id });
+  // Dadu pembuka menunjuk bandar, dan bandar memegang 14 ubin
+  const opener = b.view!.events.map((x) => x.e).find((e) => e.t === "opener")!;
+  if (opener.t !== "opener") throw new Error("tidak ada dadu");
+  expect(opener.p).toBe(b.view!.seats[(opener.dice[0] + opener.dice[1] - 1) % 4].id);
+  expect(b.view!.game!.turn).toBe(opener.p);
+  expect(b.view!.game!.remainingMs).toBeGreaterThan(b.view!.game!.totalMs);
+  expect(hand(b)).toHaveLength(opener.p === b.view!.you ? 14 : 13);
   // Ikut menjawab tawaran dan giliran; kalau diam, server menunggu sampai waktunya habis dan tes ini kadang gagal
   let answered: RoomView | null = null;
   await until(() => {

@@ -94,6 +94,42 @@ describe("ambil buangan", () => {
   });
 });
 
+describe("riichi", () => {
+  const ready = () => rig(["123m 456m 789m 23p 11z 7s", junk, junk, junk], "9s 9s 9s 9s 9s 9s 9s 9s");
+  it("mengunci tangan, merebahkan buangan, dan menambah fan", () => {
+    const g = ready();
+    const tile = g.players[0].hand.find((t) => t.kind === k("7s")[0])!.id;
+    expect(g.view("a").riichi).toEqual([tile]);
+    expect(g.view("b").riichi).toEqual([]);
+    g.act("a", { t: "discard", id: tile, riichi: true });
+    expect(g.view("b").players[0]).toMatchObject({ riichi: true, sideways: tile });
+    while (g.phase === "claim") g.act(g.actors[0], { t: "pass" });
+    g.players[1].hand.push({ id: "z1", kind: k("4p")[0] });
+    g.act("b", { t: "discard", id: "z1" });
+    expect(g.view("a").claim).toEqual({ hu: true, pon: false, kan: false, chi: [] });
+    while (!g.winner) g.act(g.actors[0], { t: g.actors[0] === "a" ? "hu" : "pass" });
+    expect(g.winner).toBe("a");
+    expect(g.view("a").result!.fans).toContainEqual({ name: "Riichi", fan: 1 });
+  });
+  it("sesudah riichi hanya boleh membuang ubin yang baru diambil", () => {
+    const g = ready();
+    g.act("a", { t: "discard", id: g.view("a").riichi[0], riichi: true });
+    while (g.phase === "claim") g.act(g.actors[0], { t: "pass" });
+    g.cur = 0; g.players[0].hand.push({ id: "z2", kind: k("9s")[0] }); g.drawn = "z2";
+    expect(g.clockMs).toBeLessThan(3000);
+    expect(() => g.act("a", { t: "discard", id: g.players[0].hand[0].id })).toThrow("Sudah riichi");
+    g.act("a", { t: "discard", id: "z2" });
+  });
+  it("tidak bisa kalau belum tenpai atau tangan terbuka", () => {
+    expect(rig([junk + " 5m", junk, junk, junk]).view("a").riichi).toEqual([]);
+    const g = ready();
+    expect(() => g.act("a", { t: "discard", id: g.players[0].hand[0].id, riichi: true })).toThrow("Belum bisa riichi");
+    const mine = g.players[0];
+    mine.melds.push({ type: "chi", tiles: mine.hand.splice(0, 3), open: true });
+    expect(g.view("a").riichi).toEqual([]);
+  });
+});
+
 it("60 ronde bot: 136 ubin selalu utuh, sering ada pemenang, tidak ada bocoran", () => {
   let won = 0;
   const t0 = Date.now();

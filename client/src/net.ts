@@ -29,10 +29,45 @@ export const savedName = () => read(local, "meja.name") ?? "";
 export const saveName = (n: string) => write(local, "meja.name", n);
 
 // Identitas per tab: selamat saat refresh, dan dua tab bisa jadi dua pemain.
-let pid = read(session, "meja.pid");
-if (!pid) {
-  pid = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-  write(session, "meja.pid", pid);
+let pid = read(session, "meja.pid")
+  ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+write(session, "meja.pid", pid);
+
+// Browser juga ingat kursi di tiap meja, supaya tab yang ditutup bisa duduk lagi lewat link-nya.
+// Kunci "meja:<pid>" dipegang selama tab hidup, jadi tab kedua tidak merebut kursi tab pertama.
+interface OldSeat { code: string; pid: string; at: number; left?: boolean }
+const DAY = 24 * 60 * 60 * 1000;
+const oldSeats = (): OldSeat[] => {
+  try {
+    const xs: unknown = JSON.parse(read(local, "meja.seats") ?? "[]");
+    return Array.isArray(xs) ? xs.filter((s: OldSeat) => typeof s?.pid === "string" && Date.now() - s.at < DAY) : [];
+  } catch { return []; }
+};
+const remember = (code: string, left = false) =>
+  write(local, "meja.seats", JSON.stringify([{ code, pid, at: Date.now(), left }, ...oldSeats().filter((s) => s.pid !== pid || s.code !== code)].slice(0, 20)));
+
+/** Memegang kunci sampai tab ditutup. false = tab lain sedang memakainya. */
+const hold = (id: string) => new Promise<boolean>((done) => {
+  if (!navigator.locks) return done(false);
+  navigator.locks.request(`meja:${id}`, { ifAvailable: true }, (lock) => {
+    done(!!lock);
+    return lock ? new Promise<never>(() => {}) : undefined;
+  }).catch(() => done(false));
+});
+// Setelah refresh, kunci halaman lama bisa belum lepas; yang ini antre sampai dapat
+navigator.locks?.request(`meja:${pid}`, () => new Promise<never>(() => {})).catch(() => {});
+
+/** Pakai lagi kursi lama di meja ini kalau ada dan tidak sedang dipakai tab lain. */
+async function reclaim(code: string): Promise<OldSeat | null> {
+  if (read(session, "meja.room") === code) return null; // refresh: identitas tab ini sudah benar
+  // Kursi yang ditinggal tanpa pamit didahulukan daripada yang sengaja keluar
+  for (const s of oldSeats().filter((x) => x.code === code).sort((a, b) => Number(!!a.left) - Number(!!b.left))) {
+    if (s.pid !== pid && !(await hold(s.pid))) continue;
+    pid = s.pid;
+    write(session, "meja.pid", pid);
+    return s;
+  }
+  return null;
 }
 
 export const codeFromUrl = () => location.pathname.match(/^\/r\/([A-Za-z0-9]{4})$/)?.[1].toUpperCase() ?? "";
@@ -57,6 +92,7 @@ function attach(r: Room) {
   r.onLeave((code) => { if (room === r) void lost(r.roomId, code); });
   r.send("sync");
   write(session, "meja.room", r.roomId);
+  remember(r.roomId);
   history.replaceState(null, "", `/r/${r.roomId}`);
   set({ error: null });
 }
@@ -91,9 +127,13 @@ async function open(fn: () => Promise<Room>) {
 }
 
 export const create = (name: string) => open(() => client.create("kartu", { pid, name }));
-export const join = (name: string, code: string) => open(() => client.joinById(code.toUpperCase(), { pid, name }));
+export const join = (name: string, code: string) => open(async () => {
+  await reclaim(code.toUpperCase());
+  return client.joinById(code.toUpperCase(), { pid, name });
+});
 export function leave() {
   const r = room;
+  if (r) remember(r.roomId, true);
   history.replaceState(null, "", "/");
   reset(null);
   void r?.leave();
@@ -105,5 +145,11 @@ export const act = (a: { t: string; [k: string]: unknown }) => send("action", a)
 let oopsNo = 0;
 export const oops = (msg: string) => set({ oops: { n: ++oopsNo, msg } });
 
-// Refresh di tengah permainan: langsung duduk lagi.
-if (codeFromUrl() && read(session, "meja.room") === codeFromUrl() && savedName()) void join(savedName(), codeFromUrl());
+// Refresh, atau link dibuka lagi setelah tab ditutup: langsung duduk. Yang sengaja keluar harus menekan Masuk.
+void (async () => {
+  const code = codeFromUrl();
+  if (!code || !savedName()) return;
+  if (read(session, "meja.room") === code) return join(savedName(), code);
+  const old = await reclaim(code);
+  if (old && !old.left && net.status === "idle") await join(savedName(), code);
+})();

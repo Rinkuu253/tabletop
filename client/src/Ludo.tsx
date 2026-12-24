@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { GameEvent, LudoView, RoomView } from "../../server/src/protocol";
 import { Die } from "./Die";
 import { act } from "./net";
-import { Frame, lastLine, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
+import { Frame, lastLine, presence, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
 
 const HOME = 56, SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
 type XY = [number, number];
@@ -97,7 +97,7 @@ export function Ludo({ view, game }: { view: RoomView; game: LudoView }) {
         return (
           <li key={p.id} className={active ? "active" : ""}>
             <i className={`dot p${p.color}`} /><span className="who">{nameOf(p.id)}</span><b>{p.pawns.filter((x) => x === HOME).length}/{p.pawns.length}</b>
-            <small>{s && !s.online ? "terputus" : ""}</small>{active && <Timer game={game} />}
+            <small>{presence(s)}</small>{active && <Timer game={game} />}
           </li>
         );
       })}

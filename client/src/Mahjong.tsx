@@ -1,7 +1,8 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { MahjongView, MjMeld, MjTile, RoomView, SeatView } from "../../server/src/protocol";
+import { MahjongGuide } from "./Guide";
 import { act, oops } from "./net";
-import { around, clamp, Frame, Hand, lastLine, Timer, TopBar, useViewport } from "./parts";
+import { around, calm, clamp, Frame, Hand, lastLine, presence, Timer, TopBar, useViewport } from "./parts";
 
 const WIND = ["Timur", "Selatan", "Barat", "Utara"];
 const NUM = "一二三四五六七八九";
@@ -46,8 +47,9 @@ const Meld = ({ m }: { m: MjMeld }) => (
 export function Mahjong({ view, game }: { view: RoomView; game: MahjongView }) {
   const { w, h } = useViewport();
   const portrait = h > w;
-  const cardW = portrait ? clamp(40, Math.min((w - 34) / 7 / 1.05, h * 0.07), 78) : clamp(34, Math.min((w - 440) / 14.5, h * 0.115), 74);
+  const cardW = portrait ? clamp(40, Math.min((w - 34) / 7 / 1.05, h * 0.07), 78) : clamp(34, Math.min((w - 200) / 14.8, h * 0.115), 84);
   const { me, others } = around(view);
+  const [guide, setGuide] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
 
   const mine = game.turn === view.you && !game.winner;
@@ -55,40 +57,51 @@ export function Mahjong({ view, game }: { view: RoomView; game: MahjongView }) {
     const drawn = game.hand.find((t) => t.id === game.drawnId);
     return drawn ? [...game.hand.filter((t) => t !== drawn), drawn] : game.hand;
   }, [game.hand, game.drawnId]);
-  const discard = (t: MjTile) => (mine ? act({ t: "discard", id: t.id }) : oops(game.claiming ? "Tunggu dulu, buangan sedang ditawarkan" : "Belum giliran kamu"));
+  // Tombol Riichi ditekan: ubin berikutnya yang dibuang harus salah satu dari pilihan riichi
+  const [arming, setArming] = useState(false);
+  const riichi = arming && mine && game.riichi.length > 0;
+  useEffect(() => { if (!mine) setArming(false); }, [mine]);
+  const locked = game.players.find((p) => p.id === view.you)?.riichi;
+  const discard = (t: MjTile) => (mine
+    ? riichi && !game.riichi.includes(t.id) ? oops("Pilih ubin yang terang untuk riichi") : act({ t: "discard", id: t.id, riichi })
+    : oops(locked ? "Sudah riichi, ubin dibuang otomatis" : game.claiming ? "Tunggu dulu, buangan sedang ditawarkan" : "Belum giliran kamu"));
+
+  // Saat buangan ditawarkan, ubinmu yang akan dipakai terangkat dan sisanya redup
+  const usable = useMemo(() => {
+    const c = game.claim;
+    if (!c) return null;
+    const kind = game.players.flatMap((p) => p.discards).find((t) => t.id === game.last)?.kind;
+    if (c.hu) return new Set(game.hand.map((t) => t.id));
+    return new Set([...c.chi.flat(), ...(c.pon || c.kan ? game.hand.filter((t) => t.kind === kind).map((t) => t.id) : [])]);
+  }, [game]);
 
   const nameOf = (id: string | null) => (id === view.you ? "kamu" : view.seats.find((s) => s.id === id)?.name ?? "");
   const status = game.winner ? "Ronde selesai"
     : game.claim ? `Ambil buangan ${nameOf(game.lastBy)}?`
     : game.claiming ? "Menunggu yang mau ambil"
-    : mine ? (game.canHu ? "Tanganmu jadi!" : "Buang satu ubin") : `Giliran ${nameOf(game.turn)}`;
+    : mine ? (game.canHu ? "Tanganmu jadi!" : riichi ? "Riichi: buang ubin yang terang" : locked ? "Riichi, buang otomatis" : "Buang satu ubin") : `Giliran ${nameOf(game.turn)}`;
 
   // Giliran berputar ke kanan, jadi CHI selalu dari pemain di kirimu
   const sides = [["right", others[0]], ["top", others[1]], ["left", others[2]], ["me", me]] as const;
-  const most = Math.max(...game.players.map((p) => p.discards.length + p.melds.length));
-  const lastTile = game.players.find((p) => p.id === game.lastBy)?.discards.find((t) => t.id === game.last);
-
   return (
     <Frame portrait={portrait} short={h < 480} cardW={cardW}>
       <div className="mahjong">
-        <TopBar view={view} />
-        {/* Makin banyak buangan, makin kecil ubinnya, supaya semua sisi tetap muat */}
-        <div className="mj-table" style={{ "--k": most <= 10 ? 1 : most <= 15 ? 0.86 : 0.72 } as CSSProperties}>
+        <TopBar view={view}><button className="link" onClick={() => setGuide(true)}>Panduan</button></TopBar>
+        {guide && <MahjongGuide onClose={() => setGuide(false)} alert={game.claim ? "Ada pilihan!" : mine && !locked ? "Giliranmu!" : ""} />}
+        <div className="mj-table">
           {sides.map(([side, s]) => <Side key={side} side={side} seat={s} game={game} />)}
-          <div className="compass">
-            {sides.map(([side, s]) => <i key={side} className={`${side}${game.turn === s.id ? " on" : ""}`}>{WIND[game.players.find((p) => p.id === s.id)!.wind][0]}</i>)}
-            {lastTile ? <Mini t={lastTile} /> : <span className="mj back" />}
-            <small>{lastTile ? `dari ${nameOf(game.lastBy)}` : game.last ? "diambil" : "mulai"}</small>
-          </div>
+          <div className="pond-box"><div className="pond">
+            {sides.map(([side, s]) => <Pond key={side} side={side} seat={s} game={game} />)}
+            <div className="core"><b>{game.wall}</b><small>sisa ubin</small></div>
+          </div></div>
+          <Claims game={game} from={nameOf(game.lastBy)} arming={riichi} onRiichi={() => setArming(!riichi)} />
         </div>
         <div className="mj-info">
           <div className="say" aria-live="polite"><strong>{status}</strong><span>{lastLine(view) || "Ronde dimulai"}</span></div>
-          <span className="wall">Sisa {game.wall}</span>
           {game.waits.length > 0 && <span className="waits">Nunggu {game.waits.map((k) => <Mini key={k} t={{ id: String(k), kind: k }} />)}</span>}
         </div>
-        <Claims game={game} />
         <Hand cards={hand} cardW={cardW} owner={view.you} fan={false} spread={1.05} fresh={game.drawnId}
-          up={(t) => picked === t.id} dim={() => false} label={(t) => tileName(t.kind)} face={(t) => <TileFace kind={t.kind} />} onFling={discard}
+          up={(t) => picked === t.id || !!usable?.has(t.id)} dim={(t) => (riichi ? !game.riichi.includes(t.id) : !!usable && !usable.has(t.id))} label={(t) => tileName(t.kind)} face={(t) => <TileFace kind={t.kind} />} onFling={discard}
           onTap={(t, touch) => {
             if (touch && picked !== t.id) return setPicked(t.id);
             setPicked(null);
@@ -99,7 +112,7 @@ export function Mahjong({ view, game }: { view: RoomView; game: MahjongView }) {
   );
 }
 
-/** Satu sisi meja: nama, ubin tertutup, set terbuka, lalu buangan yang menghadap ke tengah. */
+/** Papan nama satu pemain: ubin tertutup dan set terbukanya. */
 function Side({ side, seat, game }: { side: string; seat: SeatView; game: MahjongView }) {
   const p = game.players.find((x) => x.id === seat.id)!;
   const active = game.turn === seat.id && !game.winner;
@@ -109,30 +122,59 @@ function Side({ side, seat, game }: { side: string; seat: SeatView; game: Mahjon
         <span className="who">{seat.name}</span><b>{WIND[p.wind][0]}</b>
         {active && <Timer game={game} />}
       </div>
-      {!seat.online && <span className="note">terputus</span>}
+      {presence(seat) && <span className="note">{presence(seat)}</span>}
       {side !== "me" && <div className="wallet" aria-label={`${seat.cards} ubin tertutup`}>{Array.from({ length: seat.cards }, (_, i) => <i key={i} />)}</div>}
       {p.melds.length > 0 && <div className="melds">{p.melds.map((m, i) => <Meld key={i} m={m} />)}</div>}
-      <div className="river">{p.discards.map((t) => <Mini key={t.id} t={t} mark={t.id === game.last} />)}</div>
     </section>
   );
 }
 
-function Claims({ game }: { game: MahjongView }) {
-  const c = game.claim;
-  const tile = (id: string) => game.hand.find((t) => t.id === id)!;
+/** Semua buangan satu pemain, 6 per baris dari tengah ke luar. Baris ketiga boleh memanjang ke pojok. */
+function Pond({ side, seat, game }: { side: string; seat: SeatView; game: MahjongView }) {
+  const p = game.players.find((x) => x.id === seat.id)!;
+  const rows = [p.discards.slice(0, 6), p.discards.slice(6, 12), p.discards.slice(12)].filter((r) => r.length);
   return (
-    <div className="claims">
-      {(c?.hu || game.canHu) && <button className="btn danger" onClick={() => act({ t: "hu" })}>HU!</button>}
-      {c?.kan && <button className="btn" onClick={() => act({ t: "kan" })}>Kan</button>}
-      {c?.pon && <button className="btn" onClick={() => act({ t: "pon" })}>Pon</button>}
-      {c?.chi.map((use, i) => (
-        <button key={i} className="btn chi" onClick={() => act({ t: "chi", i })}>Chi {use.map((id) => <Mini key={id} t={tile(id)} />)}</button>
-      ))}
-      {game.kans.map((k) => <button key={k} className="btn chi" onClick={() => act({ t: "kan", kind: k })}>Kan <Mini t={{ id: "k", kind: k }} /></button>)}
-      {c && <button className="btn" onClick={() => act({ t: "pass" })}>Lewat</button>}
-      {c && <Timer game={game} />}
+    <div className={`pond-side p-${side}`} aria-label={`Buangan ${seat.name}`}>
+      <div className={`tag${game.turn === seat.id && !game.winner ? " on" : ""}`}><b>{WIND[p.wind][0]}</b><span>{seat.name}</span>{p.riichi && <em>Riichi</em>}</div>
+      <div className="pond-rows">
+        {rows.map((r, i) => (
+          <div key={i} className="pond-row" style={{ "--squeeze": r.length > 10 ? (10 - r.length) / (r.length - 1) : 0 } as CSSProperties}>
+            {r.map((t) => <span key={t.id} className={`slot${t.id === p.sideways ? " side" : ""}`}><Mini t={t} mark={t.id === game.last} /></span>)}
+          </div>
+        ))}
+      </div>
     </div>
   );
+}
+
+/** Pilihan yang muncul di atas meja hanya saat ada yang bisa dilakukan. */
+function Claims({ game, from, arming, onRiichi }: { game: MahjongView; from: string; arming: boolean; onRiichi: () => void }) {
+  const c = game.claim;
+  const many = !!c || game.canHu || game.riichi.length > 0;
+  useEffect(() => { if (many && !calm()) navigator.vibrate?.(40); }, [many]);
+  if (!c && !game.canHu && !game.riichi.length && !game.kans.length) return null;
+  const last = c && game.players.flatMap((p) => p.discards).find((t) => t.id === game.last);
+  const go = (cls: string, name: string, m: object, tiles?: ReactNode) => (
+    <button key={name + JSON.stringify(m)} className={`call ${cls}`} onClick={() => act(m as { t: string })}>{name}{tiles && <span className="use">{tiles}</span>}</button>
+  );
+  const own = (ids: string[]) => ids.map((id) => <Mini key={id} t={game.hand.find((t) => t.id === id)!} />);
+  return (<>
+    {c && <div className="scrim" />}
+    <div className={`claims${c ? " urgent" : ""}`} role="group" aria-label="Pilihan">
+      {last && <div className="offer"><Mini t={last} /><small>dari {from}</small></div>}
+      <div className="calls">
+        {c?.hu && go("win", "Ron", { t: "hu" })}
+        {game.canHu && go("win", "Tsumo", { t: "hu" })}
+        {game.riichi.length > 0 && <button className="call riichi" aria-pressed={arming} onClick={onRiichi}>{arming ? "Batal riichi" : "Riichi"}</button>}
+        {c?.kan && go("kan", "Kan", { t: "kan" })}
+        {game.kans.map((k) => go("kan", "Kan", { t: "kan", kind: k }, <Mini t={{ id: "k", kind: k }} />))}
+        {c?.pon && go("pon", "Pon", { t: "pon" })}
+        {c?.chi.map((use, i) => go("chi", "Chi", { t: "chi", i }, own(use)))}
+        {c && go("skip", "Lewat", { t: "pass" })}
+      </div>
+      {c && <Timer game={game} />}
+    </div>
+  </>);
 }
 
 export function WinningHand({ result, view }: { result: NonNullable<MahjongView["result"]>; view: RoomView }) {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { CongklakView, GameEvent, RoomView } from "../../server/src/protocol";
 import { act, oops } from "./net";
-import { Frame, lastLine, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
+import { away, Frame, lastLine, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
 
 /** Titik biji yang tersebar rapi (pola bunga matahari), jumlahnya dibatasi supaya tetap terbaca */
 const seeds = (n: number, max: number) => Array.from({ length: Math.min(n, max) }, (_, i) => {
@@ -52,7 +52,7 @@ export function Congklak({ view, game }: { view: RoomView; game: CongklakView })
   const plate = (p: number) => {
     const active = game.turn === game.ids[p] && !game.winner;
     return (
-      <div className={active ? "active" : ""}><div className="plate"><span className="who">{seat(p)?.name}{p === me ? " (kamu)" : ""}{seat(p)?.online === false ? " (terputus)" : ""}</span><b>{pits[p * 8 + 7]}</b>{active && <Timer game={game} />}</div></div>
+      <div className={active ? "active" : ""}><div className="plate"><span className="who">{seat(p)?.name}{p === me ? " (kamu)" : ""}{away(seat(p))}</span><b>{pits[p * 8 + 7]}</b>{active && <Timer game={game} />}</div></div>
     );
   };
   const status = game.winner ? "Permainan selesai" : busy ? "Biji berjalan" : mine ? "Pilih lubangmu" : `Giliran ${seat(foe)?.name}`;

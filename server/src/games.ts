@@ -21,20 +21,23 @@ interface Entry {
   min: number; max: number;
   /** Pilihan pertama jadi bawaan */
   modes: string[];
-  create(ids: string[], mode: string, round: number, rng: Rng): Game;
+  /** Sebutan pemain yang ditunjuk dadu pembuka; kosong = aturan gamenya sendiri yang menentukan */
+  opener?: string;
+  /** first = kursi yang ditunjuk dadu */
+  create(ids: string[], mode: string, first: number, rng: Rng): Game;
 }
 export const GAMES: Record<GameId, Entry> = {
-  satu: { min: 2, max: 6, modes: ["normal", "reverse", "attack"], create: (ids, mode, round, rng) => new Satu(newGame(ids, mode as Mode, rng, round), rng) },
+  satu: { min: 2, max: 6, modes: ["normal", "reverse", "attack"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Satu(newGame(ids, mode as Mode, rng, first), rng) },
   capsa: { min: 2, max: 4, modes: [], create: (ids, _m, _r, rng) => new Capsa(newCapsa(ids, rng)) },
   blackjack: { min: 1, max: 6, modes: [], create: (ids, _m, _r, rng) => new Blackjack(ids, rng) },
-  juragan: { min: 2, max: 6, modes: Object.keys(THEMES), create: (ids, mode, round, rng) => new Juragan(ids, mode as ThemeId, round, rng) },
-  mahjong: { min: 4, max: 4, modes: [], create: (ids, _m, round, rng) => new Mahjong(ids, round, rng) },
+  juragan: { min: 2, max: 6, modes: Object.keys(THEMES), opener: "jalan duluan", create: (ids, mode, first, rng) => new Juragan(ids, mode as ThemeId, first, rng) },
+  mahjong: { min: 4, max: 4, modes: [], opener: "jadi bandar", create: (ids, _m, first, rng) => new Mahjong(ids, first, rng) },
   gaple: { min: 2, max: 4, modes: [], create: (ids, _m, _r, rng) => new Gaple(ids, rng) },
-  remi: { min: 2, max: 4, modes: [], create: (ids, _m, round, rng) => new Remi(ids, round, rng) },
-  poker: { min: 2, max: 6, modes: [], create: (ids, _m, round, rng) => new Holdem(ids, round, rng) },
-  ludo: { min: 2, max: 4, modes: ["cepat", "normal"], create: (ids, mode, round, rng) => new Ludo(ids, mode === "normal" ? 4 : 2, round, rng) },
-  congklak: { min: 2, max: 2, modes: [], create: (ids, _m, round, rng) => new Congklak(ids, round, rng) },
-  xox: { min: 2, max: 2, modes: ["hilang", "luas"], create: (ids, mode, round, rng) => new Xox(ids, mode as "hilang" | "luas", round, rng) },
+  remi: { min: 2, max: 4, modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Remi(ids, first, rng) },
+  poker: { min: 2, max: 6, modes: [], opener: "jadi dealer", create: (ids, _m, first, rng) => new Holdem(ids, first + 1, rng) },
+  ludo: { min: 2, max: 4, modes: ["cepat", "normal"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Ludo(ids, mode === "normal" ? 4 : 2, first, rng) },
+  congklak: { min: 2, max: 2, modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Congklak(ids, first, rng) },
+  xox: { min: 2, max: 2, modes: ["hilang", "luas"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Xox(ids, mode as "hilang" | "luas", first, rng) },
 };
 
 const indexOf = (players: { id: string }[], id: string) => {

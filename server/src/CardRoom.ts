@@ -4,6 +4,7 @@ import { RuleError, type Game } from "./game.js";
 import { GAMES } from "./games.js";
 import type { GameEvent, GameId, RoomView } from "./protocol.js";
 
+const OPENER_MS = 2_800;
 const OFFLINE_TURN_MS = 6_000;
 const RECONNECT_SECONDS = 60;
 const BOT_NAMES = ["Ujang", "Sari", "Bagas", "Wulan", "Togar", "Made"];
@@ -38,7 +39,9 @@ export class CardRoom extends Room {
   private phase: RoomView["phase"] = "lobby";
   private seats: Seat[] = [];
   private game: Game | null = null;
-  private rounds = 0;
+  /** Jeda giliran pertama selama dadu pembuka diputar di layar */
+  private openMs = 0;
+  private lag = 0;
   private events: { n: number; e: GameEvent }[] = [];
   private eventNo = 0;
 
@@ -90,7 +93,7 @@ export class CardRoom extends Room {
     const mine = this.seats.find((s) => s.pid === pid);
     if (mine) { // refresh atau buka lagi: ambil alih kursi lama
       const old = mine.client;
-      mine.name = cleanName(opts.name);
+      mine.name = this.uniqueName(cleanName(opts.name), mine);
       this.bind(mine, client);
       mine.reconnection?.reject(new Error("diganti"));
       mine.reconnection = null;
@@ -157,9 +160,9 @@ export class CardRoom extends Room {
     seat.gone = false;
   }
 
-  private uniqueName(name: string) {
+  private uniqueName(name: string, self?: Seat) {
     let out = name;
-    for (let i = 2; this.seats.some((s) => s.name === out); i++) out = `${name.slice(0, 11)} ${i}`;
+    for (let i = 2; this.seats.some((s) => s !== self && s.name === out); i++) out = `${name.slice(0, 11)} ${i}`;
     return out;
   }
 
@@ -207,11 +210,16 @@ export class CardRoom extends Room {
     const { min } = GAMES[this.gameId];
     if (min === this.maxSeats) while (this.seats.length < min) this.addBot(); // mahjong: kursi kosong diisi bot
     if (this.seats.length < min) throw new RuleError(`Butuh minimal ${min} pemain. Ajak teman atau tambah bot.`);
-    this.game = GAMES[this.gameId].create(this.seats.map((s) => s.id), this.mode, this.rounds++, rng);
+    const { create, opener } = GAMES[this.gameId];
+    // Seperti di meja sungguhan: jumlah dadu dihitung berurutan mulai dari kursi pertama
+    const dice: [number, number] = [1 + randomInt(6), 1 + randomInt(6)];
+    const first = (dice[0] + dice[1] - 1) % this.seats.length;
+    this.game = create(this.seats.map((s) => s.id), this.mode, first, rng);
+    this.openMs = opener ? OPENER_MS : 0;
     this.phase = "playing";
     this.events = [];
     this.stopTimers();
-    this.log([{ t: "start" }]);
+    this.log([{ t: "start" }, ...(opener ? [{ t: "opener" as const, p: this.seats[first].id, dice, role: opener }] : [])]);
   }
 
   /** Dipanggil setelah game berubah. */
@@ -257,7 +265,9 @@ export class CardRoom extends Room {
       this.stopTimers();
       this.scheduleReaction();
       this.scheduledSeq = g.seq;
-      this.deadline = now + g.clockMs + (g.lagMs ?? 0);
+      this.lag = (g.lagMs ?? 0) + this.openMs;
+      this.openMs = 0;
+      this.deadline = now + g.clockMs + this.lag;
     }
     const actors = g.actors;
     if (!actors.length) {
@@ -271,8 +281,8 @@ export class CardRoom extends Room {
       const old = this.timers.get(id);
       if (old?.auto && auto) continue;
       // Orang lain keluar-masuk tidak boleh memperpanjang waktu yang sedang jalan
-      const at = auto ? now + (fresh ? g.lagMs ?? 0 : 0) + 900 + rng() * 900
-        : seat.client ? this.deadline : Math.min(this.deadline, now + (g.lagMs ?? 0) + OFFLINE_TURN_MS, old?.at ?? Infinity);
+      const at = auto ? now + (fresh ? this.lag : 0) + 900 + rng() * 900
+        : seat.client ? this.deadline : Math.min(this.deadline, now + this.lag + OFFLINE_TURN_MS, old?.at ?? Infinity);
       if (old && !old.auto && !auto && old.at === at) continue;
       if (old) clearTimeout(old.timer);
       const timer = setTimeout(() => {

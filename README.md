@@ -3,11 +3,12 @@
 Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Juragan** (papan properti, 4 tema), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, dan **Unlimited XOX**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - Sampai 6 pemain tergantung gamenya, bisa diisi bot. Kursi kosong Mahjong, Congklak, dan XOX otomatis diisi bot
+- Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
 - Host memilih game di lobby, dan bisa ganti antar ronde
 - Satu! punya tiga mode: Normal, Reverse, Attack
 - Dua layout: landscape (laptop/tablet) dan portrait (HP)
 - Tema terang dan gelap, mengikuti perangkat atau dipilih manual
-- Refresh atau koneksi putus: kursi dan kartu tetap ada
+- Refresh, koneksi putus, atau tab ditutup: buka lagi link meja dari browser yang sama untuk kembali ke kursi dan kartu yang sama
 
 ## Jalankan lokal
 
@@ -89,8 +90,12 @@ Aturan tiap mode Satu! ada di `RULES` di `satu.ts`. Isi tangan pemain lain tidak
 
 ## Aturan Mahjong
 
+Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka dari lobby atau tombol **Panduan** di meja.
+
 - 136 ubin tanpa bunga. Menang dengan 4 set + 1 pasang, atau 7 pasang. Tidak ada syarat fan minimum.
-- HU mengalahkan PON/KAN, dan PON/KAN mengalahkan CHI. CHI hanya dari pemain sebelum kamu.
+- RON (menang dari buangan) mengalahkan PON/KAN, dan PON/KAN mengalahkan CHI. CHI hanya dari pemain sebelum kamu. TSUMO = menang dari ubin yang diambil sendiri.
+- RIICHI: tangan tertutup dan tinggal menunggu satu ubin. Buangannya direbahkan, tangan terkunci, ubin berikutnya dibuang otomatis, dan menang dapat 1 fan tambahan. Minimal sisa 4 ubin.
+- Tidak ada dora dan furiten.
 - Satu ronde = satu tangan. Fan hanya dihitung untuk dipamerkan, bukan poin berjalan.
 
 ## Aturan Gaple

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { PokerView, RoomView } from "../../server/src/protocol";
 import { act } from "./net";
-import { around, clamp, Frame, lastLine, Timer, TopBar, useViewport } from "./parts";
+import { around, away, clamp, Frame, lastLine, Timer, TopBar, useViewport } from "./parts";
 import { Face, name } from "./faces";
 
 type P = PokerView["players"][number];
@@ -76,7 +76,7 @@ function Player({ p, view, game, small = false }: Shared & { p: P; small?: boole
       </p>
       <div className="plate">
         {p.dealer && <span className="btn-d" title="Dealer">D</span>}
-        <span className="who">{seat?.name}{seat && !seat.online ? " (terputus)" : ""}</span><b>{p.chips}</b>
+        <span className="who">{seat?.name}{away(seat)}</span><b>{p.chips}</b>
         {game.turn === p.id && <Timer game={game} />}
       </div>
     </section>

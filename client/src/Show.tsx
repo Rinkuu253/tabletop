@@ -1,0 +1,74 @@
+// Yang muncul sebentar di atas meja: dadu pembuka dan teriakan (PON!, RON!, ALL-IN!, dan seterusnya).
+import { useEffect, useRef, useState } from "react";
+import type { GameEvent, RoomView } from "../../server/src/protocol";
+import { Die } from "./Die";
+import { calm, nameIn } from "./parts";
+
+interface Shout { word: string; who: string; tone: string; n: number }
+let show: ((s: Shout) => void) | null = null;
+let count = 0;
+
+/** Kalimat server yang pantas diteriakkan */
+const LOUD: [RegExp, string, string][] = [
+  [/ RON /, "Ron!", "red"], [/ TSUMO/, "Tsumo!", "red"], [/ RIICHI/, "Riichi!", "violet"],
+  [/ PON /, "Pon!", "blue"], [/ CHI /, "Chi!", "green"], [/ KAN\b/, "Kan!", "gold"],
+  [/ TUTUP/, "Tutup!", "red"], [/ all-in/, "All-in!", "red"], [/ double$/, "Double!", "gold"], [/ split$/, "Split!", "blue"],
+  [/ bangkrut/, "Bangkrut!", "red"], [/ angka kembar/, "Kembar!", "gold"], [/ makan pion/, "Makan!", "red"],
+  [/ pion sampai/, "Sampai!", "green"], [/ jalan lagi/, "Jalan lagi!", "blue"], [/ dapat 6 tiga kali/, "Hangus!", "red"],
+];
+const COMBO: Record<string, string> = { straight: "Straight!", flush: "Flush!", fullhouse: "Full house!", four: "Four of a kind!", straightflush: "Straight flush!" };
+
+function shoutOf(e: GameEvent): [string, string, string] | null {
+  switch (e.t) {
+    case "log": { const hit = LOUD.find(([re]) => re.test(e.text)); return hit ? [hit[1], hit[2], e.p] : null; }
+    case "call": return ["Satu!", "red", e.p];
+    case "catch": return ["Tangkap!", "violet", e.p];
+    case "bounce": return ["Pantul!", "blue", e.p];
+    case "draw": return e.why !== "ambil" && e.n > 1 ? [`+${e.n}`, "gold", e.p] : null;
+    case "combo": return COMBO[e.type] ? [COMBO[e.type], e.type === "four" || e.type === "straightflush" ? "red" : "blue", e.p] : null;
+    default: return null;
+  }
+}
+export function announce(e: GameEvent, view: RoomView) {
+  const s = shoutOf(e);
+  if (s) show?.({ word: s[0], tone: s[1], who: nameIn(view, s[2]), n: ++count });
+}
+
+export function Shouts() {
+  const [s, set] = useState<Shout | null>(null);
+  useEffect(() => { show = set; return () => { show = null; }; }, []);
+  useEffect(() => {
+    if (!s) return;
+    const t = setTimeout(() => set(null), 1200);
+    return () => clearTimeout(t);
+  }, [s]);
+  return s && <div key={s.n} className={`shout-band ${s.tone}`} aria-hidden="true"><span>{s.who}</span><strong>{s.word}</strong></div>;
+}
+
+/** Dua dadu menunjuk siapa yang mulai. Hanya tampil di awal ronde, sebelum ada yang jalan. */
+export function Opening({ view }: { view: RoomView }) {
+  const last = view.events.at(-1);
+  const game = view.game!;
+  const fresh = last?.e.t === "opener" && game.remainingMs > game.totalMs ? last : null;
+  const [open, setOpen] = useState(fresh);
+  const [rolling, setRolling] = useState(!calm());
+  const n = useRef(open?.n);
+  // "Main lagi" memakai layar yang sama, jadi ronde baru dikenali dari nomor event
+  if (fresh && fresh.n !== n.current) { n.current = fresh.n; setOpen(fresh); setRolling(!calm()); }
+  useEffect(() => {
+    if (!open) return;
+    const a = setTimeout(() => setRolling(false), 1000), b = setTimeout(() => setOpen(null), 2700);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [open]);
+  const e = open?.e;
+  if (e?.t !== "opener") return null;
+  const i = view.seats.findIndex((s) => s.id === e.p);
+  return (
+    <div className="opening" role="status">
+      <div className="opening-dice">{e.dice.map((d, k) => <Die key={k} n={d} rolling={rolling} />)}</div>
+      <ol>{view.seats.map((s, k) => <li key={s.id} className={!rolling && k === i ? "on" : ""}>{nameIn(view, s.id)}</li>)}</ol>
+      <strong>{rolling ? "Kocok dadu…" : `${nameIn(view, e.p)} ${e.role}`}</strong>
+      <small>{rolling ? "\u00a0" : `Jumlah ${e.dice[0] + e.dice[1]}, dihitung berurutan mulai dari ${nameIn(view, view.seats[0].id)}`}</small>
+    </div>
+  );
+}

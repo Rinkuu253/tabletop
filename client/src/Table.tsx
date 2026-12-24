@@ -6,10 +6,11 @@ import { Gaple } from "./Gaple";
 import { Juragan } from "./Juragan";
 import { Ludo } from "./Ludo";
 import { Mahjong, WinningHand } from "./Mahjong";
-import { Result } from "./parts";
+import { Result, useNewEvents } from "./parts";
 import { Poker } from "./Poker";
 import { Remi, Reveal } from "./Remi";
 import { Satu } from "./Satu";
+import { announce, Opening, Shouts } from "./Show";
 import { Xox } from "./Xox";
 
 function Screen({ view }: { view: RoomView }) {
@@ -31,9 +32,14 @@ function Screen({ view }: { view: RoomView }) {
 
 export function Table({ view }: { view: RoomView }) {
   const game = view.game!;
+  // Game dengan antrean animasi (useQueue) berteriak sendiri tepat saat animasinya sampai
+  const queued = ["juragan", "ludo", "congklak"].includes(game.kind);
+  useNewEvents(view, (e) => { if (!queued) announce(e, view); });
   return (
     <>
       <Screen view={view} />
+      <Shouts />
+      <Opening view={view} />
       {view.phase === "over" && (
         <Result view={view}>
           {game.kind === "mahjong" && game.result && <WinningHand result={game.result} view={view} />}

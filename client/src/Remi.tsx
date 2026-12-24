@@ -33,7 +33,7 @@ export function Remi({ view, game }: { view: RoomView; game: RemiView }) {
         <button className="btn" disabled={!game.top} onClick={() => act({ t: "take" })}>Pungut</button>
         <button className="btn primary" onClick={() => act({ t: "draw" })}>Ambil</button>
       </> : <>
-        {game.closers.length > 0 && <button className="btn danger" onClick={() => act({ t: "close", id: picked && game.closers.includes(picked) ? picked : game.closers[0] })}>TUTUP!</button>}
+        {game.closers.length > 0 && <button className="btn danger hot" onClick={() => act({ t: "close", id: picked && game.closers.includes(picked) ? picked : game.closers[0] })}>TUTUP!</button>}
         <button className="btn primary" disabled={!tossing || !picked} onClick={() => toss(cards.find((c) => c.id === picked)!)}>Buang</button>
       </>}
     </div>

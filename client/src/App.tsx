@@ -3,11 +3,13 @@ import type { RoomView } from "../../server/src/protocol";
 import { GamePicker } from "./GamePicker";
 import { Modal } from "./Modal";
 import { codeFromUrl, create, join, leave, oops, saveName, savedName, send, useNet } from "./net";
+import { useNotices } from "./notices";
 import { Table } from "./Table";
 import { ThemeToggle } from "./theme";
 
 export function App() {
   const net = useNet();
+  const notice = useNotices(net.view);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!net.oops) return;
@@ -20,6 +22,7 @@ export function App() {
     <>
       {!net.view ? <Home /> : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
       {net.status === "reconnecting" && <div className="banner" role="status">Koneksi putus, menyambung lagi…</div>}
+      <div className="notices" role="status">{notice && !toast && <div className="toast">{notice}</div>}</div>
       {toast && <div className="toast" role="alert">{toast}</div>}
     </>
   );
@@ -109,6 +112,7 @@ function Lobby({ view }: { view: RoomView }) {
         {linking && <LinkModal code={view.code} onClose={() => setLinking(false)} />}
       </header>
       <section aria-label="Pemain">
+        <h2 className="count">Pemain <span className="muted">{view.seats.length} dari {view.maxSeats}</span></h2>
         <ul className="players">
           {view.seats.map((s) => (
             <li key={s.id} className={s.online ? "" : "off"}>

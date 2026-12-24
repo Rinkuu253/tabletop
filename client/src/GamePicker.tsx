@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { THEMES } from "../../server/src/juragan-data";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { MODES } from "./cards";
+import { MahjongGuide } from "./Guide";
 import { send } from "./net";
 
 interface Option { id: string; name: string; about: string }
@@ -48,9 +50,12 @@ function Choice({ legend, name, options, value, onPick, disabled }: {
 export function GamePicker({ view }: { view: RoomView }) {
   const disabled = view.host !== view.you;
   const g = GAMES.find((x) => x.id === view.gameId)!;
+  const [guide, setGuide] = useState(false);
   return (
     <>
       <Choice legend="Game" name="game" options={GAMES} value={view.gameId} disabled={disabled} onPick={(x) => send("game", x)} />
+      {g.id === "mahjong" && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan mahjong</button>}
+      {guide && <MahjongGuide onClose={() => setGuide(false)} />}
       {g.modes && <Choice legend={g.modeLabel!} name="mode" options={g.modes} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
     </>
   );

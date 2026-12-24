@@ -4,6 +4,7 @@ import type { GameEvent, GameView, RoomView, SeatView } from "../../server/src/p
 import { gameTitle, GamePicker } from "./GamePicker";
 import { Confirm } from "./Modal";
 import { leave, send } from "./net";
+import { announce } from "./Show";
 import { ThemeToggle } from "./theme";
 
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -32,9 +33,11 @@ export function around(view: RoomView): { me: SeatView; others: SeatView[] } {
   return { me: order[0], others: order.slice(1) };
 }
 
+export const nameIn = (view: RoomView, id: string) => (id === view.you ? "Kamu" : view.seats.find((s) => s.id === id)?.name ?? "Pemain");
+
 /** Kalimat event dari server, dengan nama pemain; "" kalau tidak ada yang perlu dikatakan. */
 export function sayLog(e: GameEvent, view: RoomView): string {
-  const who = (id: string) => (id === view.you ? "Kamu" : view.seats.find((s) => s.id === id)?.name ?? "Pemain");
+  const who = (id: string) => nameIn(view, id);
   if (e.t === "start") return "Ronde dimulai";
   if (e.t === "log") return e.text.replace("{p}", who(e.p)).replace("{q}", e.q === view.you ? "kamu" : who(e.q));
   return "";
@@ -71,7 +74,9 @@ export function useQueue(view: RoomView, play: (e: GameEvent) => Promise<void> |
       while (queue.current.length && s.alive) {
         // Tab lama di belakang layar: langsung loncat ke keadaan terakhir
         if (queue.current.length > 24 || document.hidden || calm()) { queue.current = []; break; }
-        await s.play(queue.current.shift()!);
+        const e = queue.current.shift()!;
+        announce(e, view);
+        await s.play(e);
       }
       s.running = false;
       if (s.alive) { s.sync(); setBusy(false); }
@@ -105,6 +110,11 @@ export function Frame({ portrait, short, cardW, children }: { portrait: boolean;
   return <div className={`table ${portrait ? "portrait" : "landscape"}${short ? " short" : ""}`} style={{ "--cw": `${cardW}px` } as CSSProperties}>{children}</div>;
 }
 
+/** "otomatis" = pemiliknya sudah pergi dan kursinya dimainkan bot */
+export const presence = (s: SeatView | undefined) => (s?.autopilot ? "otomatis" : s && !s.online ? "terputus" : "");
+/** Untuk ditempel di belakang nama */
+export const away = (s: SeatView | undefined) => (presence(s) ? ` (${presence(s)})` : "");
+
 export function Me({ seat, game }: { seat: SeatView; game: GameView }) {
   const active = game.turn === seat.id && !game.winner;
   return (
@@ -114,7 +124,7 @@ export function Me({ seat, game }: { seat: SeatView; game: GameView }) {
   );
 }
 
-export function TopBar({ view }: { view: RoomView }) {
+export function TopBar({ view, children }: { view: RoomView; children?: ReactNode }) {
   const [asking, setAsking] = useState(false);
   const playing = view.phase === "playing";
   const alone = !view.seats.some((s) => s.id !== view.you && !s.bot && s.online);
@@ -122,7 +132,7 @@ export function TopBar({ view }: { view: RoomView }) {
   return (
     <header className="topbar">
       <span><b>{view.code}</b> {gameTitle(view)}</span>
-      <span className="top-end"><ThemeToggle /><button className="link" onClick={() => (playing ? setAsking(true) : leave())}>Keluar</button></span>
+      <span className="top-end">{children}<ThemeToggle /><button className="link" onClick={() => (playing ? setAsking(true) : leave())}>Keluar</button></span>
       {asking && <Confirm title="Keluar dari meja?" text={alone ? "Tidak ada pemain lain selain bot, jadi meja ini akan bubar dan rondenya hilang." : "Ronde masih jalan. Kursimu akan dimainkan otomatis sampai ronde selesai."} no="Lanjut main" yes="Keluar" onYes={leave} onClose={() => setAsking(false)} />}
     </header>
   );
@@ -135,7 +145,7 @@ export function Timer({ game }: { game: GameView }) {
 
 export function Opponent({ seat, game, spot = "", status = "" }: { seat: SeatView; game: GameView; spot?: string; status?: string }) {
   const active = game.turn === seat.id && !game.winner;
-  const note = !seat.online ? "terputus" : seat.autopilot ? "otomatis" : status;
+  const note = presence(seat) || status;
   return (
     <div className={`opp ${spot}${status === "lewat" ? " passed" : ""}${active ? " active" : ""}`} data-seat={seat.id}>
       <div className="mini" aria-hidden="true">{Array.from({ length: Math.min(seat.cards, 6) }, (_, i) => <span key={i} className="back" />)}</div>
@@ -247,7 +257,7 @@ export function Result({ view, children }: { view: RoomView; children?: ReactNod
     const t = setTimeout(() => {
       ref.current?.showModal();
       ref.current?.querySelector<HTMLElement>(".btn.primary")?.focus();
-    }, calm() ? 0 : 700); // biarkan kartu terakhir mendarat
+    }, calm() ? 0 : ["mahjong", "remi"].includes(view.game!.kind) ? 1500 : 700); // biarkan kartu terakhir dan teriakannya terlihat
     return () => clearTimeout(t);
   }, []);
   const won = view.game!.winner === view.you;

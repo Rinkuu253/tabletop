@@ -3,7 +3,7 @@ import { need, say, shuffle, type Game, type Rng } from "./game.js";
 import type { GameEvent, MahjongView, MjClaim, MjMeld, MjTile } from "./protocol.js";
 import { counts, fans, isWin, shanten, waits } from "./tiles.js";
 
-interface Player { id: string; hand: MjTile[]; melds: MjMeld[]; discards: MjTile[] }
+interface Player { id: string; hand: MjTile[]; melds: MjMeld[]; discards: MjTile[]; riichi: boolean; sideways: string | null }
 const kindsOf = (ts: MjTile[]) => ts.map((t) => t.kind);
 const PRIORITY = { hu: 3, kan: 2, pon: 2, chi: 1, pass: 0 };
 
@@ -26,7 +26,7 @@ export class Mahjong implements Game {
     // Id diacak supaya tidak membocorkan jenis ubin
     const names = shuffle(this.wall.map((_, i) => `u${i}`), rng);
     this.wall.forEach((t, i) => (t.id = names[i]));
-    this.players = ids.map((id) => ({ id, hand: this.wall.splice(0, 13), melds: [], discards: [] }));
+    this.players = ids.map((id) => ({ id, hand: this.wall.splice(0, 13), melds: [], discards: [], riichi: false, sideways: null }));
     this.dealer = this.cur = first % 4;
     this.draw();
   }
@@ -39,7 +39,11 @@ export class Mahjong implements Game {
     if (this.phase === "discard") return [this.turn];
     return [...this.options.keys()].filter((p) => !this.answers.has(p)).map((p) => this.players[p].id);
   }
-  get clockMs() { return this.phase === "claim" ? 10_000 : 30_000; }
+  get clockMs() {
+    if (this.phase === "claim") return 10_000;
+    // Sesudah riichi tidak ada pilihan selain membuang ubin yang diambil, jadi jalan sendiri
+    return this.players[this.cur].riichi && !this.canHu(this.cur) ? 1_200 : 30_000;
+  }
 
   private draw(): boolean {
     const t = this.wall.pop();
@@ -55,12 +59,22 @@ export class Mahjong implements Game {
   /** Jenis yang bisa di-kan di giliran sendiri */
   private kans(p: number) {
     const x = this.players[p];
-    if (!this.wall.length) return [];
+    if (!this.wall.length || x.riichi) return [];
     return counts(kindsOf(x.hand)).flatMap((n, k) => (n === 4 || (n && x.melds.some((m) => m.type === "pon" && m.tiles[0].kind === k)) ? [k] : []));
+  }
+
+  /** Ubin yang kalau dibuang menyisakan tangan tertutup yang tinggal menunggu satu ubin */
+  private riichiOptions(p: number): string[] {
+    const x = this.players[p];
+    if (x.riichi || !this.drawn || this.wall.length < 4 || x.melds.some((m) => m.open)) return [];
+    const c = counts(kindsOf(x.hand)), ok = new Set<number>();
+    for (const k of new Set(kindsOf(x.hand))) { c[k]--; if (shanten(c, x.melds.length) === 0) ok.add(k); c[k]++; }
+    return x.hand.filter((t) => ok.has(t.kind)).map((t) => t.id);
   }
 
   private claimsFor(p: number, tile: MjTile, next: boolean): MjClaim | null {
     const hand = this.players[p].hand, k = tile.kind;
+    if (this.players[p].riichi) return this.canHu(p, k) ? { hu: true, pon: false, kan: false, chi: [] } : null;
     const same = hand.filter((t) => t.kind === k).map((t) => t.id);
     const chi: string[][] = [];
     if (next && k < 27) {
@@ -78,11 +92,12 @@ export class Mahjong implements Game {
     const x = this.players[p];
     if (from !== null) { x.hand.push(this.last!.tile); this.players[from].discards.pop(); this.drawn = this.last!.tile.id; }
     const list = fans(kindsOf(x.hand), x.melds.map((m) => ({ type: m.type, kinds: kindsOf(m.tiles), open: m.open })), from === null, this.wind(p));
+    if (x.riichi) list.splice(1, 0, { name: "Riichi", fan: 1 });
     this.cur = p;
     this.winner = x.id;
     this.result = { hand: this.sorted(x.hand), melds: x.melds, fans: list, from: from === null ? null : this.players[from].id };
     this.seq++;
-    return [say(from === null ? "{p} HU, ambil sendiri" : "{p} HU dari buangan {q}", x.id, from === null ? "" : this.players[from].id), { t: "win", p: x.id }];
+    return [say(from === null ? "{p} TSUMO, ambil sendiri" : "{p} RON dari buangan {q}", x.id, from === null ? "" : this.players[from].id), { t: "win", p: x.id }];
   }
   private sorted(ts: MjTile[]) { return [...ts].sort((a, b) => a.kind - b.kind || (a.id < b.id ? -1 : 1)); }
 
@@ -146,7 +161,12 @@ export class Mahjong implements Game {
     need(m?.t === "discard", "Pesan tidak dikenal");
     const i = x.hand.findIndex((t) => t.id === m.id);
     need(i >= 0, "Ubin itu tidak ada di tanganmu");
+    need(!x.riichi || m.id === this.drawn, "Sudah riichi, hanya bisa buang ubin yang baru diambil");
+    const declare = m.riichi === true;
+    if (declare) { need(this.riichiOptions(p).includes(m.id), "Belum bisa riichi dengan buangan itu"); x.riichi = true; }
     const [tile] = x.hand.splice(i, 1);
+    // Kalau ubin tandanya diambil lawan, buangan berikutnya yang direbahkan
+    if (x.riichi && !x.discards.some((t) => t.id === x.sideways)) x.sideways = tile.id;
     x.discards.push(tile);
     this.last = { by: p, tile };
     this.drawn = null;
@@ -154,7 +174,7 @@ export class Mahjong implements Game {
       const q = (p + d) % 4, c = this.claimsFor(q, tile, d === 1);
       if (c) this.options.set(q, c);
     }
-    const ev: GameEvent[] = [{ t: "discard", p: id, tile }];
+    const ev: GameEvent[] = [{ t: "discard", p: id, tile }, ...(declare ? [say("{p} RIICHI!", id)] : [])];
     if (!this.options.size) return [...ev, ...this.nextTurn()];
     this.phase = "claim";
     this.seq++;
@@ -194,7 +214,9 @@ export class Mahjong implements Game {
       if (this.drawn && this.canHu(p)) return this.act(id, { t: "hu" });
       const kan = this.kans(p).find((k) => k >= 27);
       if (kan !== undefined) return this.act(id, { t: "kan", kind: kan });
-      return this.act(id, { t: "discard", id: this.bestDiscard(p).id });
+      if (x.riichi) return this.timeout(id);
+      const best = this.bestDiscard(p).id;
+      return this.act(id, { t: "discard", id: best, riichi: this.riichiOptions(p).includes(best) });
     }
     const o = this.options.get(p)!;
     if (o.hu) return this.act(id, { t: "hu" });
@@ -220,13 +242,13 @@ export class Mahjong implements Game {
       kind: "mahjong" as const, turn: this.phase === "claim" ? "" : this.turn, winner: this.winner,
       hand: me ? this.sorted(me.hand) : [], drawnId: mine ? this.drawn : null, wall: this.wall.length,
       players: this.players.map((x, i) => ({
-        id: x.id, wind: this.wind(i), discards: x.discards,
+        id: x.id, wind: this.wind(i), discards: x.discards, riichi: x.riichi, sideways: x.sideways,
         melds: x.melds.map((m) => (m.open || i === p || this.winner ? m : { ...m, tiles: [] })),
       })),
       last: this.last?.tile.id ?? null, lastBy: this.last ? this.players[this.last.by].id : null,
       claiming: this.phase === "claim" && !this.winner,
       claim: this.phase === "claim" && !answered && !this.winner ? this.options.get(p) ?? null : null,
-      canHu: mine && !!this.drawn && this.canHu(p), kans: mine ? this.kans(p) : [],
+      canHu: mine && !!this.drawn && this.canHu(p), riichi: mine ? this.riichiOptions(p) : [], kans: mine ? this.kans(p) : [],
       waits: me && !mine && me.hand.length % 3 === 1 ? waits(kindsOf(me.hand), me.melds.length) : [],
       result: this.result,
     };

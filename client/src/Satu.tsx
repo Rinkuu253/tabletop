@@ -158,11 +158,11 @@ function Center({ view, game, status, myTurn, draw }: Shared) {
 function Actions({ game, draw }: Shared) {
   return (
     <div className="actions">
-      {game.canCatch && <button className="btn danger" onClick={() => act({ t: "catch" })}>Tangkap!</button>}
+      {game.canCatch && <button className="btn danger hot" onClick={() => act({ t: "catch" })}>Tangkap!</button>}
       {game.canPass
         ? <button className="btn" onClick={() => act({ t: "pass" })}>Lewat</button>
         : <button className="btn" disabled={!game.canDraw} onClick={draw}>{game.canDraw && game.pending ? `Ambil ${game.pending}` : "Ambil"}</button>}
-      <button className="btn shout" disabled={!game.canCall} onClick={() => act({ t: "call" })}>SATU!</button>
+      <button className={`btn shout${game.canCall ? " hot" : ""}`} disabled={!game.canCall} onClick={() => act({ t: "call" })}>SATU!</button>
     </div>
   );
 }

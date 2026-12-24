@@ -4,7 +4,7 @@ import type { GameEvent, JuraganView, RoomView } from "../../server/src/protocol
 import { Die } from "./Die";
 import { Modal } from "./Modal";
 import { act } from "./net";
-import { calm, Frame, lastLine, sayLog, Timer, TopBar, useNewEvents, useViewport } from "./parts";
+import { calm, Frame, lastLine, presence, sayLog, Timer, TopBar, useNewEvents, useViewport } from "./parts";
 
 /** Baris dan kolom petak di papan 7x7; petak 0 di kiri bawah, jalan searah jarum jam. */
 const spot = (i: number): [number, number] => (i < 6 ? [6 - i, 0] : i < 12 ? [0, i - 6] : i < 18 ? [i - 12, 6] : [6, 24 - i]);
@@ -217,7 +217,7 @@ function Players({ view, game, nameOf }: Shared) {
           <li key={p.id} className={`${active ? "active" : ""}${p.out ? " out" : ""}`} data-seat={p.id}>
             <i className={`dot p${k}`} /><span className="who">{nameOf(p.id)}</span>
             <b>{p.out ? "bangkrut" : p.cash}</b>
-            <small>{p.out ? "" : s && !s.online ? "terputus" : p.jailed ? "tertahan" : `total ${p.worth}`}</small>
+            <small>{p.out ? "" : presence(s) ? presence(s) : p.jailed ? "tertahan" : `total ${p.worth}`}</small>
             {active && <Timer game={game} />}
           </li>
         );
@@ -234,7 +234,7 @@ function Actions({ view, game, play, theme, nameOf, build }: Shared) {
     return (
       <div className="jr-actions">
         <button className="btn" onClick={() => act({ t: "skip" })}>Lewati</button>
-        <button className="btn primary" onClick={() => act({ t: "buy" })}>{o.from ? `Ambil alih dari ${nameOf(o.from)}` : `Beli ${theme.tiles[o.tile]}`} · {o.price}</button>
+        <button className="btn primary hot" onClick={() => act({ t: "buy" })}>{o.from ? `Ambil alih dari ${nameOf(o.from)}` : `Beli ${theme.tiles[o.tile]}`} · {o.price}</button>
       </div>
     );
   }

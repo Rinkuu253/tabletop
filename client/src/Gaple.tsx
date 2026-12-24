@@ -96,7 +96,7 @@ export function Gaple({ view, game }: { view: RoomView; game: GapleView }) {
         <div className="say" aria-live="polite"><strong>{status}</strong><span>{lastLine(view)}</span></div>
         <div className="ends">
           {choice && (["l", "r"] as const).map((s) => (
-            <button key={s} className={`btn end-${s}`} onClick={() => play(choice, s)}>{s === "l" ? "Ujung biru" : "Ujung merah"} ({s === "l" ? game.chain[0].a : game.chain.at(-1)!.b})</button>
+            <button key={s} className={`btn hot end-${s}`} onClick={() => play(choice, s)}>{s === "l" ? "Ujung biru" : "Ujung merah"} ({s === "l" ? game.chain[0].a : game.chain.at(-1)!.b})</button>
           ))}
         </div>
         <div className="foot"><Me seat={me} game={game} />{hand}</div>

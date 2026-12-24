@@ -42,6 +42,8 @@ export type CapsaAction = { t: "play"; cards: string[] } | { t: "pass" };
 /** Event publik. Jangan pernah menaruh isi kartu yang ditarik di sini. */
 export type GameEvent =
   | { t: "start" }
+  /** Dadu pembuka menunjuk siapa yang mulai */
+  | { t: "opener"; p: string; dice: [number, number]; role: string }
   | { t: "play"; p: string; card: Card; color: Color }
   | { t: "draw"; p: string; n: number; why: "ambil" | "hukuman" | "mesin" }
   | { t: "pass"; p: string }
@@ -177,12 +179,14 @@ export interface MahjongView extends BaseView {
   hand: MjTile[];
   drawnId: string | null;
   wall: number;
-  players: { id: string; wind: number; discards: MjTile[]; melds: MjMeld[] }[];
+  players: { id: string; wind: number; discards: MjTile[]; melds: MjMeld[]; riichi: boolean; /** Buangan yang direbahkan sebagai tanda riichi */ sideways: string | null }[];
   last: string | null;
   lastBy: string | null;
   claiming: boolean;
   claim: MjClaim | null;
   canHu: boolean;
+  /** Ubin yang boleh dibuang sambil menyatakan riichi */
+  riichi: string[];
   kans: number[];
   /** Ubin yang ditunggu kalau tanganmu tinggal satu lagi */
   waits: number[];
