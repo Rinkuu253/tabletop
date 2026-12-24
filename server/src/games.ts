@@ -14,13 +14,13 @@ import { Ludo } from "./ludo.js";
 import { Mahjong } from "./mahjong.js";
 import { MATCH_MODES, readMode } from "./pitch.js";
 import { Pool } from "./pool.js";
-import type { Color, GameEvent, GameId, XoxMode } from "./protocol.js";
+import type { Color, GameEvent, GameId, SatuMatch, XoxMode } from "./protocol.js";
 import { Remi } from "./remi.js";
 import {
-  apply, botAction, canCall, canCatch, canDare, canDraw, canJump, nextTurn, canPass, canPlay, newGame, topCard, type State,
+  apply, botAction, canCall, canCatch, canDare, canDraw, canJump, fewest, leaves, nextTurn, canPass, canPlay, newGame, spoils, topCard, type State,
 } from "./satu.js";
 import { Ular } from "./ular.js";
-import { rulesOf, UNO_MODES } from "./uno-rules.js";
+import { goalOf, rulesOf, UNO_MODES } from "./uno-rules.js";
 import { Xox } from "./xox.js";
 
 interface Entry {
@@ -34,7 +34,7 @@ interface Entry {
   create(ids: string[], mode: string, first: number, rng: Rng): Game;
 }
 export const GAMES: Record<GameId, Entry> = {
-  satu: { modes: UNO_MODES, opener: "jalan duluan", create: (ids, mode, first, rng) => new Satu(newGame(ids, mode, rng, first), rng) },
+  satu: { modes: UNO_MODES, opener: "jalan duluan", create: (ids, mode, first, rng) => new Satu(ids, mode, first, rng) },
   capsa: { modes: [], why: "Pemegang kartu terkecil jalan duluan", create: (ids, _m, _r, rng) => new Capsa(newCapsa(ids, rng)) },
   blackjack: { modes: [], create: (ids, _m, _r, rng) => new Blackjack(ids, rng) },
   juragan: { modes: Object.keys(THEMES).flatMap((t) => LENGTHS.map((l) => `${t}-${l}`)), opener: "jalan duluan", create: (ids, mode, first, rng) => new Juragan(ids, mode.split("-")[0] as ThemeId, first, rng, mode.split("-")[1] as Length) },
@@ -57,26 +57,66 @@ const indexOf = (players: { id: string }[], id: string) => {
   return p;
 };
 
-const slow = (e: GameEvent) => (e.t === "draw" ? (e.n > 1 ? 900 : 0) : e.t === "swap" || e.t === "shift" ? 1300 : e.t === "dare" ? 1400 : e.t === "flip" ? 1900 : 0);
+const slow = (e: GameEvent) => (e.t === "draw" ? (e.n > 1 ? 900 : 0) : e.t === "swap" || e.t === "shift" ? 1300 : e.t === "dare" ? 1400 : e.t === "flip" ? 1900 : e.t === "out" ? 1300 : e.t === "purge" ? 700 : 0);
+/** Bot menunggu selama ini saat ada yang lupa bilang UNO, supaya tombol di tengah sempat diperebutkan */
+const RACE_MS = 3400;
 class Satu implements Game {
   readonly clockMs = 25_000;
   /** Waktu untuk melihat efek kartunya sebelum bot jalan lagi */
   lagMs = 0;
-  constructor(private s: State, private rng: Rng) {}
-  get turn() { return this.s.players[this.s.turn].id; }
-  get winner() { return this.s.winner === null ? null : this.s.players[this.s.winner].id; }
-  get actors() { return this.winner ? [] : [this.turn]; }
+  /** Jeda untuk melihat hasil ronde sebelum ronde berikutnya */
+  readonly pauseMs = 8000;
+  reactMs = 3000;
+  private s: State;
+  private match: SatuMatch | null;
+  private best = { p: "", n: 0 };
+  constructor(private ids: string[], private mode: string, private first: number, private rng: Rng) {
+    const goal = goalOf(mode);
+    this.s = newGame(ids, mode, rng, first);
+    this.match = goal ? { goal, round: 1, scores: Object.fromEntries(ids.map((id) => [id, 0])), last: null } : null;
+  }
+  get turn() { return this.s.winner !== null && !this.winner ? "" : this.s.players[this.s.turn].id; }
+  /** Dengan skor, menang ronde belum tentu menang permainan */
+  get winner() {
+    const w = this.s.winner === null ? null : this.s.players[this.s.winner].id;
+    return w && this.match && this.match.scores[w] < this.match.goal ? null : w;
+  }
+  get actors() { return this.s.winner !== null ? [] : [this.turn]; }
   get seq() { return this.s.seq; }
   seat(id: string) {
-    const p = this.s.players.find((x) => x.id === id);
-    return { cards: p?.hand.length ?? 0, called: p?.called ?? false, score: `sisa ${p?.hand.length ?? 0}` };
+    const p = this.s.players.find((x) => x.id === id), cards = p?.hand.length ?? 0;
+    const score = this.match ? `${this.match.scores[id] ?? 0} poin` : p?.out ? `tersingkir, ${p.out} kartu` : `sisa ${cards}`;
+    return { cards, called: p?.called ?? false, score };
+  }
+
+  /** Ronde berikutnya; yang mulai bergeser satu kursi */
+  step() {
+    const m = this.match!, seq = this.s.seq + 1;
+    this.s = { ...newGame(this.ids, this.mode, this.rng, this.first + m.round), seq };
+    this.match = { ...m, round: m.round + 1, last: null };
+    this.lagMs = 1200;
+    return [{ t: "start" as const }];
+  }
+  recap() {
+    const m = this.match;
+    return m ? { facts: [
+      { label: "Jumlah ronde", text: `${m.round} ronde`, p: "", q: "" },
+      { label: "Ronde paling untung", text: `{p}, ${this.best.n} poin`, p: this.best.p, q: "" },
+    ] } : {};
   }
 
   private do(p: number, a: Parameters<typeof apply>[2]) {
     const { state, events } = apply(this.s, p, a, this.rng);
     // Dengan serobot, bot memberi manusia kesempatan yang sama tiap giliran (bukan cuma kalau ada yang punya kembarannya)
-    if (state.seq !== this.s.seq) this.lagMs = (rulesOf(state.mode).jump ? 900 : 0) + events.reduce((ms, e) => ms + slow(e), 0);
+    if (state.seq !== this.s.seq) this.lagMs = Math.max(rulesOf(state.mode).jump ? 900 : 0, state.catchable !== null ? RACE_MS : 0) + events.reduce((ms, e) => ms + slow(e), 0);
     this.s = state;
+    this.reactMs = state.catchable !== null ? 1600 + this.rng() * 1600 : 3000;
+    if (state.winner !== null && this.match) {
+      const m = this.match, id = state.players[state.winner].id, hands = spoils(state), n = hands.reduce((a, h) => a + h.points, 0);
+      this.match = { ...m, scores: { ...m.scores, [id]: m.scores[id] + n }, last: { p: id, n, hands, pauseMs: this.pauseMs } };
+      if (n > this.best.n) this.best = { p: id, n };
+      events.push({ t: "points", p: id, n });
+    }
     return events;
   }
 
@@ -91,7 +131,8 @@ class Satu implements Game {
     const p = this.s.turn, pal = this.jumper(this.botIds);
     if (pal && this.rng() < 0.5) return this.do(...pal);
     const a = botAction(this.s, p, this.rng);
-    const called = a.t === "play" && canCall(this.s, p) && this.rng() < 0.8 ? this.do(p, { t: "call" }) : [];
+    const card = a.t === "play" && this.s.players[p].hand.find((c) => c.id === a.cardId);
+    const called = card && leaves(this.s, p, card) === 1 && canCall(this.s, p) && this.rng() < 0.8 ? this.do(p, { t: "call" }) : [];
     return [...called, ...this.do(p, a)];
   }
   private botIds: string[] = [];
@@ -99,18 +140,22 @@ class Satu implements Game {
   private jumper(ids: string[]): [number, Parameters<typeof apply>[2]] | null {
     for (const id of ids) {
       const p = this.s.players.findIndex((x) => x.id === id), card = this.s.players[p]?.hand.find((c) => canJump(this.s, p, c));
-      if (card) return [p, { t: "play", cardId: card.id, target: this.s.players.filter((_, i) => i !== p).reduce((a, b) => (b.hand.length < a.hand.length ? b : a)).id }];
+      if (card) return [p, { t: "play", cardId: card.id, target: fewest(this.s, p).id }];
     }
     return null;
   }
   react(botIds: string[]) {
     this.botIds = botIds;
-    const seq = this.s.seq;
+    const seq = this.s.seq, late = this.s.catchable;
+    if (late !== null) {
+      // Bot yang lupa ikut berebut dengan yang mau menangkapnya
+      const who = botIds.map((id) => this.s.players.findIndex((x) => x.id === id)).filter((p) => p === late || (p >= 0 && canCatch(this.s, p)));
+      if (!who.length) return null;
+      const p = who[Math.floor(this.rng() * who.length)];
+      return () => (this.s.catchable === late && this.rng() < 0.7 ? this.do(p, { t: p === late ? "call" : "catch" }) : []);
+    }
     if (this.jumper(botIds)) return () => { const j = this.s.seq === seq ? this.jumper(botIds) : null; return j && this.rng() < 0.5 ? this.do(...j) : []; };
-    const who = botIds.filter((id) => this.s.players.some((p) => p.id === id) && canCatch(this.s, indexOf(this.s.players, id)));
-    if (!who.length) return null;
-    const p = indexOf(this.s.players, who[Math.floor(this.rng() * who.length)]);
-    return () => (canCatch(this.s, p) && this.rng() < 0.6 ? this.do(p, { t: "catch" }) : []);
+    return null;
   }
 
   view(id: string) {
@@ -124,7 +169,8 @@ class Satu implements Game {
       playable: me ? me.hand.filter((c) => canPlay(g, p, c)).map((c) => c.id) : [],
       jump: me ? me.hand.filter((c) => canJump(g, p, c)).map((c) => c.id) : [],
       flip: rulesOf(g.mode).flip ? { dark: g.dark, deck: g.deck.at(-1)?.back ?? null, behind: Object.fromEntries(g.players.map((x) => [x.id, x.hand.map((c) => c.back!).sort((a, b) => `${a.color ?? "z"}${a.value}`.localeCompare(`${b.color ?? "z"}${b.value}`))])) } : null,
-      hunt: g.hunt, mode: g.mode, next: g.players[nextTurn(g)].id, dare: me && canDare(g, p) ? g.players[g.bluff!.by].id : null,
+      hunt: g.hunt, mode: g.mode, next: g.players[nextTurn(g)].id, match: this.match, out: g.players.filter((x) => x.out).map((x) => x.id),
+      race: g.winner === null && g.catchable !== null ? g.players[g.catchable].id : null, dare: me && canDare(g, p) ? g.players[g.bluff!.by].id : null,
       drawnId: me && g.turn === p ? g.drawnId : null,
       canDraw: !!me && canDraw(g, p), canPass: !!me && canPass(g, p),
       canCall: !!me && canCall(g, p), canCatch: !!me && canCatch(g, p),

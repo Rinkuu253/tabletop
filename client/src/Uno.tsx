@@ -1,8 +1,8 @@
 // Layar UNO. Satu susunan untuk HP dan laptop: meja oval, lawan duduk mengelilinginya, kartumu di bawah.
 // Tidak ada aturan main di sini, itu urusan server. Di kode, id gamenya tetap "satu".
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import type { Card, Color, GameEvent, RoomView, SatuView, SeatView, Side } from "../../server/src/protocol";
-import { HOUSE, rulesOf } from "../../server/src/uno-rules";
+import type { Card, Color, GameEvent, RoomView, SatuMatch, SatuView, SeatView, Side } from "../../server/src/protocol";
+import { HOUSE, LIMIT, rulesOf } from "../../server/src/uno-rules";
 import { CardFace, cardName, COLOR_NAME, COLORS, DARK, Glyph, Shape } from "./cards";
 import { Modal } from "./Modal";
 import { act, oops } from "./net";
@@ -31,6 +31,9 @@ function say(e: GameEvent, view: RoomView): string {
     case "flip": return e.dark ? `${who(e.p)} membalik semuanya ke sisi gelap` : `${who(e.p)} membalik semuanya ke sisi terang`;
     case "shift": return "Semua tangan bergeser";
     case "jump": return `${who(e.p)} menyerobot!`;
+    case "purge": return `${who(e.p)} buang ${e.n} kartu ${COLOR_NAME[e.color]} sekaligus`;
+    case "out": return `${who(e.p)} tersingkir dengan ${e.n} kartu`;
+    case "points": return `${who(e.p)} dapat ${e.n} poin`;
     case "win": return `${who(e.p)} menang`;
     default: return "";
   }
@@ -54,7 +57,7 @@ export function Uno({ view, game }: { view: RoomView; game: SatuView }) {
   /** Pemain yang sisi belakang kartunya sedang dilihat */
   const [peek, setPeek] = useState<string | null>(null);
   const dark = !!game.flip?.dark;
-  const seats = around(view), foes = seats.others;
+  const seats = around(view), foes = seats.others.filter((s) => !game.out.includes(s.id));
   const myTurn = game.turn === view.you && !game.winner;
   const can = (c: Card) => game.playable.includes(c.id) || game.jump.includes(c.id);
   useEffect(() => { if (asking && !can(asking)) setAsking(null); }, [game]);
@@ -76,6 +79,7 @@ export function Uno({ view, game }: { view: RoomView; game: SatuView }) {
         <TopBar view={view} />
         <Arena {...shared} portrait={portrait} rules={() => setRules(true)} peek={setPeek} />
         <Dock {...shared} portrait={portrait} />
+        {game.match?.last && !game.winner && <RoundEnd view={view} match={game.match} last={game.match.last} />}
       </div>
       {asking && !asking.color && (
         <Modal label="Pilih warna" onClose={() => setAsking(null)}>
@@ -107,6 +111,39 @@ function Behind({ who, sides, dark, onClose }: { who: string; sides: Side[]; dar
   );
 }
 
+/** Jeda antar ronde: siapa dapat berapa, dan seberapa dekat ke targetnya */
+function RoundEnd({ view, match, last }: { view: RoomView; match: SatuMatch; last: NonNullable<SatuMatch["last"]> }) {
+  const ranks = [...view.seats].filter((s) => s.id in match.scores).sort((a, b) => match.scores[b.id] - match.scores[a.id]);
+  return (
+    <div className="uno-round" role="status">
+      <div>
+        <h2>{nameIn(view, last.p)} dapat {last.n} poin</h2>
+        <p>Ronde {match.round} selesai. Duluan {match.goal} poin menang.</p>
+        <ol>{ranks.map((s) => {
+          const left = last.hands.find((h) => h.id === s.id), n = match.scores[s.id];
+          return (
+            <li key={s.id}>
+              <i className={`p${view.seats.indexOf(s)}`}>{s.name[0].toUpperCase()}</i>
+              <span><b>{nameIn(view, s.id)}</b><small>{left ? `${left.out ? "tersingkir" : `sisa ${left.cards} kartu`}, senilai ${left.points}` : "kartunya habis"}</small></span>
+              <strong>{n}{s.id === last.p && <em>+{last.n}</em>}</strong>
+              <u><s className={`p${view.seats.indexOf(s)}`} style={{ width: `${Math.min(100, (n / match.goal) * 100)}%` }} /></u>
+            </li>
+          );
+        })}</ol>
+        <small>Ronde berikutnya sebentar lagi</small>
+        <span className="left"><i style={{ animationDuration: `${last.pauseMs}ms` }} /></span>
+      </div>
+    </div>
+  );
+}
+
+/** Ada yang sisa satu kartu dan belum bilang UNO: siapa cepat dia dapat */
+function Race({ view, game }: { view: RoomView; game: SatuView }) {
+  if (!game.race) return null;
+  if (game.race === view.you) return <button className="uno-race" onClick={() => act({ t: "call" })}><strong>UNO!</strong><span>Tekan sebelum ditangkap</span></button>;
+  return game.canCatch && <button className="uno-race catch" onClick={() => act({ t: "catch" })}><strong>Tangkap!</strong><span>{nameIn(view, game.race)} lupa bilang UNO</span></button>;
+}
+
 function HouseRules({ game, onClose }: { game: SatuView; onClose: () => void }) {
   const on = rulesOf(game.mode);
   return (
@@ -115,6 +152,8 @@ function HouseRules({ game, onClose }: { game: SatuView; onClose: () => void }) 
       <ul className="builds">
         <li><b>Dasar</b><span>Cocokkan warna atau angkanya. Sisa satu kartu, tekan UNO! sebelum ada yang menangkapmu, atau kamu dapat 2 kartu.</span></li>
         {HOUSE.filter((h) => on[h.id]).map((h) => <li key={h.id}><b>{h.name}</b><span>{h.about}</span></li>)}
+        {on.mercy && (on.stacking || on.dare) && <li><b>+6 dan +10</b><span>{on.stacking && "Cuma bisa ditumpuk dengan kartu + bebas yang sama besar atau lebih besar. "}{on.dare && "Boleh ditantang seperti +4."}</span></li>}
+        {game.match && <li><b>Sampai {game.match.goal} poin</b><span>Pemenang ronde dapat nilai sisa kartu lawan: angka sesuai angkanya, kartu aksi {on.flip ? "10 sampai 30" : "20"}, kartu bebas {on.flip ? "40 sampai 60" : "50"}.{on.mercy && " Lawan yang tersingkir bernilai 100."}</span></li>}
       </ul>
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>
@@ -136,7 +175,8 @@ function Arena(p: Shared & { portrait: boolean; rules: () => void; peek: (id: st
   const name = nameIn(view, game.turn), next = nameIn(view, game.next);
   // Warna sebelum +4 dilempar: itulah yang dipertaruhkan saat menantang
   const before = plays.at(-2)?.e, asked = before?.t === "play" ? COLOR_NAME[before.color] : "";
-  const status = game.winner ? "Ronde selesai"
+  const gone = game.out.includes(view.you), foes = seats.others.length - game.out.filter((id) => id !== view.you).length;
+  const status = game.winner || game.match?.last ? "Ronde selesai"
     : game.jump.length ? "Bisa serobot!"
     : !myTurn ? `Giliran ${name}`
     : game.hunt ? `Ambil sampai dapat ${COLOR_NAME[game.color]}`
@@ -144,7 +184,7 @@ function Arena(p: Shared & { portrait: boolean; rules: () => void; peek: (id: st
     : game.pending ? (game.playable.length ? `Kena +${game.pending}. Balas atau ambil` : `Kena +${game.pending}. Ambil kartunya`)
     : game.canPass ? "Mainkan kartu baru, atau lewat"
     : game.playable.length ? "Giliran kamu" : "Tidak ada yang cocok";
-  const line = view.events.findLast((x) => x.e.t !== "start" && x.e.t !== "skip" && x.e.t !== "opener");
+  const line = view.events.findLast((x) => x.n > (view.events.findLast((y) => y.e.t === "start")?.n ?? 0) && x.e.t !== "start" && x.e.t !== "skip" && x.e.t !== "opener");
   return (
     <div className={`uno-arena with${seats.others.length}`} ref={box}>
       <Felt color={game.color} />
@@ -166,11 +206,13 @@ function Arena(p: Shared & { portrait: boolean; rules: () => void; peek: (id: st
         <div className="uno-say" aria-live="polite">
           <strong className={myTurn || game.jump.length ? "mine" : ""}>{status}</strong>
           <span>{game.dare ? `Curiga dia masih punya ${asked || "warna sebelumnya"}? Tantang!` : line ? say(line.e, view) : ""}</span>
-          {!game.winner && !myTurn && game.next === view.you && <em>Habis ini kamu</em>}
-          {myTurn && seats.others.length > 1 && <em>Habis kamu: {next}</em>}
+          {gone && !game.winner && !game.match?.last && <em>Kamu tersingkir. {game.match ? "Main lagi di ronde berikutnya" : "Tonton sampai selesai"}</em>}
+          {!game.winner && !game.match?.last && !myTurn && game.next === view.you && <em>Habis ini kamu</em>}
+          {myTurn && foes > 1 && <em>Habis kamu: {next}</em>}
         </div>
       </div>
-      <button className="uno-rules" onClick={rules}>Aturan</button>
+      <Race view={view} game={game} />
+      <button className="uno-rules" onClick={rules}>Aturan{game.match && <small>Ronde {game.match.round}, sampai {game.match.goal}</small>}</button>
     </div>
   );
 }
@@ -199,13 +241,14 @@ function Flow({ w, h, dir, portrait }: { w: number; h: number; dir: 1 | -1; port
 }
 
 function Seat({ seat, no, game, at, peek }: { seat: SeatView; no: number; game: SatuView; at: [number, number]; peek: (id: string) => void }) {
-  const active = game.turn === seat.id && !game.winner, next = game.next === seat.id && !game.winner && !active;
-  const note = presence(seat) || (seat.cards === 1 && seat.called ? "UNO!" : ""), sides = game.flip?.behind[seat.id], shown = Math.min(seat.cards, 7);
+  const active = game.turn === seat.id && !game.winner, next = game.next === seat.id && !game.winner && !game.match?.last && !active, out = game.out.includes(seat.id);
+  const note = out ? "Tersingkir" : presence(seat) || (seat.cards === 1 && seat.called ? "UNO!" : ""), sides = game.flip?.behind[seat.id], shown = Math.min(seat.cards, 7);
   return (
-    <div className={`uno-seat${active ? " active" : ""}${next ? " next" : ""}`} data-seat={seat.id} style={{ left: `clamp(var(--half), ${at[0]}%, 100% - var(--half))`, top: `${at[1]}%` }}>
+    <div className={`uno-seat${active ? " active" : ""}${next ? " next" : ""}${out ? " out" : ""}`} data-seat={seat.id} style={{ left: `clamp(var(--half), ${at[0]}%, 100% - var(--half))`, top: `${at[1]}%` }}>
       {sides ? <button className="fan sides" aria-label={`Lihat sisi belakang kartu ${seat.name}`} onClick={() => peek(seat.id)}>{sides.slice(0, 9).map((x, i, xs) => <i key={i} className={`${x.color ? `c-${x.color}` : "c-wild"}${x.dark ? " dk" : ""}`} style={{ "--a": i - (xs.length - 1) / 2 } as CSSProperties}><Glyph value={x.value} /></i>)}</button>
       : <div className="fan" aria-hidden="true">{Array.from({ length: shown }, (_, i) => <span key={i} className="back" style={{ "--a": i - (shown - 1) / 2 } as CSSProperties} />)}</div>}
       <div className="id"><i className={`p${no}`}>{seat.name[0].toUpperCase()}</i><span>{seat.name}</span><b className={seat.cards === 1 ? "last" : ""} aria-label={`${seat.cards} kartu`}>{seat.cards}</b>{active && <Timer game={game} />}</div>
+      {game.match && <small className="pts">{game.match.scores[seat.id]} poin</small>}
       {note ? <em className={note === "UNO!" ? "call" : ""}>{note}</em> : next && <em>Berikutnya</em>}
     </div>
   );
@@ -217,10 +260,9 @@ function Dock(p: Shared & { portrait: boolean }) {
   const { view, game, seats, myTurn, draw, portrait } = p, me = seats.me;
   return (
     <div className="uno-dock">
-      <div className={`uno-me${myTurn ? " active" : ""}`}><i className={`p${view.seats.indexOf(me)}`}>{me.name[0].toUpperCase()}</i><span>{me.name}</span><b>{me.cards}</b>{myTurn && <Timer game={game} />}</div>
+      <div className={`uno-me${myTurn ? " active" : ""}`}><i className={`p${view.seats.indexOf(me)}`}>{me.name[0].toUpperCase()}</i><span>{me.name}</span><b>{me.cards}</b>{game.match && <small>{game.match.scores[me.id]} poin</small>}{myTurn && <Timer game={game} />}</div>
       {portrait ? <Rack {...p} /> : <FanHand {...p} />}
       <div className="actions">
-        {game.canCatch && <button className="btn danger hot" onClick={() => act({ t: "catch" })}>Tangkap!</button>}
         {game.dare && <button className="btn danger hot" onClick={() => act({ t: "dare" })}>Tantang!</button>}
         {game.canPass
           ? <button className="btn" onClick={() => act({ t: "pass" })}>Lewat</button>
@@ -231,7 +273,7 @@ function Dock(p: Shared & { portrait: boolean }) {
   );
 }
 
-const ORDER = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "skip", "skipall", "reverse", "flip", "draw1", "draw2", "draw5", "wild", "wild2", "wild4", "hunt"];
+const ORDER = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "skip", "skipall", "reverse", "flip", "purge", "draw1", "draw2", "draw5", "wild", "wild2", "wild4", "wild6", "wild10", "hunt"];
 const rank = (c: Card) => (c.color ? (c.dark ? DARK : COLORS).indexOf(c.color) : 9) * 100 + ORDER.indexOf(c.value);
 const useSorted = (hand: Card[]) => useMemo(() => [...hand].sort((a, b) => rank(a) - rank(b)), [hand]);
 
@@ -338,6 +380,8 @@ function effect(e: GameEvent, you: string) {
     stamp(seatAt(e.p), `+${e.n}`, "plus");
     if (mine) document.querySelector(".uno")?.animate([{ transform: "none" }, { transform: "translate(-7px, 3px)" }, { transform: "translate(6px, -4px)" }, { transform: "translate(-4px, 2px)" }, { transform: "none" }], { duration: 340, delay: 420 });
   } else if (e.t === "flip") document.querySelector(".uno-piles")?.animate([{ transform: "perspective(700px) rotateY(180deg) scale(1)" }, { transform: "perspective(700px) rotateY(90deg) scale(1.25)" }, { transform: "perspective(700px) rotateY(0) scale(1)" }], { duration: 900, easing: "cubic-bezier(.3,.1,.3,1)" });
+  else if (e.t === "out") { flyCards(seatAt(e.p), deck(), 10); stamp(seatAt(e.p), `${e.n} kartu`, "plus"); }
+  else if (e.t === "purge") flyCards(seatAt(e.p), middle(document.querySelector(".uno-piles .pile")), e.n);
   else if (e.t === "skip") stamp(seatAt(e.p), BAN, "ban");
   else if (e.t === "play" && e.card.value === "reverse") stamp(middle(document.querySelector(".uno-piles")), TURN, "turn");
   else if (e.t === "swap") { flyCards(seatAt(e.p), seatAt(e.q), 6); flyCards(seatAt(e.q), seatAt(e.p), 6); }

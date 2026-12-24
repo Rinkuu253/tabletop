@@ -10,7 +10,7 @@ const filler = () => Array.from({ length: 30 }, () => card("telang", "9"));
 
 function setup(mode: Mode, hands: Card[][], top: Card, extra: Partial<State> = {}): State {
   return {
-    mode, players: hands.map((hand, i) => ({ id: `p${i}`, hand, called: false })), deck: filler(), discard: [top],
+    mode, players: hands.map((hand, i) => ({ id: `p${i}`, hand, called: false, out: 0 })), deck: filler(), discard: [top],
     color: top.color ?? "cabai", dir: 1, turn: 0, pending: 0, hunt: false, dark: false, bluff: null, drawnId: null, catchable: null, winner: null, seq: 0, ...extra,
   };
 }
@@ -121,7 +121,7 @@ describe("mode", () => {
 });
 
 describe("simulasi penuh dengan bot", () => {
-  for (const mode of [...PRESETS.map((p) => p.id), "uno-cdjst", "uno-bcdjst", "uno-f", "uno-bcdfjst", "uno-fmt"]) {
+  for (const mode of [...PRESETS.map((p) => p.id), "uno-cdjst", "uno-bcdjst", "uno-f", "uno-bcdfjst", "uno-fmt", "uno-abdjmst"]) {
     it(`${mode}: 300 ronde selesai dan jumlah kartu selalu utuh`, () => {
       const total = buildDeck(rulesOf(mode)).length;
       for (let g = 0; g < 300; g++) {
@@ -137,7 +137,7 @@ describe("simulasi penuh dengan bot", () => {
         }
         expect(topCard(s)).toBeTruthy();
       }
-    });
+    }, 30_000);
   }
 });
 

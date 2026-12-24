@@ -8,6 +8,7 @@ export const COLOR_NAME: Record<Color, string> = { cabai: "Merah", kunyit: "Kuni
 const VALUE_NAME: Partial<Record<Value, string>> = {
   skip: "Lewati", reverse: "Balik", draw2: "+2", wild: "Bebas", wild4: "Bebas +4",
   draw1: "+1", wild2: "Bebas +2", flip: "Flip", draw5: "+5", skipall: "Lewati semua", hunt: "Berburu warna",
+  wild6: "Bebas +6", wild10: "Bebas +10", purge: "Buang semua",
 };
 export const cardName = (c: Side) =>
   `${VALUE_NAME[c.value] ?? c.value}${c.color ? ` ${COLOR_NAME[c.color]}` : ""}`;
@@ -39,6 +40,10 @@ export function Glyph({ value }: { value: Value }) {
     return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5l8-3v16l-8 3z" /><path fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinejoin="round" d="M14 4.500l7-2.500v15.500L14 20z" /></svg>;
   if (value === "hunt")
     return <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="3"><circle cx="12" cy="12" r="8.500" /><path d="M12 1v6M12 17v6M1 12h6M17 12h6" strokeLinecap="round" /></g></svg>;
+  if (value === "purge")
+    return <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinejoin="round" strokeLinecap="round"><path d="M9 2h12v13" opacity=".55" /><path d="M6 5.500h12v13" opacity=".8" /><rect x="2.500" y="9" width="12" height="13" rx="1.500" /><path d="M8.500 12.500v6M5.800 16l2.700 2.700L11.200 16" /></g></svg>;
+  if (value === "wild6") return <>+6</>;
+  if (value === "wild10") return <>+10</>;
   if (value === "draw1") return <>+1</>;
   if (value === "wild2") return <>+2</>;
   if (value === "draw5") return <>+5</>;
@@ -52,7 +57,7 @@ export function Glyph({ value }: { value: Value }) {
 export function CardFace({ card, as }: { card: Side; as?: Color }) {
   const color = card.color ?? as ?? null;
   return (
-    <span className={`face ${color ? `c-${color}` : "c-wild"}${card.dark ? " dk" : ""}`}>
+    <span className={`face ${color ? `c-${color}` : "c-wild"}${card.dark ? " dk" : ""}${card.value === "wild10" ? " long" : ""}`}>
       <span className="corner"><Glyph value={card.value} />{color && <Shape color={color} />}</span>
       <span className="big"><Glyph value={card.value} /></span>
       {!card.color && <span className="quad">{(card.dark ? DARK : COLORS).map((c) => <i key={c} className={`c-${c}`}><Shape color={c} /></i>)}</span>}

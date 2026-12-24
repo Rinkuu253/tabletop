@@ -3,7 +3,7 @@ import { BEST_OF, FIRST_TO, matchMode, readMode } from "../../server/src/pitch";
 import { SEATS, seatsText } from "../../server/src/seats";
 import { KILAT, THEMES, type ThemeId } from "../../server/src/juragan-data";
 import type { GameId, RoomView } from "../../server/src/protocol";
-import { CLASH, HOUSE, modeName, modeOf, PRESETS, rulesOf, type RuleId } from "../../server/src/uno-rules";
+import { CLASH, GOALS, goalOf, HOUSE, modeName, modeOf, presetOf, PRESETS, rulesOf, type RuleId, type Rules } from "../../server/src/uno-rules";
 import { MahjongGuide } from "./Guide";
 import { CardGuide } from "./MonopolyCards";
 import { send } from "./net";
@@ -93,19 +93,26 @@ function MatchPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
   );
 }
 
+const LENGTHS: Option[] = GOALS.map((g) => ({
+  id: `${g}`, name: g ? `Sampai ${g} poin` : "Satu ronde",
+  about: g ? `Pemenang ronde dapat poin dari sisa kartu semua lawan. Duluan ${g} poin menang.` : "Sekali main. Kartu habis duluan langsung menang.",
+}));
+
 /** Aturan rumah UNO: mulai dari paket, lalu centang sesukanya */
 function UnoPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
-  const on = rulesOf(mode), preset = PRESETS.find((p) => p.id === mode);
-  const flip = (id: RuleId) => send("mode", modeOf({ ...on, [id]: !on[id], ...(!on[id] && CLASH[id] ? { [CLASH[id]!]: false } : {}) }));
+  const on = rulesOf(mode), goal = goalOf(mode), preset = presetOf(mode);
+  const pick = (rules: Rules, to = goal) => send("mode", modeOf(rules, to));
+  const flip = (id: RuleId) => pick({ ...on, [id]: !on[id], ...(!on[id] && CLASH[id] ? { [CLASH[id]!]: false } : {}) });
   return (
     <>
       <fieldset className="modes" disabled={disabled}>
         <legend>Paket aturan</legend>
         <div className="chips">
-          {PRESETS.map((p) => <label key={p.id} className={p.id === mode ? "on" : ""}><input type="radio" name="mode" checked={p.id === mode} onChange={() => send("mode", p.id)} />{p.name}</label>)}
-          {!preset && <label className="on">{modeName(mode)}</label>}
+          {PRESETS.map((p) => <label key={p.id} className={p === preset ? "on" : ""}><input type="radio" name="mode" checked={p === preset} onChange={() => pick(rulesOf(p.id))} />{p.name}</label>)}
+          {!preset && <label className="on">{modeName(modeOf(on))}</label>}
         </div>
       </fieldset>
+      <Choice legend="Lama main" name="goal" options={LENGTHS} value={`${goal}`} disabled={disabled} onPick={(x) => pick(on, Number(x))} />
       <fieldset className="modes house" disabled={disabled}>
         <legend>Aturan rumah</legend>
         {HOUSE.filter((h) => !disabled || on[h.id]).map((h) => <label key={h.id} className={on[h.id] ? "on" : ""}><input type="checkbox" checked={on[h.id]} onChange={() => flip(h.id)} /><span><b>{h.name}</b><small>{h.about}{!disabled && CLASH[h.id] && on[CLASH[h.id]!] ? ` Menggantikan ${HOUSE.find((x) => x.id === CLASH[h.id])!.name}.` : ""}</small></span></label>)}

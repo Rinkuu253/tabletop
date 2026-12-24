@@ -1,19 +1,19 @@
 // Game engine murni: tidak tahu soal socket, timer, atau room.
 import { RuleError, shuffle, type Rng } from "./game.js";
-import { rulesOf, type Rules } from "./uno-rules.js";
+import { LIMIT, rulesOf, type Rules } from "./uno-rules.js";
 import type { Action, Card, Color, GameEvent, Mode, Side, Value } from "./protocol.js";
 
 export const COLORS: Color[] = ["cabai", "kunyit", "pandan", "telang"];
 export const DARK: Color[] = ["mawar", "toska", "jingga", "lembayung"];
 export const palette = (s: Pick<State, "dark">) => (s.dark ? DARK : COLORS);
 /** Berapa kartu yang diambil korbannya. "hunt" tidak punya jumlah: ambil sampai dapat warnanya. */
-export const PENALTY: Partial<Record<Value, number>> = { draw1: 1, draw2: 2, wild2: 2, wild4: 4, draw5: 5, hunt: 1 };
+export const PENALTY: Partial<Record<Value, number>> = { draw1: 1, draw2: 2, wild2: 2, wild4: 4, draw5: 5, hunt: 1, wild6: 6, wild10: 10 };
 export const HAND_SIZE = 7;
 
 /** Isi mesin mode attack; satu nilai diambil acak. */
 export const MACHINE = [0, 0, 0, 1, 1, 1, 2, 2, 3, 5];
 
-export interface Player { id: string; hand: Card[]; called: boolean }
+export interface Player { id: string; hand: Card[]; called: boolean; /** Tanpa Ampun: tersingkir saat memegang sekian kartu; 0 = masih main */ out: number }
 
 export interface State {
   mode: Mode;
@@ -39,7 +39,6 @@ export interface State {
   /** Naik tiap ada langkah giliran; dipakai room untuk mengatur timer */
   seq: number;
 }
-
 
 const top = (s: State) => s.discard[s.discard.length - 1];
 export const topCard = top;
@@ -72,6 +71,11 @@ export function buildDeck(rules: Rules, rng: Rng = Math.random): Card[] {
   }
   add(null, "wild", 4);
   add(null, "wild4", 4);
+  if (rules.mercy) {
+    for (const c of COLORS) add(c, "purge", 3);
+    add(null, "wild6", 4);
+    add(null, "wild10", 4);
+  }
   return cards.map((c, i) => ({ id: `k${i}`, ...c }));
 }
 
@@ -91,7 +95,7 @@ function turnOver(s: State, rng: Rng) {
 export function newGame(ids: string[], mode: Mode, rng: Rng, first = 0): State {
   if (ids.length < 2) throw new RuleError("Minimal 2 pemain");
   const deck = shuffle(buildDeck(rulesOf(mode), rng), rng);
-  const players = ids.map((id) => ({ id, hand: deck.splice(0, HAND_SIZE), called: false }));
+  const players = ids.map((id) => ({ id, hand: deck.splice(0, HAND_SIZE), called: false, out: 0 }));
   const i = deck.findIndex((c) => /^\d$/.test(c.value));
   const [start] = deck.splice(i, 1);
   return {
@@ -100,10 +104,17 @@ export function newGame(ids: string[], mode: Mode, rng: Rng, first = 0): State {
   };
 }
 
+/** Kursi sekian langkah dari giliran sekarang; yang tersingkir tidak dihitung */
 const at = (s: State, steps: number) => {
   const n = s.players.length;
-  return (((s.turn + s.dir * steps) % n) + n) % n;
+  let i = s.turn;
+  while (steps > 0) { i = (i + s.dir + n) % n; if (!s.players[i].out) steps--; }
+  return i;
 };
+const alive = (s: State) => s.players.filter((x) => !x.out);
+/** Sisa kartu di tangan p kalau kartu ini dimainkan */
+export const leaves = (s: State, p: number, card: Card) =>
+  s.players[p].hand.filter((c) => c.id !== card.id && !(card.value === "purge" && c.color === card.color)).length;
 
 export function canPlay(s: State, p: number, card: Card): boolean {
   if (s.winner !== null || s.turn !== p) return false;
@@ -113,7 +124,8 @@ export function canPlay(s: State, p: number, card: Card): boolean {
   if (s.pending > 0) {
     if (s.hunt) return false;
     if (rules.stacking && PENALTY[card.value] && card.value !== "hunt") {
-      if (card.color === null) return true;
+      // Kartu + bebas menimpa yang sama besar atau lebih kecil
+      if (card.color === null) return PENALTY[card.value]! >= (PENALTY[s.discard.findLast((c) => PENALTY[c.value])?.value ?? "0"] ?? 0);
       return t.value === card.value;
     }
     if (rules.bounce && card.value === "reverse") {
@@ -137,11 +149,10 @@ export const canDraw = (s: State, p: number) => s.winner === null && s.turn === 
 export const canPass = (s: State, p: number) => s.winner === null && s.turn === p && !!s.drawnId;
 export const canCall = (s: State, p: number) => {
   if (s.winner !== null || s.players[p].called) return false;
-  const n = s.players[p].hand.length;
-  return s.catchable === p || (n === 2 && s.turn === p && s.players[p].hand.some((c) => canPlay(s, p, c)));
+  return s.catchable === p || (s.turn === p && s.players[p].hand.some((c) => leaves(s, p, c) === 1 && canPlay(s, p, c)));
 };
 export const canCatch = (s: State, p: number) =>
-  s.winner === null && s.catchable !== null && s.catchable !== p;
+  s.winner === null && s.catchable !== null && s.catchable !== p && !s.players[p].out;
 
 function give(s: State, p: number, n: number, rng: Rng): Card[] {
   const got: Card[] = [];
@@ -171,8 +182,32 @@ function punish(s: State, v: number, extra: number, rng: Rng): number {
   return n + give(s, v, extra, rng).length;
 }
 
+/** Tanpa Ampun: yang kartunya sudah LIMIT tersingkir, dan kartunya masuk ke bawah tumpukan buang */
+function settle(s: State, events: GameEvent[]) {
+  if (!rulesOf(s.mode).mercy || s.winner !== null) return;
+  s.players.forEach((x, i) => {
+    if (x.out || x.hand.length < LIMIT || alive(s).length === 1) return;
+    x.out = x.hand.length;
+    s.discard.unshift(...x.hand);
+    x.hand = []; x.called = false;
+    if (s.catchable === i) s.catchable = null;
+    events.push({ t: "out", p: x.id, n: x.out });
+  });
+  const left = alive(s);
+  if (left.length === 1) {
+    s.winner = s.players.indexOf(left[0]);
+    s.pending = 0; s.drawnId = null; s.catchable = null;
+    events.push({ t: "win", p: left[0].id });
+  } else if (s.players[s.turn].out) { s.turn = at(s, 1); s.drawnId = null; }
+}
+
 /** Mengembalikan state baru; state lama tidak diubah. Langkah ilegal melempar RuleError. */
 export function apply(prev: State, p: number, a: Action, rng: Rng): { state: State; events: GameEvent[] } {
+  const next = move(prev, p, a, rng);
+  settle(next.state, next.events);
+  return next;
+}
+function move(prev: State, p: number, a: Action, rng: Rng): { state: State; events: GameEvent[] } {
   if (prev.winner !== null) throw new RuleError("Ronde sudah selesai");
   const s = structuredClone(prev);
   const me = s.players[p];
@@ -182,13 +217,14 @@ export function apply(prev: State, p: number, a: Action, rng: Rng): { state: Sta
   if (a.t === "call") {
     if (!canCall(s, p)) throw new RuleError("Belum bisa bilang UNO!");
     me.called = true;
-    if (s.catchable === p) s.catchable = null;
+    // Rebutan selesai: penantiannya diulang supaya pemain berikutnya tidak ikut menunggu
+    if (s.catchable === p) { s.catchable = null; s.seq++; }
     return { state: s, events: [{ t: "call", p: me.id }] };
   }
   if (a.t === "catch") {
     if (!canCatch(s, p)) throw new RuleError("Tidak ada yang bisa ditangkap");
     const v = s.catchable!;
-    s.catchable = null;
+    s.catchable = null; s.seq++;
     const n = give(s, v, 2, rng).length;
     const victim = s.players[v].id;
     return { state: s, events: [{ t: "catch", p: me.id, victim }, { t: "draw", p: victim, n, why: "hukuman" }] };
@@ -234,7 +270,7 @@ export function apply(prev: State, p: number, a: Action, rng: Rng): { state: Sta
       return { state: s, events: [{ t: "draw", p: me.id, n, why: "mesin" }] };
     }
     let [card] = give(s, p, 1, rng), n = card ? 1 : 0;
-    while (rules.dig && card && !canPlay(s, p, card)) { [card] = give(s, p, 1, rng); if (card) n++; }
+    while (rules.dig && card && !canPlay(s, p, card) && !(rules.mercy && me.hand.length >= LIMIT)) { [card] = give(s, p, 1, rng); if (card) n++; }
     events.push({ t: "draw", p: me.id, n, why: "ambil" });
     if (card && canPlay(s, p, card)) s.drawnId = card.id;
     else s.turn = at(s, 1);
@@ -249,8 +285,8 @@ export function apply(prev: State, p: number, a: Action, rng: Rng): { state: Sta
   if (card.color === null && !palette(s).includes(a.color as Color)) throw new RuleError("Pilih warna dulu");
 
   const seven = rules.swap && card.value === "7" && me.hand.length > 1;
-  const target = seven ? (s.players.length === 2 ? 1 - p : s.players.findIndex((x) => x.id === a.target)) : -1;
-  if (seven && (target < 0 || target === p)) throw new RuleError("Pilih lawan tukar tangan");
+  const target = seven ? s.players.findIndex((x, i) => (alive(s).length === 2 ? i !== p && !x.out : x.id === a.target)) : -1;
+  if (seven && (target < 0 || target === p || s.players[target].out)) throw new RuleError("Pilih lawan tukar tangan");
 
   // Yang dihitung warna sebelum +4 ini, dan hanya kalau +4 itu bukan balasan tumpukan
   const guilty = me.hand.some((c) => c.id !== card.id && c.color === s.color), fresh = s.pending === 0;
@@ -261,6 +297,13 @@ export function apply(prev: State, p: number, a: Action, rng: Rng): { state: Sta
   s.discard.push(card);
   s.color = card.color ?? a.color!;
   events.push({ t: "play", p: me.id, card, color: s.color });
+  if (card.value === "purge") {
+    const same = me.hand.filter((c) => c.color === card.color);
+    me.hand = me.hand.filter((c) => c.color !== card.color);
+    // Di bawah kartu yang baru dimainkan, jadi tidak ada efeknya
+    s.discard.splice(-1, 0, ...same);
+    if (same.length) events.push({ t: "purge", p: me.id, n: same.length, color: card.color! });
+  }
 
   if (!me.hand.length) {
     s.winner = p;
@@ -272,14 +315,14 @@ export function apply(prev: State, p: number, a: Action, rng: Rng): { state: Sta
   if (me.hand.length > 1) me.called = false;
 
   if (rules.swap && (seven || card.value === "0")) {
-    const hands = s.players.map((x) => x.hand), len = hands.length;
     if (seven) {
       [me.hand, s.players[target].hand] = [s.players[target].hand, me.hand];
       events.push({ t: "swap", p: me.id, q: s.players[target].id });
     } else {
+      const ring = alive(s), hands = ring.map((x) => x.hand), len = ring.length;
       const from = (k: number) => (((k - s.dir) % len) + len) % len;
-      s.players.forEach((x, k) => { x.hand = hands[from(k)]; });
-      events.push({ t: "shift", p: me.id, moves: s.players.map((x, k) => [s.players[from(k)].id, x.id]) });
+      ring.forEach((x, k) => { x.hand = hands[from(k)]; });
+      events.push({ t: "shift", p: me.id, moves: ring.map((x, k) => [ring[from(k)].id, x.id]) });
     }
     // Dapat satu kartu karena tukar tangan bukan kelalaian, jadi tidak bisa ditangkap
     s.catchable = null;
@@ -297,11 +340,11 @@ export function apply(prev: State, p: number, a: Action, rng: Rng): { state: Sta
         events.push({ t: "bounce", p: me.id, n: s.pending });
         s.turn = at(s, 1);
       } else {
-        s.turn = s.players.length === 2 ? p : at(s, 1);
+        s.turn = alive(s).length === 2 ? p : at(s, 1);
       }
       break;
     case "skipall":
-      s.players.forEach((x, k) => { if (k !== p) events.push({ t: "skip", p: x.id }); });
+      s.players.forEach((x, k) => { if (k !== p && !x.out) events.push({ t: "skip", p: x.id }); });
       s.turn = p;
       break;
     case "flip":
@@ -314,7 +357,9 @@ export function apply(prev: State, p: number, a: Action, rng: Rng): { state: Sta
     case "wild2":
     case "draw5":
     case "hunt":
-    case "wild4": {
+    case "wild4":
+    case "wild6":
+    case "wild10": {
       const dare = card.color === null && rules.dare && fresh;
       s.hunt = card.value === "hunt";
       s.pending += PENALTY[card.value]!;
@@ -351,6 +396,7 @@ export function botAction(s: State, p: number, rng: Rng): Action {
     let v = c.color ? 10 + count(c.color) : c.value === "wild" ? 2 : 0;
     if (action && c.color) v += danger ? 20 : 2;
     if (!c.color && PENALTY[c.value] && danger) v += 30;
+    if (c.value === "purge") v += (count(c.color!) - 1) * 6;
     // Kartu 7 berharga kalau ada lawan yang tangannya lebih sedikit, dan merugikan kalau tangan kita sudah paling sedikit
     if (rulesOf(s.mode).swap && c.value === "7") v += (me.hand.length - 1 - fewest(s, p).hand.length) * 6;
     return v + rng();
@@ -358,4 +404,19 @@ export function botAction(s: State, p: number, rng: Rng): Action {
   const card = options.map((c) => ({ c, v: score(c) })).sort((a, b) => b.v - a.v)[0].c;
   return { t: "play", cardId: card.id, color: card.color ? undefined : best, target: fewest(s, p).id };
 }
-const fewest = (s: State, p: number) => s.players.filter((_, i) => i !== p).reduce((a, b) => (b.hand.length < a.hand.length ? b : a));
+export const fewest = (s: State, p: number) => s.players.filter((x, i) => i !== p && !x.out).reduce((a, b) => (b.hand.length < a.hand.length ? b : a));
+
+// ---------- poin ----------
+
+const POINTS: Partial<Record<Value, number>> = {
+  skip: 20, reverse: 20, draw2: 20, purge: 20, wild: 50, wild4: 50, wild6: 50, wild10: 50,
+  draw1: 10, flip: 20, draw5: 20, skipall: 30, wild2: 50, hunt: 60,
+};
+/** Tangan pemain yang tersingkir sudah kembali ke tumpukan, jadi nilainya dipatok */
+export const OUT_POINTS = 100;
+/** Kartu angka senilai angkanya. Di UNO Flip yang dihitung sisi yang sedang dimainkan; bebas di sisi terang 40 */
+export const cardPoints = (c: Card) => (c.value === "wild" && c.back && !c.dark ? 40 : POINTS[c.value] ?? Number(c.value));
+/** Isi tangan tiap lawan saat ronde selesai; jumlahnya jadi poin pemenang */
+export const spoils = (s: State) => s.players.filter((_, i) => i !== s.winner).map((x) => ({
+  id: x.id, cards: x.out || x.hand.length, out: x.out > 0, points: x.out ? OUT_POINTS : x.hand.reduce((n, c) => n + cardPoints(c), 0),
+}));

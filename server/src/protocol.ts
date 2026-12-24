@@ -11,7 +11,8 @@ export type Mode = string;
 export type Value =
   | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
   | "skip" | "reverse" | "draw2" | "wild" | "wild4"
-  /* UNO Flip */ | "draw1" | "wild2" | "flip" | "draw5" | "skipall" | "hunt";
+  /* UNO Flip */ | "draw1" | "wild2" | "flip" | "draw5" | "skipall" | "hunt"
+  /* Tanpa Ampun; purge = buang semua yang sewarna */ | "wild6" | "wild10" | "purge";
 
 /** Satu sisi kartu */
 export interface Side { color: Color | null; value: Value; /** Sisi gelap UNO Flip */ dark?: boolean }
@@ -59,6 +60,12 @@ export type GameEvent =
   | { t: "flip"; p: string; dark: boolean }
   /** UNO: p melempar kartu kembar di luar gilirannya */
   | { t: "jump"; p: string }
+  /** UNO Tanpa Ampun: n kartu sewarna ikut terbuang */
+  | { t: "purge"; p: string; n: number; color: Color }
+  /** UNO Tanpa Ampun: p tersingkir karena memegang n kartu */
+  | { t: "out"; p: string; n: number }
+  /** UNO dengan skor: p menang ronde dan dapat n poin */
+  | { t: "points"; p: string; n: number }
   | { t: "skip"; p: string }
   | { t: "bounce"; p: string; n: number }
   | { t: "call"; p: string }
@@ -144,6 +151,13 @@ export interface CapsaView extends BaseView {
   must: string | null;
 }
 
+export interface SatuMatch {
+  goal: number;
+  round: number;
+  scores: Record<string, number>;
+  /** Hasil ronde yang baru selesai, selama jeda sebelum ronde berikutnya dan di akhir. hands = isi tangan yang jadi poin */
+  last: { p: string; n: number; hands: { id: string; cards: number; points: number; out: boolean }[]; pauseMs: number } | null;
+}
 export interface SatuView extends BaseView {
   kind: "satu";
   top: Card;
@@ -165,6 +179,12 @@ export interface SatuView extends BaseView {
   next: string;
   /** Pelempar +4 yang bisa kamu tantang */
   dare: string | null;
+  /** Yang tersingkir di Tanpa Ampun */
+  out: string[];
+  /** Sisa satu kartu dan belum bilang UNO: dia berebut tombol dengan yang mau menangkapnya */
+  race: string | null;
+  /** Main sampai sekian poin; null = satu ronde saja */
+  match: SatuMatch | null;
   drawnId: string | null;
   canDraw: boolean;
   canPass: boolean;

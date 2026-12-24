@@ -6,7 +6,7 @@ Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly*
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
 - Host bisa mengeluarkan pemain kapan saja, dan mengizinkannya masuk lagi. Di tengah ronde kursinya diteruskan bot
 - Host memilih game di lobby, dan bisa ganti antar ronde
-- UNO punya 5 paket aturan (Klasik, Rame, Flip, Reverse, Attack) dan 8 aturan rumah yang bisa dicentang bebas oleh host
+- UNO punya 6 paket aturan (Klasik, Rame, Flip, Reverse, Attack, Tanpa Ampun) dan 9 aturan rumah yang bisa dicentang bebas oleh host. Mainnya satu ronde, atau sampai 200 atau 500 poin
 - Dua layout: landscape (laptop/tablet) dan portrait (HP)
 - Tema terang dan gelap, mengikuti perangkat atau dipilih manual
 - Layar pembuka tiap ronde: dadu, koin, atau kartu menunjuk siapa yang mulai, lalu daftar pemain disusun menurut urutan main. Ronde jalan setelah semua orang menekan siap, paling lama sekitar 9 detik
@@ -74,7 +74,7 @@ Aturan rumah UNO dan paketnya ada di `uno-rules.ts`, permainannya di `satu.ts` (
 ## Aturan UNO
 
 - Cocokkan warna atau simbol. Kartu bebas boleh kapan saja. Tidak punya? Ambil satu; kalau cocok boleh langsung dimainkan, atau lewat.
-- Sisa satu kartu, tekan **UNO!** Kalau lupa, pemain lain bisa menekan **Tangkap!** dan kamu dapat 2 kartu.
+- Sisa satu kartu, tekan **UNO!** Kalau lupa, tombol besar muncul di tengah meja: **UNO!** di layarmu, **Tangkap!** di layar yang lain. Yang duluan menang; kalau tertangkap kamu dapat 2 kartu. Rebutannya habis begitu pemain berikutnya jalan. Bot menunggu 3,4 detik sebelum jalan, dan ikut berebut setelah 1,6 sampai 3,2 detik.
 - Giliran 25 detik. Kalau habis, otomatis ambil kartu.
 - Aturan rumah (`HOUSE` di `uno-rules.ts`), bebas dikombinasikan:
   - **Tumpuk**: +2/+4 diteruskan. +2 hanya bisa menimpa +2, +4 bisa menimpa keduanya.
@@ -84,6 +84,14 @@ Aturan rumah UNO dan paketnya ada di `uno-rules.ts`, permainannya di `satu.ts` (
   - **Pantul**: kartu balik dobel, dan memantulkan +2/+4 ke pengirimnya.
   - **Flip**: dek dua sisi 112 kartu, pasangan terang dan gelapnya diacak tiap ronde. Kartu Flip membalik tangan, tumpukan ambil, dan tumpukan buang (kartu terbawahnya jadi teratas). Sisi gelap: +5, Lewati semua, dan Berburu warna (ambil sampai dapat warna yang dipilih). Sisi belakang tangan semua orang terlihat: ketuk kipas kartu lawan. Deknya tidak punya angka 0, jadi aturan 7 dan 0 tinggal 7-nya.
   - **Ambil sampai dapat** atau **Mesin** (acak 0-5, giliran selesai), tidak bisa dua-duanya.
+  - **Tanpa Ampun**: dek 128 kartu, ditambah 4 Bebas +6, 4 Bebas +10, dan 12 Buang semua (3 tiap warna).
+    - Buang semua membuang semua kartu sewarna dari tanganmu. Kartu yang ikut terbuang tidak ada efeknya, dan boleh jadi kartu terakhir.
+    - Memegang 25 kartu berarti tersingkir dari ronde itu. Kartunya masuk ke bawah tumpukan buang. Tinggal satu pemain: dia menang.
+    - Dengan Tumpuk, kartu + bebas hanya menimpa yang sama besar atau lebih kecil. Dengan Tantang, +6 dan +10 juga bisa ditantang; salah tuduh berarti jumlahnya ditambah 2.
+- Kombinasi yang tidak boleh ada di `CLASH`: Ambil sampai dapat dengan Mesin (dua cara mengambil kartu), dan Flip dengan Tanpa Ampun (deknya beda, dan kartu Tanpa Ampun tidak punya sisi gelap). Mencentang yang satu mematikan yang lain. Selain itu semua boleh, dan semuanya boleh dengan skor.
+- Skor: pemenang ronde dapat nilai sisa kartu semua lawan. Duluan 200 atau 500 poin menang. Yang mulai bergeser satu kursi tiap ronde.
+  - Angka senilai angkanya, kartu aksi 20, kartu bebas 50. Di Flip yang dihitung sisi yang sedang dimainkan: +1 10, Lewati semua 30, Bebas 40 (sisi gelap 50), Bebas +2 50, Berburu warna 60.
+  - Lawan yang tersingkir bernilai 100. Kartu + yang dipakai menutup ronde tidak menambah kartu lawan.
 
 ## Aturan Capsa
 

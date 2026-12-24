@@ -385,7 +385,7 @@ export class CardRoom extends Room {
       if (this.phase !== "playing" || this.game !== game) return;
       const events = run();
       if (events.length) this.done(events);
-    }, 3000);
+    }, game.reactMs ?? 3000);
   }
 
   // ---------- view ----------

@@ -1,6 +1,6 @@
 // Tes lewat WebSocket sungguhan, pakai SDK yang sama dengan client.
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { Server } from "@colyseus/core";
+import { matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { Client, type Room } from "@colyseus/sdk";
 import { CardRoom } from "../src/CardRoom.js";
@@ -279,3 +279,22 @@ it("layar pembuka: urutan main dimulai dari yang jalan, dan selesai begitu semua
   expect(a.view!.game!.remainingMs).toBeLessThanOrEqual(a.view!.game!.totalMs);
   await a.room.leave(); await b.room.leave();
 });
+
+it("UNO sampai 200 poin: menang ronde bukan akhir, ronde berikutnya mulai sendiri", async () => {
+  const a = track(await client().create("kartu", { pid: pid("un"), name: "U" }));
+  await until(() => a.view);
+  a.room.send("mode", "uno-d-201"); a.room.send("mode", "uno-d-200"); a.room.send("addBot"); a.room.send("start");
+  await until(() => a.view?.game);
+  expect(a.view!.mode).toBe("uno-d-200");
+  // Tangan diatur supaya rondenya selesai dalam satu langkah
+  const g = (matchMaker.getLocalRoomById(a.room.roomId) as any).game, s = g.s, you = a.view!.you, p = s.players.findIndex((x: { id: string }) => x.id === you);
+  s.turn = p; s.drawnId = null; s.color = "cabai"; s.players[p].hand = [{ id: "x1", color: "cabai", value: "1" }]; s.players[1 - p].hand = [{ id: "x2", color: null, value: "wild" }, { id: "x3", color: "cabai", value: "7" }];
+  a.room.send("action", { t: "play", cardId: "x1" });
+  const match = () => (a.view!.game as { match: { round: number; scores: Record<string, number>; last: { p: string; n: number } | null } }).match;
+  await until(() => match().last);
+  expect(a.view).toMatchObject({ phase: "playing", recap: null, game: { winner: null, turn: "" } });
+  expect(match()).toMatchObject({ round: 1, last: { p: you, n: 57 } });
+  await until(() => match().round === 2, 12000);
+  expect(match()).toMatchObject({ last: null, scores: { [you]: 57 } }); expect(hand(a)).toHaveLength(7);
+  await a.room.leave();
+}, 25000);

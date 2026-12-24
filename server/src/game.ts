@@ -21,6 +21,8 @@ export interface Game {
   /** Jeda ekstra sebelum bot jalan, supaya animasi sempat selesai */
   readonly lagMs?: number;
   readonly pauseMs?: number;
+  /** Jeda sebelum bot bereaksi di luar giliran; bawaannya 3 detik */
+  readonly reactMs?: number;
   step?(): GameEvent[];
 
   seat(id: string): { cards: number; called: boolean; score: string };
@@ -32,7 +34,7 @@ export interface Game {
   /** Kesempatan bot bereaksi di luar giliran */
   react?(botIds: string[]): (() => GameEvent[]) | null;
   /** Rekap khusus game ini; angkanya berurutan sesuai ids. Tanpa ini room memakai hitungan umum di recap.ts */
-  recap?(ids: string[]): Pick<RecapView, "chart" | "rows" | "facts">;
+  recap?(ids: string[]): Partial<Pick<RecapView, "chart" | "rows" | "facts">>;
 }
 
 export const say = (text: string, p = "", q = ""): GameEvent => ({ t: "log", text, p, q });

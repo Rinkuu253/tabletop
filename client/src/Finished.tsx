@@ -15,6 +15,8 @@ const WHY: Partial<Record<GameView["kind"], string>> = {
 function why(view: RoomView, game: GameView): string {
   if (game.winner === "draw") return "Tidak ada yang menang kali ini.";
   if (game.kind === "juragan") return game.players.filter((p) => !p.out).length === 1 ? "Semua lawan bangkrut." : `Paling kaya setelah ${game.round} putaran.`;
+  if (game.kind === "satu" && game.match) return `Duluan sampai ${game.match.goal} poin, setelah ${game.match.round} ronde.`;
+  if (game.kind === "satu" && game.out.length && game.out.length === (view.recap?.players.length ?? 0) - 1) return "Semua lawan tersingkir.";
   if (game.kind === "gaple" && game.blocked) return "Permainan buntu, dan isi tangannya paling ringan.";
   // Kalimat terakhir dari game yang menutup rondenya dengan cara tertentu, misalnya menang karena waktu habis
   const last = view.events.findLast((x) => x.e.t === "log" && /TSUMO|RON|TUTUP|Tumpukan habis|Terlalu lama|bola 8/.test(x.e.text))?.e;

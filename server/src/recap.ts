@@ -49,6 +49,7 @@ export class Recap {
     this.scores = new Map(ids.map((id) => [id, []]));
     this.sample();
   }
+  private get leftover() { return this.ids.some((id) => this.game.seat(id).score.startsWith("sisa")); }
   private number(id: string) { const m = /-?\d+/.exec(this.game.seat(id).score); return m ? Number(m[0]) : null; }
   add(events: GameEvent[]) {
     ROWS[this.gameId].forEach(([, count], k) => { for (const e of events) { const hit = count(e); if (hit) this.sums[k].set(hit[0], (this.sums[k].get(hit[0]) ?? 0) + hit[1]); } });
@@ -67,8 +68,8 @@ export class Recap {
   finish(winner: string | null, name: (id: string) => string) {
     this.ended = Date.now();
     const low = SCORE[this.gameId]?.low ? 1 : -1, worst = low * Infinity;
-    // Billiard satu babak menulis sisa bola, jadi makin sedikit makin bagus
-    const sign = this.gameId === "pool" && this.ids.some((id) => this.game.seat(id).score.startsWith("sisa")) ? 1 : low;
+    // Billiard satu babak menulis sisa bola dan UNO satu ronde menulis sisa kartu, jadi makin sedikit makin bagus
+    const sign = this.gameId === "pool" || this.gameId === "satu" ? (this.leftover ? 1 : -1) : low;
     const key = (id: string) => { const n = this.number(id); return n === null ? (sign > 0 ? Math.abs(worst) : -Math.abs(worst)) : n; };
     const seat = this.ids;
     this.ids = [...this.ids].sort((a, b) => Number(b === winner) - Number(a === winner) || (key(a) === key(b) ? 0 : sign * (key(a) - key(b))));
@@ -80,7 +81,7 @@ export class Recap {
     const pace = this.ids.map((id) => { const t = this.thought.get(id); return t ? Math.round(t.ms / t.n / 100) / 10 : null; });
     return {
       ms: this.ended - this.began, players: this.final,
-      chart: own?.chart ?? (lines[0].length > 2 ? { label: this.final[0]?.score.startsWith("sisa") && this.gameId === "pool" ? "Sisa bola" : SCORE[this.gameId]?.label ?? "Skor", x: "Jalannya ronde", lines } : null),
+      chart: own?.chart ?? (lines[0].length > 2 ? { label: this.gameId === "pool" && this.leftover ? "Sisa bola" : this.gameId === "satu" && !this.leftover ? "Poin" : SCORE[this.gameId]?.label ?? "Skor", x: "Jalannya ronde", lines } : null),
       rows: [...rows, ...(pace.some((x) => x !== null) ? [{ label: "Rata-rata mikir", v: pace, unit: " dtk" }] : [])],
       facts: own?.facts ?? [],
     };
