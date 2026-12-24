@@ -5,7 +5,8 @@ export type Color = "cabai" | "kunyit" | "pandan" | "telang";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul";
 /** Varian aturan game "satu" */
-export type Mode = "normal" | "reverse" | "attack";
+/** Gabungan aturan rumah UNO, lihat uno-rules.ts */
+export type Mode = string;
 export type Value =
   | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
   | "skip" | "reverse" | "draw2" | "wild" | "wild4";
@@ -18,7 +19,9 @@ export interface Card {
 }
 
 export type Action =
-  | { t: "play"; cardId: string; color?: Color }
+  | { t: "play"; cardId: string; color?: Color; /** Lawan tukar tangan untuk kartu 7 */ target?: string }
+  /** Menantang +4 yang baru dilempar ke kamu */
+  | { t: "dare" }
   | { t: "draw" }
   | { t: "pass" }
   | { t: "call" }
@@ -47,6 +50,14 @@ export type GameEvent =
   | { t: "play"; p: string; card: Card; color: Color }
   | { t: "draw"; p: string; n: number; why: "ambil" | "hukuman" | "mesin" }
   | { t: "pass"; p: string }
+  /** UNO: p menantang +4 dari q. ok = q memang masih punya warnanya */
+  | { t: "dare"; p: string; q: string; ok: boolean }
+  /** UNO: kartu 7, p dan q bertukar tangan */
+  | { t: "swap"; p: string; q: string }
+  /** UNO: kartu 0, semua tangan bergeser. moves = dari siapa ke siapa */
+  | { t: "shift"; p: string; moves: [string, string][] }
+  /** UNO: p melempar kartu kembar di luar gilirannya */
+  | { t: "jump"; p: string }
   | { t: "skip"; p: string }
   | { t: "bounce"; p: string; n: number }
   | { t: "call"; p: string }
@@ -142,6 +153,13 @@ export interface SatuView extends BaseView {
   /** Kosong kecuali untuk pemilik view ini */
   hand: Card[];
   playable: string[];
+  /** Kartu kembar yang bisa dilempar sekarang walau bukan giliranmu */
+  jump: string[];
+  mode: Mode;
+  /** Siapa yang jalan setelah giliran sekarang, kalau tidak ada kartu aksi */
+  next: string;
+  /** Pelempar +4 yang bisa kamu tantang */
+  dare: string | null;
   drawnId: string | null;
   canDraw: boolean;
   canPass: boolean;

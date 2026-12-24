@@ -87,7 +87,7 @@ it("koneksi putus mendadak tersambung lagi sendiri", async () => {
 
 it("bot bermain sendiri setelah pemain keluar di tengah ronde", async () => {
   const a = track(await client().create("kartu", { pid: pid("ff"), name: "F" }));
-  a.room.send("mode", "attack");
+  a.room.send("mode", "uno-mt");
   const b = track(await client().joinById(a.room.roomId, { pid: pid("gg"), name: "G" }));
   await until(() => a.view?.seats.length === 2);
   a.room.send("addBot");
@@ -133,7 +133,7 @@ it("satu meja bergiliran memainkan game baru, dan kursi kosong mahjong diisi bot
   const a = track(await client().create("kartu", { pid: pid("kk"), name: "K" }));
   await until(() => a.view);
   a.room.send("start");
-  await until(() => a.oops.length); // Satu! butuh 2 orang
+  await until(() => a.oops.length); // UNO butuh 2 orang
 
   a.room.send("game", "blackjack");
   a.room.send("start");
@@ -151,7 +151,7 @@ it("satu meja bergiliran memainkan game baru, dan kursi kosong mahjong diisi bot
   const b = track(await client().create("kartu", { pid: pid("ll"), name: "L" }));
   await until(() => b.view);
   b.room.send("game", "juragan");
-  await until(() => b.view!.mode === "normal");
+  await until(() => b.view!.mode === "uno-d");
   b.room.send("mode", "wni-20");
   await until(() => b.view!.mode === "wni-20");
   b.room.send("game", "mahjong");

@@ -1,12 +1,7 @@
-import type { Card, Color, Mode, Value } from "../../server/src/protocol";
+import type { Card, Color, Value } from "../../server/src/protocol";
 
 export const COLORS: Color[] = ["cabai", "kunyit", "pandan", "telang"];
-export const COLOR_NAME: Record<Color, string> = { cabai: "Cabai", kunyit: "Kunyit", pandan: "Pandan", telang: "Telang" };
-export const MODES: { id: Mode; name: string; about: string }[] = [
-  { id: "normal", name: "Normal", about: "Aturan klasik. +2 dan +4 langsung kena." },
-  { id: "reverse", name: "Reverse", about: "Kartu balik lebih banyak, dan +2/+4 bisa dipantulkan ke pengirimnya." },
-  { id: "attack", name: "Attack", about: "+2/+4 bisa ditumpuk. Ambil kartu lewat mesin, isinya 0 sampai 5." },
-];
+export const COLOR_NAME: Record<Color, string> = { cabai: "Merah", kunyit: "Kuning", pandan: "Hijau", telang: "Biru" };
 
 const VALUE_NAME: Partial<Record<Value, string>> = {
   skip: "Lewati", reverse: "Balik", draw2: "+2", wild: "Bebas", wild4: "Bebas +4",

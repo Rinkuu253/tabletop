@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { apply, botAction, buildDeck, canPlay, newGame, RULES, topCard, type State } from "../src/satu.js";
+import { apply, botAction, buildDeck, canDare, canJump, canPlay, newGame, topCard, type State } from "../src/satu.js";
+import { PRESETS, rulesOf, UNO_MODES } from "../src/uno-rules.js";
 import { RuleError } from "../src/game.js";
 import type { Card, Color, Mode, Value } from "../src/protocol.js";
 
@@ -10,7 +11,7 @@ const filler = () => Array.from({ length: 30 }, () => card("telang", "9"));
 function setup(mode: Mode, hands: Card[][], top: Card, extra: Partial<State> = {}): State {
   return {
     mode, players: hands.map((hand, i) => ({ id: `p${i}`, hand, called: false })), deck: filler(), discard: [top],
-    color: top.color ?? "cabai", dir: 1, turn: 0, pending: 0, drawnId: null, catchable: null, winner: null, seq: 0, ...extra,
+    color: top.color ?? "cabai", dir: 1, turn: 0, pending: 0, bluff: null, drawnId: null, catchable: null, winner: null, seq: 0, ...extra,
   };
 }
 const pad = () => [card("telang", "1"), card("telang", "2")];
@@ -24,18 +25,18 @@ const seeded = (seed: number) => () => {
 
 describe("aturan dasar", () => {
   it("deck normal 108 kartu dengan id unik", () => {
-    const d = buildDeck(RULES.normal);
+    const d = buildDeck(rulesOf("uno-"));
     expect(d).toHaveLength(108);
     expect(new Set(d.map((c) => c.id)).size).toBe(108);
   });
   it("cocok lewat warna, nilai, atau wild", () => {
     const [a, b, w, x] = [card("cabai", "3"), card("pandan", "5"), card(null, "wild"), card("pandan", "3")];
-    const s = setup("normal", [[a, b, w, x], pad()], card("cabai", "5"));
+    const s = setup("uno-", [[a, b, w, x], pad()], card("cabai", "5"));
     expect([a, b, w, x].map((c) => canPlay(s, 0, c))).toEqual([true, true, true, false]);
   });
   it("menolak langkah di luar giliran, kartu orang lain, dan wild tanpa warna", () => {
     const w = card(null, "wild"); const other = card("cabai", "1");
-    const s = setup("normal", [[w, ...pad()], [other, ...pad()]], card("cabai", "5"));
+    const s = setup("uno-", [[w, ...pad()], [other, ...pad()]], card("cabai", "5"));
     expect(() => play(s, 1, other)).toThrow(RuleError);
     expect(() => play(s, 0, other)).toThrow(RuleError);
     expect(() => play(s, 0, w)).toThrow("Pilih warna dulu");
@@ -43,25 +44,25 @@ describe("aturan dasar", () => {
   });
   it("tidak mengubah state lama", () => {
     const a = card("cabai", "3");
-    const s = setup("normal", [[a, ...pad()], pad()], card("cabai", "5"));
+    const s = setup("uno-", [[a, ...pad()], pad()], card("cabai", "5"));
     const before = structuredClone(s);
     play(s, 0, a);
     expect(s).toEqual(before);
   });
   it("+2 langsung kena dan melewati korban di mode normal", () => {
     const d = card("cabai", "draw2");
-    const s = play(setup("normal", [[d, ...pad()], pad(), pad()], card("cabai", "5")), 0, d);
+    const s = play(setup("uno-", [[d, ...pad()], pad(), pad()], card("cabai", "5")), 0, d);
     expect(s.players[1].hand).toHaveLength(4);
     expect(s.turn).toBe(2);
   });
   it("reverse membalik arah; berdua berarti jalan lagi", () => {
     const r = card("cabai", "reverse");
-    expect(play(setup("normal", [[r, ...pad()], pad(), pad()], card("cabai", "5")), 0, r).turn).toBe(2);
-    expect(play(setup("normal", [[r, ...pad()], pad()], card("cabai", "5")), 0, r).turn).toBe(0);
+    expect(play(setup("uno-", [[r, ...pad()], pad(), pad()], card("cabai", "5")), 0, r).turn).toBe(2);
+    expect(play(setup("uno-", [[r, ...pad()], pad()], card("cabai", "5")), 0, r).turn).toBe(0);
   });
   it("kartu yang baru ditarik boleh dimainkan atau dilewati, kartu lain tidak", () => {
     const got = card("cabai", "7"); const old = card("cabai", "2");
-    let s = setup("normal", [[old, ...pad()], pad()], card("cabai", "5"));
+    let s = setup("uno-", [[old, ...pad()], pad()], card("cabai", "5"));
     s.deck.push(got);
     s = apply(s, 0, { t: "draw" }, () => 0).state;
     expect(s.drawnId).toBe(got.id);
@@ -71,10 +72,10 @@ describe("aturan dasar", () => {
   });
 });
 
-describe("SATU!", () => {
+describe("UNO!", () => {
   const start = () => {
     const a = card("cabai", "3");
-    return { a, s: setup("normal", [[a, card("telang", "4")], pad(), pad()], card("cabai", "5")) };
+    return { a, s: setup("uno-", [[a, card("telang", "4")], pad(), pad()], card("cabai", "5")) };
   };
   it("lupa bilang bisa ditangkap, +2 kartu", () => {
     const { a, s } = start();
@@ -96,7 +97,7 @@ describe("SATU!", () => {
 describe("mode", () => {
   it("reverse: hukuman dipantulkan ke pengirim", () => {
     const d = card("cabai", "draw2"); const r = card("cabai", "reverse");
-    let s = setup("reverse", [[d, ...pad()], [r, ...pad()], pad()], card("cabai", "5"));
+    let s = setup("uno-b", [[d, ...pad()], [r, ...pad()], pad()], card("cabai", "5"));
     s = play(play(s, 0, d), 1, r);
     expect([s.turn, s.pending]).toEqual([0, 2]);
     s = apply(s, 0, { t: "draw" }, () => 0).state;
@@ -105,14 +106,14 @@ describe("mode", () => {
   });
   it("attack: +2 dan +4 menumpuk, +2 tidak bisa menimpa +4", () => {
     const d = card("cabai", "draw2"); const w = card(null, "wild4"); const d2 = card("pandan", "draw2");
-    let s = setup("attack", [[d, ...pad()], [w, ...pad()], [d2, ...pad()]], card("cabai", "5"));
+    let s = setup("uno-mt", [[d, ...pad()], [w, ...pad()], [d2, ...pad()]], card("cabai", "5"));
     s = play(play(s, 0, d), 1, w, "pandan");
     expect(s.pending).toBe(6);
     expect(canPlay(s, 2, d2)).toBe(false);
     expect(apply(s, 2, { t: "draw" }, () => 0).state.players[2].hand).toHaveLength(9);
   });
   it("attack: mesin memberi jumlah acak lalu giliran pindah", () => {
-    const s = setup("attack", [pad(), pad()], card("cabai", "5"));
+    const s = setup("uno-mt", [pad(), pad()], card("cabai", "5"));
     expect(apply(s, 0, { t: "draw" }, () => 0).state.players[0].hand).toHaveLength(2);
     const t = apply(s, 0, { t: "draw" }, () => 0.99).state;
     expect([t.players[0].hand.length, t.turn]).toEqual([7, 1]);
@@ -120,9 +121,9 @@ describe("mode", () => {
 });
 
 describe("simulasi penuh dengan bot", () => {
-  for (const mode of ["normal", "reverse", "attack"] as Mode[]) {
+  for (const mode of [...PRESETS.map((p) => p.id), "uno-cdjst", "uno-bcdjst"]) {
     it(`${mode}: 300 ronde selesai dan jumlah kartu selalu utuh`, () => {
-      const total = buildDeck(RULES[mode]).length;
+      const total = buildDeck(rulesOf(mode)).length;
       for (let g = 0; g < 300; g++) {
         const rng = seeded(g * 7 + 1);
         const count = 2 + (g % 5);
@@ -138,4 +139,61 @@ describe("simulasi penuh dengan bot", () => {
       }
     });
   }
+});
+
+describe("aturan rumah", () => {
+  const wild4 = () => card(null, "wild4");
+  it("semua kombinasi unik dan sah, bawaannya Klasik", () => {
+    expect(new Set(UNO_MODES).size).toBe(UNO_MODES.length);
+    expect(UNO_MODES[0]).toBe(PRESETS[0].id);
+    for (const p of PRESETS) expect(UNO_MODES).toContain(p.id);
+    expect(UNO_MODES.some((m) => rulesOf(m).dig && rulesOf(m).machine)).toBe(false);
+  });
+  it("tantang +4: yang bohong ambil 4 dan penantang tetap jalan, salah tuduh ambil 6 dan lewat", () => {
+    const w = wild4();
+    const lie = play(setup("uno-d", [[w, card("cabai", "1"), card("telang", "2")], pad(), pad()], card("cabai", "5")), 0, w, "telang");
+    expect([lie.turn, lie.pending, canDare(lie, 1), canDare(lie, 2)]).toEqual([1, 4, true, false]);
+    const a = apply(lie, 1, { t: "dare" }, () => 0).state;
+    expect([a.players[0].hand.length, a.players[1].hand.length, a.turn, a.pending]).toEqual([6, 2, 1, 0]);
+    const honest = play(setup("uno-d", [[w, ...pad()], pad(), pad()], card("cabai", "5")), 0, w, "telang");
+    const b = apply(honest, 1, { t: "dare" }, () => 0).state;
+    expect([b.players[0].hand.length, b.players[1].hand.length, b.turn]).toEqual([2, 8, 2]);
+    const c = apply(honest, 1, { t: "draw" }, () => 0).state;
+    expect([c.players[1].hand.length, c.turn, canDare(c, 2)]).toEqual([6, 2, false]);
+  });
+  it("+4 yang dipakai membalas tumpukan tidak bisa ditantang", () => {
+    const d = card("cabai", "draw2"), w = wild4();
+    let s = play(setup("uno-dt", [[d, ...pad()], [w, card("cabai", "1"), card("telang", "1")], pad()], card("cabai", "5")), 0, d);
+    s = play(s, 1, w, "pandan");
+    expect([s.turn, s.pending, canDare(s, 2)]).toEqual([2, 6, false]);
+  });
+  it("7 menukar tangan dan wajib memilih lawan, 0 menggeser semua tangan", () => {
+    const seven = card("cabai", "7"), zero = card("cabai", "0"), x = card("telang", "3"), y = card("pandan", "4"), z = card("kunyit", "6");
+    const s = setup("uno-j", [[seven, x], [y, ...pad()], [z]], card("cabai", "5"));
+    expect(() => play(s, 0, seven)).toThrow("Pilih lawan");
+    const t = apply(s, 0, { t: "play", cardId: seven.id, target: "p2" }, () => 0).state;
+    expect([t.players[0].hand, t.players[2].hand, t.catchable]).toEqual([[z], [x], null]);
+    const u = play(setup("uno-j", [[zero, x], [y], [z]], card("cabai", "5")), 0, zero);
+    expect(u.players.map((p) => p.hand[0])).toEqual([z, x, y]);
+    const v = play(setup("uno-j", [[zero, x], [y], [z]], card("cabai", "5"), { dir: -1 }), 0, zero);
+    expect(v.players.map((p) => p.hand[0])).toEqual([y, z, x]);
+  });
+  it("7 sebagai kartu terakhir langsung menang tanpa menukar", () => {
+    const seven = card("cabai", "7");
+    expect(play(setup("uno-j", [[seven], pad(), pad()], card("cabai", "5")), 0, seven).winner).toBe(0);
+  });
+  it("serobot: harus kembar persis, dan giliran lanjut dari penyerobot", () => {
+    const same = card("cabai", "5"), near = card("cabai", "6");
+    const s = setup("uno-s", [pad(), pad(), [same, near, ...pad()], pad()], card("cabai", "5"));
+    expect([canJump(s, 2, same), canJump(s, 2, near), canJump({ ...s, mode: "uno-" }, 2, same), canJump({ ...s, pending: 2 }, 2, same)]).toEqual([true, false, false, false]);
+    expect(() => play(s, 2, near)).toThrow(RuleError);
+    const { state, events } = apply(s, 2, { t: "play", cardId: same.id }, () => 0);
+    expect(state.turn).toBe(3); expect(events[0]).toEqual({ t: "jump", p: "p2" });
+  });
+  it("ambil sampai dapat yang cocok, lalu boleh langsung dimainkan", () => {
+    const hit = card("cabai", "9"), s = setup("uno-c", [pad(), pad()], card("cabai", "5"));
+    s.deck = [card("pandan", "1"), hit, card("telang", "1"), card("telang", "3")];
+    const { state, events } = apply(s, 0, { t: "draw" }, () => 0);
+    expect(events).toEqual([{ t: "draw", p: "p0", n: 3, why: "ambil" }]); expect([state.drawnId, state.turn]).toEqual([hit.id, 0]);
+  });
 });

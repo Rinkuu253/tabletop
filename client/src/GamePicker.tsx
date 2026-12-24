@@ -3,7 +3,7 @@ import { BEST_OF, FIRST_TO, matchMode, readMode } from "../../server/src/pitch";
 import { SEATS, seatsText } from "../../server/src/seats";
 import { THEMES, type ThemeId } from "../../server/src/juragan-data";
 import type { GameId, RoomView } from "../../server/src/protocol";
-import { MODES } from "./cards";
+import { CLASH, HOUSE, modeName, modeOf, PRESETS, rulesOf, type RuleId } from "../../server/src/uno-rules";
 import { MahjongGuide } from "./Guide";
 import { CardGuide } from "./MonopolyCards";
 import { send } from "./net";
@@ -16,7 +16,7 @@ const ENDS: Option[] = [
   { id: "x", name: "Sampai bangkrut", about: "Main terus sampai tinggal satu pemain. Mulai putaran 12 gaji berhenti dan sewa terus naik." },
 ];
 const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string })[] = [
-  { id: "satu", name: "Satu!", about: "Cocokkan warna atau angka, habiskan kartu.", modes: MODES, modeLabel: "Mode" },
+  { id: "satu", name: "UNO", about: "Cocokkan warna atau angka, habiskan kartu." },
   { id: "capsa", name: "Capsa", about: "Capsa banting, 3 wajik jalan duluan." },
   { id: "blackjack", name: "Blackjack", about: "Lawan bandar. 8 tangan, chip terbanyak menang." },
   { id: "juragan", name: "Monopoly", about: "Beli petak, tagih sewa, jadi yang paling kaya." },
@@ -41,6 +41,7 @@ const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string })[] =
 export const gameTitle = (v: RoomView) => {
   const g = GAMES.find((x) => x.id === (v.game?.kind ?? v.gameId))!;
   if (g.id === "juragan") return `${g.name} · ${THEMES[v.game?.kind === "juragan" ? v.game.theme : (v.mode.split("-")[0] as ThemeId)].name}`;
+  if (g.id === "satu") return `${g.name} · ${modeName(v.game?.kind === "satu" ? v.game.mode : v.mode)}`;
   if (g.id === "bola") {
     const { bestOf, firstTo } = v.game?.kind === "bola" ? { bestOf: v.game.bestOf, firstTo: v.game.target } : readMode(v.mode);
     return `${g.name} · ${bestOf > 1 ? `Bo${bestOf} Ft${firstTo}` : `First to ${firstTo}`}`;
@@ -91,6 +92,28 @@ function MatchPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
   );
 }
 
+/** Aturan rumah UNO: mulai dari paket, lalu centang sesukanya */
+function UnoPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
+  const on = rulesOf(mode), preset = PRESETS.find((p) => p.id === mode);
+  const flip = (id: RuleId) => send("mode", modeOf({ ...on, [id]: !on[id], ...(!on[id] && CLASH[id] ? { [CLASH[id]!]: false } : {}) }));
+  return (
+    <>
+      <fieldset className="modes" disabled={disabled}>
+        <legend>Paket aturan</legend>
+        <div className="chips">
+          {PRESETS.map((p) => <label key={p.id} className={p.id === mode ? "on" : ""}><input type="radio" name="mode" checked={p.id === mode} onChange={() => send("mode", p.id)} />{p.name}</label>)}
+          {!preset && <label className="on">{modeName(mode)}</label>}
+        </div>
+      </fieldset>
+      <fieldset className="modes house" disabled={disabled}>
+        <legend>Aturan rumah</legend>
+        {HOUSE.filter((h) => !disabled || on[h.id]).map((h) => <label key={h.id} className={on[h.id] ? "on" : ""}><input type="checkbox" checked={on[h.id]} onChange={() => flip(h.id)} /><span><b>{h.name}</b><small>{h.about}{!disabled && CLASH[h.id] && on[CLASH[h.id]!] ? ` Menggantikan ${HOUSE.find((x) => x.id === CLASH[h.id])!.name}.` : ""}</small></span></label>)}
+        {disabled && !HOUSE.some((h) => on[h.id]) && <p>Tidak ada, cuma aturan dasar.</p>}
+      </fieldset>
+    </>
+  );
+}
+
 export function GamePicker({ view }: { view: RoomView }) {
   const disabled = view.host !== view.you;
   const g = GAMES.find((x) => x.id === view.gameId)!;
@@ -107,6 +130,7 @@ export function GamePicker({ view }: { view: RoomView }) {
         <Choice legend="Tema" name="theme" options={Object.values(THEMES)} value={theme} disabled={disabled} onPick={(x) => send("mode", `${x}-${end}`)} />
         <Choice legend="Selesai" name="end" options={ENDS} value={end} disabled={disabled} onPick={(x) => send("mode", `${theme}-${x}`)} />
       </>)(view.mode.split("-"))}
+      {g.id === "satu" && <UnoPicker mode={view.mode} disabled={disabled} />}
       {g.id === "bola" && <MatchPicker mode={view.mode} disabled={disabled} />}
       {g.modes && <Choice legend={g.modeLabel!} name="mode" options={g.modes} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
     </>

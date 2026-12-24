@@ -14,7 +14,7 @@ import { calm, useNewEvents, useTurnSound } from "./parts";
 import { Poker } from "./Poker";
 import { Pool } from "./Pool";
 import { Remi, Reveal } from "./Remi";
-import { Satu } from "./Satu";
+import { Uno } from "./Uno";
 import { announce, Opening, Shouts } from "./Show";
 import { Ular } from "./Ular";
 import { Xox } from "./Xox";
@@ -22,7 +22,7 @@ import { Xox } from "./Xox";
 function Screen({ view }: { view: RoomView }) {
   const game = view.game!;
   switch (game.kind) {
-    case "satu": return <Satu view={view} game={game} />;
+    case "satu": return <Uno view={view} game={game} />;
     case "capsa": return <Capsa view={view} game={game} />;
     case "blackjack": return <Blackjack view={view} game={game} />;
     case "juragan": return <Juragan view={view} game={game} />;

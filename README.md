@@ -1,12 +1,12 @@
 # Meja
 
-Game meja multiplayer di browser: **Satu!**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 4 tema), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, dan **Cangkulan**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 4 tema), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, dan **Cangkulan**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - Sampai 6 pemain tergantung gamenya, bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, dan Billiard otomatis diisi bot
 - Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
 - Host bisa mengeluarkan pemain kapan saja, dan mengizinkannya masuk lagi. Di tengah ronde kursinya diteruskan bot
 - Host memilih game di lobby, dan bisa ganti antar ronde
-- Satu! punya tiga mode: Normal, Reverse, Attack
+- UNO punya 4 paket aturan (Klasik, Rame, Reverse, Attack) dan 7 aturan rumah yang bisa dicentang bebas oleh host
 - Dua layout: landscape (laptop/tablet) dan portrait (HP)
 - Tema terang dan gelap, mengikuti perangkat atau dipilih manual
 - Layar pembuka tiap ronde: dadu, koin, atau kartu menunjuk siapa yang mulai, lalu daftar pemain disusun menurut urutan main. Ronde jalan setelah semua orang menekan siap, paling lama sekitar 9 detik
@@ -65,20 +65,24 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/games.ts` | Penghubung room dan engine; game baru didaftarkan di sini |
 | `server/src/CardRoom.ts` | Room: kursi, giliran, timer, bot, reconnect |
 | `server/src/protocol.ts` | Tipe pesan yang dipakai server dan client |
-| `client/src/Satu.tsx`, `Capsa.tsx`, `Blackjack.tsx`, dan seterusnya | Layar tiap game, masing-masing punya layout `Landscape` dan `Portrait` |
+| `client/src/Uno.tsx`, `Capsa.tsx`, `Blackjack.tsx`, dan seterusnya | Layar tiap game, masing-masing punya layout `Landscape` dan `Portrait` |
 | `client/src/parts.tsx` | Bagian meja yang dipakai bersama |
 | `client/src/net.ts` | Koneksi dan state client |
 
-Aturan tiap mode Satu! ada di `RULES` di `satu.ts`. Isi tangan pemain lain tidak pernah dikirim ke client; semua state keluar lewat `viewFor()` di `CardRoom.ts`.
+Aturan rumah UNO dan paketnya ada di `uno-rules.ts`, permainannya di `satu.ts` (id gamenya di kode tetap `satu`). Isi tangan pemain lain tidak pernah dikirim ke client; semua state keluar lewat `viewFor()` di `CardRoom.ts`.
 
-## Aturan Satu!
+## Aturan UNO
 
-- Cocokkan warna atau simbol. Kartu bebas boleh kapan saja.
-- Tidak punya? Ambil satu. Kalau cocok boleh langsung dimainkan, atau lewat.
-- Sisa satu kartu, tekan **SATU!** Kalau lupa, pemain lain bisa menekan **Tangkap!** dan kamu dapat 2 kartu.
+- Cocokkan warna atau simbol. Kartu bebas boleh kapan saja. Tidak punya? Ambil satu; kalau cocok boleh langsung dimainkan, atau lewat.
+- Sisa satu kartu, tekan **UNO!** Kalau lupa, pemain lain bisa menekan **Tangkap!** dan kamu dapat 2 kartu.
 - Giliran 25 detik. Kalau habis, otomatis ambil kartu.
-- **Reverse**: kartu balik dobel, dan +2/+4 bisa dipantulkan ke pengirimnya.
-- **Attack**: +2/+4 bisa ditumpuk (+2 di atas +2, +4 di atas keduanya). Ambil kartu lewat mesin, isinya 0-5.
+- Aturan rumah (`HOUSE` di `uno-rules.ts`), bebas dikombinasikan:
+  - **Tumpuk**: +2/+4 diteruskan. +2 hanya bisa menimpa +2, +4 bisa menimpa keduanya.
+  - **Tantang +4**: korban boleh menantang. Kalau pelemparnya masih punya warna sebelumnya, dia yang ambil 4 dan penantang tetap jalan. Kalau tidak, penantang ambil 6 dan dilewati. +4 balasan tumpukan tidak bisa ditantang.
+  - **7 dan 0**: 7 menukar tangan dengan pilihanmu, 0 menggeser semua tangan searah permainan. Sebagai kartu terakhir tetap menang.
+  - **Serobot**: kartu yang persis sama dengan yang teratas boleh dilempar di luar giliran. Bot menunggu 0,9 detik lebih lama supaya manusia sempat.
+  - **Pantul**: kartu balik dobel, dan memantulkan +2/+4 ke pengirimnya.
+  - **Ambil sampai dapat** atau **Mesin** (acak 0-5, giliran selesai), tidak bisa dua-duanya.
 
 ## Aturan Capsa
 

@@ -12,7 +12,7 @@ const log = (re: RegExp, who: "p" | "q" = "p"): Count => (e) => {
   return m && e.t === "log" ? [e[who], m[1] === undefined ? 1 : Number(m[1])] : null;
 };
 const ROWS: Record<GameId, [string, Count][]> = {
-  satu: [["Kartu dimainkan", on("play")], ["Kartu diambil", (e) => (e.t === "draw" ? [e.p, e.n] : null)], ["Kena skip", on("skip")]],
+  satu: [["Kartu dimainkan", on("play")], ["Kartu diambil", (e) => (e.t === "draw" ? [e.p, e.n] : null)], ["Kena skip", on("skip")], ["Tantangan berhasil", (e) => (e.t === "dare" && e.ok ? [e.p, 1] : null)]],
   capsa: [["Kombinasi keluar", on("combo")], ["Lewat", on("pass")]],
   blackjack: [["Tangan menang", log(/ menang \d/)], ["Tangan kalah", log(/ kalah \d/)], ["Double dan split", log(/ (?:double|split)$/)]],
   juragan: [],
