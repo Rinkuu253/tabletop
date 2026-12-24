@@ -3,7 +3,7 @@ import type { ThemeId } from "./juragan-data.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
-  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola";
+  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool";
 /** Varian aturan game "satu" */
 export type Mode = "normal" | "reverse" | "attack";
 export type Value =
@@ -73,7 +73,9 @@ export type GameEvent =
   /** Naik tangga atau turun lewat ular */
   | { t: "slide"; p: string; from: number; to: number }
   /** Client memutar ulang tendangan ini dengan simulate() dari pitch.ts */
-  | { t: "kick"; p: string; disc: number; vx: number; vy: number; from: number[]; no: number };
+  | { t: "kick"; p: string; disc: number; vx: number; vy: number; from: number[]; no: number }
+  /** Sodokan billiard; diputar ulang dengan simulate() dari table8.ts */
+  | { t: "shot"; p: string; vx: number; vy: number; from: number[]; no: number };
 
 /** a di kiri, b di kanan */
 export interface Domino { id: string; a: number; b: number }
@@ -306,9 +308,28 @@ export interface BolaView extends BaseView {
   left: number;
 }
 
+export interface PoolView extends BaseView {
+  kind: "pool";
+  ids: string[];
+  side: 0 | 1;
+  /** Lihat table8.ts */
+  balls: number[];
+  /** 0 polos, 1 belang, null belum ditentukan */
+  groups: (0 | 1 | null)[];
+  /** Pemain di giliran ini boleh menaruh bola putih sendiri */
+  hand: "dapur" | "bebas" | null;
+  /** Bola yang boleh disentuh duluan */
+  targets: number[];
+  sets: number[];
+  bestOf: number;
+  round: number;
+  /** Nomor sodokan terakhir, sama dengan `no` di event shot */
+  shots: number;
+}
+
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
-  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView;
+  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView;
 
 export interface RoomView {
   code: string;

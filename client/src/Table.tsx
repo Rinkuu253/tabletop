@@ -9,6 +9,7 @@ import { Ludo } from "./Ludo";
 import { Mahjong, WinningHand } from "./Mahjong";
 import { Result, useNewEvents } from "./parts";
 import { Poker } from "./Poker";
+import { Pool } from "./Pool";
 import { Remi, Reveal } from "./Remi";
 import { Satu } from "./Satu";
 import { announce, Opening, Shouts } from "./Show";
@@ -30,6 +31,7 @@ function Screen({ view }: { view: RoomView }) {
     case "congklak": return <Congklak view={view} game={game} />;
     case "xox": return <Xox view={view} game={game} />;
     case "ular": return <Ular view={view} game={game} />;
+    case "pool": return <Pool view={view} game={game} />;
     case "bola": return <Bola view={view} game={game} />;
   }
 }
@@ -37,7 +39,7 @@ function Screen({ view }: { view: RoomView }) {
 export function Table({ view }: { view: RoomView }) {
   const game = view.game!;
   // Game dengan antrean animasi (useQueue) berteriak sendiri tepat saat animasinya sampai
-  const queued = ["juragan", "ludo", "congklak", "ular", "bola"].includes(game.kind);
+  const queued = ["juragan", "ludo", "congklak", "ular", "bola", "pool"].includes(game.kind);
   useNewEvents(view, (e) => { if (!queued) announce(e, view); });
   return (
     <>

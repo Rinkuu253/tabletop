@@ -27,7 +27,7 @@ export function Settings() {
             </div>
             <p>{ABOUT[String(fps ?? "auto")]}</p>
           </fieldset>
-          <p className="muted">Berlaku untuk gerakan 3D di Mahjong, Ludo, Congklak, dan Mini Soccer, cuma di perangkat ini. Teman semeja boleh pakai angka lain; posisi bola tetap sama.</p>
+          <p className="muted">Berlaku untuk gerakan 3D di semua game bermeja 3D, cuma di perangkat ini. Teman semeja boleh pakai angka lain; posisi bola tetap sama.</p>
           <button className="btn" onClick={() => setOpen(false)}>Tutup</button>
         </Modal>
       )}

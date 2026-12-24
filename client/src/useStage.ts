@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { pacer, type Stage3D } from "./pace";
 
 export interface Fits { resize(width: number, height: number, portrait: boolean): void; dispose(): void }
 
@@ -26,4 +27,24 @@ export function useStage<T extends Fits>(load: () => Promise<(canvas: HTMLCanvas
     return () => { gone = true; watch?.disconnect(); stage.current?.dispose(); stage.current = null; };
   }, [key]);
   return { canvas, stage, on: state === "on", flat: state === "flat" };
+}
+
+/** Pemutar gerakan: run(f) memanggil f(ms) tiap frame sampai f mengembalikan true. Kalau dihentikan janjinya tetap ditepati, supaya antrean tidak macet. */
+export function useReel(game: Stage3D, alive: () => boolean) {
+  const stop = useRef(() => {});
+  const run = (f: (ms: number) => boolean) => new Promise<void>((done) => {
+    stop.current();
+    let id = 0;
+    const end = () => { cancelAnimationFrame(id); stop.current = () => {}; done(); };
+    stop.current = end;
+    const t0 = performance.now(), due = pacer(game);
+    const tick = () => {
+      const now = performance.now();
+      if (!due(now) && !document.hidden && alive()) { id = requestAnimationFrame(tick); return; }
+      if (document.hidden || !alive() || f(now - t0)) return end();
+      id = requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  return { run, stop };
 }

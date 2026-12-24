@@ -24,6 +24,8 @@ const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string })[] =
     { id: "hilang", name: "Tanda hilang", about: "Papan 3x3, maksimal 3 tanda per orang. Begitu menaruh yang ke-4, tandamu yang paling lama hilang. Duluan 3 poin menang." },
     { id: "luas", name: "Unlimited 5 row", about: "Papan tumbuh terus tanpa batas. 5 berjajar menang." }] },
   { id: "ular", name: "Ular Tangga", about: "2-6 pemain. Jumlah, letak, dan arah ular serta tangga diacak tiap ronde." },
+  { id: "pool", name: "Billiard 8-Ball", about: "2 pemain, atau sendirian lawan bot. Habiskan bolamu, lalu masukkan bola 8.", modeLabel: "Babak", modes: [
+    { id: "bo1", name: "Satu babak", about: "Sekali main, langsung ketahuan pemenangnya." }, { id: "bo3", name: "Best of 3", about: "Duluan menang 2 babak." }, { id: "bo5", name: "Best of 5", about: "Duluan menang 3 babak." }] },
   { id: "bola", name: "Mini Soccer", about: "2 pemain, atau sendirian lawan bot. Tarik pion, lepas, dan bidik bola ke gawang." },
 ];
 
@@ -33,7 +35,7 @@ export const gameTitle = (v: RoomView) => {
     const { bestOf, firstTo } = v.game?.kind === "bola" ? { bestOf: v.game.bestOf, firstTo: v.game.target } : readMode(v.mode);
     return `${g.name} · ${bestOf > 1 ? `Bo${bestOf} Ft${firstTo}` : `First to ${firstTo}`}`;
   }
-  const mode = v.game?.kind === "juragan" ? v.game.theme : v.game?.kind === "xox" ? v.game.mode : g.id === v.gameId ? v.mode : "";
+  const mode = v.game?.kind === "juragan" ? v.game.theme : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
 

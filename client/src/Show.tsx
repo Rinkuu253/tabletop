@@ -15,6 +15,7 @@ const LOUD: [RegExp, string, string][] = [
   [/ TUTUP/, "Tutup!", "red"], [/ all-in/, "All-in!", "red"], [/ double$/, "Double!", "gold"], [/ split$/, "Split!", "blue"],
   [/ bangkrut/, "Bangkrut!", "red"], [/ angka kembar/, "Kembar!", "gold"], [/ makan pion/, "Makan!", "red"],
   [/ pion sampai/, "Sampai!", "green"], [/ menang babak/, "Babak!", "gold"], [/ bunuh diri/, "Bunuh diri!", "violet"], [/ GOL,/, "Gol!", "red"], [/ naik tangga/, "Naik!", "green"], [/ digigit ular/, "Digigit!", "red"],
+  [/ pelanggaran:/, "Pelanggaran!", "red"], [/ masukkan bola 8/, "Bola 8!", "gold"], [/ masukkan \d bola/, "Masuk!", "green"],
   [/ jalan lagi/, "Jalan lagi!", "blue"], [/ dapat 6 tiga kali/, "Hangus!", "red"],
 ];
 const COMBO: Record<string, string> = { straight: "Straight!", flush: "Flush!", fullhouse: "Full house!", four: "Four of a kind!", straightflush: "Straight flush!" };

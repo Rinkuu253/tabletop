@@ -1,5 +1,5 @@
 /** Batas gambar per detik bawaan tiap panggung 3D. Posisi dan aturan main tidak terpengaruh. */
-const FPS = { mahjong: 30, ludo: 30, congklak: 30, juragan: 30, ular: 30, soccer: 45 };
+const FPS = { mahjong: 30, ludo: 30, congklak: 30, juragan: 30, ular: 30, soccer: 45, pool: 45 };
 export type Stage3D = keyof typeof FPS;
 export const CHOICES = [30, 45, 60] as const;
 

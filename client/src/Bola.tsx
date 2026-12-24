@@ -3,7 +3,8 @@ import { BALL, BALL_AT, clampSpot, DISC, formError, FORMS, kickoff, L, MAX_SPEED
 import type { BolaView, GameEvent, RoomView } from "../../server/src/protocol";
 import { act, oops } from "./net";
 import { away, calm, Frame, lastLine, Timer, TopBar, useQueue, useViewport } from "./parts";
-import { fpsOf, pacer } from "./pace";
+import { fpsOf } from "./pace";
+import { useReel } from "./useStage";
 import { flatStage, type Stage } from "./stage";
 
 /** Tarikan sejauh ini = tenaga penuh; di dekat garis lebih pendek supaya tarikannya tidak keluar lapangan */
@@ -46,8 +47,6 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
   const live = useRef<Spots>(game.spots);
   /** Tendangan terakhir yang animasinya sudah selesai di layar ini */
   const played = useRef(game.shots);
-  /** Menghentikan animasi yang sedang jalan; janjinya tetap ditepati supaya antrean tidak macet */
-  const stop = useRef(() => {});
   const [aim, setAim] = useState<Aim | null>(null);
   // Formasi yang sedang disusun, selalu dilihat dari sisi kiri
   const [form, setForm] = useState<Form>(() => {
@@ -64,22 +63,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
   const paint = useRef(() => {});
   const [solid, setSolid] = useState(true);
 
-  /** Memanggil f(ms) tiap frame sampai f mengembalikan true */
-  const run = (f: (ms: number) => boolean) => new Promise<void>((done) => {
-    stop.current();
-    let id = 0;
-    const end = () => { cancelAnimationFrame(id); stop.current = () => {}; done(); };
-    stop.current = end;
-    const t0 = performance.now();
-    const due = pacer("soccer");
-    const tick = () => {
-      const now = performance.now();
-      if (!due(now) && !document.hidden && stage.current) { id = requestAnimationFrame(tick); return; }
-      if (document.hidden || !stage.current || f(now - t0)) return end();
-      id = requestAnimationFrame(tick);
-    };
-    tick();
-  });
+  const { run, stop } = useReel("soccer", () => !!stage.current);
   const show = (s: Spots) => { live.current = s; paint.current(); };
   const settle = () => {
     const from = live.current, to = target;
