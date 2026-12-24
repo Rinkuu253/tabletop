@@ -106,9 +106,9 @@ export function kit(canvas: HTMLCanvasElement, reach: number, redraw: () => void
 }
 
 /** Pengulang frame yang berhenti sendiri begitu tidak ada yang bergerak. */
-export function loop(frame: (now: number) => boolean) {
+export function loop(fps: number, frame: (now: number) => boolean) {
   let id = 0;
-  const due = pacer(30);
+  const due = pacer(fps);
   const tick = (now: number) => {
     if (!due(now)) { id = requestAnimationFrame(tick); return; }
     id = frame(now) ? requestAnimationFrame(tick) : 0;
