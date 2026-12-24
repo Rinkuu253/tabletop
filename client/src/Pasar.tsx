@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { GOODS, GOODS_IDS, HAND_MAX, isFull, needOf, PASAR, rentOf, worth, type GoodsId, type PasarCard, type Stall } from "../../server/src/pasar-cards";
 import type { GameEvent, PasarAsk, PasarView, RoomView, SeatView } from "../../server/src/protocol";
-import { PasarGuide } from "./KartuGuides";
+import { PasarGuide } from "./PasarGuides";
 import { Modal } from "./Modal";
 import { act } from "./net";
 import { around, calm, clamp, Frame, lastLine, nameIn, presence, Timer, TopBar, useNewEvents, useViewport } from "./parts";

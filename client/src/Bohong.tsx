@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { BEKAL, honest, MAX_PLAY, type Bekal } from "../../server/src/bohong-cards";
 import type { BohongView, GameEvent, RoomView, SeatView } from "../../server/src/protocol";
 import { BekalBack, BekalFace, FoodIcon, LunchBox } from "./bohongart";
-import { BohongGuide } from "./KartuGuides";
+import { BohongGuide } from "./PasarGuides";
 import { act, oops } from "./net";
 import { around, calm, clamp, Frame, lastLine, nameIn, presence, Timer, TopBar, useNewEvents, useViewport } from "./parts";
 import "./bohong.css";

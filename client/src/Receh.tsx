@@ -1,7 +1,7 @@
 // Layar Kartu Receh: kalimat rumpang jadi brosur di tembok, jawabannya potongan kertas yang ditempel di bawahnya.
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { RecehView, RoomView } from "../../server/src/protocol";
-import { RecehGuide } from "./KartuGuides";
+import { RecehGuide } from "./PasarGuides";
 import { Confirm } from "./Modal";
 import { act } from "./net";
 import { Frame, nameIn, presence, Timer, TopBar, useViewport } from "./parts";

@@ -74,7 +74,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/bom.ts`, `bom-cards.ts` | Aturan dan bot Kartu Bom, dan isi deknya (dipakai server dan client). Layarnya `client/src/KartuBom.tsx`, gambarnya `bomart.tsx`, panduannya `BomGuide.tsx`, gayanya `bom.css` |
 | `server/src/pasar.ts`, `pasar-cards.ts` | Aturan dan bot Juragan Pasar, dan isi deknya (dipakai server dan client). Layarnya `client/src/Pasar.tsx`, gambarnya `pasarart.tsx` |
 | `server/src/bohong.ts`, `bohong-cards.ts` | Aturan dan bot Bohong Dong, dan isi kotak bekalnya. Layarnya `client/src/Bohong.tsx`, gambarnya `bohongart.tsx` |
-| `server/src/receh.ts`, `receh-cards.ts` | Aturan dan bot Kartu Receh; kalimat ada di `PROMPTS` dan jawabannya di `ANSWERS`. Layarnya `client/src/Receh.tsx`. Panduan ketiga game ini di `client/src/KartuGuides.tsx` |
+| `server/src/receh.ts`, `receh-cards.ts` | Aturan dan bot Kartu Receh; kalimat ada di `PROMPTS` dan jawabannya di `ANSWERS`. Layarnya `client/src/Receh.tsx`. Panduan ketiga game ini di `client/src/PasarGuides.tsx` |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
 | `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `juragan3d.ts`, `ular3d.ts`, `useStage.ts` | Panggung 3D tiap game; dadu dan pion bersama ada di `pieces3d.ts`. Hanya digambar saat ada yang bergerak |

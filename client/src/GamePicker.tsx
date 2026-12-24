@@ -8,7 +8,7 @@ import type { GameId, RoomView } from "../../server/src/protocol";
 import { CLASH, GOALS, goalOf, HOUSE, modeName, modeOf, presetOf, PRESETS, rulesOf, type RuleId, type Rules } from "../../server/src/uno-rules";
 import { GambarGuide } from "./GambarGuide";
 import { BomGuide } from "./BomGuide";
-import { BohongGuide, PasarGuide, RecehGuide } from "./KartuGuides";
+import { BohongGuide, PasarGuide, RecehGuide } from "./PasarGuides";
 import { MahjongGuide } from "./Guide";
 import { Modal } from "./Modal";
 import { CardGuide } from "./MonopolyCards";
