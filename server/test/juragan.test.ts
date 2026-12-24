@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOARD, DRY, effectText, heat, LENGTHS, SALARY, SIZE, START_CASH, THEMES, type ThemeId } from "../src/juragan-data.js";
+import { DRY, effectText, heat, LENGTHS, SALARY, SIZE, START_CASH, THEMES, type ThemeId } from "../src/juragan-data.js";
 import { Juragan } from "../src/juragan.js";
 import { seeded } from "./rng.js";
 
@@ -18,7 +18,7 @@ it.each(Object.values(THEMES))("tema $name lengkap dan namanya unik", (t) => {
   expect(t.cards.every((c) => c.text)).toBe(true);
   for (const c of t.cards) expect(effectText(c.fx, t)).not.toMatch(/undefined|NaN/);
   expect(new Set(t.cards.map((c) => c.text)).size).toBe(18);
-  const names = t.tiles.filter((_, i) => "price" in BOARD[i]);
+  const names = t.tiles.filter((_, i) => "price" in t.board[i]);
   expect(new Set(names).size).toBe(names.length);
   for (const n of t.tiles) expect(n.length).toBeLessThanOrEqual(20);
 });
@@ -204,11 +204,56 @@ describe("kartu aksi dan landmark", () => {
   });
 });
 
+describe("kartu pasif", () => {
+  const draw = (theme: ThemeId, kind: string, f = (_: any) => {}) => {
+    const g = new Juragan(["a", "b", "c"], theme, 0, seeded(1)) as any;
+    for (const p of g.players) p.card = null;
+    const at = THEMES[theme].board.findIndex((x) => x.t === "card"), n = THEMES[theme].cards.findIndex((c) => kind in c.fx);
+    g.rng = dice(1, 2); g.deck = [n]; g.players[0].pos = (at + 37) % 40; f(g);
+    g.act("a", { t: "roll" });
+    return g;
+  };
+  it("sewa dobel berakhir di giliranmu berikutnya", () => {
+    const g = draw("wni", "boost", (x) => { x.own[39] = { p: 0, level: 0 }; });
+    expect([g.rent(39), g.turn]).toEqual([320, "b"]);
+    for (const id of ["b", "c"]) { g.timeout(id); while (g.turn === id) g.timeout(id); }
+    expect([g.turn, g.rent(39)]).toEqual(["a", 160]);
+  });
+  it("lewat giliran dan jalan lagi", () => {
+    const g = draw("wni", "skip"); expect(g.turn).toBe("b");
+    for (const id of ["b", "c"]) while (g.turn === id) g.timeout(id);
+    expect([g.turn, g.round]).toEqual(["b", 2]);
+    expect(draw("wni", "again").turn).toBe("a");
+  });
+  it("tukar tempat, lahan kosong, dan uang antar pemain", () => {
+    const s = draw("wni", "swap", (g) => { g.players[1].pos = 25; g.players[2].jailed = true; });
+    expect([s.players[0].pos, s.players[1].pos]).toEqual([25, 1]);
+    const v = draw("normal", "vacant", (g) => { g.own[3] = { p: 1, level: 0 }; }); expect([v.players[0].pos, v.phase]).toEqual([5, "offer"]);
+    const rob = draw("corporate", "rob", (g) => { g.players[2].cash = 3000; }); expect([rob.players[0].cash, rob.players[2].cash]).toEqual([1600, 2900]);
+    const alms = draw("corporate", "alms", (g) => { g.players[1].cash = 10; }); expect([alms.players[0].cash, alms.players[1].cash]).toEqual([1425, 85]);
+    const all = draw("corporate", "all"); expect([all.pot, ...all.players.map((p: any) => p.cash)]).toEqual([75, 1475, 1475, 1475]);
+  });
+  it("semua kehilangan satu rumah, landmark aman; kartu aksi bisa hilang atau didapat", () => {
+    const q = draw("it", "quakeAll", (g) => { g.own[39] = { p: 0, level: 4 }; g.own[37] = { p: 0, level: 2 }; g.own[1] = { p: 1, level: 1 }; });
+    expect([q.own[39].level, q.own[37].level, q.own[1].level]).toEqual([4, 1, 0]);
+    expect(draw("it", "drop", (g) => { g.players[0].card = "tolak"; }).players[0].card).toBe(null);
+    expect(draw("it", "action").players[0].card).toBeTruthy(); expect(draw("it", "action", (g) => { g.players[0].card = "tolak"; }).phase).toBe("swap");
+  });
+});
+
 describe("akhir permainan", () => {
-  it("papan 40 petak dengan susunan lengkap", () => {
-    expect(BOARD).toHaveLength(40);
-    const count = (t: string) => BOARD.filter((x) => x.t === t).length;
-    expect([count("prop"), count("station"), count("util")]).toEqual([22, 4, 2]);
+  it("tiap tema punya papan dan kartu sendiri, tapi pojok dan lahannya setara", () => {
+    const all = Object.values(THEMES), maps = new Set<string>(), sets = new Set<string>();
+    for (const t of all) {
+      expect(t.board).toHaveLength(40); expect(t.tiles).toHaveLength(40);
+      expect([0, 10, 20, 30].map((i) => t.board[i].t)).toEqual(["start", "jail", "free", "gotojail"]);
+      expect(t.board.filter((x) => x.t === "prop").map((x) => (x.t === "prop" ? x.price : 0)).sort((a, b) => a - b)).toEqual([60, 60, 100, 100, 120, 140, 140, 160, 180, 180, 200, 220, 220, 240, 260, 260, 280, 300, 300, 320, 350, 400]);
+      for (const kind of ["station", "util", "card", "tax"]) expect(t.board.some((x) => x.t === kind)).toBe(true);
+      for (const c of t.cards) if ("to" in c.fx) expect(c.fx.to).toBeGreaterThanOrEqual(0);
+      maps.add(t.board.map((x) => x.t + ("group" in x ? x.group : "")).join()); sets.add(JSON.stringify(t.cards.map((c) => c.fx)));
+    }
+    expect([maps.size, sets.size]).toEqual([4, 4]);
+    const texts = all.flatMap((t) => t.cards.map((c) => c.text)); expect(new Set(texts).size).toBe(texts.length);
   });
   it("listrik dan air: sewa kelipatan dadu", () => {
     const g = game([5, 5, 1, 1]);

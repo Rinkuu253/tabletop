@@ -1,6 +1,6 @@
 // Kartu aksi Monopoly dan gambar tingkat bangunan.
 import { useState } from "react";
-import { ACTIONS, BOARD, buildCost, effectText, LANDMARK, levelName, PALAK, rentOf, THEMES, type ActionId, type Theme, type ThemeId } from "../../server/src/juragan-data";
+import { ACTIONS, buildCost, effectText, named, SIZE, LANDMARK, levelName, PALAK, rentOf, THEMES, type ActionId, type Theme, type ThemeId } from "../../server/src/juragan-data";
 import type { JuraganView, RoomView } from "../../server/src/protocol";
 import { Modal } from "./Modal";
 import { act } from "./net";
@@ -48,7 +48,7 @@ export function MyCard({ view, game, theme, busy }: { view: RoomView; game: Jura
           <ActionCard id={id} />
           {usable && id === "bebas" && <button className="btn primary" onClick={() => play()}>Pakai sekarang</button>}
           {usable && id === "langkah" && <div className="picks six">{[1, 2, 3, 4, 5, 6].map((n) => {
-            const at = (game.players.find((p) => p.id === view.you)!.pos + n) % BOARD.length;
+            const at = (game.players.find((p) => p.id === view.you)!.pos + n) % SIZE;
             return <button key={n} className="btn" onClick={() => play({ steps: n })}><b>{n}</b><small>{theme.tiles[at]}</small></button>;
           })}</div>}
           {usable && (id === "palak" || id === "lapor") && <div className="picks">{foes.map((p) => <button key={p.id} className="btn" onClick={() => play({ target: p.id })}><b>{nameIn(view, p.id)}</b><small>{id === "palak" ? `dapat ${Math.min(PALAK, p.cash)}` : `total ${p.worth}`}</small></button>)}</div>}
@@ -87,6 +87,12 @@ export function Defend({ view, game, theme }: { view: RoomView; game: JuraganVie
   );
 }
 
+/** Semua lahan sewarna dengan petak itu dipegang pemilik yang sama */
+export const isFull = (theme: Theme, game: JuraganView, i: number) => {
+  const t = theme.board[i], p = game.own.find((o) => o.tile === i)?.p;
+  return t.t === "prop" && !!p && theme.board.every((x, k) => x.t !== "prop" || x.group !== t.group || game.own.find((o) => o.tile === k)?.p === p);
+};
+
 /** Bonus Start: pilih satu lahan untuk dinaikkan satu tingkat */
 export function PickSite({ game, theme, onClose }: { game: JuraganView; theme: Theme; onClose: () => void }) {
   return (
@@ -95,7 +101,7 @@ export function PickSite({ game, theme, onClose }: { game: JuraganView; theme: T
       <p>Kamu berhenti pas di {theme.tiles[0]}. Pilih <b>satu</b> petakmu untuk naik satu tingkat.</p>
       <ul className="sites">
         {game.offer!.sites.map((i) => {
-          const own = game.own.find((o) => o.tile === i)!, t = BOARD[i], price = "price" in t ? t.price : 0, full = own.rent / game.heat === rentOf(price, own.level, true);
+          const own = game.own.find((o) => o.tile === i)!, t = theme.board[i], price = "price" in t ? t.price : 0, full = isFull(theme, game, i);
           return (
             <li key={i}><button onClick={() => act({ t: "buy", tile: i })}>
               <span className={`jr-tag g${t.t === "prop" ? t.group : 0}`}>{theme.tiles[i]}</span><Steps level={own.level} next={own.level + 1} theme={theme} />
@@ -111,12 +117,12 @@ export function PickSite({ game, theme, onClose }: { game: JuraganView; theme: T
 
 /** Semua kartu dan efeknya untuk satu tema; di lobby temanya bisa diganti untuk melihat yang lain */
 export function CardGuide({ theme: first, only = false, onClose }: { theme: ThemeId; /** Di tengah permainan cukup tema yang sedang dipakai */ only?: boolean; onClose: () => void }) {
-  const [id, setId] = useState(first), t = THEMES[id], spot = t.tiles[2];
+  const [id, setId] = useState(first), t = THEMES[id], spot = t.chance;
   return (
     <Modal label="Panduan kartu Monopoly" onClose={onClose} className="info cardguide">
       <h2>Kartu {only ? t.name : "Monopoly"}</h2>
       {!only && <div className="chips" role="group" aria-label="Tema">{Object.values(THEMES).map((x) => <label key={x.id} className={x.id === id ? "on" : ""}><input type="radio" name="guide-theme" checked={x.id === id} onChange={() => setId(x.id)} />{x.name}</label>)}</div>}
-      <p>Ambil satu kartu tiap berhenti di petak <b>{spot}</b>. Isinya kartu aksi atau kartu pasif.</p>
+      <p>Ambil satu kartu tiap berhenti di petak <b>{spot}</b>. Isinya kartu aksi atau kartu pasif. Papan ini punya {named(t, "card").length} petak {spot}, {named(t, "station").length} transportasi, {named(t, "util").length} utilitas, dan {named(t, "tax").length} pajak.</p>
       <h3>Kartu aksi, disimpan</h3>
       <p className="muted">Paling banyak menyimpan 1, dan isinya rahasia. Semua orang mulai dengan 1 kartu, dan lewat {t.tiles[0]} dengan tangan kosong dapat lagi.</p>
       <ul className="glist">
@@ -124,7 +130,7 @@ export function CardGuide({ theme: first, only = false, onClose }: { theme: Them
           <li key={a}><i style={{ background: TONE[a] }}><Glyph id={a} size={20} /></i><div><b>{ACTIONS[a].name}</b><span>{ACTIONS[a].about.replaceAll("landmark", t.landmark).replaceAll("Landmark", t.landmark).replaceAll("rumah", t.house)}</span><small>{ACTIONS[a].when.replaceAll("landmark", t.landmark)}</small></div></li>
         ))}
       </ul>
-      <h3>Kartu pasif, langsung kena</h3>
+      <h3>Kartu pasif khusus {t.name}, langsung kena</h3>
       <ul className="glist plain">{t.cards.map((c) => <li key={c.text}><div><b>{c.text}</b><span>{effectText(c.fx, t)}</span></div></li>)}</ul>
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>

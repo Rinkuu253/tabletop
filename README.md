@@ -90,7 +90,7 @@ Aturan tiap mode Satu! ada di `RULES` di `satu.ts`. Isi tangan pemain lain tidak
 
 ## Aturan Monopoly
 
-- 40 petak: 22 lahan dalam 8 warna, 4 stasiun, 2 utilitas (sewanya kelipatan dadu). Modal 1500, gaji 200 tiap lewat start.
+- 40 petak: 22 lahan dalam 8 warna, sisanya stasiun, utilitas (sewanya kelipatan dadu), pajak, dan kartu. Tiap tema punya letak, jumlah, dan 18 kartu pasif sendiri; empat pojoknya sama. Modal 1500, gaji 200 tiap lewat start.
 - Host memilih akhirnya: **20 putaran**, **30 putaran** (bawaan), atau **Sampai bangkrut**. Yang berbatas putaran dimenangkan total kekayaan terbesar: uang + harga petak + biaya bangunan. Kalau tinggal satu pemain, dia langsung menang.
 - Sampai bangkrut: mulai putaran 12 gaji berhenti dan sewa jadi 2x, lalu naik lagi tiap 5 putaran. Di simulasi bot rata-rata selesai di putaran 30-45.
 - 2-4 pemain. Membangun: berhenti di lahan sendiri = boleh naik satu tingkat di petak itu: 1, 2, 3 rumah, lalu landmark. Satu giliran satu tingkat, dan lahan yang baru dibeli menunggu singgah berikutnya. Berhenti pas di Start: pilih satu lahan sendiri untuk naik satu tingkat.
@@ -100,7 +100,7 @@ Aturan tiap mode Satu! ada di `RULES` di `satu.ts`. Isi tangan pemain lain tidak
 - Kartu aksi: mulai dengan 1, paling banyak menyimpan 1, isinya rahasia. Daftarnya di `ACTIONS` (`server/src/juragan-data.ts`): Tolak, Bebas Sewa, Diskon, Akuisisi, Rebut Landmark, Bangun Kilat, Bebas Penjara, Langkah Pilihan, Gusur, Palak, Lapor. Panduan kartu per tema (`CardGuide`) bisa dibuka dari lobby, petak kartu, dan "Cara menang". Dapat dari petak kartu, atau saat lewat Start dengan tangan kosong.
 - Kartu pasif langsung berlaku: dapat atau bayar uang, patungan, pajak kekayaan, gaji, pindah petak, penjara, rumah roboh.
 - Tagihan lebih besar dari uang: pemain memilih menjual petak (0,8x sewanya) atau pinjam. Pinjam cuma sekali seumur permainan: semua uangnya jadi milik penagih, sisa tagihan lunas, uangnya 0. Kalau menjual semua petak pun tidak cukup dan pinjaman sudah dipakai, dia bangkrut: uangnya ke penagih, petaknya kembali ke bank. Kalau waktunya habis, petak dijual otomatis.
-- Tema baru: tambah satu entri di `THEMES`.
+- Tema baru: tambah satu entri di `THEMES`. Papannya ditulis per sisi sebagai teks, lihat `lay()`.
 
 ## Aturan Mahjong
 

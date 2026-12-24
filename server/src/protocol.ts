@@ -177,7 +177,7 @@ export interface JuraganView extends BaseView {
   dice: [number, number] | null;
   pot: number;
   card: string | null;
-  players: { id: string; pos: number; cash: number; /** cash + land + build */ worth: number; land: number; build: number; jailed: boolean; out: boolean; loaned: boolean; /** Menyimpan kartu aksi; isinya rahasia */ holding: boolean }[];
+  players: { id: string; pos: number; cash: number; /** cash + land + build */ worth: number; land: number; build: number; jailed: boolean; out: boolean; loaned: boolean; /** Menyimpan kartu aksi; isinya rahasia */ holding: boolean; /** Sewa petaknya sedang dobel */ boost: boolean }[];
   /** rent untuk listrik/air = pengali jumlah dadu */
   own: { tile: number; p: string; level: number; rent: number }[];
   /**

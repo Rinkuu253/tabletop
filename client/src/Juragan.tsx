@@ -1,19 +1,19 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { ACTIONS, BAIL, BOARD, buildCost, DRY, LANDMARK, levelName, OPEN_TAKE, JAIL, MAX_LEVEL, rentOf, SALARY, SIZE, stationRent, STEP, stepMs, TAX, THEMES, utilRent, type Theme } from "../../server/src/juragan-data";
+import { ACTIONS, BAIL, buildCost, DRY, LANDMARK, levelName, OPEN_TAKE, JAIL, MAX_LEVEL, rentOf, SALARY, SIZE, stationRent, STEP, stepMs, TAX, THEMES, utilRent, type Theme } from "../../server/src/juragan-data";
 import type { GameEvent, JuraganView, RoomView } from "../../server/src/protocol";
 import { Die } from "./Die";
 import type { JuraganFit, JuraganStage } from "./juragan3d";
 import { CELLS, spot } from "./juraganspot";
 import { Modal } from "./Modal";
-import { CardGuide, Defend, MyCard, PickSite, Steps, SwapCard } from "./MonopolyCards";
+import { CardGuide, Defend, isFull, MyCard, PickSite, Steps, SwapCard } from "./MonopolyCards";
 import { act } from "./net";
 import { calm, Frame, lastLine, nameIn, presence, sayLog, schedule, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
 import { piles } from "./uang";
 import { useStage } from "./useStage";
 
-const priceOf = (i: number) => { const t = BOARD[i]; return "price" in t ? t.price : 0; };
+const priceOf = (theme: Theme, i: number) => { const t = theme.board[i]; return "price" in t ? t.price : 0; };
 /** Listrik dan air: sewanya kelipatan jumlah dadu */
-const rentText = (own: JuraganView["own"][number]) => (BOARD[own.tile].t === "util" ? `${own.rent}x dadu` : String(own.rent));
+const rentText = (theme: Theme, own: JuraganView["own"][number]) => (theme.board[own.tile].t === "util" ? `${own.rent}x dadu` : String(own.rent));
 
 /** Memutar event dadu, langkah, dan kartu satu per satu supaya enak diikuti. */
 function usePlayback(view: RoomView, game: JuraganView) {
@@ -93,7 +93,7 @@ function useSolid(p: Shared, portrait: boolean) {
   const at = look ?? play.pos[game.turn] ?? 0, [r, c] = spot(at);
   const me = Math.max(0, p.seatNo(view.you));
   const scene = {
-    own: game.own.map((o) => ({ tile: o.tile, level: o.level, rent: BOARD[o.tile].t === "util" ? rentText(o) : `sewa ${o.rent}`, color: p.seatNo(o.p), name: view.seats.find((q) => q.id === o.p)?.name ?? "" })), pot: game.pot,
+    own: game.own.map((o) => ({ tile: o.tile, level: o.level, rent: theme.board[o.tile].t === "util" ? rentText(theme, o) : `sewa ${o.rent}`, color: p.seatNo(o.p), name: view.seats.find((q) => q.id === o.p)?.name ?? "" })), pot: game.pot,
     pawns: game.players.flatMap((x, color) => (x.out ? [] : [{ key: x.id, color, tile: play.pos[x.id] ?? x.pos, letter: (view.seats.find((q) => q.id === x.id)?.name[0] ?? "?").toUpperCase(), lit: x.id === game.turn && !game.winner }])),
     dice: (game.dice ?? [1, 1]) as [number, number], rolling: play.rolling, offer: play.busy ? null : game.offer?.tile ?? null,
     money: [...game.players.slice(me), ...game.players.slice(0, me)].map((x) => ({ name: p.nameOf(x.id), cash: play.cash[x.id], color: p.seatNo(x.id), lit: x.id === game.turn && !game.winner, out: x.out })),
@@ -167,7 +167,7 @@ function Camera(p: Shared & { width: number; height: number; cell: number }) {
 function MiniMap({ game, play, theme, seatNo, onLook, corner }: Shared & { onLook: (i: number) => void; corner: string }) {
   return (
     <div className={`minimap ${corner}`} role="group" aria-label="Peta papan">
-      {BOARD.map((_, i) => {
+      {theme.board.map((_, i) => {
         const [r, c] = spot(i);
         const own = game.own.find((o) => o.tile === i);
         const here = game.players.filter((p) => !p.out && play.pos[p.id] === i);
@@ -185,16 +185,16 @@ function Board({ view, game, theme, play, seatNo, nameOf, open, cell, children }
   const initial = (id: string) => view.seats.find((s) => s.id === id)?.name[0].toUpperCase();
   return (
     <div className="board" style={{ "--cell": `${cell}px` } as CSSProperties}>
-      {BOARD.map((t, i) => {
+      {theme.board.map((t, i) => {
         const [r, c] = spot(i);
         const own = game.own.find((o) => o.tile === i);
-        const price = priceOf(i);
+        const price = priceOf(theme, i);
         return (
           <button key={i} className={`sq ${t.t}${own ? ` own p${seatNo(own.p)}` : ""}${t.t === "prop" ? ` g${t.group}` : ""}`} style={{ gridRow: r + 1, gridColumn: c + 1 }}
             onClick={() => open(i)} aria-label={`${theme.tiles[i]}${own ? `, milik ${nameOf(own.p)}` : ""}`}>
             {t.t === "prop" && <span className="band">{own && Array.from({ length: own.level }, (_, k) => <i key={k} />)}</span>}
             <span className="nm">{theme.tiles[i]}</span>
-            {price > 0 && <span className="pr">{own ? <><b>{view.seats.find((q) => q.id === own.p)?.name}</b> {rentText(own)}</> : price}</span>}
+            {price > 0 && <span className="pr">{own ? <><b>{view.seats.find((q) => q.id === own.p)?.name}</b> {rentText(theme, own)}</> : price}</span>}
             {t.t === "tax" && <span className="pr">bayar {TAX}</span>}
             {t.t === "free" && game.pot > 0 && <span className="pr">kas {game.pot}</span>}
           </button>
@@ -219,10 +219,10 @@ function Board({ view, game, theme, play, seatNo, nameOf, open, cell, children }
 
 /** Apa untungnya tawaran ini, dalam satu kalimat */
 function gain(game: JuraganView, theme: Theme) {
-  const o = game.offer!, { tile, build } = o, t = BOARD[tile], own = game.own.find((x) => x.tile === tile), price = priceOf(tile);
+  const o = game.offer!, { tile, build } = o, t = theme.board[tile], own = game.own.find((x) => x.tile === tile), price = priceOf(theme, tile);
   if (o.sites.length) return "Pilih satu petakmu untuk naik satu tingkat";
   if (t.t !== "prop") return "Makin banyak yang sejenis, makin mahal sewanya";
-  const set = BOARD.flatMap((x, i) => (x.t === "prop" && x.group === t.group ? [i] : [])), mine = set.filter((i) => i === tile || game.own.find((x) => x.tile === i)?.p === game.turn), full = mine.length === set.length;
+  const set = theme.board.flatMap((x, i) => (x.t === "prop" && x.group === t.group ? [i] : [])), mine = set.filter((i) => i === tile || game.own.find((x) => x.tile === i)?.p === game.turn), full = mine.length === set.length;
   const level = own?.level ?? 0, next = rentOf(price, build || level, full) * game.heat;
   return build ? `Jadi ${levelName(theme, build)}, sewa naik dari ${own!.rent} jadi ${next}` : `Sewanya ${next}${full ? ", satu warna lengkap" : `${level ? ", bangunannya ikut" : ""}. Punyamu jadi ${mine.length} dari ${set.length} warna ini`}`;
 }
@@ -289,7 +289,7 @@ function Rules({ view, game, theme, cards, close }: Shared & { close: () => void
         <li>Berhenti di {theme.tiles[JAIL]}: angka kembar hangus, giliran pindah.</li>
         <li>Punya semua petak satu warna: sewanya dobel.</li>
         <li><b>Ambil alih:</b> habis bayar sewa, petaknya boleh langsung diambil dengan 1,5x sewa tadi, bangunannya ikut. Berlaku sampai {OPEN_TAKE} {theme.house}; 3 {theme.house} dan {theme.landmark} cuma bisa diambil dengan kartu.</li>
-        <li><b>Kartu aksi:</b> mulai dengan 1 kartu, dan paling banyak menyimpan 1. Dapat lagi dari petak {theme.tiles[2]}, atau tiap lewat {theme.tiles[0]} kalau tanganmu kosong. Kartu lain di {theme.tiles[2]} langsung kena. <button className="link inline" onClick={cards}>Lihat semua kartu</button></li>
+        <li><b>Kartu aksi:</b> mulai dengan 1 kartu, dan paling banyak menyimpan 1. Dapat lagi dari petak {theme.chance}, atau tiap lewat {theme.tiles[0]} kalau tanganmu kosong. Kartu lain di {theme.chance} langsung kena. <button className="link inline" onClick={cards}>Lihat semua kartu</button></li>
         <li><b>Uang tidak cukup:</b> jual petak (laku 0,8x sewanya), atau pinjam sekali seumur permainan: semua uangmu ke lawan dan kamu jadi 0. Kalau keduanya tidak bisa menutup, kamu bangkrut: petakmu hilang dan uangmu ke yang menagih.</li>
         <li>Lewat {theme.tiles[0]} dapat {SALARY}.</li>
       </ul>
@@ -316,7 +316,7 @@ function Players({ view, game, play, nameOf }: Shared) {
         const active = game.turn === p.id && !game.winner;
         return (
           <li key={p.id} className={`${active ? "active" : ""}${p.out ? " out" : ""}`} data-seat={p.id}>
-            <i className={`dot p${k}`} /><span className="who">{nameOf(p.id)}{p.id === rich && CROWN}{p.holding && <i className="held" role="img" aria-label="Menyimpan kartu aksi" />}</span>
+            <i className={`dot p${k}`} /><span className="who">{nameOf(p.id)}{p.id === rich && CROWN}{p.boost && <em className="boost">sewa 2x</em>}{p.holding && <i className="held" role="img" aria-label="Menyimpan kartu aksi" />}</span>
             <b>{p.out ? "bangkrut" : <><Cash n={play.cash[p.id]} />{play.cash[p.id]}</>}</b>
             <small>{p.out ? "" : presence(s) ? presence(s) : p.jailed ? "tertahan" : <><span className="lots">{game.own.filter((o) => o.p === p.id).length} petak, </span>total {p.worth}</>}</small>
             {active && <Timer game={game} />}
@@ -379,7 +379,7 @@ function Debt({ view, game, theme, nameOf, close }: Shared & { close: () => void
       {d.sell.length > 0 && <p><b>Jual petak</b> beserta bangunannya, laku 0,8x sewanya:</p>}
       <ul className="builds sell">
         {[...d.sell].sort((a, b) => a.price - b.price).map(({ tile, price }) => {
-          const own = game.own.find((o) => o.tile === tile), t = BOARD[tile];
+          const own = game.own.find((o) => o.tile === tile), t = theme.board[tile];
           return (
             <li key={tile}>
               <span className={`jr-tag${t.t === "prop" ? ` g${t.group}` : ""}`}>{theme.tiles[tile]}{own?.level ? <small> {levelName(theme, own.level)}</small> : ""}</span>
@@ -393,12 +393,12 @@ function Debt({ view, game, theme, nameOf, close }: Shared & { close: () => void
 }
 
 function TileSheet({ game, theme, nameOf, cards, i, close }: Shared & { i: number; close: () => void }) {
-  const t = BOARD[i], own = game.own.find((o) => o.tile === i), price = priceOf(i);
+  const t = theme.board[i], own = game.own.find((o) => o.tile === i), price = priceOf(theme, i);
   const about = { start: "Lewat sini dapat gaji. Berhenti pas di sini: boleh bangun satu tingkat di petakmu yang mana saja.", jail: "Berhenti di sini: angka kembar hangus. Kalau cuma lewat, aman. Kalau tertahan: bayar, atau dapat angka kembar.", free: `Ambil semua uang kas: ${game.pot}.`, gotojail: `Langsung ke ${theme.tiles[JAIL]}.`, card: "Ambil satu kartu.", tax: `Bayar ${TAX} ke kas.`, prop: "", station: "", util: "Sewanya kelipatan jumlah dadu yang keluar." }[t.t];
-  const full = t.t === "prop" && !!own && BOARD.every((x, k) => x.t !== "prop" || x.group !== t.group || game.own.find((o) => o.tile === k)?.p === own.p);
+  const full = isFull(theme, game, i);
   const rows: [string, number][] = t.t === "prop"
     ? Array.from({ length: MAX_LEVEL + 1 }, (_, k): [string, number] => [k ? levelName(theme, k) : "Lahan kosong", rentOf(price, k, full)])
-    : t.t === "station" ? [1, 2, 3, 4].map((n): [string, number] => [`Punya ${n}`, stationRent(n)])
+    : t.t === "station" ? theme.board.filter((x) => x.t === "station").map((_, k): [string, number] => [`Punya ${k + 1}`, stationRent(k + 1)])
     : t.t === "util" ? [1, 2].map((n): [string, number] => [`Punya ${n}`, utilRent(n)]) : [];
   return (
     <Sheet label={theme.tiles[i]} close={close}>
@@ -407,7 +407,7 @@ function TileSheet({ game, theme, nameOf, cards, i, close }: Shared & { i: numbe
       {t.t === "card" && <button className="btn primary" onClick={cards}>Lihat semua kartu dan efeknya</button>}
       {price > 0 && <p>Harga {price}. {own ? `Milik ${nameOf(own.p)}.` : "Belum ada pemilik."}</p>}
       {own && t.t === "prop" && <Steps level={own.level} theme={theme} />}
-      {rows.length > 0 && <table><tbody>{rows.map(([n, v]) => <tr key={n} className={own?.rent === v * game.heat ? "on" : ""}><td>{n}</td><td>{v * game.heat}{t.t === "util" ? "x dadu" : ""}</td></tr>)}</tbody></table>}
+      {rows.length > 0 && <table><tbody>{rows.map(([n, v]) => <tr key={n} className={own && (t.t === "prop" ? n === (own.level ? levelName(theme, own.level) : "Lahan kosong") : own.rent === v * game.heat) ? "on" : ""}><td>{n}</td><td>{v * game.heat}{t.t === "util" ? "x dadu" : ""}</td></tr>)}</tbody></table>}
       {t.t === "prop" && <p className="muted">{full ? "Satu warna sudah lengkap, jadi sewanya dobel. " : "Kalau satu warna lengkap, semua sewa ini dobel. "}Tiap pemiliknya berhenti di sini boleh naik satu tingkat: {buildCost(price, 1)} per {theme.house}, {buildCost(price, LANDMARK)} untuk {theme.landmark}.</p>}
     </Sheet>
   );

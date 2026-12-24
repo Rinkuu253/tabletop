@@ -1,7 +1,7 @@
 // Papan Monopoly 3D: petak bergambar, bangunan yang jatuh ke lahannya, pion berhuruf, dan dua dadu.
 import { BoxGeometry, ConeGeometry, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, type Material, Object3D, ShadowMaterial, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { BOARD, LANDMARK, TAX, type Theme } from "../../server/src/juragan-data";
+import { LANDMARK, SIZE, TAX, type Theme } from "../../server/src/juragan-data";
 import { CELLS, SIDE, spot } from "./juraganspot";
 import { canvasTexture, FONT, kit, loop, paper } from "./kit3d";
 import { COLORS, die3d, textIn, troop } from "./pieces3d";
@@ -24,6 +24,7 @@ export interface JuraganStage extends Fits { draw(s: JuraganScene): void; /** Pe
 /** Lebar petak di layar kalau seluruh papan terlihat, dan letak tulisan tengah papan */
 export interface JuraganFit { cell: number; x: number; y: number }
 
+const FELT: Record<Theme["id"], string> = { normal: "#1f6b57", wni: "#8c3a2b", it: "#1f4272", corporate: "#4a4560" };
 const GROUPS = ["#8a5a34", "#2f9fb8", "#c2408f", "#e07b1a", "#d9381e", "#d9a514", "#2b8449", "#2f6fc4"];
 /** Lebar petak dalam satuan three.js; papannya selalu 14 satuan */
 const S = 14 / CELLS;
@@ -31,15 +32,15 @@ const S = 14 / CELLS;
 const OFF: [number, number][] = [[0.84, 0.62], [0.16, 0.62], [0.84, 0.3], [0.16, 0.3], [0.5, 0.5], [0.5, 0.24]];
 
 function paint(g: CanvasRenderingContext2D, theme: Theme, s: JuraganScene) {
-  g.fillStyle = "#1f6b57"; g.fillRect(0, 0, CELLS, CELLS);
-  // Tengah papan: kain hijau dengan bingkai emas dan nama temanya
+  g.fillStyle = FELT[theme.id]; g.fillRect(0, 0, CELLS, CELLS);
+  // Tengah papan: kain warna temanya dengan bingkai emas dan nama temanya
   g.strokeStyle = "#e9bd55"; g.lineWidth = 0.05; g.strokeRect(1.25, 1.25, CELLS - 2.5, CELLS - 2.5);
   g.save(); g.translate(CELLS / 2, CELLS / 2); g.fillStyle = "rgb(255 255 255 / .07)";
   for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.ellipse(0, -2.2, 0.62, 1.6, 0, 0, 7); g.fill(); }
   g.restore();
   g.fillStyle = "#ffe9b0"; textIn(g, "MONOPOLY", CELLS / 2, 2.1, 7, 1, 1.05);
   g.fillStyle = "#d5efe4"; textIn(g, theme.name, CELLS / 2, 3.25, 7, 1, 0.42, 700);
-  BOARD.forEach((t, i) => {
+  theme.board.forEach((t, i) => {
     const [r, c] = spot(i), own = s.own.find((o) => o.tile === i), x = c + 0.5;
     g.save(); g.beginPath(); g.rect(c, r, 1, 1); g.clip();
     const bg = { start: "#c9efc6", jail: "#f7d2c6", gotojail: "#f7d2c6", card: "#e6d8f5", tax: "#f3e3c0", free: "#cfe4f7", station: "#dfe6ee", util: "#e3eef0", prop: "#fffaf0" }[t.t];
@@ -220,7 +221,7 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
       if (!p) return null;
       // Sentuhan di bingkai papan dihitung ke petak terdekat
       const cellOf = (n: number) => { const q = n / S; return q < -0.4 || q > CELLS + 0.4 ? -1 : Math.max(0, Math.min(SIDE, Math.floor(q))); }, x = cellOf(p.x), z = cellOf(p.z);
-      const i = BOARD.findIndex((_, n) => { const [r, col] = spot(n); return x === col && z === r; });
+      const i = Array.from({ length: SIZE }, (_, n) => spot(n)).findIndex(([r, col]) => x === col && z === r);
       return i < 0 ? null : i;
     },
     draw(s) {
