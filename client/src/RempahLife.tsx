@@ -6,16 +6,17 @@ import { gridOf, type RempahMap } from "../../server/src/rempah-map";
 import { Die } from "./Die";
 import { calm } from "./parts";
 import { viewOf, type Box, type XY } from "./RempahCamera";
+import { Homes } from "./RempahGrow";
 
 /** Tanpa sentuhan selama ini, semua gerakan suasana berhenti supaya baterai tidak terbuang */
 const SLEEP_MS = 120_000;
 const EDGE_MS = 1700, REST_MS = 1400;
 
-/** 0 pagi, 1 siang, 2 sore, 3 malam. Makin dekat ada yang menang, makin larut */
-export const hourOf = (game: RempahView) => {
-  const p = Math.max(...game.players.map((x, i) => (game.extra.team ? game.players.reduce((a, y, k) => a + (k % 2 === i % 2 ? y.points : 0), 0) : x.points))) / game.goal;
-  return p >= 0.85 ? 3 : p >= 0.65 ? 2 : p >= 0.4 ? 1 : 0;
-};
+/** Waktu di papan berganti tiap sekian giliran. Hiasan saja */
+export const TURNS_PER_TIME = 4;
+export const TIMES = ["Pagi", "Siang", "Senja", "Malam"];
+/** 0 pagi, 1 siang, 2 senja, 3 malam, lalu berulang */
+export const hourOf = (game: RempahView) => Math.floor(Math.max(0, game.turnNo - 1) / TURNS_PER_TIME) % TIMES.length;
 
 export function useAsleep() {
   const [asleep, set] = useState(false);
@@ -61,7 +62,8 @@ export function pathOf(game: RempahView, p: string): { at: XY[]; sea: boolean[] 
 }
 
 /** Pedagang yang bolak-balik di jalurnya: gerobak di darat, perahu di laut */
-function Trader({ view, path, seat, u, asleep }: { view: Box; path: { at: XY[]; sea: boolean[] }; seat: number; u: number; asleep: boolean }) {
+/** `second`: pedagang kedua di jalur yang sudah panjang, berangkat dari tengah perjalanan */
+function Trader({ view, path, seat, u, asleep, second = false }: { view: Box; path: { at: XY[]; sea: boolean[] }; seat: number; u: number; asleep: boolean; second?: boolean }) {
   const box = useRef<HTMLDivElement>(null), face = useRef<HTMLDivElement>(null), boat = useRef<HTMLElement>(null), cart = useRef<HTMLElement>(null);
   const runs = useRef<Animation[]>([]), left = useRef<{ key: string; t: number } | null>(null), key = `${path.at.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ")}`;
   useLayoutEffect(() => {
@@ -83,7 +85,7 @@ function Trader({ view, path, seat, u, asleep }: { view: Box; path: { at: XY[]; 
       t += EDGE_MS + (i === n - 1 || i === 2 * n - 1 ? REST_MS : 0);
     });
     for (const k of [move, turn, sail, roll]) k.push({ ...k.at(-1)!, offset: 1 });
-    const opt = { duration: total, iterations: calm() ? 1 : Infinity };
+    const opt = { duration: total, iterations: calm() ? 1 : Infinity, iterationStart: second ? 0.5 : 0 };
     runs.current = ([[box, move], [face, turn], [boat, sail], [cart, roll]] as const).map(([el, k]) => el.current!.animate(k, opt));
     if (calm()) runs.current.forEach((r) => { r.pause(); r.currentTime = EDGE_MS / 2; });
     // Papannya diperbesar di tengah jalan: lanjutkan dari tempat yang sama
@@ -145,6 +147,13 @@ function Banners({ view, game, u, seatOf, nameOf }: { view: Box; game: RempahVie
   return <>{list.map((b) => <div key={b.n} className="rp-banner" style={{ left: (verts[b.v].x - view.x) * u, top: (verts[b.v].y - view.y) * u, "--pc": `var(--s${seatOf(b.p)})`, "--u": `${u}px` } as CSSProperties}><i /><b>{nameOf(b.p)}{b.big ? ": bandar!" : ""}</b></div>)}</>;
 }
 
+/** Keterangan waktu di pojok papan */
+export const Clock = ({ hour }: { hour: number }) => (
+  <span key={hour} className="rp-clock" role="status">
+    <svg viewBox="0 0 24 24" aria-hidden="true">{hour === 3 ? <path d="M15 3a9 9 0 1 0 6 13A8 8 0 0 1 15 3z" fill="#ffe680" /> : <><circle cx="12" cy={hour === 1 ? 12 : 15} r="6" fill={hour === 2 ? "#ff8a3d" : "#ffd34d"} />{hour === 1 ? <path d="M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2" /> : <path d="M2 19h20M12 3v4M4 8l2.500 2.500M20 8l-2.500 2.500" />}</>}</svg>
+    {TIMES[hour]}
+  </span>
+);
 export interface Throw { n: number; dice: [number, number]; seat: number; still: boolean }
 /** Dadu dilempar ke tengah papan dari sisi pemainnya */
 export const Dice = ({ roll }: { roll: Throw }) => (
@@ -161,7 +170,9 @@ export function Life({ game, u, asleep, seatOf, nameOf }: { game: RempahView; u:
   return (
     <div className="rp-life" aria-hidden="true">
       <Critters view={view} map={game.map} u={u} asleep={asleep} />
+      <Homes view={view} game={game} u={u} seatOf={seatOf} />
       {paths.map(({ p, path }) => path.sea.length > 0 && <Trader key={p} view={view} path={path} seat={seatOf(p)} u={u} asleep={asleep} />)}
+      {!calm() && paths.map(({ p, path }) => path.sea.length > 4 && <Trader key={`2${p}`} view={view} path={path} seat={seatOf(p)} u={u} asleep={asleep} second />)}
       <Banners view={view} game={game} u={u} seatOf={seatOf} nameOf={nameOf} />
     </div>
   );

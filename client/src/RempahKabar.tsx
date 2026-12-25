@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { CARDS, HAP_EVERY, HAPS, RARITY, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type CardId, type HapId, type QuestId } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
-import { nameIn } from "./parts";
+import { nameIn, useNewEvents } from "./parts";
+import { play } from "./sound";
 
 const INK = { stroke: "#1b1512", strokeWidth: 1.8, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 const HAP_ART: Record<HapId, ReactNode> = {
@@ -36,6 +37,7 @@ export const Pic = ({ hap, quest }: { hap?: HapId; quest?: QuestId }) => <svg cl
 const CardPic = ({ id }: { id: CardId }) => (
   <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="4" width="30" height="40" rx="5" fill={CARDS[id].rarity === "langka" ? "#ffd34d" : CARDS[id].rarity === "jarang" ? "#c3b3f2" : "#bfe0ff"} {...INK} /><path d="M24 14l3.200 6.800 7.300.800-5.500 5 1.600 7.400L24 30l-6.600 4 1.600-7.400-5.500-5 7.300-.8z" fill="#fff" {...INK} /></svg>
 );
+const Flag = () => <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 45V5" fill="none" {...INK} strokeWidth="3.400" /><path d="M13 7c9-5 15 5 27 0v20c-12 5-18-5-27 0z" fill="#e5533a" {...INK} /><path d="M26 11l2 4.200 4.600.600-3.400 3.100.900 4.600-4.100-2.300-4.100 2.300.900-4.600-3.400-3.100 4.600-.6z" fill="#ffd34d" {...INK} strokeWidth="1.300" /></svg>;
 /** Ubin aturan di lobby */
 const Head = ({ x, c }: { x: number; c: string }) => <><path d={`M${x - 8} 40c0-9 3-13 8-13s8 4 8 13z`} fill={c} {...INK} /><circle cx={x} cy="20" r="6" fill="#f0b98c" {...INK} /></>;
 export const EXTRA_ART = {
@@ -77,12 +79,13 @@ export function KabarSheet({ view, game, onClose }: { view: RoomView; game: Remp
 }
 
 /** Pengumuman singkat di tengah papan: peristiwa baru, atau misi yang tuntas. Tidak menahan permainan */
-export function KabarSplash({ view, game, busy }: { view: RoomView; game: RempahView; busy: boolean }) {
+export function KabarSplash({ view, game, busy, close }: { view: RoomView; game: RempahView; busy: boolean; close: { p: string; left: number; seat: number }[] }) {
   const [list, setList] = useState<{ key: string; pic: ReactNode; tag: string; title: string; about: string; seat?: number; rare?: string }[]>([]);
   const all = [
     ...(game.next ? [{ key: `next${game.round}`, pic: <Pic hap={game.next.id} />, tag: `Putaran depan, ${RARITY[HAPS[game.next.id].rarity].name.toLowerCase()}`, title: hapName(game.next), about: hapAbout(game.next) }] : []),
     ...(game.now ? [{ key: `now${game.round}`, pic: <Pic hap={game.now.id} />, tag: "Mulai sekarang", title: hapName(game.now), about: hapAbout(game.now) }] : []),
     ...game.players.flatMap((p, seat) => (p.quest?.done ? [{ key: `quest${p.id}`, pic: <Pic quest={p.quest.id} />, tag: p.id === view.you ? "Misimu tuntas" : `Misi ${nameIn(view, p.id)} tuntas`, title: QUESTS[p.quest.id].name, about: `Dapat ${QUEST_POINTS} poin.`, seat }] : [])),
+    ...close.map((c) => { const who = c.p === view.you ? "Kamu" : nameIn(view, c.p); return { key: `near${c.p}`, pic: <Flag />, tag: "Hampir menang", title: game.extra.team ? `${c.seat % 2 === game.players.findIndex((p) => p.id === view.you) % 2 ? "Timmu" : "Tim lawan"} tinggal ${c.left} poin` : `${who} tinggal ${c.left} poin`, about: c.p === view.you ? "Sedikit lagi. Cari poin terakhirmu!" : "Cegat sebelum terlambat: tahan barangnya atau kirim perompak.", seat: c.seat }; }),
   ];
   const known = useRef<Set<string> | null>(null), keys = all.map((x) => x.key).join();
   // Kartu yang baru masuk tangan ikut diumumkan, dengan warna sesuai langkanya
@@ -102,10 +105,17 @@ export function KabarSplash({ view, game, busy }: { view: RoomView; game: Rempah
     // Yang sudah ada saat layar dibuka tidak diumumkan lagi
     if (old) setList((x) => [...x, ...all.filter((y) => !old.has(y.key))]);
   }, [keys, busy]);
+  // Kartu yang dimainkan orang lain dijelaskan satu kalimat, supaya tidak perlu buka Panduan
+  useNewEvents(view, (e) => {
+    if (e.t !== "log" || e.p === view.you) return;
+    const name = /^\{p\} pakai kartu (.+)$/.exec(e.text)?.[1], id = name && (Object.keys(CARDS) as CardId[]).find((k) => CARDS[k].name === name);
+    if (id) setList((x) => [...x, { key: `used${++seq.current}`, pic: <CardPic id={id} />, tag: `${nameIn(view, e.p)} memakai`, title: CARDS[id].name, about: CARDS[id].about, rare: CARDS[id].rarity }]);
+  });
   const top = list[0];
   useEffect(() => {
     if (!top) return;
-    const t = setTimeout(() => setList((x) => x.slice(1)), 3000);
+    if (top.key.startsWith("near")) play("turn");
+    const t = setTimeout(() => setList((x) => x.slice(1)), 4000);
     return () => clearTimeout(t);
   }, [top]);
   return top ? <div key={top.key} className={`rp-splash${top.rare ? ` card ${top.rare}` : ""}`} role="status" style={top.seat === undefined ? undefined : ({ "--pc": `var(--s${top.seat})` } as CSSProperties)}>{top.pic}<div><small>{top.tag}</small><b>{top.title}</b><p>{top.about}</p></div></div> : null;

@@ -26,6 +26,8 @@ export interface Size {
   decks: number;
   /** Poin untuk menang; yang pertama jadi bawaan */
   goals: number[];
+  /** Target untuk main panjang; buah, kartu, dan batas putarannya ikut diperbanyak */
+  long: number[];
   /** Lewat putaran ini, poin terbanyak yang menang */
   last: number;
 }
@@ -34,25 +36,25 @@ export const SIZES: Record<SizeId, Size> = {
     name: "Kecil", about: "Satu daratan, 20 petak. Cepat rebutan tempat, cocok untuk main singkat. Sampai 4 pemain.", seats: 4, cols: 6, rows: 6, per: 4, own: 1, any: 2,
     nums: { 2: 1, 3: 2, 4: 2, 5: 3, 6: 2, 8: 2, 9: 3, 10: 2, 11: 2, 12: 1 },
     shapes: ["Pulau Camar", "Pulau Penyu", "Pulau Kelapa", "Pulau Karang"].map((name) => ({ name, isles: [20] })),
-    stock: { jalur: 15, kampung: 5, bandar: 4 }, decks: 1, goals: [8, 6, 10], last: 60,
+    stock: { jalur: 15, kampung: 5, bandar: 4 }, decks: 1, goals: [8, 6, 10], long: [13, 16], last: 60,
   },
   sedang: {
     name: "Sedang", about: "Satu daratan, 25 petak. Ukuran biasa. Sampai 4 pemain.", seats: 4, cols: 7, rows: 7, per: 5, own: 1, any: 3,
     nums: { 2: 1, 3: 3, 4: 3, 5: 3, 6: 3, 8: 3, 9: 3, 10: 3, 11: 2, 12: 1 },
     shapes: ["Tanah Muson", "Tanah Hulu", "Tanah Kembang", "Tanah Lontar"].map((name) => ({ name, isles: [25] })),
-    stock: { jalur: 18, kampung: 6, bandar: 5 }, decks: 1, goals: [10, 8, 13], last: 60,
+    stock: { jalur: 18, kampung: 6, bandar: 5 }, decks: 1, goals: [10, 8, 13], long: [16, 20], last: 60,
   },
   besar: {
     name: "Besar", about: "Kepulauan, 35 petak. Ada laut yang diseberangi dan pulau untuk dirintis. Sampai 6 pemain.", seats: 6, cols: 8, rows: 9, per: 7, own: 1, any: 4,
     nums: { 2: 1, 3: 3, 4: 4, 5: 5, 6: 4, 8: 4, 9: 5, 10: 4, 11: 3, 12: 2 },
     shapes: [{ name: "Enam Saudara", isles: [7, 6, 6, 6, 5, 5] }, { name: "Benua Tengah", isles: [15, 6, 5, 5, 4] }, { name: "Tiga Daratan", isles: [11, 10, 9, 5] }, { name: "Untaian Panjang", isles: [8, 7, 6, 5, 5, 4] }],
-    stock: { jalur: 24, kampung: 8, bandar: 6 }, decks: 1.5, goals: [14, 11, 18], last: 80,
+    stock: { jalur: 24, kampung: 8, bandar: 6 }, decks: 1.5, goals: [14, 11, 18], long: [22, 26], last: 80,
   },
   kerajaan: {
     name: "Kerajaan", about: "Kepulauan raksasa, 60 petak. Aturannya sama dengan Besar, tapi siapkan waktu yang panjang. Sampai 6 pemain.", seats: 6, cols: 10, rows: 12, per: 12, own: 2, any: 5,
     nums: { 2: 3, 3: 6, 4: 7, 5: 7, 6: 7, 8: 7, 9: 7, 10: 7, 11: 6, 12: 3 },
     shapes: [{ name: "Kerajaan Raya", isles: [24, 9, 8, 7, 6, 6] }, { name: "Dua Mahkota", isles: [17, 16, 8, 7, 6, 6] }, { name: "Seribu Pulau", isles: [9, 8, 8, 7, 7, 6, 5, 5, 5] }, { name: "Tiga Kesultanan", isles: [14, 13, 13, 8, 7, 5] }],
-    stock: { jalur: 34, kampung: 11, bandar: 9 }, decks: 2, goals: [20, 15, 26], last: 100,
+    stock: { jalur: 34, kampung: 11, bandar: 9 }, decks: 2, goals: [20, 15, 26], long: [34, 42], last: 100,
   },
 };
 export const SIZE_IDS = Object.keys(SIZES) as SizeId[];
@@ -60,13 +62,20 @@ export const SIZE_IDS = Object.keys(SIZES) as SizeId[];
 export interface Extra { events: boolean; quests: boolean; /** Dua tim, duduk selang-seling */ team: boolean }
 export const PLAIN: Extra = { events: false, quests: false, team: false };
 /** Target poin gabungan satu tim yang isinya n orang */
+/** Aturan ukuran untuk target ini. Di atas target biasa, buah dan batas putarannya diperbanyak sebanding, supaya targetnya bisa dicapai */
+export function sizeFor(size: SizeId, goal = 0): Size {
+  const z = SIZES[size];
+  if (goal <= Math.max(...z.goals)) return z;
+  const f = goal / z.goals[0], more = (n: number) => Math.round(n * f);
+  return { ...z, stock: { jalur: more(z.stock.jalur), kampung: more(z.stock.kampung), bandar: more(z.stock.bandar) }, decks: z.decks * f, last: z.last * 3 };
+}
 export const teamGoal = (goal: number, n: number) => Math.round(goal * (n > 2 ? 2.4 : 1.7));
 /** Paling banyak barang yang dikirim ke teman setim dalam satu giliran */
 export const SEND_MAX = 3;
 /** Mode di lobby: ukuran, target poin, lalu huruf aturan tambahan. "sedang-10", atau "besar-14-pmt" dengan peristiwa, misi, dan tim */
 export const rempahMode = (size: SizeId, goal: number, x: Extra = PLAIN) => { const keys = `${x.events ? "p" : ""}${x.quests ? "m" : ""}${x.team ? "t" : ""}`; return `${size}-${goal}${keys && `-${keys}`}`; };
 const ONOFF = [false, true];
-export const REMPAH_MODES = ONOFF.flatMap((team) => ONOFF.flatMap((quests) => ONOFF.flatMap((events) => [...SIZE_IDS].sort((a, b) => Number(b === "sedang") - Number(a === "sedang")).flatMap((s) => SIZES[s].goals.map((g) => rempahMode(s, g, { events, quests, team }))))));
+export const REMPAH_MODES = ONOFF.flatMap((team) => ONOFF.flatMap((quests) => ONOFF.flatMap((events) => [...SIZE_IDS].sort((a, b) => Number(b === "sedang") - Number(a === "sedang")).flatMap((s) => [...SIZES[s].goals, ...SIZES[s].long].map((g) => rempahMode(s, g, { events, quests, team }))))));
 export function readRempah(mode: string): { size: SizeId; goal: number; extra: Extra } {
   const [size, goal, keys = ""] = (REMPAH_MODES.includes(mode) ? mode : REMPAH_MODES[0]).split("-");
   return { size: size as SizeId, goal: Number(goal), extra: { events: keys.includes("p"), quests: keys.includes("m"), team: keys.includes("t") } };
@@ -260,7 +269,7 @@ export const CARDS: Record<CardId, { name: string; n: number; rarity: Rarity; ab
 export const total = (g: Goods) => g.reduce((a, b) => a + b, 0);
 export const covers = (have: Goods, cost: Goods) => cost.every((n, i) => have[i] >= n);
 /** Banyaknya kartu ini di tumpukan */
-export const cardCount = (c: CardId, size: SizeId) => (CARDS[c].sizes && !CARDS[c].sizes!.includes(size) ? 0 : Math.round(CARDS[c].n * SIZES[size].decks));
+export const cardCount = (c: CardId, size: SizeId, decks = SIZES[size].decks) => (CARDS[c].sizes && !CARDS[c].sizes!.includes(size) ? 0 : Math.round(CARDS[c].n * decks));
 
 // ---------- peristiwa ----------
 

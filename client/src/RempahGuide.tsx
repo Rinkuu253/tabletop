@@ -142,7 +142,8 @@ const TABS: { id: string; name: string; body: (goal: number, size: SizeId, extra
     <p>Makin banyak batang di bawah angkanya, makin sering panen. Angka merah, 6 dan 8, yang paling sering.</p>
     <ul>
       <li>Untuk kampung awal, cari titik yang dikelilingi tiga petak dengan barang berbeda dan angka yang ramai.</li>
-      <li>Langitnya petunjuk: pagi di awal, sore dan malam berarti sudah ada yang dekat dengan kemenangan.</li>
+      <li>Waktu di papan berganti tiap 4 giliran: pagi, siang, senja, malam. Cuma suasana, tidak mengubah aturan.</li>
+      <li>Tepi papan menyala jingga berarti ada yang tinggal 2 poin lagi.</li>
       <li>Kayu, garam, dan padi penting di awal untuk jalur dan kampung. Cengkih dan pala baru terasa saat membangun bandar.</li>
       <li>Kalau satu barangmu melimpah, kejar pelabuhan 2:1 barang itu.</li>
       <li>Di peta kepulauan, pulau yang masih kosong bernilai lebih: kampung pertama di sana dihitung 2 poin.</li>

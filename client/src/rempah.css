@@ -92,6 +92,26 @@
 .rp-weather.patroli, .rp-weather.gotong { background: linear-gradient(rgb(60 130 220 / .14), transparent 50%); } .rp-weather.patroli i { top: 6%; width: 18px; height: 18px; border-radius: 50%; background: rgb(255 255 255 / .85); box-shadow: 0 0 20px 8px rgb(140 200 255 / .65); animation: rp-beam 4s ease-in-out infinite alternate; } @keyframes rp-beam { from { transform: translateX(-12vw); opacity: .35; } to { transform: translateX(30vw); opacity: 1; } }
 .asleep .rp-weather i, .asleep .rp-weather::after { animation-play-state: paused; }
 
+/* ---------- pulau yang tumbuh ---------- */
+.rp-yard { stroke: #2a1c12; stroke-width: .022; stroke-linejoin: round; pointer-events: none; animation: rp-in .9s; }
+.rp-home { position: absolute; width: 0; height: 0; }
+.rp-home i { position: absolute; left: calc(var(--u) * .1); top: calc(var(--u) * -.36); width: calc(var(--u) * .14); height: calc(var(--u) * .14); border-radius: 50%; background: rgb(255 255 255 / .85); opacity: 0; animation: rp-smoke 3.600s ease-out infinite; } .rp-home i:nth-of-type(2) { animation-delay: -1.800s; }
+@keyframes rp-smoke { 0% { transform: translate(0, 0) scale(.5); opacity: 0; } 25% { opacity: .85; } 100% { transform: translate(calc(var(--u) * .22), calc(var(--u) * -.5)) scale(1.9); opacity: 0; } }
+.rp-home svg { position: absolute; width: calc(var(--u) * .56); height: calc(var(--u) * .56); animation: rp-bob 1.800s ease-in-out infinite alternate; } .rp-home svg > * { stroke: #1b130c; stroke-width: 2.200; stroke-linejoin: round; } .rp-home .sail { fill: var(--pc); } .rp-home .hull { fill: #b87b3f; }
+.asleep :is(.rp-home i, .rp-home svg, .rp-tense) { animation-play-state: paused; }
+
+/* ---------- panen ---------- */
+.rp-cheer { fill: none; stroke-width: .09; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: rp-ripple .85s ease-out both; }
+.rp-plus { font-size: .46px; font-weight: 800; text-anchor: middle; stroke: #fff; stroke-width: .11; paint-order: stroke; stroke-linejoin: round; pointer-events: none; transform-box: fill-box; animation: rp-plus 1.200s ease-out both; } @keyframes rp-plus { 0% { transform: translateY(.2px); opacity: 0; } 25% { transform: translateY(-.12px); opacity: 1; } 100% { transform: translateY(-.34px); opacity: 1; } }
+
+/* ---------- hampir menang ---------- */
+.rp-tense { position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 70px 14px rgb(255 120 30 / .75); animation: rp-tense 1.600s ease-in-out infinite alternate; } @keyframes rp-tense { from { opacity: .3; } to { opacity: 1; } }
+.rp-players li.near { box-shadow: 0 0 0 3px #ffb52e, 0 0 14px #ff8a1e; }
+.rempah .rp-players .badges em.last { background: #c22410; color: #fff; }
+.short .rp-players .badges { display: none; } .short .rp-players li.near .info-line { color: #c22410; font-weight: 800; }
+
+.rp-clock { position: absolute; left: 8px; bottom: 8px; z-index: 4; display: flex; align-items: center; gap: 6px; padding: 4px 11px 4px 8px; border-radius: 99px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 800; box-shadow: 0 2px 8px rgb(0 0 0 / .3); pointer-events: none; animation: rp-in 1.200s; } .rp-clock svg { width: 20px; height: 20px; stroke: var(--ink); stroke-width: 1.600; stroke-linecap: round; }
+
 /* ---------- mode tim ---------- */
 .rempah .rp-players.team { display: grid; grid-auto-flow: row; gap: 5px; } .rp-players.team.n2 { grid-template-columns: minmax(66px, .8fr) repeat(2, minmax(0, 1fr)); } .rp-players.team.n3 { grid-template-columns: minmax(60px, .8fr) repeat(3, minmax(0, 1fr)); }
 .rempah .rp-players.team li { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .rp-players.team.n2 li:not(.side) .who { grid-column: 1; } .rp-players.team.n3 li:not(.side) .who { grid-column: 1 / -1; grid-row: 1; } .rp-players.team.n3 .info-line { grid-column: 1; grid-row: 2; align-self: center; } .rp-players.team.n3 li:not(.side) b { grid-column: 2; grid-row: 2; } .rp-players.team li:not(.side) b { font-size: 16px; } .rp-players.team .info-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rp-players.team.n3 li:not(.side) { gap: 0 3px; padding-inline: 6px; } .rempah .rp-players.team.n3 .info-line { font-size: 12px; } .rp-players.team .badges i, .rp-players.team.n3 .badges { display: none; }

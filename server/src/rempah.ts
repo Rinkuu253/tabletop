@@ -4,7 +4,7 @@ import { need, RuleError, say, shuffle, type Game, type Rng } from "./game.js";
 import { pickAny, ponder, slips } from "./ponder.js";
 import type { GameEvent, RempahView } from "./protocol.js";
 import {
-  cardCount, CARDS, chance, COIN_MAX, coinPrice, costOf, covers, GIFTS, GOODS, gridOf, HAP_EVERY, HAP_POOL, HAPS, RARITY, hapAbout, hapName, PLAIN, teamGoal, SEND_MAX, QUEST_POINTS, questGoal, QUESTS, questsOf, GUARD_MIN, islandAt, LONG_MIN, makeMap, portAt, SAFE, sailable, SIZES, total,
+  cardCount, CARDS, chance, COIN_MAX, coinPrice, costOf, covers, GIFTS, GOODS, gridOf, HAP_EVERY, HAP_POOL, HAPS, RARITY, hapAbout, hapName, PLAIN, sizeFor, teamGoal, SEND_MAX, QUEST_POINTS, questGoal, QUESTS, questsOf, GUARD_MIN, islandAt, LONG_MIN, makeMap, portAt, SAFE, sailable, SIZES, total,
   type Build, type CardId, type Extra, type Gift, type Goods, type Hap, type HapId, type QuestId, type RempahMap, type SizeId,
 } from "./rempah-map.js";
 
@@ -75,9 +75,12 @@ export class Rempah implements Game {
   private free = 0;
 
   readonly goal: number;
+  /** Target yang dipilih di lobby, sebelum dikalikan mode tim */
+  private base: number;
   constructor(ids: string[], goal: number, first: number, private rng: Rng, size: SizeId = "sedang", readonly extra: Extra = PLAIN, map?: RempahMap) {
     need(ids.length >= 2 && ids.length <= SIZES[size].seats, `Peta ${SIZES[size].name} untuk 2-${SIZES[size].seats} pemain`);
     need(!extra.team || ids.length === 4 || ids.length === 6, "Mode tim butuh 4 atau 6 pemain");
+    this.base = goal;
     this.goal = extra.team ? teamGoal(goal, ids.length / 2) : goal;
     // Peta tidak pernah berubah, jadi salinan untuk bot cukup memakainya bersama
     this.map = Object.freeze(map ?? makeMap(rng, size));
@@ -87,14 +90,14 @@ export class Rempah implements Game {
     const seats = ids.map((_, i) => (first + i) % ids.length);
     this.order = [...seats, ...[...seats].reverse()];
     this.cur = this.order[0];
-    this.deck = shuffle((Object.keys(CARDS) as CardId[]).flatMap((c) => Array<CardId>(cardCount(c, this.map.size)).fill(c)), rng);
+    this.deck = shuffle((Object.keys(CARDS) as CardId[]).flatMap((c) => Array<CardId>(cardCount(c, this.map.size, this.size.decks)).fill(c)), rng);
   }
 
   private get grid() { return gridOf(this.map.size); }
   private cost(what: Build) { return costOf(what, this.now); }
   /** Harga satu barang di pasar, dalam kepeng */
   private get coin() { return coinPrice(this.now); }
-  private get size() { return SIZES[this.map.size]; }
+  private get size() { return sizeFor(this.map.size, this.base); }
   get turn() { return this.players[this.cur].id; }
   get actors() {
     if (this.winner) return [];
@@ -800,7 +803,7 @@ export class Rempah implements Game {
     const p = this.at(id), me = this.players[p], mine = p === this.cur && !this.winner, main = mine && this.phase === "main";
     const afford = (w: Build) => main && covers(me.goods, this.cost(w));
     return {
-      kind: "rempah", turn: this.turn, winner: this.winner, winners: this.winners, phase: this.phase, goal: this.goal, round: this.round, map: this.map, dice: this.dice, pirate: this.pirate, deck: this.deck.length,
+      kind: "rempah", turn: this.turn, winner: this.winner, winners: this.winners, phase: this.phase, goal: this.goal, turnNo: this.turnNo, round: this.round, map: this.map, dice: this.dice, pirate: this.pirate, deck: this.deck.length,
       towns: [...this.towns].map(([v, t]) => ({ v, p: this.players[t.p].id, big: t.big })),
       routes: [...this.routes].map(([e, q]) => ({ e, p: this.players[q].id })),
       players: this.players.map((x, i) => ({
@@ -847,5 +850,5 @@ export class Rempah implements Game {
 }
 
 const isGood = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) < GOODS.length;
-const isGoods = (x: unknown): x is Goods => Array.isArray(x) && x.length === GOODS.length && x.every((n) => Number.isInteger(n) && n >= 0 && n <= 99);
+const isGoods = (x: unknown): x is Goods => Array.isArray(x) && x.length === GOODS.length && x.every((n) => Number.isInteger(n) && n >= 0 && n <= 999);
 const list = (g: Goods) => g.flatMap((n, i) => (n ? [`${n} ${GOODS[i].toLowerCase()}`] : [])).join(" + ");

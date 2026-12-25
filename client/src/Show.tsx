@@ -56,6 +56,8 @@ const PERMATA_NOISE: Record<Extract<GameEvent, { t: "permata" }>["do"], SoundId 
 const KERETA_NOISE: Record<Extract<GameEvent, { t: "kereta" }>["do"], SoundId> = { take: "card", deck: "card", rute: "flip", build: "build", order: "coin" };
 const BOHONG_NOISE: Record<Extract<GameEvent, { t: "bohong" }>["do"], SoundId> = { play: "card", open: "flip", take: "dice", clear: "flip" };
 const soundOf = (e: GameEvent, view: RoomView): SoundId | undefined => {
+  // Panen Jalur Rempah punya bunyi sendiri per barang (Rempah.tsx)
+  if (e.t === "yield" && view.game?.kind === "rempah") return;
   if (e.t === "win" && view.game?.kind === "werewolf") return view.game.winners.includes(view.you) ? "win" : "lose";
   if (e.t === "win" && (view.game?.kind === "truf" || view.game?.kind === "rempah")) return view.game.winners.includes(view.you) ? "win" : "lose";
   if (e.t === "win") return e.p === view.you ? "win" : "lose";

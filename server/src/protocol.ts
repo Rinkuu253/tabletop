@@ -613,7 +613,8 @@ export interface RempahView extends BaseView {
   /** town dan route = menaruh kampung dan jalur awal; discard = yang kelebihan barang membuang separuh */
   phase: "town" | "route" | "roll" | "discard" | "pirate" | "main" | "trade";
   goal: number;
-  round: number;
+  /** Berapa giliran sudah berjalan; dipakai untuk waktu di papan */
+  turnNo: number; round: number;
   map: RempahMap;
   dice: [number, number] | null;
   /** Petak yang ditempati perompak, -1 = belum datang */

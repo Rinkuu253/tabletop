@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Rempah } from "../src/rempah.js";
 import { GAMES } from "../src/games.js";
-import { chance, coinPrice, COST, costOf, faults, GOODS, gridOf, GIFTS, HAP_POOL, cardCount, hapChance, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total } from "../src/rempah-map.js";
+import { chance, coinPrice, COST, costOf, faults, GOODS, gridOf, GIFTS, HAP_POOL, cardCount, hapChance, sizeFor, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total } from "../src/rempah-map.js";
 import { seeded } from "./rng.js";
 
 const GRID = gridOf("sedang");
@@ -36,7 +36,7 @@ describe("peta", () => {
     expect(seen.size).toBeGreaterThan(z.shapes.length * 35);
   });
   it("mode lobby: semua pilihan sah, dan mode lama jatuh ke bawaan", () => {
-    expect(REMPAH_MODES.length).toBe(96);
+    expect(REMPAH_MODES.length).toBe(160);
     expect(readRempah(GAMES.rempah.modes[0])).toMatchObject({ size: "sedang", goal: 10, extra: { events: false, quests: false, team: false } });
     expect(readRempah("10")).toMatchObject({ size: "sedang", goal: 10, extra: { events: false, quests: false, team: false } });
     expect(readRempah("kerajaan-26-pm")).toEqual({ size: "kerajaan", goal: 26, extra: { events: true, quests: true, team: false } });
@@ -314,13 +314,23 @@ describe("jalur rempah", () => {
     expect(g.winners.sort()).toEqual([id, pal.id].sort());
     expect(g.view(foe.id).winners).not.toContain(foe.id);
   });
+  it("target panjang memperbanyak buah, kartu, dan batas putaran", () => {
+    for (const s of SIZE_IDS) {
+      const goal = SIZES[s].long[0], g = new Rempah(["a", "b"], goal, 0, seeded(3), s);
+      expect(sizeFor(s, goal).stock.bandar).toBeGreaterThan(SIZES[s].stock.bandar);
+      expect(sizeFor(s, goal).last).toBeGreaterThan(SIZES[s].last);
+      expect(sizeFor(s, SIZES[s].goals[0])).toBe(SIZES[s]);
+      expect(g.view("a").deck).toBeGreaterThan(new Rempah(["a", "b"], SIZES[s].goals[0], 0, seeded(3), s).view("a").deck);
+      expect(readRempah(`${s}-${goal}`)).toMatchObject({ size: s, goal });
+    }
+  });
   it.each(REMPAH_MODES.filter((m) => { const x = readRempah(m); return (!x.extra.events && !x.extra.quests && !x.extra.team) || x.goal === SIZES[x.size].goals[0]; }))("simulasi %s: bot menyelesaikan permainan di semua jumlah pemain", (mode) => {
-    const { size, goal, extra } = readRempah(mode), last = SIZES[size].last, most = SIZES[size].seats, games = extra.events || extra.quests || extra.team ? 10 : 20;
+    const { size, goal, extra } = readRempah(mode), last = sizeFor(size, goal).last, most = SIZES[size].seats, games = extra.events || extra.quests || extra.team ? 10 : 20;
     for (const n of extra.team ? [4, 6].filter((x) => x <= most) : games === 10 ? [2, most] : [2, 3, 4, 6].filter((x) => x <= most)) {
       const rounds: number[] = [], firsts = [0, 0, 0, 0, 0, 0]; let capped = 0;
       for (let s = 0; s < games; s++) {
         const g = new Rempah(ids.slice(0, n), goal, 0, seeded(s * 7 + n), size, extra);
-        for (let k = 0; !g.winner && k < 12_000; k++) {
+        for (let k = 0; !g.winner && k < 60_000; k++) {
           g.bot(g.actors[0]);
           expect(g.players.every((p) => p.goods.every((x) => x >= 0))).toBe(true);
         }

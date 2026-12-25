@@ -62,11 +62,19 @@ function sync() {
   const node = ctx.createBufferSource(), fade = ctx.createGain(), at = left?.id === id ? left.at : 0, t = ctx.currentTime;
   node.buffer = ready.buffer; node.loop = true; node.loopStart = PAD; node.loopEnd = PAD + SONGS[id].len;
   fade.gain.setValueAtTime(0, t); fade.gain.setTargetAtTime(1, t, 0.5);
-  node.connect(fade).connect(music); node.start(t, PAD + at);
+  node.playbackRate.value = pace; node.connect(fade).connect(music); node.start(t, PAD + at);
   now = { id, node, fade, from: t - at };
 }
 sound.watch(sync); volume.music.watch(sync); audio.watch(sync);
 document.addEventListener("visibilitychange", sync);
+
+let pace = 1;
+/** Musik dipercepat sedikit saat suasana menegang; 1 = biasa */
+export function setPace(x: number) {
+  pace = x;
+  const c = audio()?.ctx;
+  if (now && c) now.node.playbackRate.setTargetAtTime(x, c.currentTime, 0.6);
+}
 
 /** Lagu yang seharusnya terdengar sekarang; null = hening */
 export function setSong(id: string | null) {
