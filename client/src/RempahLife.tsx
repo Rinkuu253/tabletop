@@ -151,7 +151,7 @@ function Banners({ view, game, u, seatOf, nameOf }: { view: Box; game: RempahVie
 export const Clock = ({ hour }: { hour: number }) => (
   <span key={hour} className="rp-clock" role="status">
     <svg viewBox="0 0 24 24" aria-hidden="true">{hour === 3 ? <path d="M15 3a9 9 0 1 0 6 13A8 8 0 0 1 15 3z" fill="#ffe680" /> : <><circle cx="12" cy={hour === 1 ? 12 : 15} r="6" fill={hour === 2 ? "#ff8a3d" : "#ffd34d"} />{hour === 1 ? <path d="M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2" /> : <path d="M2 19h20M12 3v4M4 8l2.500 2.500M20 8l-2.500 2.500" />}</>}</svg>
-    {TIMES[hour]}
+    <span>{TIMES[hour]}</span>
   </span>
 );
 export interface Throw { n: number; dice: [number, number]; seat: number; still: boolean }

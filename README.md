@@ -260,7 +260,7 @@ Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta,
 
 - `makeMap` mengacak bentuk pulau, isi petak, angka, dan pelabuhan tiap ronde, tapi jumlahnya tetap untuk satu ukuran. Aturan sebarannya di `faults`: 6 dan 8 tidak bersebelahan, angka yang sama tidak bersebelahan, barang sejenis paling banyak dua petak menyambung, dan peluang panen tiap barang hampir seimbang. Peta yang melanggar tidak pernah dipakai.
 - Di Kecil dan Sedang jalur tidak bisa ke laut. Jatah bangunan, tumpukan kartu, dan batas putaran (60-100, lalu poin terbanyak menang) ikut membesar.
-- Papannya bisa digeser dan dicubit (`RempahCamera.tsx`). Kalau petaknya terlalu kecil untuk jari, ketukan pertama mendekatkan papan, bukan memilih.
+- Papannya bisa digeser dan dicubit (`RempahCamera.tsx`). Selama jari menggeser, hiasan ditahan (`data-moving`) supaya tidak patah-patah. Tombol Ringkas di HP menipiskan panel tanpa membuang skor, giliran, peristiwa, dan misi. Kalau petaknya terlalu kecil untuk jari, ketukan pertama mendekatkan papan, bukan memilih.
 - Barang: kayu, garam, padi, cengkih, pala. Harganya di `COST`. Kampung 1 poin, bandar 2 poin, jalur lewat sisi petak, dan di kepulauan juga menyeberang laut.
 - Bonus: merintis pulau baru 1 poin (hanya di kepulauan), jalur terpanjang (minimal 5 ruas) 2 poin, Laksamana (minimal 3 Kapal Jaga) 2 poin, kartu Pusaka 1 poin rahasia.
 - Kepeng: tiap lemparan tanpa panen dapat 1 (paling banyak 6), dan 3 kepeng dibelikan satu barang apa saja.

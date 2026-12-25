@@ -2,7 +2,8 @@
 .rempah { position: relative; isolation: isolate; overflow: hidden; }
 .rp-stage { position: relative; z-index: 1; container-type: size; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; } .rp-stage.near { overflow: hidden; }
 .rempah > :is(.topbar, .rp-players, .rp-dock, .rp-panel) { position: relative; z-index: 3; }
-.rp-cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; } .rp-world { position: absolute; inset: 0; }
+/* will-change: papan jadi satu lembar yang tinggal digeser GPU, tidak digambar ulang tiap langkah */
+.rp-cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; } .rp-world { position: absolute; inset: 0; }
 .rp-world > .rp-board { position: absolute; inset: 0; overflow: visible; }
 
 .rp-zoom { position: absolute; right: 8px; bottom: 8px; z-index: 4; display: grid; border-radius: 12px; overflow: hidden; background: var(--paper); box-shadow: 0 2px 8px rgb(0 0 0 / .35); } .rp-zoom button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--ink); font-size: 24px; font-weight: 700; line-height: 1; cursor: pointer; } .rp-zoom button + button { border-top: 1px solid var(--edge); } .rp-zoom button:disabled { color: var(--muted); opacity: .5; cursor: default; } .rp-zoom button:not(:disabled):hover { background: var(--hover); } .rp-zoom svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.500; stroke-linecap: round; stroke-linejoin: round; }
@@ -109,21 +110,30 @@
 
 /* ---------- hampir menang ---------- */
 .rp-tense { position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 70px 14px rgb(255 120 30 / .75); animation: rp-tense 1.600s ease-in-out infinite alternate; } @keyframes rp-tense { from { opacity: .3; } to { opacity: 1; } }
-.rp-players li.near { box-shadow: 0 0 0 3px #ffb52e, 0 0 14px #ff8a1e; }
+.rp-players li.near:not(.active) { box-shadow: 0 0 0 2px #e5533a; } .rp-players li.near.active { box-shadow: 0 0 0 3px var(--kunyit), 0 0 14px #e5533a; }
 .rempah .rp-players .badges em.last { background: #c22410; color: #fff; }
 .short .rp-players .badges { display: none; } .short .rp-players li.near .info-line { color: #c22410; font-weight: 800; }
 
 .rp-clock { position: absolute; left: 8px; top: 4px; z-index: 4; display: flex; align-items: center; gap: 6px; padding: 4px 11px 4px 8px; border-radius: 99px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 800; box-shadow: 0 2px 8px rgb(0 0 0 / .3); pointer-events: none; animation: rp-in 1.200s; } .rp-clock svg { width: 20px; height: 20px; stroke: var(--ink); stroke-width: 1.600; stroke-linecap: round; }
 
+/* Di layar tegak cukup gambarnya, supaya tidak menutupi petak ujung */
+.portrait .rp-clock { left: 6px; padding: 4px; } .portrait .rp-clock > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 /* ---------- layar tegak: kartu pemain ringkas, pratinjau bangun ---------- */
 .rp-mini { display: inline-block; width: 7px; height: 10px; margin: 0 2px 0 6px; border: 1.500px solid currentColor; border-radius: 2px; vertical-align: -1px; }
-.portrait .rp-players .info-line { white-space: nowrap; }
+.portrait .rp-players .info-line { white-space: nowrap; font-size: 11.500px; } .portrait .rp-mini { margin-left: 4px; }
 .portrait .rp-players .badges { flex-wrap: wrap; justify-content: flex-start; gap: 3px; font-size: 11px; line-height: 1.35; } .portrait .rp-players .badges :is(i, em.last) { display: none; } .portrait .rp-players .badges em { padding: 0 4px; }
 .portrait .rp-players li.near b { color: var(--bad); }
 .portrait .rempah .topbar > span:first-child { font-size: 0; } .portrait .rempah .topbar > span:first-child > * { font-size: 18px; }
 .rp-actions .idle { opacity: .55; }
 .rp-status .rp-slim { margin-left: auto; flex: none; min-height: 36px; padding: 0 12px; border: 1.500px solid var(--edge); border-radius: 99px; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.rempah.slim .rp-status { position: relative; flex-wrap: wrap; min-height: 40px; row-gap: 6px; } .rempah.slim .rp-status .turn-bar { flex-basis: 100%; }
+.rempah.slim .rp-status { min-height: 34px; } .rempah.slim .rp-status .die { width: 32px; height: 32px; } .rempah.slim .rp-status strong { font-size: 16px; }
+/* Ringkas: nama dan skor sebaris, barang di bawahnya; peristiwa dan misi satu baris tipis */
+.portrait .rempah.slim .rp-players:not(.team) li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 4px; padding: 2px 6px 5px; font-size: 13px; line-height: 1.25; } .portrait .rempah.slim .rp-players:not(.team) .who { grid-column: 1; }
+.portrait .rempah.slim .rp-players:not(.team) b { font-size: 17px; justify-self: end; } .rempah.slim .rp-players:not(.team) li b small { display: none; } .portrait .rempah.slim .rp-players:not(.team) .info-line { grid-column: 1 / -1; font-size: 11.500px; }
+.rempah.slim .rp-players .badges { display: none; }
+.rempah.slim .rp-kabar > span { min-height: 28px; padding: 1px 8px; gap: 6px; } .rempah.slim .rp-kabar > span > span { display: flex; align-items: baseline; gap: 5px; } .rempah.slim .rp-kabar small { flex: none; font-size: 11.500px; } .rempah.slim .rp-kabar b { font-size: 12.500px; } .rempah.slim .rp-kabar .rp-pic { width: 20px; height: 20px; }
+.rempah.slim .rp-hand small { display: none; } .rempah.slim .rp-hand > span { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 0; } .rempah.slim .rp-hand .rp-good { width: 22px; height: 22px; }
 .rempah.slim .rp-actions { min-height: 0; }
 
 /* ---------- mode tim ---------- */
@@ -133,5 +143,5 @@
 .short .rp-players.team.n2 .info-line, .short .rp-players.team .badges { display: none; }
 .rp-pal { display: grid; gap: 5px; padding: 10px 12px; margin: 0 0 10px; border-radius: 12px; border: 1px solid var(--edge); } .rp-pal small { color: var(--muted); font-size: 14px; }
 
-.asleep :is(.wave, .cloud, .gulls, .rp-trader svg) { animation-play-state: paused; }
+[data-moving] :is(.wave, .cloud, .gulls, .rp-trader svg, .rp-weather i, .rp-home i, .rp-home svg, .rp-tense), [data-moving] .rp-weather::after, .asleep :is(.wave, .cloud, .gulls, .rp-trader svg) { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .rempah *, .rempah *::after { animation: none !important; transition: none !important; } .cloud, .gulls, .rp-storm { display: none; } }

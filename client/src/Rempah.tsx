@@ -38,7 +38,7 @@ const bump = (el: Element | null) => el?.animate([{ transform: "scale(1)" }, { t
 
 /** Ikon barang terbang dari petak ke pemiliknya */
 function fly(tile: number, seat: string, good: number, n: number, mine: boolean) {
-  const a = document.querySelector(`[data-tile="${tile}"]`)?.getBoundingClientRect(), b = (document.querySelector(`[data-seat="${seat}"]`) ?? (mine ? document.querySelector(`.rp-hand [data-good="${good}"]`) : null))?.getBoundingClientRect(), art = document.querySelector(`.rp-hand [data-good="${good}"] svg`);
+  const a = document.querySelector(`[data-tile="${tile}"]`)?.getBoundingClientRect(), b = document.querySelector(`[data-seat="${seat}"]`)?.getBoundingClientRect(), art = document.querySelector(`.rp-hand [data-good="${good}"] svg`);
   if (!a || !b || !art || document.hidden || calm()) return;
   for (let i = 0; i < n; i++) {
     const el = document.createElement("div");
@@ -278,7 +278,7 @@ function CardSheet({ game, onClose, onFarm, onSail }: { game: RempahView; onClos
 
 export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   const { w, h } = useViewport(), portrait = h > w;
-  // Di HP panelnya bisa diringkas: tinggal dadu dan barang, supaya papannya lega. Diingat di perangkat ini
+  // Di HP panelnya bisa diringkas supaya papannya lega: semua info penting tetap ada, cuma lebih tipis. Diingat di perangkat ini
   const phone = portrait || h < 480;
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(SLIM) === "1"; } catch { return false; } });
   const slim = phone && hidden;
@@ -362,9 +362,8 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   const status = (
     <div className="rp-status" role="status">
       {shown.dice && <span className="dice">{shown.dice.map((d, i) => <Die key={i} n={d} rolling={rolling} />)}</span>}
-      {(!slim || settled || game.winner) && <div><strong>{title}</strong>{!slim && hint && <span>{hint}</span>}</div>}
-      {phone && <button type="button" className="rp-slim" aria-pressed={slim} onClick={toggle}>{slim ? "Tampilkan" : "Sembunyikan"}</button>}
-      {slim && mine && <span className="turn-bar wide"><Timer game={game} /></span>}
+      <div><strong>{title}</strong>{!slim && hint && <span>{hint}</span>}</div>
+      {phone && <button type="button" className="rp-slim" aria-pressed={slim} onClick={toggle}>{slim ? "Lengkap" : "Ringkas"}</button>}
     </div>
   );
   const hand = (
@@ -409,8 +408,8 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   return (
     <Frame portrait={portrait} short={h < 480} cardW={80} room="rp-room">
       {portrait
-        ? <div className={`${root}${slim ? " slim" : ""}`}>{scene}{top}{!slim && players}{!slim && kabar}{board}<div className="rp-dock">{status}{hand}<div className="rp-actions">{buttons}</div></div></div>
-        : <div className={`${root}${slim ? " slim" : ""}`}>{scene}{board}<aside className="rp-panel">{top}{!slim && players}{!slim && kabar}{!slim && <ul className="log" aria-hidden="true">{last.slice(-5).map((s, i) => <li key={i}>{s}</li>)}</ul>}{status}{hand}<div className="rp-actions">{buttons}</div></aside></div>}
+        ? <div className={`${root}${slim ? " slim" : ""}`}>{scene}{top}{players}{kabar}{board}<div className="rp-dock">{status}{hand}<div className="rp-actions">{buttons}</div></div></div>
+        : <div className={`${root}${slim ? " slim" : ""}`}>{scene}{board}<aside className="rp-panel">{top}{players}{kabar}{!slim && <ul className="log" aria-hidden="true">{last.slice(-5).map((s, i) => <li key={i}>{s}</li>)}</ul>}{status}{hand}<div className="rp-actions">{buttons}</div></aside></div>}
       {sheet === "tukar" && settled && game.phase === "main" && <TradeSheet view={view} game={game} onClose={() => setSheet(null)} />}
       {sheet === "kartu" && settled && <CardSheet game={game} onClose={() => setSheet(null)} onFarm={() => { setChosen("panen"); setSel(null); }} onSail={() => { setChosen("ekspedisi"); setSel(null); }} />}
       {sheet === "tim" && !asked && !owes && <TeamSheet view={view} game={game} onClose={() => setSheet(null)} />}

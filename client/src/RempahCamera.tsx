@@ -1,5 +1,5 @@
 // Kamera papan Jalur Rempah dan Bangun Kampung: digeser, dicubit, dan mendekat sendiri ke tempat yang bisa dipilih. Dibutuhkan peta Besar dan Kerajaan di layar HP.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { gridOf, type RempahMap } from "../../server/src/rempah-map";
 import { calm } from "./parts";
 
@@ -33,6 +33,16 @@ export function Camera({ view, spots, stay, over, zoom: { touch: TOUCH_U, near: 
   const fingers = useRef(new Map<number, XY>()), moved = useRef(false);
   /** Pemain mengatur sendiri letaknya saat tidak sedang memilih: jangan diubah lagi */
   const own = useRef(false);
+
+  /** Selama jari menggeser, hiasan yang bergerak terus ditahan dulu supaya tenaganya untuk papan. Yang di CSS lewat [data-moving] */
+  const held = useRef<Animation[]>([]);
+  const hush = (on: boolean) => {
+    const root = stage.current?.parentElement;
+    if (!root) return;
+    root.toggleAttribute("data-moving", on);
+    if (on) { held.current = (el.current?.getAnimations({ subtree: true }) ?? []).filter((a) => !(a instanceof CSSAnimation) && a.playState === "running" && a.effect?.getTiming().iterations === Infinity); held.current.forEach((a) => a.pause()); }
+    else { held.current.forEach((a) => { if (a.playState === "paused") a.play(); }); held.current = []; }
+  };
 
   const home: Cam = { u: Math.min(size.w / view.w, size.h / view.h), cx: view.x + view.w / 2, cy: view.y + view.h / 2 };
   const clamp = (c: Cam): Cam => {
@@ -102,6 +112,7 @@ export function Camera({ view, spots, stay, over, zoom: { touch: TOUCH_U, near: 
       if (fs.size === 1 && Math.hypot(now.x - old.x, now.y - old.y) < DRAG_PX) return;
       moved.current = true;
       glide.current?.cancel();
+      hush(true);
     }
     if (!stage.current!.hasPointerCapture(e.pointerId)) stage.current!.setPointerCapture(e.pointerId);
     const other = [...fs].find(([id]) => id !== e.pointerId)?.[1];
@@ -112,6 +123,7 @@ export function Camera({ view, spots, stay, over, zoom: { touch: TOUCH_U, near: 
   };
   const up = (e: PointerEvent) => {
     if (!fingers.current.delete(e.pointerId) || fingers.current.size || !moved.current || !live.current) return;
+    hush(false);
     byHand();
     from.current = null;
     setCam({ ...live.current });
@@ -134,11 +146,13 @@ export function Camera({ view, spots, stay, over, zoom: { touch: TOUCH_U, near: 
     return () => s.removeEventListener("wheel", on);
   }, []);
 
+  // Selesai digeser, isi papannya tidak perlu dihitung ulang; hanya kalau ukurannya atau permainannya berubah
+  const world = useMemo(() => cam && children(cam.u), [children, cam?.u]);
   const near = !!cam && cam.u > home.u * 1.02;
   // Selagi seluruh peta terlihat, tombolnya hanya tampil kalau ada tempat kosong di samping, supaya tidak menutupi petak
   return (
     <div className={`rp-stage${near ? " near" : ""}`} ref={stage} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={click}>
-      {cam && <div className="rp-cam" ref={el} style={{ width: view.w * cam.u, height: view.h * cam.u } as CSSProperties}><div className="rp-world">{children(cam.u)}</div></div>}
+      {cam && <div className="rp-cam" ref={el} style={{ width: view.w * cam.u, height: view.h * cam.u } as CSSProperties}><div className="rp-world">{world}</div></div>}
       {over}
       {spots && cam && cam.u < TOUCH_U && <p className="rp-near">Ketuk papan untuk mendekat</p>}
       {cam && (near || size.w - view.w * home.u > 120) && (
