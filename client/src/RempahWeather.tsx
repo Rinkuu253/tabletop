@@ -1,7 +1,7 @@
 // Cuaca di atas papan selama satu kejadian berlaku. Hiasan saja; gerakannya diatur di rempah.css.
 import type { HapId } from "../../server/src/rempah-map";
 
-const MANY: Partial<Record<HapId, number>> = { hujan: 38, badai: 46, pasar: 14, festival: 26, musim: 18, rezeki: 22, obral: 10, saudagar: 10, wabah: 22, patroli: 2, kemarau: 0, gotong: 0 };
+const MANY: Partial<Record<HapId, number>> = { hujan: 2, badai: 2, pasar: 14, festival: 26, musim: 18, rezeki: 22, obral: 10, saudagar: 10, wabah: 22, patroli: 2, kemarau: 0, gotong: 0 };
 /** Sebaran yang tetap: posisi dan jeda dihitung dari urutannya */
 const spot = (i: number, m: number) => ((i * m) % 100);
 
