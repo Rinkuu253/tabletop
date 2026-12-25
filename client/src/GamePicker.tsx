@@ -101,6 +101,8 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
     { id: "salvo", name: "Salvo", about: "Sekali giliran menembak sebanyak kapalmu yang masih mengapung." }] },
   { id: "kampung", name: "Bangun Kampung", about: "Sambung ubin jalan, sawah, dan kampung jadi satu peta, lalu jaga wilayahnya dengan wargamu.", modeLabel: "Panjang", modes: [
     { id: "normal", name: "Normal", about: "64 ubin, sekitar 25 menit. Sawah bisa dijaga petani." }, { id: "kilat", name: "Kilat", about: "36 ubin, sekitar 12 menit, tanpa petani. Pas untuk belajar." }] },
+  { id: "gundu", name: "Gundu", about: "Main kelereng. Sentil gacomu, gundu yang terpental keluar lingkaran jadi milikmu. Bisa sendirian lawan bot.", modeLabel: "Taruhan", modes: [
+    { id: "13", name: "13 gundu", about: "Sekitar 5 menit." }, { id: "7", name: "7 gundu", about: "Cepat, sekitar 3 menit." }, { id: "21", name: "21 gundu", about: "Lebih ramai, sekitar 8 menit." }] },
   { id: "halma", name: "Halma", about: "Lompat beruntun sampai semua pionmu pindah ke sudut seberang.", modeLabel: "Pion", modes: [
     { id: "6", name: "6 pion", about: "Lebih singkat, kira-kira 25-35 putaran." }, { id: "10", name: "10 pion", about: "Papan penuh, kira-kira 30-45 putaran." }] },
 ];

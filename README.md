@@ -1,6 +1,6 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, **Nasi Padang** (pilih hidangan, geser bakinya), **Juragan Permata** (kumpulkan permata, buat perhiasan), **Kereta Nusantara** (bangun jalur antar kota), dan **Garis Depan** (perang wilayah enam negara, 2-4 jam). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Gundu** (kelereng), **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, **Nasi Padang** (pilih hidangan, geser bakinya), **Juragan Permata** (kumpulkan permata, buat perhiasan), **Kereta Nusantara** (bangun jalur antar kota), dan **Garis Depan** (perang wilayah enam negara, 2-4 jam). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - **Main sendiri** (`/sendiri`), dibuat untuk HP dan satu tangan: **2048**, **Susun Balok**, **Tebak Kata**, **Ular**, **Solitaire**, **Sudoku**, **Penyapu Ranjau**, **Sortir Warna**, **Menara Kartu**, dan **Turun Gua**. Langsung main tanpa meja, progres dan rekornya disimpan di perangkat, dan tetap bisa dibuka tanpa internet setelah sekali berkunjung
 - Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Kartu Receh 10, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
@@ -171,6 +171,15 @@ Garis Depan bisa makan berjam-jam, jadi beberapa hal berbeda dari game lain (`pa
 - Skor: pemenang ronde dapat nilai sisa kartu semua lawan. Duluan 200 atau 500 poin menang. Yang mulai bergeser satu kursi tiap ronde.
   - Angka senilai angkanya, kartu aksi 20, kartu bebas 50. Di Flip yang dihitung sisi yang sedang dimainkan: +1 10, Lewati semua 30, Bebas 40 (sisi gelap 50), Bebas +2 50, Berburu warna 60.
   - Lawan yang tersingkir bernilai 100. Kartu + yang dipakai menutup ronde tidak menambah kartu lawan.
+
+## Aturan Gundu
+
+- Berdua. 13 gundu taruhan (atau 7, atau 21) disebar di dalam lingkaran. Sentilan pertama dari garis, boleh di titik mana saja sepanjang garis.
+- Gundu yang berhenti di luar lingkaran jadi milik penyentil. Kena gaco lawan: rampas 1 gundunya (sekali tiap giliran).
+- Berhasil berarti dapat satu sentilan lagi dari tempat gacomu berhenti, paling banyak 2 sentilan tiap giliran.
+- Meleset dan gacomu berhenti di dalam lingkaran (nyangkut): gaco kembali ke garis, dan 1 gundumu balik ke lingkaran.
+- Duluan dapat lebih dari separuh menang. Setelah 80 sentilan, yang terbanyak menang.
+- Aturan dan bot di `server/src/gundu.ts`, gerak gundunya di `gundu-rules.ts` (dipakai server dan client, tanpa sin/cos di `simulate()`), layarnya `client/src/Gundu.tsx`.
 
 ## Aturan Capsa
 

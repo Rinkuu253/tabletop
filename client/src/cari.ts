@@ -13,6 +13,7 @@ const TAGS: Record<string, [Kind, string?]> = {
   kereta: ["papan", "ticket to ride kereta api rel sepur stasiun"],
   front: ["papan", "perang dunia ww2 strategi wilayah tank risk diplomacy"],
   werewolf: ["pesta", "mafia serigala"], gambar: ["pesta", "skribbl gambar pictionary"],
+  gundu: ["aksi", "kelereng gundu guli neker marbles sentil gaco"],
   pool: ["aksi", "biliar bilyar billiar snooker bola sodok 8 ball 9 ball eight nine kacau"], bola: ["aksi", "sepak bola futsal football"],
 };
 const SOLO_WORDS: Record<string, string> = {

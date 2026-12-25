@@ -1,0 +1,14 @@
+.gu-score { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; width: min(560px, calc(100% - 20px)); margin-bottom: 8px; }
+.gu-team { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px 10px; border-radius: 12px; background: var(--paper); border: 2px solid var(--pale); }
+.gu-team.on { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.gu-team .who { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+.gu-team b { font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
+.gu-gaco { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 12%, var(--g) 36%); box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px var(--g); }
+.gu-goal { display: grid; justify-items: center; align-content: center; gap: 1px; padding: 2px 8px; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; line-height: 1; }
+.gu-goal small { font-size: 11px; } .gu-goal small:last-child { text-decoration: underline; } .gu-goal b { font-size: 20px; }
+.gundu .bo-stage { margin: 0 8px; }
+.gundu .bo-stage.mine canvas { cursor: crosshair; }
+.gu-help { position: absolute; inset: auto 8px; top: 8px; margin: 0 auto; max-width: 420px; padding: 12px 16px; border-radius: 14px; background: var(--paper); border: 2px solid var(--pale); box-shadow: 0 8px 28px rgb(0 0 0 / .25); font-size: 15px; line-height: 1.35; cursor: pointer; }
+.gu-help ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 6px; }
+.gu-help span { display: block; text-align: center; font-size: 13px; opacity: .7; }
+.short .gu-score { margin-top: -28px; width: 380px; margin-bottom: 2px; } .short .gu-team { padding: 2px 8px 4px; font-size: 13px; } .short .gu-team b { font-size: 18px; } .short .gu-goal small { display: none; }

@@ -21,7 +21,7 @@ export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "catur" | "kapal" | "halma" | "kampung" | "bom" | "werewolf" | "gambar"
   | "truf" | "empatsatu"
   | "pasar" | "bohong" | "receh"
-  | "padang" | "permata" | "kereta" | "front";
+  | "padang" | "permata" | "kereta" | "front" | "gundu";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -67,6 +67,8 @@ export type GameEvent =
   | { t: "play"; p: string; card: Card; color: Color }
   | { t: "draw"; p: string; n: number; why: "ambil" | "hukuman" | "mesin" }
   | { t: "pass"; p: string }
+  /** Gundu: gaco disentil; `from` posisi semua gundu sebelumnya (lihat gundu-rules.ts) */
+  | { t: "flick"; p: string; vx: number; vy: number; from: number[]; no: number }
   /** UNO: p menantang +4 dari q. ok = q memang masih punya warnanya */
   | { t: "dare"; p: string; q: string; ok: boolean }
   /** UNO: kartu 7, p dan q bertukar tangan */
@@ -448,6 +450,18 @@ export interface BolaView extends BaseView {
 export type MagicId = "bom" | "berat" | "licin" | "karet" | "hantu" | "emas";
 /** Bola nomor berapa punya efek apa */
 export type Magic = Record<number, MagicId>;
+export interface GunduView extends BaseView {
+  kind: "gundu";
+  ids: string[];
+  side: 0 | 1;
+  /** Gundu 0 dan 1 = gaco, sisanya taruhan (gundu-rules.ts) */
+  balls: number[];
+  got: number[];
+  total: number;
+  /** Gaco yang sedang jalan disentil dari garis */
+  atLine: boolean;
+  shots: number;
+}
 export interface PoolView extends BaseView {
   kind: "pool";
   ids: string[];
@@ -943,7 +957,7 @@ export interface KampungView extends BaseView {
 
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
-  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView
+  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | GunduView | CangkulView | RempahView
   | CaturView | KapalView | HalmaView | KampungView | BomView | WerewolfView | GambarView
   | TrufView | EmpatSatuView | PasarView | BohongView | RecehView
   | PadangView | PermataView | KeretaView | FrontView;
