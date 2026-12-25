@@ -125,7 +125,7 @@ Aturan rumah UNO dan paketnya ada di `uno-rules.ts`, permainannya di `satu.ts` (
 - Pemain dikenali dari `meja.device` di localStorage. Itu kunci koleksinya, jadi jangan pernah dikirim ke pemain lain; di database cuma sidik SHA-256-nya. Kode pindah HP membuka koleksi yang sama.
 - Seluruh fitur ini mati sendiri kalau `/data` bukan volume, supaya koleksi tidak hilang tiap deploy. `/health` menampilkannya sebagai `koleksi`. Untuk mencoba di komputer sendiri: isi `DATA_DIR` dan `KOSMETIK=1`.
 - Item baru: tambah namanya di `ITEMS` dan gambarnya di `kosmetikart.ts`. Nama yang sudah dirilis jangan diganti, karena id-nya dibuat dari situ. Corak kartu UNO harus tembus pandang supaya warnanya tetap terbaca.
-- Punggung kartu, corak UNO, dan bingkai nama terpasang sendiri di layar yang memakai `data-seat`, `.back`, dan `.plate`. Rumah, pion, dan dadu 3D ada di `client/src/skins3d.ts`; layarnya memakai `wornBy()` dan `dieOf()` dari `worn.ts`. Pion di Ular Tangga memakai gambar yang sama. Papan datar Monopoly dan Ludo (perangkat tanpa 3D) tetap memakai rumah dan pion biasa.
+- Punggung kartu, corak UNO, dan bingkai nama terpasang sendiri di layar yang memakai `data-seat`, `.back`, dan `.plate`. Semua bunyi peti dan koleksi ada di `client/src/casesound.ts`. Rumah, pion, dan dadu 3D ada di `client/src/skins3d.ts`; layarnya memakai `wornBy()` dan `dieOf()` dari `worn.ts`. Pion di Ular Tangga memakai gambar yang sama. Papan datar Monopoly dan Ludo (perangkat tanpa 3D) tetap memakai rumah dan pion biasa.
 
 ## Tingkat bot
 

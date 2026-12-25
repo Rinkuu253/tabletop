@@ -165,7 +165,7 @@ it("ronde yang tidak cocok dengan versi baru dibatalkan dengan kabar, mejanya te
 
 it("tanpa tempat menyimpan, server jalan seperti biasa", async () => {
   const s = await boot(25721, "/dev/null/tidak-bisa"), t = await table(25721, "xox");
-  expect(await json(25721, "/health")).toEqual({ ok: true, simpan: "tidak" });
+  expect(await json(25721, "/health")).toEqual({ ok: true, simpan: "tidak", koleksi: false });
   expect(t.people[0].view!.phase).toBe("playing");
   s.p.kill("SIGTERM");
   expect(await s.done).toBe(0);

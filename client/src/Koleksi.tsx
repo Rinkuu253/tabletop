@@ -1,11 +1,11 @@
 // Halaman koleksi: buka peti, lihat dan pakai item, tukar serpihan, dan pindah browser.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CASE_PRICE, DAY_CAP, EPIC_BY, ITEMS, itemOf, LEGENDARY_BY, SLOTS, TIER, TIERS, type Item, type Koleksi as Data, type Prize, type Slot } from "../../server/src/kosmetik-data";
+import { FORGE, forge, points, reveal, shatter, stop, tick, unlock, worn } from "./casesound";
 import { connect, craft, openCase, refresh, secret, useKoleksi, wear } from "./koleksi";
 import { ART, uri } from "./kosmetikart";
 import { Modal } from "./Modal";
 import { calm } from "./parts";
-import { fx, play } from "./sound";
 import "./koleksi.css";
 
 const src = Object.fromEntries(Object.entries(ART).map(([id, x]) => [id, uri(x)]));
@@ -46,19 +46,21 @@ function Opening({ got, onDone }: { got: { item: Item; dust: number }; onDone: (
     const to = cell.offsetLeft + cell.offsetWidth * (0.2 + Math.random() * 0.6) - box / 2;
     const a = el.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-to}px)` }], { duration: SPIN_MS, easing: "cubic-bezier(.08,.72,.1,1)", fill: "forwards" });
     run.current = a;
-    let raf = 0, seen = -1;
+    unlock();
+    let raf = 0, seen = 0, last = performance.now();
     const step = el.children[1] ? (el.children[1] as HTMLElement).offsetLeft - (el.children[0] as HTMLElement).offsetLeft : 1;
-    const tick = () => {
+    const watch = () => {
       const at = Math.floor((box / 2 - new DOMMatrix(getComputedStyle(el).transform).m41) / step);
-      if (at !== seen) { seen = at; fx((tone) => tone(0, 900, 0.03, 0.12, "square", 620)); }
-      raf = requestAnimationFrame(tick);
+      const now = performance.now();
+      if (at !== seen && now - last > 40) { tick(now - last); seen = at; last = now; }
+      raf = requestAnimationFrame(watch);
     };
-    raf = requestAnimationFrame(tick);
+    raf = requestAnimationFrame(watch);
     let wait: ReturnType<typeof setTimeout>;
-    a.finished.then(() => { cancelAnimationFrame(raf); wait = setTimeout(() => setOpen(true), 500); }, () => {});
+    a.finished.then(() => { cancelAnimationFrame(raf); stop(); wait = setTimeout(() => setOpen(true), 500); }, () => {});
     return () => { cancelAnimationFrame(raf); clearTimeout(wait); a.cancel(); };
   }, [reel]);
-  useEffect(() => { if (open) play(["epic", "legendary"].includes(got.item.tier) ? "win" : "coin"); }, [open]);
+  useEffect(() => { if (open) { reveal(got.item.tier); if (got.dust) shatter(got.item.tier === "legendary" ? 2.6 : got.item.tier === "epic" ? 1.2 : 0.5); } }, [open]);
   const { item, dust } = got;
   return (
     <Modal label="Buka peti" className="ks-open" onClose={() => (open ? onDone(false) : run.current?.finish())}>
@@ -76,7 +78,7 @@ function Opening({ got, onDone }: { got: { item: Item; dust: number }; onDone: (
           <p className="muted">{SLOTS[item.slot]}</p>
           {dust > 0 && <p>Sudah punya, jadi berubah menjadi <b>{dust} serpihan</b>.</p>}
           <div className="choices">
-            {!dust && k?.worn[item.slot] !== item.id && <button className="btn" onClick={() => { void wear(item.slot, item.id).then(() => onDone(false), () => onDone(false)); }}>Pakai</button>}
+            {!dust && k?.worn[item.slot] !== item.id && <button className="btn" onClick={() => { void wear(item.slot, item.id).then(() => { worn(item.slot, true); onDone(false); }, () => onDone(false)); }}>Pakai</button>}
             <button className="btn" onClick={() => onDone(false)}>Tutup</button>
             <button className="btn primary" disabled={!k || k.points < CASE_PRICE} onClick={() => onDone(true)}>Buka lagi</button>
           </div>
@@ -98,8 +100,8 @@ function Detail({ item, k, busy, run, onClose }: { item: Item; k: Data; busy: bo
         {!have && <p>{k.dust >= cost ? `Tukar dengan ${num(cost)} serpihan, atau tunggu keluar dari peti.` : `Harganya ${num(cost)} serpihan, kurang ${num(cost - k.dust)} lagi. Bisa juga keluar dari peti.`}</p>}
         <div className="choices">
           <button className="btn" onClick={onClose}>Tutup</button>
-          {have ? <button className="btn primary" disabled={busy} onClick={() => run(() => wear(item.slot, on ? null : item.id).then(onClose))}>{on ? "Lepas" : "Pakai"}</button>
-            : <button className="btn primary" disabled={busy || k.dust < cost} onClick={() => run(() => craft(item.id))}>Tukar</button>}
+          {have ? <button className="btn primary" disabled={busy} onClick={() => run(() => wear(item.slot, on ? null : item.id).then(() => { worn(item.slot, !on); onClose(); }))}>{on ? "Lepas" : "Pakai"}</button>
+            : <button className="btn primary" disabled={busy || k.dust < cost} onClick={() => run(() => craft(item.id).then(() => { forge(); setTimeout(() => reveal(item.tier), FORGE * 1000); }))}>Tukar</button>}
         </div>
       </div>
     </Modal>
@@ -183,6 +185,7 @@ export function KoleksiButton({ children = "Koleksi", className = "btn" }: { chi
 
 /** Poin yang didapat dari ronde ini, untuk halaman hasil */
 export function PrizeCard({ prize }: { prize: Prize }) {
+  useEffect(() => { if (prize.n > 0) points(prize.n); }, []);
   return (
     <section className="fin-card ks-prize" aria-label="Poin koleksi">
       {prize.n > 0 ? <h2>+<Poin n={prize.n} /></h2> : <h2>Belum dapat poin</h2>}
