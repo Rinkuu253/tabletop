@@ -7,6 +7,7 @@ import type { Role } from "./werewolf-data.js";
 import type { Ship } from "./kapal-map.js";
 import type { BomKind } from "./bom-cards.js";
 import type { Man, Part } from "./kampung-tiles.js";
+import type { Bill, Dish, DishCard } from "./padang-cards.js";
 import type { GoodsId, PasarAct, PasarCard, Stall } from "./pasar-cards.js";
 import type { Bekal } from "./bohong-cards.js";
 import type { CardId, Extra, Goods, Hap, QuestId, RempahMap } from "./rempah-map.js";
@@ -17,7 +18,8 @@ export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah"
   | "catur" | "kapal" | "halma" | "kampung" | "bom" | "werewolf" | "gambar"
   | "truf" | "empatsatu"
-  | "pasar" | "bohong" | "receh";
+  | "pasar" | "bohong" | "receh"
+  | "padang";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -120,6 +122,8 @@ export type GameEvent =
   | { t: "bohong"; do: "play" | "open" | "take" | "clear"; p: string; n: number }
   /** Kartu Receh: jawaban terkumpul semua, atau juri sudah memilih */
   | { t: "receh"; do: "show" | "pick"; p: string }
+  /** Nasi Padang: semua pilihan dibuka bersamaan, atau babaknya selesai */
+  | { t: "padang"; do: "serve" | "bill"; got: { p: string; kinds: Dish[] }[] }
   | { t: "toss"; p: string; card: PCard }
   | { t: "die"; p: string; n: number }
   /** Posisi seperti di ludo.ts; to -1 = dimakan */
@@ -791,6 +795,27 @@ export interface RecehView extends BaseView {
   canSwap: boolean;
 }
 
+export interface PadangView extends BaseView {
+  kind: "padang";
+  /** pick = semua memilih bersamaan, bill = hitungan di akhir babak */
+  phase: "pick" | "bill";
+  round: number; rounds: number;
+  /** Berapa kali baki sudah digeser di babak ini */
+  no: number;
+  /** Baki di depanmu, dan yang sudah kamu pilih (belum terlihat orang lain) */
+  tray: DishCard[]; pick: string[];
+  /** Jatah Tambuah (ambil dua sekaligus) masih ada */
+  extra: boolean;
+  /** Sudah menekan lanjut di hitungan babak */
+  ok: boolean;
+  waiting: string[];
+  /** Baki datang dari siapa, dan digeser ke siapa. dir 1 = ke kursi berikutnya */
+  from: string; to: string; dir: number;
+  last: { p: string; kinds: Dish[] }[];
+  /** Isi piring terbuka untuk semua. total sudah termasuk piring yang sekarang */
+  players: { id: string; plate: DishCard[]; extra: boolean; scores: number[]; total: number; bill: Bill }[];
+}
+
 /** Nomor lubang dan sudutnya ada di halma-board.ts */
 export interface HalmaView extends BaseView {
   kind: "halma";
@@ -828,7 +853,8 @@ export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
   | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView
   | CaturView | KapalView | HalmaView | KampungView | BomView | WerewolfView | GambarView
-  | TrufView | EmpatSatuView | PasarView | BohongView | RecehView;
+  | TrufView | EmpatSatuView | PasarView | BohongView | RecehView
+  | PadangView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {

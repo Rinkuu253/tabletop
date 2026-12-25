@@ -5,6 +5,7 @@ import { Bola } from "./Bola";
 import { KartuBom } from "./KartuBom";
 import { Cangkul } from "./Cangkul";
 import { Bohong } from "./Bohong";
+import { Padang } from "./Padang";
 import { Pasar } from "./Pasar";
 import { Receh } from "./Receh";
 import { Capsa } from "./Capsa";
@@ -50,6 +51,7 @@ function Screen({ view }: { view: RoomView }) {
     case "pasar": return <Pasar view={view} game={game} />;
     case "bohong": return <Bohong view={view} game={game} />;
     case "receh": return <Receh view={view} game={game} />;
+    case "padang": return <Padang view={view} game={game} />;
     case "poker": return <Poker view={view} game={game} />;
     case "werewolf": return <Werewolf view={view} game={game} />;
     case "gambar": return <Gambar view={view} game={game} />;
@@ -80,7 +82,7 @@ export function Table({ view }: { view: RoomView }) {
   const [page, setPage] = useState<"table" | "result">(over ? "result" : "table");
   useEffect(() => {
     if (!over) return setPage("table");
-    const t = setTimeout(() => setPage("result"), calm() ? 0 : ["mahjong", "remi", "kapal", "bom"].includes(game.kind) ? 2200 : ["truf", "empatsatu", "kampung"].includes(game.kind) ? 4500 : 1300);
+    const t = setTimeout(() => setPage("result"), calm() ? 0 : ["mahjong", "remi", "kapal", "bom"].includes(game.kind) ? 2200 : ["truf", "empatsatu", "kampung"].includes(game.kind) ? 4500 : game.kind === "padang" ? 300 : 1300);
     return () => clearTimeout(t);
   }, [over, round.current]);
   if (over && page === "result") return (

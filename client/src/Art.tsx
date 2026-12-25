@@ -7,6 +7,7 @@ import { Man } from "./caturart";
 import { Hull } from "./kapalart";
 import { BomTile } from "./bomart";
 import { KampungTile } from "./kampungart";
+import { PadangTile } from "./padangart";
 import { PasarTile } from "./pasarart";
 import { BohongTile, RecehTile } from "./bohongart";
 
@@ -425,6 +426,7 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   pasar: { g: "#5fc3bb", room: "#12766f", b: "#0b4f4a", t: "#fff", Draw: PasarTile },
   bohong: { g: "#fff6da", room: "#c98a12", b: "#2b3270", t: "#fff", Draw: BohongTile },
   receh: { g: "#ff5c93", room: "#b82a5e", b: "#ffd62e", t: INK, Draw: RecehTile },
+  padang: { g: "#f4b82e", room: "#a92318", b: "#6b120a", t: "#fff", Draw: PadangTile },
   poker: { g: "#7d1733", b: "#4b0a1c", t: "#fff", Draw: Poker },
   werewolf: { g: "#2a2f6b", room: "#2a2f6b", b: "#141a3d", t: "#fff", Draw: Werewolf },
   gambar: { g: "#6ec1e4", room: "#1f5fa8", b: "#174a85", t: "#fff", Draw: Gambar },

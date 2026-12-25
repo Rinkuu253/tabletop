@@ -1,6 +1,6 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), dan **Empat Satu**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, dan **Nasi Padang** (pilih hidangan, geser bakinya). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - **Main sendiri** (`/sendiri`), dibuat untuk HP dan satu tangan: **2048**, **Susun Balok**, **Tebak Kata**, **Ular**, **Solitaire**, **Sudoku**, **Penyapu Ranjau**, **Sortir Warna**, **Menara Kartu**, dan **Turun Gua**. Langsung main tanpa meja, progres dan rekornya disimpan di perangkat, dan tetap bisa dibuka tanpa internet setelah sekali berkunjung
 - Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Kartu Receh 10, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
@@ -88,6 +88,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/empatsatu.ts`, `empatsatu-rules.ts` | Empat Satu: aturan dan bot, dan hitungan nilai tangan (dipakai client juga). Layarnya `client/src/EmpatSatu.tsx` |
 | `client/src/KartuMeja.tsx`, `KartuGuides.tsx`, `kartumeja.css` | Kerangka layar, panduan, dan gaya Truf dan Empat Satu |
 | `server/src/pasar.ts`, `pasar-cards.ts` | Aturan dan bot Juragan Pasar, dan isi deknya (dipakai server dan client). Layarnya `client/src/Pasar.tsx`, gambarnya `pasarart.tsx` |
+| `server/src/padang.ts`, `padang-cards.ts` | Aturan, bot, dan hitungan piring Nasi Padang (dipakai client juga). Layarnya `client/src/Padang.tsx`, gambarnya `padangart.tsx`, panduannya `PadangGuide.tsx`, gayanya `padang.css` |
 | `server/src/bohong.ts`, `bohong-cards.ts` | Aturan dan bot Bohong Dong, dan isi kotak bekalnya. Layarnya `client/src/Bohong.tsx`, gambarnya `bohongart.tsx` |
 | `server/src/receh.ts`, `receh-cards.ts` | Aturan dan bot Kartu Receh; kalimat ada di `PROMPTS` dan jawabannya di `ANSWERS`. Layarnya `client/src/Receh.tsx`. Panduan ketiga game ini di `client/src/PasarGuides.tsx` |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
@@ -337,6 +338,17 @@ Game orisinal bertema pasar; nama barang, teks, dan gambarnya bikinan sendiri. B
 - Membayar dari laci atau barang di lapak, tanpa kembalian. Kalau kurang, serahkan semuanya. `payment()` di `pasar-cards.ts` mengusulkan bayaran yang paling hemat.
 - Ogah! menolak tagihan atau serangan, dan boleh dibalas Ogah lagi.
 - Isi tangan hanya dikirim ke pemiliknya. Bot berempat menyelesaikan satu permainan dalam 6-9 putaran (singkat: 4-6).
+
+## Aturan Nasi Padang
+
+Game orisinal: ambil satu hidangan, sisanya digeser ke sebelah. Semua memilih bersamaan, jadi hampir tidak ada yang menunggu, dan tidak perlu ngobrol.
+
+- 2-6 pemain, 3 babak (singkat: 2). Baki berisi 7-9 hidangan menurut jumlah pemain, dan arahnya berbalik tiap babak. 35 detik per pilihan; habis waktu dipilihkan.
+- Lauk butuh nasi: satu nasi untuk dua lauk, dan semua mulai dengan satu nasi. Lauk tanpa nasi cuma 1 poin.
+- Dendeng 7, Rendang 5, Ayam Pop 4, Kepala Kakap 9 (3 kalau orang lain juga punya). Sambal +1 per lauk bernasi, kerupuk +1 per macam lauk bernasi, es teh 1. Sayur berbeda 1/4/9, perkedel 1/4/9.
+- Kuat sampai 3 cabai; tiap lebihnya −2. Es teh menghapus 2 cabai.
+- **Tambuah:** sekali per permainan, ambil dua sekaligus. Seri dimenangkan yang cabainya paling sedikit.
+- Angka kartu ada di `server/src/padang-cards.ts`. Isi baki yang belum pernah lewat dan pilihan yang belum dibuka tidak dikirim ke siapa pun; bot Sulit menebaknya, bukan mengintip.
 
 ## Aturan Bohong Dong
 
