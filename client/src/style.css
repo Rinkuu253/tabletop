@@ -718,6 +718,9 @@ button.face2 { position: relative; touch-action: manipulation; } button.face2::a
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; } .choices .btn { padding: 0 10px; }
 .sheet[open] { animation: sheet-in .16s ease-out; } @keyframes sheet-in { from { opacity: 0; translate: 0 14px; } }
 .sheet::backdrop { background: rgb(31 26 46 / .5); }
+/* Selama popup terbuka, yang di belakangnya diam: halaman, dan popup yang ditimpa popup lain */
+html:has(dialog[open]), .sheet:has(.sheet[open]) { overflow: hidden; }
+.sheet { overscroll-behavior: contain; }
 .sheet h2 { font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; }
 .colors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
 .colors button { min-height: 84px; border: 0; border-radius: 14px; font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; gap: 10px; }
