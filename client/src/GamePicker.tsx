@@ -271,7 +271,7 @@ function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
     <Choice legend="Ukuran peta" name="map-size" options={SIZE_IDS.map((id) => ({ id, name: SIZES[id].name, about: SIZES[id].about }))} value={size} disabled={disabled} onPick={(x) => setMode(rempahMode(x as SizeId, SIZES[x as SizeId].goals[0], extra))} />
     <Choice legend="Target" name="map-goal" options={[...goals].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: extra.team ? `Tim berdua butuh ${teamGoal(n, 2)} poin${SIZES[size].seats > 4 ? `, tim bertiga ${teamGoal(n, 3)} poin` : ""}.` : about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => setMode(rempahMode(size, Number(x), extra))} />
     <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={(id) => setMode(rempahMode(size, goal, { ...extra, [id]: !extra[id as keyof Extra] }))} rules={[
-      { id: "events", name: "Peristiwa", on: extra.events, ...EXTRA_ART.events, about: `Tiap ${HAP_EVERY} putaran ada kejadian untuk semua orang, seperti badai atau pasar malam. Diumumkan satu putaran sebelumnya.` },
+      { id: "events", name: "Peristiwa", on: extra.events, ...EXTRA_ART.events, about: `Tiap ${HAP_EVERY} putaran ada kejadian untuk semua orang, dan jenisnya beda tiap ukuran peta. Diumumkan satu putaran sebelumnya.` },
       { id: "quests", name: "Misi rahasia", on: extra.quests, ...EXTRA_ART.quests, about: `Tiap pemain dapat satu misi berbeda yang dirahasiakan. Yang menuntaskannya dapat ${QUEST_POINTS} poin.` },
       { id: "team", name: "Main tim", on: extra.team, ...EXTRA_ART.team, about: `${SIZES[size].seats > 4 ? "2 lawan 2 atau 3 lawan 3" : "2 lawan 2"}. Poin digabung, dan tiap giliran boleh mengirim sampai ${SEND_MAX} barang ke teman.` },
     ]} />

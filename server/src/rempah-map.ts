@@ -232,43 +232,72 @@ export const COST: Record<Build, Goods> = {
   bandar: [0, 0, 1, 2, 2],
   kartu: [0, 0, 1, 1, 1],
 };
+/** Cara dapat kartu kabar tanpa membeli, beda tiap ukuran peta */
+export type Gift = "kembar" | "bandar" | "pulau" | "pelabuhan";
+export const GIFTS: Record<SizeId, Gift[]> = { kecil: ["kembar"], sedang: ["bandar"], besar: ["bandar", "pulau"], kerajaan: ["bandar", "pulau", "pelabuhan"] };
+export const GIFT_TEXT: Record<Gift, string> = {
+  kembar: "Melempar dadu 1 dan 1, atau 6 dan 6", bandar: "Membangun bandar", pulau: "Merintis pulau baru", pelabuhan: "Membangun kampung di pelabuhan",
+};
 /** Isi tangan lebih dari ini kena rampas saat dadu 7 */
 export const SAFE = 8;
 export const COIN_PRICE = 3, COIN_MAX = 6;
 export const LONG_MIN = 5, GUARD_MIN = 3;
-export type CardId = "jaga" | "muson" | "panen" | "upeti" | "pusaka";
-export const CARDS: Record<CardId, { name: string; n: number; about: string }> = {
-  jaga: { name: "Kapal Jaga", n: 12, about: "Usir perompak ke petak lain dan ambil 1 barang dari pemain di sana. Punya 3 kapal jaga duluan: gelar Laksamana, 2 poin." },
-  muson: { name: "Angin Muson", n: 3, about: "Selama giliran ini semua barang bisa ditukar 2 banding 1 di pasar." },
-  panen: { name: "Panen Raya", n: 3, about: "Pilih satu petak yang ada kampung atau bandarmu. Petak itu panen sekarang, untuk semua yang menempel di sana." },
-  upeti: { name: "Upeti", n: 3, about: "Sebut satu barang. Tiap lawan menyerahkan sampai 2 barang itu kalau punya." },
-  pusaka: { name: "Pusaka", n: 4, about: "1 poin rahasia. Tidak perlu dimainkan, langsung dihitung." },
+export type CardId = "jaga" | "muson" | "panen" | "upeti" | "harta" | "mandor" | "ekspedisi" | "lumbung" | "pusaka";
+export type Rarity = "sering" | "jarang" | "langka";
+export const RARITY: Record<Rarity, { name: string; weight: number }> = { sering: { name: "Sering", weight: 4 }, jarang: { name: "Jarang", weight: 2 }, langka: { name: "Langka", weight: 1 } };
+/** sizes kosong = ada di semua ukuran */
+export const CARDS: Record<CardId, { name: string; n: number; rarity: Rarity; about: string; sizes?: SizeId[] }> = {
+  jaga: { name: "Kapal Jaga", n: 12, rarity: "sering", about: "Usir perompak ke petak lain dan ambil 1 barang dari pemain di sana. Punya 3 kapal jaga duluan: gelar Laksamana, 2 poin." },
+  muson: { name: "Angin Muson", n: 4, rarity: "sering", about: "Selama giliran ini semua barang bisa ditukar 2 banding 1 di pasar." },
+  panen: { name: "Panen Raya", n: 4, rarity: "sering", about: "Pilih satu petak yang ada kampung atau bandarmu. Petak itu panen sekarang, untuk semua yang menempel di sana." },
+  upeti: { name: "Upeti", n: 2, rarity: "jarang", about: "Sebut satu barang. Tiap lawan menyerahkan sampai 2 barang itu kalau punya." },
+  harta: { name: "Harta Karun", n: 2, rarity: "jarang", about: "Ambil 2 barang apa saja dari bank." },
+  mandor: { name: "Mandor Jalan", n: 3, rarity: "sering", about: "Bangun 2 ruas jalur gratis di giliran ini." },
+  ekspedisi: { name: "Ekspedisi", n: 1, rarity: "langka", sizes: ["besar", "kerajaan"], about: "Bangun kampung di pulau yang belum kamu tinggali, tanpa perlu jalur. Harga kampungnya tetap dibayar." },
+  lumbung: { name: "Lumbung Raja", n: 1, rarity: "langka", sizes: ["kerajaan"], about: "Tiap kampung dan bandarmu mengirim 1 barang acak, paling banyak 5." },
+  pusaka: { name: "Pusaka", n: 4, rarity: "jarang", about: "1 poin rahasia. Tidak perlu dimainkan, langsung dihitung." },
 };
 export const total = (g: Goods) => g.reduce((a, b) => a + b, 0);
 export const covers = (have: Goods, cost: Goods) => cost.every((n, i) => have[i] >= n);
 /** Banyaknya kartu ini di tumpukan */
-export const cardCount = (c: CardId, size: SizeId) => Math.round(CARDS[c].n * SIZES[size].decks);
+export const cardCount = (c: CardId, size: SizeId) => (CARDS[c].sizes && !CARDS[c].sizes!.includes(size) ? 0 : Math.round(CARDS[c].n * SIZES[size].decks));
 
 // ---------- peristiwa ----------
 
-export type HapId = "musim" | "kemarau" | "badai" | "pasar" | "gotong" | "patroli" | "saudagar";
+export type HapId = "musim" | "kemarau" | "badai" | "pasar" | "gotong" | "patroli" | "saudagar" | "rezeki" | "wabah" | "hujan" | "festival" | "obral";
 /** good hanya dipakai musim dan kemarau; selain itu -1 */
 export interface Hap { id: HapId; good: number }
 /** Peristiwa berlaku satu putaran penuh tiap sekian putaran, dan diumumkan satu putaran sebelumnya */
 export const HAP_EVERY = 3;
-export const HAPS: Record<HapId, { name: (good: string) => string; about: (good: string) => string }> = {
-  musim: { name: (g) => `Musim ${g}`, about: (g) => `Semua panen ${g} jadi dua kali lipat.` },
-  kemarau: { name: (g) => `${g[0].toUpperCase()}${g.slice(1)} gagal panen`, about: (g) => `Petak ${g} tidak menghasilkan apa-apa.` },
-  badai: { name: () => "Badai", about: () => "Semua pelabuhan tutup, dan jalur laut tidak bisa dibangun." },
-  pasar: { name: () => "Pasar malam", about: () => "Semua orang boleh menukar barang 2 banding 1 di pasar." },
-  gotong: { name: () => "Gotong royong", about: () => "Jalur cuma butuh 1 kayu." },
-  patroli: { name: () => "Patroli laut", about: () => "Perompak pergi. Angka 7 tidak berakibat apa-apa." },
-  saudagar: { name: () => "Saudagar asing", about: () => "1 barang apa saja cukup dibeli dengan 2 kepeng." },
+export const HAPS: Record<HapId, { rarity: Rarity; name: (good: string) => string; about: (good: string) => string }> = {
+  musim: { rarity: "sering", name: (g) => `Musim ${g}`, about: (g) => `Semua panen ${g} jadi dua kali lipat.` },
+  kemarau: { rarity: "jarang", name: (g) => `${g[0].toUpperCase()}${g.slice(1)} gagal panen`, about: (g) => `Petak ${g} tidak menghasilkan apa-apa.` },
+  badai: { rarity: "langka", name: () => "Badai", about: () => "Semua pelabuhan tutup, dan jalur laut tidak bisa dibangun." },
+  pasar: { rarity: "sering", name: () => "Pasar malam", about: () => "Semua orang boleh menukar barang 2 banding 1 di pasar." },
+  gotong: { rarity: "jarang", name: () => "Gotong royong", about: () => "Jalur cuma butuh 1 kayu." },
+  patroli: { rarity: "langka", name: () => "Patroli laut", about: () => "Perompak pergi. Angka 7 tidak berakibat apa-apa." },
+  saudagar: { rarity: "jarang", name: () => "Saudagar asing", about: () => "1 barang apa saja cukup dibeli dengan 2 kepeng." },
+  rezeki: { rarity: "sering", name: () => "Rezeki nomplok", about: () => "Tiap pemain langsung dapat 1 barang acak." },
+  wabah: { rarity: "jarang", name: () => "Hama gudang", about: () => "Yang memegang lebih dari 5 barang kehilangan 1 secara acak." },
+  hujan: { rarity: "sering", name: () => "Hujan berkah", about: () => "Angka yang jarang keluar (2, 3, 11, 12) panennya dobel." },
+  festival: { rarity: "langka", name: () => "Festival bandar", about: () => "Tiap bandar panen 3 barang, bukan 2." },
+  obral: { rarity: "jarang", name: () => "Kabar murah", about: () => "Kartu kabar cuma butuh 1 cengkih dan 1 pala." },
 };
 export const HAP_IDS = Object.keys(HAPS) as HapId[];
+/** Kejadian yang bisa muncul di tiap ukuran peta. Badai dan patroli baru terasa di peta berlaut */
+export const HAP_POOL: Record<SizeId, HapId[]> = {
+  kecil: ["musim", "kemarau", "gotong", "pasar", "rezeki", "hujan"],
+  sedang: ["musim", "kemarau", "gotong", "pasar", "saudagar", "hujan", "wabah", "obral"],
+  besar: ["musim", "kemarau", "badai", "patroli", "saudagar", "festival", "wabah", "obral"],
+  kerajaan: HAP_IDS,
+};
+/** Peluang kejadian ini di ukuran peta itu, 0-1 */
+export const hapChance = (id: HapId, size: SizeId) => RARITY[HAPS[id].rarity].weight / HAP_POOL[size].reduce((a, x) => a + RARITY[HAPS[x].rarity].weight, 0);
+/** Peluang satu kartu dari tumpukan penuh, 0-1 */
+export const cardChance = (c: CardId, size: SizeId) => cardCount(c, size) / (Object.keys(CARDS) as CardId[]).reduce((a, x) => a + cardCount(x, size), 0);
 export const hapName = (h: Hap) => HAPS[h.id].name(GOODS[h.good]?.toLowerCase() ?? "");
 export const hapAbout = (h: Hap) => HAPS[h.id].about(GOODS[h.good]?.toLowerCase() ?? "");
-export const costOf = (what: Build, now: Hap | null): Goods => (what === "jalur" && now?.id === "gotong" ? [1, 0, 0, 0, 0] : COST[what]);
+export const costOf = (what: Build, now: Hap | null): Goods => (what === "jalur" && now?.id === "gotong" ? [1, 0, 0, 0, 0] : what === "kartu" && now?.id === "obral" ? [0, 0, 0, 1, 1] : COST[what]);
 export const coinPrice = (now: Hap | null) => (now?.id === "saudagar" ? 2 : COIN_PRICE);
 
 // ---------- misi rahasia ----------

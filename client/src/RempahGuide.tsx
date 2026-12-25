@@ -1,6 +1,6 @@
 // Panduan Jalur Rempah. Angkanya diambil dari server/src/rempah-map.ts supaya tidak pernah beda dengan aturannya.
 import { useState, type ReactNode } from "react";
-import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GOODS, GUARD_MIN, HAP_EVERY, HAP_IDS, hapAbout, hapName, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, cardChance, hapChance, HAPS, RARITY, GOODS, GUARD_MIN, HAP_EVERY, HAP_POOL, hapAbout, hapName, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
 import { Pic } from "./RempahKabar";
 import { GoodIcon, hex, Kepeng, Pile, Pirate, Route, Tile, Token, Town } from "./rempahart";
@@ -113,7 +113,9 @@ const TABS: { id: string; name: string; body: (goal: number, size: SizeId, extra
     </ol>
     <h3>Kartu kabar</h3>
     <p>Satu kartu tiap giliran, boleh sebelum atau sesudah lempar dadu. Kartu yang baru dibeli menunggu giliranmu berikutnya.</p>
-    <dl>{(Object.keys(CARDS) as CardId[]).map((c) => <div className="g-row" key={c}><dt>{CARDS[c].name}</dt><dd>{CARDS[c].about} <small className="muted">{cardCount(c, size)} lembar</small></dd></div>)}</dl>
+    <p>Selain dibeli, di peta {SIZES[size].name} kartu gratis bisa didapat dari:</p>
+    <ul>{GIFTS[size].map((g) => <li key={g}>{GIFT_TEXT[g]}</li>)}</ul>
+    <dl>{(Object.keys(CARDS) as CardId[]).filter((c) => cardCount(c, size) > 0).map((c) => <div className="g-row" key={c}><dt>{CARDS[c].name}</dt><dd>{CARDS[c].about} <small className={`rp-rare ${CARDS[c].rarity}`}>{RARITY[CARDS[c].rarity].name}, {Math.round(cardChance(c, size) * 100)}%</small></dd></div>)}</dl>
   </> },
   { id: "tambahan", name: "Tambahan", body: (_, size, extra) => <>
     <p>Tiga aturan ini bisa dinyalakan host di lobby. Di meja ini mode tim <b>{extra.team ? "menyala" : "mati"}</b>, peristiwa <b>{extra.events ? "menyala" : "mati"}</b>, dan misi rahasia <b>{extra.quests ? "menyala" : "mati"}</b>.</p>
@@ -128,7 +130,8 @@ const TABS: { id: string; name: string; body: (goal: number, size: SizeId, extra
     </ul>
     <h3>Peristiwa</h3>
     <p>Mulai putaran ke-{HAP_EVERY}, tiap {HAP_EVERY} putaran ada satu kejadian yang berlaku untuk semua orang selama satu putaran penuh. Diumumkan satu putaran sebelumnya, jadi kamu bisa bersiap.</p>
-    <ul className="rp-kabar-list">{HAP_IDS.map((id) => { const h = { id, good: id === "musim" ? 3 : id === "kemarau" ? 2 : -1 }; return <li key={id}><Pic hap={id} /><div><b>{hapName(h)}</b><p>{hapAbout(h)}{h.good >= 0 && " Barangnya diacak."}</p></div></li>; })}</ul>
+    <p>Kejadian di tiap ukuran peta berbeda. Ini yang bisa muncul di peta {SIZES[size].name}:</p>
+    <ul className="rp-kabar-list">{HAP_POOL[size].map((id) => { const h = { id, good: id === "musim" ? 3 : id === "kemarau" ? 2 : -1 }; return <li key={id}><Pic hap={id} /><div><b>{hapName(h)} <small className={`rp-rare ${HAPS[id].rarity}`}>{RARITY[HAPS[id].rarity].name}, {Math.round(hapChance(id, size) * 100)}%</small></b><p>{hapAbout(h)}{h.good >= 0 && " Barangnya diacak."}</p></div></li>; })}</ul>
     <h3>Misi rahasia</h3>
     <p>Tiap pemain dapat satu misi yang berbeda di awal. Menuntaskannya memberi {QUEST_POINTS} poin yang tidak bisa hilang. Lawan baru tahu misimu setelah tuntas. Ini daftarnya untuk peta {SIZES[size].name}:</p>
     <ul className="rp-kabar-list">{questsOf(size).map((id) => <li key={id}><Pic quest={id} /><div><b>{QUESTS[id].name}</b><p>{QUESTS[id].about(questGoal(id, size))}</p></div></li>)}</ul>

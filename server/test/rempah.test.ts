@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Rempah } from "../src/rempah.js";
 import { GAMES } from "../src/games.js";
-import { chance, coinPrice, COST, costOf, faults, GOODS, gridOf, HAP_IDS, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total } from "../src/rempah-map.js";
+import { chance, coinPrice, COST, costOf, faults, GOODS, gridOf, GIFTS, HAP_POOL, cardCount, hapChance, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total } from "../src/rempah-map.js";
 import { seeded } from "./rng.js";
 
 const GRID = gridOf("sedang");
@@ -206,7 +206,7 @@ describe("jalur rempah", () => {
       if (v.now) { expect(v.now).toEqual(told); seen.add(v.now.id); }
       told = v.next;
     }
-    expect(seen.size).toBe(HAP_IDS.length);
+    expect(seen.size).toBeGreaterThan(2);
     const plain = start(3, 21, 99); while (plain.round < 8) { plain.bot(plain.actors[0]); expect(plain.now ?? plain.next).toBeNull(); }
   });
   it("akibat peristiwa: panen dobel atau kosong, harga, pasar, laut, dan perompak", () => {
@@ -229,6 +229,42 @@ describe("jalur rempah", () => {
     const s = new Rempah(["a", "b"], 10, 0, seeded(3), "besar"), grid = gridOf("besar"); while (s.phase !== "roll") s.bot(s.turn);
     s.now = { id: "badai", good: -1 };
     for (let k = 0; k < 20; k++) { const e = s.routeSpots(s.cur); expect(e.every((x) => grid.edges[x].cells.some((c) => s.map.island[c] >= 0))).toBe(true); if (e.length) s.routes.set(e[k % e.length], s.cur); }
+  });
+  it("kejadian, kartu, dan bonus kartu beda tiap ukuran", () => {
+    expect(new Set(SIZE_IDS.map((s) => HAP_POOL[s].join())).size).toBe(4);
+    expect([cardCount("ekspedisi", "kecil"), cardCount("lumbung", "besar")]).toEqual([0, 0]);
+    expect(cardCount("ekspedisi", "besar")).toBeGreaterThan(0);
+    expect(GIFTS.kecil).toEqual(["kembar"]);
+    for (const s of SIZE_IDS) expect(HAP_POOL[s].reduce((a, id) => a + hapChance(id, s), 0)).toBeCloseTo(1);
+    expect(hapChance("hujan", "kerajaan")).toBeCloseTo(hapChance("badai", "kerajaan") * 4);
+    // Undiannya mengikuti bobot, dan tidak pernah sama dua kali berturut-turut
+    const g: any = new Rempah(["a", "b"], 99, 0, seeded(2), "kerajaan"), n: Record<string, number> = {};
+    for (let i = 0, was = ""; i < 4000; i++) { const id = g.draw(); expect(id).not.toBe(was); was = g.last = id; n[id] = (n[id] ?? 0) + 1; }
+    expect(n.hujan).toBeGreaterThan(n.badai * 2);
+  });
+  it("kartu baru: harta, mandor, lumbung, dan bonus dari bandar", () => {
+    const g = main(start(2, 8), [0, 0, 9, 9, 9]), p = g.cur, id = g.turn, give = (card: any) => { g.players[p].cards = [{ id: card, turn: -1 }]; (g as any).played = false; };
+    give("harta"); g.act(id, { t: "card", card: "harta", good: 0, good2: 1 });
+    expect(g.players[p].goods.slice(0, 2)).toEqual([1, 1]);
+    give("mandor"); g.act(id, { t: "card", card: "mandor" });
+    const had = g.players[p].goods.join(), spot = g.routeSpots(p)[0];
+    g.act(id, { t: "route", e: spot });
+    expect(g.players[p].goods.join()).toBe(had);
+    expect(g.view(id).free).toBe(1);
+    give("lumbung"); const n = total(g.players[p].goods); g.act(id, { t: "card", card: "lumbung" });
+    expect(total(g.players[p].goods)).toBe(n + 2);
+    g.players[p].goods = [0, 0, 1, 2, 2]; g.players[p].cards = [];
+    g.act(id, { t: "city", v: g.view(id).spots.city[0] });
+    expect(g.players[p].cards.length).toBe(1);
+  });
+  it("ekspedisi: kampung di pulau baru tanpa jalur", () => {
+    const g = new Rempah(["a", "b"], 30, 0, seeded(4), "besar"); while (g.phase !== "roll") g.bot(g.turn);
+    const p = g.cur, id = g.turn; main(g, [1, 1, 2, 0, 0]);
+    g.players[p].cards = [{ id: "ekspedisi", turn: -1 }];
+    const v = g.view(id).spots.expedition[0]; expect(v).toBeDefined();
+    const pts = g.players[p].bonus;
+    g.act(id, { t: "card", card: "ekspedisi", v });
+    expect([g.towns.get(v)!.p, g.players[p].bonus, total(g.players[p].goods)]).toEqual([p, pts + 1, 0]);
   });
   it("misi: berbeda tiap pemain, rahasia sampai tuntas, 2 poin, dan tidak bisa hilang", () => {
     for (const size of SIZE_IDS) expect(questsOf(size).length).toBeGreaterThanOrEqual(SIZES[size].seats);

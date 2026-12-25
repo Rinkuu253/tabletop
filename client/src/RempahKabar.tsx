@@ -1,7 +1,7 @@
 // Peristiwa dan misi rahasia Jalur Rempah: gambarnya, bilah di atas papan, lembar penjelasan, dan pengumumannya.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { RempahView, RoomView } from "../../server/src/protocol";
-import { HAP_EVERY, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type HapId, type QuestId } from "../../server/src/rempah-map";
+import { CARDS, HAP_EVERY, HAPS, RARITY, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type CardId, type HapId, type QuestId } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
 import { nameIn } from "./parts";
 
@@ -14,6 +14,11 @@ const HAP_ART: Record<HapId, ReactNode> = {
   gotong: <><rect x="3" y="29" width="42" height="11" rx="5.500" fill="#a4682f" {...INK} /><circle cx="39.500" cy="34.500" r="4.200" fill="#e6bd83" {...INK} /><path d="M10 29V17M24 29V15M38 29V17" {...INK} strokeWidth="6" stroke="#f0b98c" /><circle cx="10" cy="11" r="5" fill="#2f9a57" {...INK} /><circle cx="24" cy="9" r="5" fill="#d9412f" {...INK} /><circle cx="38" cy="11" r="5" fill="#2f6fd0" {...INK} /></>,
   patroli: <><path d="M5 31h38l-6 12H11z" fill="#8a5427" {...INK} /><path d="M24 31V4" {...INK} /><path d="M26 6c10 4 13 12 12 21H26zM22 11c-7 3-10 9-10 16h10z" fill="#fff" {...INK} /><path d="M31 15v9M27.500 19.500h7" {...INK} stroke="#2f6fd0" strokeWidth="2.800" /></>,
   saudagar: <><path d="M9 18h30l3 26H6z" fill="#7a5cc9" {...INK} /><path d="M16 22v-7a8 8 0 0 1 16 0v7" fill="none" {...INK} strokeWidth="2.400" /><circle cx="24" cy="32" r="8" fill="#f2b92e" {...INK} /><path d="M21.500 29.500h5v5h-5z" fill="#7a5cc9" {...INK} /></>,
+  rezeki: <><path d="M8 22h32v22H8z" fill="#d9412f" {...INK} /><path d="M5 15h38v8H5z" fill="#f2b92e" {...INK} /><path d="M24 15v29M24 15c-10-2-12-12-4-11 4 1 4 7 4 11zM24 15c10-2 12-12 4-11-4 1-4 7-4 11z" fill="none" {...INK} strokeWidth="2.600" /></>,
+  wabah: <><ellipse cx="24" cy="28" rx="11" ry="14" fill="#8a5427" {...INK} /><circle cx="24" cy="12" r="6" fill="#6b4423" {...INK} /><path d="M13 22l-8-5M12 30H3M14 37l-8 6M35 22l8-5M36 30h9M34 37l8 6M24 18v24" fill="none" {...INK} strokeWidth="2.400" /></>,
+  hujan: <><path d="M13 27a9 9 0 0 1 1-18 12 12 0 0 1 22 0 9 9 0 0 1 0 18z" fill="#bcd6f7" {...INK} /><path d="M14 33l-3 9M25 33l-3 9M36 33l-3 9" fill="none" {...INK} stroke="#2f6fd0" strokeWidth="3.200" /></>,
+  festival: <><path d="M4 44V26h12V14h12v10h16v20z" fill="#e8d3ac" {...INK} /><path d="M2 27l9-9 9 9zM14 15l9-9 9 9zM28 25l8-8 8 8z" fill="#d9412f" {...INK} /><path d="M36 4l2 4 4 .5-3 3 1 4-4-2-4 2 1-4-3-3 4-.5z" fill="#ffd34d" {...INK} strokeWidth="1.400" /></>,
+  obral: <><path d="M6 6h18l18 18-18 18L6 24z" fill="#7fae5b" {...INK} /><circle cx="15" cy="15" r="3.500" fill="#fff" {...INK} /><path d="M20 28l8-8M21 21h.1M29 29h.1" fill="none" {...INK} stroke="#fff" strokeWidth="3.600" /></>,
 };
 const QUEST_ART: Record<QuestId, ReactNode> = {
   pelabuhan: <><circle cx="24" cy="9" r="5" fill="none" {...INK} strokeWidth="3" /><path d="M24 14v28M15 20h18M7 28c1 9 8 14 17 14s16-5 17-14M7 28l-3 5M7 28l5 3M41 28l3 5M41 28l-5 3" fill="none" {...INK} strokeWidth="3.200" /></>,
@@ -28,6 +33,9 @@ const QUEST_ART: Record<QuestId, ReactNode> = {
 };
 export const Pic = ({ hap, quest }: { hap?: HapId; quest?: QuestId }) => <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true">{hap ? HAP_ART[hap] : quest && QUEST_ART[quest]}</svg>;
 
+const CardPic = ({ id }: { id: CardId }) => (
+  <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="4" width="30" height="40" rx="5" fill={CARDS[id].rarity === "langka" ? "#ffd34d" : CARDS[id].rarity === "jarang" ? "#c3b3f2" : "#bfe0ff"} {...INK} /><path d="M24 14l3.200 6.800 7.300.800-5.500 5 1.600 7.400L24 30l-6.600 4 1.600-7.400-5.500-5 7.300-.8z" fill="#fff" {...INK} /></svg>
+);
 /** Ubin aturan di lobby */
 const Head = ({ x, c }: { x: number; c: string }) => <><path d={`M${x - 8} 40c0-9 3-13 8-13s8 4 8 13z`} fill={c} {...INK} /><circle cx={x} cy="20" r="6" fill="#f0b98c" {...INK} /></>;
 export const EXTRA_ART = {
@@ -70,13 +78,23 @@ export function KabarSheet({ view, game, onClose }: { view: RoomView; game: Remp
 
 /** Pengumuman singkat di tengah papan: peristiwa baru, atau misi yang tuntas. Tidak menahan permainan */
 export function KabarSplash({ view, game, busy }: { view: RoomView; game: RempahView; busy: boolean }) {
-  const [list, setList] = useState<{ key: string; pic: ReactNode; tag: string; title: string; about: string; seat?: number }[]>([]);
+  const [list, setList] = useState<{ key: string; pic: ReactNode; tag: string; title: string; about: string; seat?: number; rare?: string }[]>([]);
   const all = [
-    ...(game.next ? [{ key: `next${game.round}`, pic: <Pic hap={game.next.id} />, tag: "Putaran depan", title: hapName(game.next), about: hapAbout(game.next) }] : []),
+    ...(game.next ? [{ key: `next${game.round}`, pic: <Pic hap={game.next.id} />, tag: `Putaran depan, ${RARITY[HAPS[game.next.id].rarity].name.toLowerCase()}`, title: hapName(game.next), about: hapAbout(game.next) }] : []),
     ...(game.now ? [{ key: `now${game.round}`, pic: <Pic hap={game.now.id} />, tag: "Mulai sekarang", title: hapName(game.now), about: hapAbout(game.now) }] : []),
     ...game.players.flatMap((p, seat) => (p.quest?.done ? [{ key: `quest${p.id}`, pic: <Pic quest={p.quest.id} />, tag: p.id === view.you ? "Misimu tuntas" : `Misi ${nameIn(view, p.id)} tuntas`, title: QUESTS[p.quest.id].name, about: `Dapat ${QUEST_POINTS} poin.`, seat }] : [])),
   ];
   const known = useRef<Set<string> | null>(null), keys = all.map((x) => x.key).join();
+  // Kartu yang baru masuk tangan ikut diumumkan, dengan warna sesuai langkanya
+  const held = useRef<CardId[] | null>(null), seq = useRef(0), hand = game.cards.map((c) => c.id).join();
+  useEffect(() => {
+    if (busy) return;
+    const before = held.current && [...held.current];
+    held.current = game.cards.map((c) => c.id);
+    if (!before) return;
+    const fresh = held.current.filter((id) => { const i = before.indexOf(id); if (i < 0) return true; before.splice(i, 1); return false; });
+    if (fresh.length) setList((x) => [...x, ...fresh.map((id) => ({ key: `card${++seq.current}`, pic: <CardPic id={id} />, tag: `Kartu ${RARITY[CARDS[id].rarity].name.toLowerCase()}`, title: CARDS[id].name, about: CARDS[id].about, rare: CARDS[id].rarity }))]);
+  }, [hand, busy]);
   useEffect(() => {
     if (busy || game.winner) return;
     const old = known.current;
@@ -90,5 +108,5 @@ export function KabarSplash({ view, game, busy }: { view: RoomView; game: Rempah
     const t = setTimeout(() => setList((x) => x.slice(1)), 3000);
     return () => clearTimeout(t);
   }, [top]);
-  return top ? <div key={top.key} className="rp-splash" role="status" style={top.seat === undefined ? undefined : ({ "--pc": `var(--s${top.seat})` } as CSSProperties)}>{top.pic}<div><small>{top.tag}</small><b>{top.title}</b><p>{top.about}</p></div></div> : null;
+  return top ? <div key={top.key} className={`rp-splash${top.rare ? ` card ${top.rare}` : ""}`} role="status" style={top.seat === undefined ? undefined : ({ "--pc": `var(--s${top.seat})` } as CSSProperties)}>{top.pic}<div><small>{top.tag}</small><b>{top.title}</b><p>{top.about}</p></div></div> : null;
 }
