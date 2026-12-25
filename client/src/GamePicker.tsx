@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Art } from "./Art";
 import { LEVEL_NAME, levelsOf, NO_LEVEL, type BotLevel } from "../../server/src/bots";
 import { LEVELS } from "../../server/src/catur-rules";
@@ -167,8 +167,8 @@ function MatchPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
   const { bestOf, firstTo } = readMode(mode);
   return (
     <div className="match">
-      <Stepper label="Best of" unit="babak" options={BEST_OF} value={bestOf} disabled={disabled} onPick={(n) => send("mode", matchMode(n, firstTo))} />
-      <Stepper label="First to" unit="gol" options={FIRST_TO} value={firstTo} disabled={disabled} onPick={(n) => send("mode", matchMode(bestOf, n))} />
+      <Stepper label="Best of" unit="babak" options={BEST_OF} value={bestOf} disabled={disabled} onPick={(n) => setMode(matchMode(n, firstTo))} />
+      <Stepper label="First to" unit="gol" options={FIRST_TO} value={firstTo} disabled={disabled} onPick={(n) => setMode(matchMode(bestOf, n))} />
       <p>{bestOf > 1 ? `Menang ${(bestOf + 1) / 2} babak dari ${bestOf}. Tiap babak ` : "Satu babak, "}{firstTo === 1 ? "gol pertama menang." : `duluan ${firstTo} gol menang.`}</p>
     </div>
   );
@@ -182,7 +182,7 @@ const LENGTHS: Option[] = GOALS.map((g) => ({
 /** Aturan rumah UNO: mulai dari paket, lalu centang sesukanya */
 function UnoPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
   const on = rulesOf(mode), goal = goalOf(mode), preset = presetOf(mode);
-  const pick = (rules: Rules, to = goal) => send("mode", modeOf(rules, to));
+  const pick = (rules: Rules, to = goal) => setMode(modeOf(rules, to));
   const flip = (id: RuleId) => pick({ ...on, [id]: !on[id], ...(!on[id] && CLASH[id] ? { [CLASH[id]!]: false } : {}) });
   return (
     <>
@@ -230,9 +230,9 @@ function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
   const { mode } = view, { size, goal, extra } = readRempah(mode), goals = SIZES[size].goals;
   const about = (n: number) => (n === goals[0] ? "Target yang pas untuk ukuran ini." : n < goals[0] ? "Lebih singkat." : "Lebih lama, cukup waktu untuk menguasai peta.");
   return <>
-    <Choice legend="Ukuran peta" name="map-size" options={SIZE_IDS.map((id) => ({ id, name: SIZES[id].name, about: SIZES[id].about }))} value={size} disabled={disabled} onPick={(x) => send("mode", rempahMode(x as SizeId, SIZES[x as SizeId].goals[0], extra))} />
-    <Choice legend="Target" name="map-goal" options={[...goals].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: extra.team ? `Tim berdua butuh ${teamGoal(n, 2)} poin${SIZES[size].seats > 4 ? `, tim bertiga ${teamGoal(n, 3)} poin` : ""}.` : about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => send("mode", rempahMode(size, Number(x), extra))} />
-    <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={(id) => send("mode", rempahMode(size, goal, { ...extra, [id]: !extra[id as keyof Extra] }))} rules={[
+    <Choice legend="Ukuran peta" name="map-size" options={SIZE_IDS.map((id) => ({ id, name: SIZES[id].name, about: SIZES[id].about }))} value={size} disabled={disabled} onPick={(x) => setMode(rempahMode(x as SizeId, SIZES[x as SizeId].goals[0], extra))} />
+    <Choice legend="Target" name="map-goal" options={[...goals].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: extra.team ? `Tim berdua butuh ${teamGoal(n, 2)} poin${SIZES[size].seats > 4 ? `, tim bertiga ${teamGoal(n, 3)} poin` : ""}.` : about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => setMode(rempahMode(size, Number(x), extra))} />
+    <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={(id) => setMode(rempahMode(size, goal, { ...extra, [id]: !extra[id as keyof Extra] }))} rules={[
       { id: "events", name: "Peristiwa", on: extra.events, ...EXTRA_ART.events, about: `Tiap ${HAP_EVERY} putaran ada kejadian untuk semua orang, seperti badai atau pasar malam. Diumumkan satu putaran sebelumnya.` },
       { id: "quests", name: "Misi rahasia", on: extra.quests, ...EXTRA_ART.quests, about: `Tiap pemain dapat satu misi berbeda yang dirahasiakan. Yang menuntaskannya dapat ${QUEST_POINTS} poin.` },
       { id: "team", name: "Main tim", on: extra.team, ...EXTRA_ART.team, about: `${SIZES[size].seats > 4 ? "2 lawan 2 atau 3 lawan 3" : "2 lawan 2"}. Poin digabung, dan tiap giliran boleh mengirim sampai ${SEND_MAX} barang ke teman.` },
@@ -245,8 +245,8 @@ function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
 function FleetPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
   const k = readKapal(mode), g = GAMES.find((x) => x.id === "kapal")!;
   return <>
-    <Choice legend={g.modeLabel!} name="mode" options={g.modes!} value={k.mode} disabled={disabled} onPick={(x) => send("mode", kapalMode(x as typeof k.mode, k.arms))} />
-    <RuleTiles legend="Senjata khusus" disabled={disabled} onFlip={(id) => send("mode", kapalMode(k.mode, ARMS.map((a) => a.id).filter((a) => k.arms.includes(a) !== (a === id))))} rules={ARMS.map((a) => ({ id: a.id, name: a.name, on: k.arms.includes(a.id), ...ARM_ART[a.id], about: `${a.about} Sekali pakai untuk tiap pemain.` }))} />
+    <Choice legend={g.modeLabel!} name="mode" options={g.modes!} value={k.mode} disabled={disabled} onPick={(x) => setMode(kapalMode(x as typeof k.mode, k.arms))} />
+    <RuleTiles legend="Senjata khusus" disabled={disabled} onFlip={(id) => setMode(kapalMode(k.mode, ARMS.map((a) => a.id).filter((a) => k.arms.includes(a) !== (a === id))))} rules={ARMS.map((a) => ({ id: a.id, name: a.name, on: k.arms.includes(a.id), ...ARM_ART[a.id], about: `${a.about} Sekali pakai untuk tiap pemain.` }))} />
   </>;
 }
 
@@ -256,7 +256,7 @@ const RACKS: Option[] = [
 ];
 const SETS: Option[] = BEST.map((n) => ({ id: `${n}`, name: n === 1 ? "Satu babak" : `Best of ${n}`, about: n === 1 ? "Sekali main, langsung ketahuan pemenangnya." : `Duluan menang ${(n + 1) / 2} babak.` }));
 function PoolPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
-  const now = readPool(mode), pick = (x: Partial<typeof now>) => send("mode", poolMode({ ...now, ...x })), [guide, setGuide] = useState(false);
+  const now = readPool(mode), pick = (x: Partial<typeof now>) => setMode(poolMode({ ...now, ...x })), [guide, setGuide] = useState(false);
   return <>
     <Choice legend="Permainan" name="rack" options={RACKS} value={now.nine ? "9" : "8"} disabled={disabled} onPick={(x) => pick({ nine: x === "9" })} />
     <Choice legend="Babak" name="sets" options={SETS} value={`${now.bestOf}`} disabled={disabled} onPick={(x) => pick({ bestOf: Number(x) })} />
@@ -268,7 +268,7 @@ function PoolPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
 function UlarPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
   const on = mode === "kartu", [guide, setGuide] = useState(false);
   return <>
-    <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={() => send("mode", on ? "biasa" : "kartu")} rules={[{ id: "kartu", name: "Kartu iseng", on, ...ISENG_ART.tukar, about: "Tiap pemain pegang kartu untuk menolong diri atau mengerjai lawan, seperti tukar posisi dan pasang ular kecil. Petak kado memberi kartu baru." }]} />
+    <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={() => setMode(on ? "biasa" : "kartu")} rules={[{ id: "kartu", name: "Kartu iseng", on, ...ISENG_ART.tukar, about: "Tiap pemain pegang kartu untuk menolong diri atau mengerjai lawan, seperti tukar posisi dan pasang ular kecil. Petak kado memberi kartu baru." }]} />
     <button type="button" className="link guide-link" onClick={() => setGuide(true)}>Lihat semua kartu iseng</button>
     {guide && <IsengGuide onClose={() => setGuide(false)} />}
   </>;
@@ -302,8 +302,21 @@ function Picked({ view, disabled, art }: { view: RoomView; disabled: boolean; ar
   );
 }
 
+let onMode: ((mode: string) => void) | null = null;
+const setMode = (mode: string) => { onMode?.(mode); send("mode", mode); };
+/** Mode yang baru ditekan langsung berlaku di layar, tanpa menunggu server. Kalau tidak, dua ketukan cepat sama-sama berangkat dari mode lama dan yang pertama hilang */
+function useMode(view: RoomView): RoomView {
+  const [sent, setSent] = useState<{ game: GameId; mode: string } | null>(null);
+  useEffect(() => { const f = (mode: string) => setSent({ game: view.gameId, mode }); onMode = f; return () => { if (onMode === f) onMode = null; }; }, [view.gameId]);
+  useEffect(() => { if (sent?.mode === view.mode) setSent(null); }, [sent, view.mode]);
+  // Server menolak atau pesannya hilang: kembali ke yang sebenarnya
+  useEffect(() => { if (!sent) return; const t = setTimeout(() => setSent(null), 2500); return () => clearTimeout(t); }, [sent]);
+  return sent?.game === view.gameId ? { ...view, mode: sent.mode } : view;
+}
+
 /** `art`: false kalau gambarnya sudah tampil besar di tempat lain, seperti di lobby */
-export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean }) {
+export function GamePicker({ view: real, art = true }: { view: RoomView; art?: boolean }) {
+  const view = useMode(real);
   const disabled = view.host !== view.you;
   const g = GAMES.find((x) => x.id === view.gameId)!;
   const [guide, setGuide] = useState(false);
@@ -328,30 +341,30 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
       {guide && g.id === "kapal" && <KapalGuide onClose={() => setGuide(false)} />}
       {guide && g.id === "halma" && <HalmaGuide men={Number(view.mode) || 6} onClose={() => setGuide(false)} />}
       <BotPicker view={view} disabled={disabled} />
-      {g.id === "catur" && <Choice legend="Waktu" name="pace" options={PACES} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
+      {g.id === "catur" && <Choice legend="Waktu" name="pace" options={PACES} value={view.mode} disabled={disabled} onPick={(x) => setMode(x)} />}
       {guide && g.id === "rempah" && <RempahGuide {...readRempah(view.mode)} onClose={() => setGuide(false)} />}
       {g.id === "rempah" && <MapPicker view={view} disabled={disabled} />}
       {g.id === "juragan" && <button className="link guide-link" onClick={() => setGuide(true)}>Lihat semua kartu dan efeknya</button>}
       {guide && g.id === "juragan" && <CardGuide theme={view.mode.split("-")[0] as ThemeId} onClose={() => setGuide(false)} />}
       {guide && g.id === "mahjong" && <MahjongGuide onClose={() => setGuide(false)} />}
       {g.id === "juragan" && (([theme, end]) => <>
-        <Choice legend="Tema" name="theme" options={FAMILIES} value={siblings(theme as ThemeId)[0].id} disabled={disabled} onPick={(x) => send("mode", `${x}-${end}`)} />
-        {THEMES[theme as ThemeId].family && <Choice legend="Mode" name="theme-mode" options={siblings(theme as ThemeId).map((t) => ({ id: t.id, name: t.mode!, about: t.about }))} value={theme} disabled={disabled} onPick={(x) => send("mode", `${x}-${end}`)} />}
-        <Choice legend="Selesai" name="end" options={ENDS} value={end} disabled={disabled} onPick={(x) => send("mode", `${theme}-${x}`)} />
+        <Choice legend="Tema" name="theme" options={FAMILIES} value={siblings(theme as ThemeId)[0].id} disabled={disabled} onPick={(x) => setMode(`${x}-${end}`)} />
+        {THEMES[theme as ThemeId].family && <Choice legend="Mode" name="theme-mode" options={siblings(theme as ThemeId).map((t) => ({ id: t.id, name: t.mode!, about: t.about }))} value={theme} disabled={disabled} onPick={(x) => setMode(`${x}-${end}`)} />}
+        <Choice legend="Selesai" name="end" options={ENDS} value={end} disabled={disabled} onPick={(x) => setMode(`${theme}-${x}`)} />
       </>)(view.mode.split("-"))}
       {g.id === "werewolf" && (([set, talk]) => <>
         <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>
         {guide && <WerewolfGuide deck={deckOf(Math.max(view.minSeats, view.seats.length), set)} onClose={() => setGuide(false)} />}
-        <Choice legend="Peran" name="deck" options={DECKS} value={set} disabled={disabled} onPick={(x) => send("mode", `${x}-${talk}`)} />
-        <Choice legend="Waktu ngobrol tiap siang" name="talk" options={TALKS} value={talk} disabled={disabled} onPick={(x) => send("mode", `${set}-${x}`)} />
+        <Choice legend="Peran" name="deck" options={DECKS} value={set} disabled={disabled} onPick={(x) => setMode(`${x}-${talk}`)} />
+        <Choice legend="Waktu ngobrol tiap siang" name="talk" options={TALKS} value={talk} disabled={disabled} onPick={(x) => setMode(`${set}-${x}`)} />
         <p className="muted bot-note">Paling seru dengan sesama orang. Bot bisa ikut mengisi kursi, tapi tidak bisa membaca obrolan.</p>
       </>)(view.mode.split("-"))}
       {g.id === "gambar" && (({ rounds, seconds, dares }) => <>
         <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>
         {guide && <GambarGuide onClose={() => setGuide(false)} />}
-        <Choice legend="Lama main" name="rounds" options={DRAWS} value={`${rounds}`} disabled={disabled} onPick={(x) => send("mode", gambarMode(x, seconds, dares))} />
-        <Choice legend="Waktu menggambar" name="seconds" options={PENS} value={`${seconds}`} disabled={disabled} onPick={(x) => send("mode", gambarMode(rounds, x, dares))} />
-        <RuleTiles legend="Tantangan acak" disabled={disabled} rules={DARE_IDS.map((id) => ({ id, on: dares.includes(id), ...DARES[id] }))} onFlip={(id) => send("mode", gambarMode(rounds, seconds, dares.includes(id as DareId) ? dares.filter((d) => d !== id) : [...dares, id as DareId]))} />
+        <Choice legend="Lama main" name="rounds" options={DRAWS} value={`${rounds}`} disabled={disabled} onPick={(x) => setMode(gambarMode(x, seconds, dares))} />
+        <Choice legend="Waktu menggambar" name="seconds" options={PENS} value={`${seconds}`} disabled={disabled} onPick={(x) => setMode(gambarMode(rounds, x, dares))} />
+        <RuleTiles legend="Tantangan acak" disabled={disabled} rules={DARE_IDS.map((id) => ({ id, on: dares.includes(id), ...DARES[id] }))} onFlip={(id) => setMode(gambarMode(rounds, seconds, dares.includes(id as DareId) ? dares.filter((d) => d !== id) : [...dares, id as DareId]))} />
         {dares.length > 0 && <p className="muted bot-note">{dares.length > 1 ? "Tiap gambar dapat salah satu tantangan yang menyala, diundi sebelum memilih kata." : "Tantangan ini berlaku untuk semua gambar."}</p>}
         <p className="muted bot-note">Paling seru dengan sesama orang. Bot menggambar dari koleksi yang sudah jadi, dan menebak dari jumlah huruf.</p>
       </>)(readGambar(view.mode))}
@@ -360,7 +373,7 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
       {g.id === "ular" && <UlarPicker mode={view.mode} disabled={disabled} />}
       {g.id === "bola" && <MatchPicker mode={view.mode} disabled={disabled} />}
       {g.id === "kapal" && <FleetPicker mode={view.mode} disabled={disabled} />}
-      {g.modes && g.id !== "kapal" && <Choice legend={g.modeLabel!} name="mode" options={g.modes} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
+      {g.modes && g.id !== "kapal" && <Choice legend={g.modeLabel!} name="mode" options={g.modes} value={view.mode} disabled={disabled} onPick={(x) => setMode(x)} />}
     </>
   );
 }
