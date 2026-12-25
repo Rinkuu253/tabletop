@@ -1,10 +1,10 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { CloseCode, Room, ServerError, matchMaker, type Client, type Deferred } from "@colyseus/core";
 import { botName, LEVEL_NAME, levelFor, type BotLevel, type Levels } from "./bots.js";
-import { RuleError, type Game } from "./game.js";
+import { RuleError, shuffle, type Game } from "./game.js";
 import { GAMES } from "./games.js";
 import { Recap } from "./recap.js";
-import { maxFor, SEATS } from "./seats.js";
+import { maxFor, minFor } from "./seats.js";
 import { decode, encode, stale, type Round } from "./snapshot.js";
 import type { Saved, Store } from "./store.js";
 import type { GameEvent, GameId, OpeningView, Peek, RoomView } from "./protocol.js";
@@ -184,7 +184,14 @@ export class CardRoom extends Room {
     }));
     // Truf: yang duduk berhadapan satu tim, jadi menukar pasangan = memutar tiga kursi selain host
     this.onMessage("pairs", (c) => this.asHost(c, () => {
-      if (this.phase === "playing" || this.gameId !== "truf") return;
+      if (this.phase === "playing") return;
+      // Tim Jalur Rempah selang-seling, dan bisa berenam: kursi selain host diacak
+      if (this.gameId === "rempah") {
+        const [host, ...rest] = [this.host!, ...this.seats.filter((s) => s !== this.host)], at = this.seats.indexOf(host), side = () => this.seats.filter((_, i) => i % 2 === at % 2).map((s) => s.id).sort().join(), old = side();
+        for (let k = 0; k < 20 && side() === old; k++) { this.seats = shuffle(rest, rng); this.seats.splice(at, 0, host); }
+        return;
+      }
+      if (this.gameId !== "truf") return;
       if (this.seats.length !== 4) throw new RuleError("Isi dulu keempat kursinya");
       const host = this.host!, at = this.seats.indexOf(host), [a, b, d] = this.seats.filter((s) => s !== host);
       this.seats = [b, d, a];
@@ -457,7 +464,7 @@ export class CardRoom extends Room {
   private start() {
     if (this.phase === "playing") return;
     this.seats = this.seats.filter((s) => s.bot || !s.gone);
-    const [min] = SEATS[this.gameId];
+    const min = minFor(this.gameId, this.mode, this.seats.length);
     if (min === this.maxSeats) while (this.seats.length < min) this.addBot(); // mahjong: kursi kosong diisi bot
     if (this.seats.length < min) throw new RuleError(`Butuh minimal ${min} pemain. Ajak teman atau tambah bot.`);
     const { create, opener, why = "" } = GAMES[this.gameId];
@@ -628,7 +635,7 @@ export class CardRoom extends Room {
     const g = this.game;
     return {
       code: this.roomId, phase: this.phase, gameId: this.gameId, mode: this.mode, level: this.level, you: seat.id,
-      host: this.host?.id ?? null, minSeats: SEATS[this.gameId][0], maxSeats: this.maxSeats,
+      host: this.host?.id ?? null, minSeats: minFor(this.gameId, this.mode, this.seats.length), maxSeats: this.maxSeats,
       seats: this.seats.map((s) => {
         return {
           id: s.id, name: s.name, bot: s.bot, online: s.bot || !!s.client, autopilot: !s.bot && s.gone,

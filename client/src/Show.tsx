@@ -52,7 +52,7 @@ const PASAR_NOISE: Record<Extract<GameEvent, { t: "pasar" }>["do"], SoundId | un
 const BOHONG_NOISE: Record<Extract<GameEvent, { t: "bohong" }>["do"], SoundId> = { play: "card", open: "flip", take: "dice", clear: "flip" };
 const soundOf = (e: GameEvent, view: RoomView): SoundId | undefined => {
   if (e.t === "win" && view.game?.kind === "werewolf") return view.game.winners.includes(view.you) ? "win" : "lose";
-  if (e.t === "win" && view.game?.kind === "truf") return view.game.winners.includes(view.you) ? "win" : "lose";
+  if (e.t === "win" && (view.game?.kind === "truf" || view.game?.kind === "rempah")) return view.game.winners.includes(view.you) ? "win" : "lose";
   if (e.t === "win") return e.p === view.you ? "win" : "lose";
   if (e.t === "pasar") return PASAR_NOISE[e.do];
   if (e.t === "bohong") return BOHONG_NOISE[e.do];

@@ -183,7 +183,7 @@ Menambah game: terima tingkatnya di `bot(id, level)` (juga `react` dan `crew` ka
 
 Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta, kartu, dan gambarnya bikinan sendiri. Panduan untuk pemain ada di dalam game, dari lobby atau tombol **Panduan** di meja.
 
-- 2-4 pemain di Kecil dan Sedang, 2-6 di Besar dan Kerajaan (`seats` di `SIZES`, dibaca `maxFor`). Memilih peta yang lebih kecil mengeluarkan bot yang berlebih, dan ditolak kalau orangnya tidak muat. Menang hanya di giliran sendiri. Host memilih ukuran peta, target poin, dan aturan tambahan; mode di lobby berbentuk `ukuran-target`, misalnya `sedang-10`, ditambah `-p` (peristiwa), `-m` (misi), atau `-pm` (`rempahMode`). Semua angkanya di `SIZES` (`rempah-map.ts`), dan aturan mainnya sama di semua ukuran:
+- 2-4 pemain di Kecil dan Sedang, 2-6 di Besar dan Kerajaan (`seats` di `SIZES`, dibaca `maxFor`). Memilih peta yang lebih kecil mengeluarkan bot yang berlebih, dan ditolak kalau orangnya tidak muat. Menang hanya di giliran sendiri. Host memilih ukuran peta, target poin, dan aturan tambahan; mode di lobby berbentuk `ukuran-target`, misalnya `sedang-10`, ditambah `-p` (peristiwa), `-m` (misi), `-t` (tim), atau gabungannya seperti `-pmt` (`rempahMode`). Semua angkanya di `SIZES` (`rempah-map.ts`), dan aturan mainnya sama di semua ukuran:
 
   | Ukuran | Daratan | Petak | Tiap barang | Pelabuhan | Target (bawaan dulu) | Putaran bot berempat |
   |---|---|---|---|---|---|---|
@@ -200,6 +200,7 @@ Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta,
 - Kepeng: tiap lemparan tanpa panen dapat 1 (paling banyak 6), dan 3 kepeng dibelikan satu barang apa saja.
 - Angka 7: yang memegang lebih dari 8 barang membuang separuh, lalu pelempar memindahkan perompak dan merampas 1 barang.
 - Suasananya ada di `RempahLife.tsx` dan `rempah.css`: ombak, awan, pedagang di jalur terpanjang tiap pemain, hewan laut, dadu besar, dan pagi sampai malam menurut poin tertinggi dibanding target. Semuanya cuma hiasan. Yang bergerak terus hanya boleh `transform` dan `opacity` di elemen HTML, bukan isi SVG, supaya ringan di HP. Berhenti setelah 2 menit tanpa sentuhan, dan mati kalau perangkatnya meminta kurangi gerakan.
+- **Mode tim** (opsional, akhiran `t`): 2 lawan 2 atau 3 lawan 3, pemain ke-i ada di tim i % 2. Poin satu tim digabung dan targetnya dari `teamGoal`. Sekali tiap giliran boleh mengirim sampai 3 barang ke teman. Teman saling melihat isi tangan, kartu, dan misi; perompak dan Upeti tidak merampas teman, dan kampung teman tidak memutus jalur. Berlima tidak bisa (`minFor`).
 - **Peristiwa** (opsional, `HAPS`): satu kejadian berlaku penuh di putaran 3, 6, 9, dan seterusnya, diumumkan satu putaran sebelumnya. Musim Subur dan Kemarau mengacak satu barang. Ketujuhnya keluar dulu sebelum ada yang berulang.
 - **Misi rahasia** (opsional, `QUESTS`): tiap pemain dapat satu misi berbeda, nilainya 2 poin, dan tidak hilang setelah tuntas. Targetnya per ukuran peta, disetel lewat simulasi supaya tuntas di 22-78% permainan bot berempat. Misi lawan baru dikirim ke client setelah tuntas atau ronde selesai, dan bot juga tidak tahu.
 - Barter: ditawarkan ke semua lawan sekaligus. Semua menjawab dulu; kalau lebih dari satu yang mau, penawar memilih. Paling banyak 3 tawaran tiap giliran.

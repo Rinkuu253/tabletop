@@ -29,7 +29,9 @@ const QUEST_ART: Record<QuestId, ReactNode> = {
 export const Pic = ({ hap, quest }: { hap?: HapId; quest?: QuestId }) => <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true">{hap ? HAP_ART[hap] : quest && QUEST_ART[quest]}</svg>;
 
 /** Ubin aturan di lobby */
+const Head = ({ x, c }: { x: number; c: string }) => <><path d={`M${x - 8} 40c0-9 3-13 8-13s8 4 8 13z`} fill={c} {...INK} /><circle cx={x} cy="20" r="6" fill="#f0b98c" {...INK} /></>;
 export const EXTRA_ART = {
+  team: { tint: "#d5efdc", art: <><Head x={13} c="#2f6fd0" /><Head x={35} c="#2f6fd0" /><path d="M18 33h12" fill="none" {...INK} strokeWidth="6.500" /><path d="M18 33h12" fill="none" stroke="#f0b98c" strokeWidth="3.600" strokeLinecap="round" /><path d="M24 4l1.800 3.800 4.200.500-3.100 2.800.900 4.100-3.800-2.100-3.800 2.100.900-4.100L18 8.300l4.200-.5z" fill="#ffd34d" {...INK} strokeWidth="1.400" /></> },
   events: { tint: "#d9e4f7", art: HAP_ART.badai },
   quests: { tint: "#fbe6bd", art: <><path d="M12 8h26v28c0 4-2 6-5 6H12z" fill="#fff3d0" {...INK} /><path d="M12 42c-4 0-6-2-6-6h22c0 4 2 6 5 6zM12 8c-3 0-5 2-5 5h5" fill="#e6cf97" {...INK} /><path d="M18 16h13M18 22h13" fill="none" {...INK} /><circle cx="36" cy="33" r="7" fill="#d9412f" {...INK} /><path d="M33 33l2.200 2.200L39 31" fill="none" {...INK} stroke="#fff" strokeWidth="2.400" /></> },
 };
@@ -50,13 +52,14 @@ export function KabarBar({ game, onOpen }: { game: RempahView; onOpen: () => voi
 const Row = ({ pic, title, tag, children }: { pic: ReactNode; title: string; tag: string; children: ReactNode }) => <li>{pic}<div><small>{tag}</small><b>{title}</b><p>{children}</p></div></li>;
 export function KabarSheet({ view, game, onClose }: { view: RoomView; game: RempahView; onClose: () => void }) {
   const { quest, extra } = game, haps: [string, Hap | null][] = [["Berlaku putaran ini", game.now], ["Mulai putaran depan", game.next]];
-  const done = game.players.filter((p) => p.id !== view.you && p.quest?.done);
+  const done = game.players.filter((p) => p.id !== view.you && p.quest?.done && !game.mates.some((m) => m.id === p.id));
   return (
     <Modal label="Peristiwa dan misi" onClose={onClose} className="info rp-sheet">
       <h2>{extra.events && quest ? "Peristiwa dan misi" : quest ? "Misi rahasia" : "Peristiwa"}</h2>
       <ul className="rp-kabar-list">
         {haps.map(([tag, h]) => h && <Row key={tag} pic={<Pic hap={h.id} />} title={hapName(h)} tag={tag}>{hapAbout(h)}</Row>)}
         {quest && <Row pic={<Pic quest={quest.id} />} title={QUESTS[quest.id].name} tag={quest.done ? "Misimu, sudah tuntas" : `Misimu, baru ${quest.have} dari ${quest.n}`}>{QUESTS[quest.id].about(quest.n)} Nilainya {QUEST_POINTS} poin. {quest.done ? "Poinnya tidak bisa hilang lagi." : "Lawan baru tahu setelah tuntas."}</Row>}
+        {game.mates.map((m) => m.quest && <Row key={m.id} pic={<Pic quest={m.quest.id} />} title={QUESTS[m.quest.id].name} tag={`Misi ${nameIn(view, m.id)}, ${m.quest.done ? "sudah tuntas" : `baru ${m.quest.have} dari ${m.quest.n}`}`}>{QUESTS[m.quest.id].about(m.quest.n)}</Row>)}
         {done.map((p) => <Row key={p.id} pic={<Pic quest={p.quest!.id} />} title={QUESTS[p.quest!.id].name} tag={`Dituntaskan ${nameIn(view, p.id)}`}>{QUESTS[p.quest!.id].about(questGoal(p.quest!.id, game.map.size))}</Row>)}
       </ul>
       {extra.events && <p className="muted">Peristiwa baru berlaku tiap {HAP_EVERY} putaran, selama satu putaran penuh, dan diumumkan satu putaran sebelumnya.</p>}

@@ -542,15 +542,19 @@ export interface RempahView extends BaseView {
   players: { id: string; goods: number; coins: number; cards: number; guards: number; points: number; bonus: number; length: number; longest: boolean; admiral: boolean; /** Misinya, terbuka begitu tuntas atau permainan selesai */ quest: { id: QuestId; done: boolean } | null; /** Banyaknya barang yang masih harus dibuang */ owes: number }[];
   hand: Goods;
   cards: { id: CardId; ready: boolean }[];
-  /** Poin dari kartu pusakamu */
+  /** Poin dari kartu pusakamu, dan milik teman setim */
   secret: number;
   /** Berapa barang sejenis untuk 1 barang lain di pasar */
   rates: Goods;
   /** Tempat yang sah, walau barangnya belum cukup */
   spots: { town: number[]; city: number[]; route: number[] };
-  can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean };
+  can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean; /** Mengirim barang ke teman setim */ send: boolean };
   /** Aturan tambahan di ronde ini */
   extra: Extra;
+  /** Mode tim: teman setimmu, dengan isi tangan, kartu, dan misinya. Pemain ke-i ada di tim i % 2. Kosong kalau main sendiri-sendiri */
+  mates: { id: string; goods: Goods; cards: CardId[]; quest: { id: QuestId; have: number; n: number; done: boolean } | null }[];
+  /** Semua yang menang; satu orang kalau bukan mode tim */
+  winners: string[];
   /** Peristiwa yang sedang berlaku, dan yang sudah diumumkan untuk putaran depan */
   now: Hap | null; next: Hap | null;
   /** Misi rahasiamu */

@@ -22,7 +22,7 @@ import { deckOf } from "../../server/src/werewolf-data";
 import { WerewolfGuide } from "./WerewolfGuide";
 import { EmpatSatuGuide, TrufGuide } from "./KartuGuides";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
-import { HAP_EVERY, QUEST_POINTS, readRempah, rempahMode, SIZE_IDS, SIZES, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { HAP_EVERY, QUEST_POINTS, readRempah, rempahMode, SEND_MAX, SIZE_IDS, SIZES, teamGoal, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { EXTRA_ART } from "./RempahKabar";
 import { RuleTiles, UNO_ART } from "./RuleTiles";
 import { RempahGuide } from "./RempahGuide";
@@ -200,30 +200,33 @@ const DRAWS: Option[] = [["1", "1 putaran"], ["2", "2 putaran"], ["3", "3 putara
 const PENS: Option[] = [["60", "60 detik", "Buru-buru, gambarnya pasti lucu."], ["80", "80 detik", "Pas untuk kebanyakan orang."], ["120", "120 detik", "Santai, bisa menggambar rapi."]].map(([id, name, about]) => ({ id, name, about }));
 
 /** Truf: siapa setim dengan siapa. Yang duduk berhadapan (kursi 1 dan 3, 2 dan 4) satu tim */
-function Pairs({ view, disabled }: { view: RoomView; disabled: boolean }) {
-  const full = view.seats.length >= 4;
+/** Dua tim yang duduk selang-seling. Truf menukar pasangan, Jalur Rempah mengacaknya karena bisa berenam */
+function Pairs({ view, disabled, mix = false }: { view: RoomView; disabled: boolean; mix?: boolean }) {
+  const full = view.seats.length >= 4, side = (k: number) => (view.seats.length > 4 ? [0, 2, 4] : [0, 2]).map((i) => who(i + k));
   const who = (i: number) => { const s = view.seats[i]; return <b key={i} className={s ? "" : "none"}>{s && <Dot view={view} id={s.id} />}<span>{s ? (s.id === view.you ? "Kamu" : s.name) : "Diisi bot"}</span></b>; };
   return (
     <section className="pairs" aria-label="Tim">
-      <h3>Tim, yang duduk berhadapan</h3>
-      <div><span style={{ "--c": "var(--kunyit)" } as CSSProperties}>{who(0)}{who(2)}</span>lawan<span style={{ "--c": "var(--cabai)" } as CSSProperties}>{who(1)}{who(3)}</span></div>
-      {!disabled && <button type="button" className="btn" disabled={!full} onClick={() => send("pairs")}>Tukar pasangan</button>}
-      {!disabled && !full && <p>Isi dulu keempat kursinya, dengan teman atau bot, untuk menukar pasangan.</p>}
+      <h3>{mix ? "Tim" : "Tim, yang duduk berhadapan"}</h3>
+      <div><span style={{ "--c": "var(--kunyit)" } as CSSProperties}>{side(0)}</span>lawan<span style={{ "--c": "var(--cabai)" } as CSSProperties}>{side(1)}</span></div>
+      {!disabled && <button type="button" className="btn" disabled={!full} onClick={() => send("pairs")}>{mix ? "Acak tim" : "Tukar pasangan"}</button>}
+      {!disabled && !full && <p>Isi dulu keempat kursinya, dengan teman atau bot, untuk {mix ? "mengacak tim" : "menukar pasangan"}.</p>}
     </section>
   );
 }
 
 /** Jalur Rempah: ukuran peta, dan target poin yang cocok untuk ukuran itu */
-function MapPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
-  const { size, goal, extra } = readRempah(mode), goals = SIZES[size].goals;
+function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
+  const { mode } = view, { size, goal, extra } = readRempah(mode), goals = SIZES[size].goals;
   const about = (n: number) => (n === goals[0] ? "Target yang pas untuk ukuran ini." : n < goals[0] ? "Lebih singkat." : "Lebih lama, cukup waktu untuk menguasai peta.");
   return <>
     <Choice legend="Ukuran peta" name="map-size" options={SIZE_IDS.map((id) => ({ id, name: SIZES[id].name, about: SIZES[id].about }))} value={size} disabled={disabled} onPick={(x) => send("mode", rempahMode(x as SizeId, SIZES[x as SizeId].goals[0], extra))} />
-    <Choice legend="Target" name="map-goal" options={[...goals].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => send("mode", rempahMode(size, Number(x), extra))} />
+    <Choice legend="Target" name="map-goal" options={[...goals].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: extra.team ? `Tim berdua butuh ${teamGoal(n, 2)} poin${SIZES[size].seats > 4 ? `, tim bertiga ${teamGoal(n, 3)} poin` : ""}.` : about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => send("mode", rempahMode(size, Number(x), extra))} />
     <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={(id) => send("mode", rempahMode(size, goal, { ...extra, [id]: !extra[id as keyof Extra] }))} rules={[
       { id: "events", name: "Peristiwa", on: extra.events, ...EXTRA_ART.events, about: `Tiap ${HAP_EVERY} putaran ada kejadian untuk semua orang, seperti badai atau pasar malam. Diumumkan satu putaran sebelumnya.` },
       { id: "quests", name: "Misi rahasia", on: extra.quests, ...EXTRA_ART.quests, about: `Tiap pemain dapat satu misi berbeda yang dirahasiakan. Yang menuntaskannya dapat ${QUEST_POINTS} poin.` },
+      { id: "team", name: "Main tim", on: extra.team, ...EXTRA_ART.team, about: `${SIZES[size].seats > 4 ? "2 lawan 2 atau 3 lawan 3" : "2 lawan 2"}. Poin digabung, dan tiap giliran boleh mengirim sampai ${SEND_MAX} barang ke teman.` },
     ]} />
+    {extra.team && <Pairs view={view} disabled={disabled} mix />}
   </>;
 }
 
@@ -283,7 +286,7 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
       <BotPicker view={view} disabled={disabled} />
       {g.id === "catur" && <Choice legend="Waktu" name="pace" options={PACES} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
       {guide && g.id === "rempah" && <RempahGuide {...readRempah(view.mode)} onClose={() => setGuide(false)} />}
-      {g.id === "rempah" && <MapPicker mode={view.mode} disabled={disabled} />}
+      {g.id === "rempah" && <MapPicker view={view} disabled={disabled} />}
       {g.id === "juragan" && <button className="link guide-link" onClick={() => setGuide(true)}>Lihat semua kartu dan efeknya</button>}
       {guide && g.id === "juragan" && <CardGuide theme={view.mode.split("-")[0] as ThemeId} onClose={() => setGuide(false)} />}
       {guide && g.id === "mahjong" && <MahjongGuide onClose={() => setGuide(false)} />}

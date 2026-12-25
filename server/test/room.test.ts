@@ -438,3 +438,23 @@ it("Jalur Rempah: peta kecil mengeluarkan bot yang berlebih, tapi tidak pernah o
   expect(a.view!).toMatchObject({ mode: "besar-14", maxSeats: 6 });
   for (const x of [a, ...more]) await x.room.leave();
 });
+
+it("Jalur Rempah tim: acak tim, jumlah pemain harus pas, dan kemenangan dihitung untuk setim", async () => {
+  const a = track(await client().create("kartu", { pid: pid("ta"), name: "Ani" }));
+  await until(() => a.view);
+  a.room.send("game", "rempah"); a.room.send("mode", "besar-14-t");
+  for (let i = 0; i < 3; i++) a.room.send("addBot");
+  await until(() => a.view!.seats.length === 4 && a.view!.mode === "besar-14-t");
+  expect(a.view!.minSeats).toBe(4);
+  const pal = () => a.view!.seats[(a.view!.seats.findIndex((s) => s.id === a.view!.you) + 2) % 4].id, old = pal();
+  a.room.send("pairs");
+  await until(() => pal() !== old);
+  a.room.send("addBot");
+  await until(() => a.view!.seats.length === 5);
+  expect(a.view!.minSeats).toBe(6);
+  a.room.send("start");
+  await until(() => a.view!.game);
+  expect(a.view!.game).toMatchObject({ kind: "rempah", extra: { team: true } });
+  expect((a.view!.game as { players: unknown[] }).players).toHaveLength(6);
+  await a.room.leave();
+});

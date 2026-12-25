@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { GameEvent, RempahView, RoomView } from "../../server/src/protocol";
-import { CARDS, coinPrice, COST, costOf, covers, GOODS, gridOf, hapAbout, hapName, SAFE, sailable, total, type Build, type CardId, type Goods, type RempahMap } from "../../server/src/rempah-map";
+import { CARDS, coinPrice, COST, costOf, covers, GOODS, gridOf, hapAbout, hapName, SAFE, sailable, SEND_MAX, total, type Build, type CardId, type Goods, type RempahMap } from "../../server/src/rempah-map";
 import { Die } from "./Die";
 import { Modal } from "./Modal";
 import { act, oops } from "./net";
@@ -14,7 +14,7 @@ import { RollButton } from "./RollButton";
 import "./rempah.css";
 
 type Mode = "jalur" | "kampung" | "bandar" | "perompak" | "panen" | null;
-type Sheet = "tukar" | "kartu" | "panduan" | "kabar" | null;
+type Sheet = "tim" | "tukar" | "kartu" | "panduan" | "kabar" | null;
 const zero = (): Goods => GOODS.map(() => 0);
 const low = (g: number) => GOODS[g].toLowerCase();
 const words = (g: Goods) => g.flatMap((n, i) => (n ? [`${n} ${low(i)}`] : [])).join(" + ");
@@ -110,14 +110,22 @@ function Board({ game, mode, sel, onPick, hot, seatOf }: { game: RempahView; mod
   );
 }
 
-function Players({ view, game, goods }: { view: RoomView; game: RempahView; goods: Record<string, number> }) {
+/** Mode tim: satu baris untuk tiap tim, timku di atas, dengan poin gabungannya di depan */
+function Players({ view, game, goods, onTeam }: { view: RoomView; game: RempahView; goods: Record<string, number>; onTeam: () => void }) {
+  const { team } = game.extra, mine = game.players.findIndex((p) => p.id === view.you) % 2;
+  const list = game.players.map((p, i) => ({ p, i })), order = team ? [...list.filter((x) => x.i % 2 === mine), null, ...list.filter((x) => x.i % 2 !== mine)] : list;
+  const sum = (us: boolean) => list.reduce((a, x) => a + ((x.i % 2 === mine) === us ? x.p.points : 0), 0);
+  const head = (us: boolean) => { const text = <><span>{us ? "Timmu" : "Lawan"}</span><b>{sum(us)}<small>/{game.goal}</small></b></>; return <li key={us ? "us" : "them"} className={`side${us ? " us" : ""}`}>{us ? <button type="button" onClick={onTeam} aria-label={`Timmu ${sum(true)} dari ${game.goal} poin, lihat isi tangan teman`}>{text}</button> : <div>{text}</div>}</li>; };
   return (
-    <ul className={`rp-players${game.players.length > 4 ? " many" : ""}`}>
-      {game.players.map((p, i) => {
+    <ul className={`rp-players${team ? ` team n${game.players.length / 2}` : game.players.length > 4 ? " many" : ""}`}>
+      {team && head(true)}
+      {order.map((x) => {
+        if (!x) return head(false);
+        const { p, i } = x;
         const s = view.seats.find((x) => x.id === p.id), active = game.turn === p.id && !game.winner, n = goods[p.id] ?? p.goods;
         return (
           <li key={p.id} data-seat={p.id} className={active ? "active" : ""} style={{ borderLeftColor: `var(--s${i})` }}>
-            <span className="who">{nameIn(view, p.id)}</span><b aria-label={`${p.points} poin`}>{p.points}<small>/{game.goal}</small></b>
+            <span className="who">{nameIn(view, p.id)}</span><b aria-label={`${p.points} poin`}>{p.points}{!team && <small>/{game.goal}</small>}</b>
             <small className={`info-line${n > SAFE ? " risk" : ""}`}>{presence(s) || (p.owes ? `membuang ${p.owes}` : `${n} barang${p.cards ? `, ${p.cards} kartu` : ""}`)}</small>
             <span className="badges">{p.longest && <em>Jalur {p.length}</em>}{p.admiral && <em>Laksamana</em>}{p.quest?.done && <em>Misi</em>}{!p.longest && p.length > 2 && <i>jalur {p.length}</i>}{!p.admiral && p.guards > 0 && <i>jaga {p.guards}</i>}</span>
             {active && <Timer game={game} />}
@@ -139,7 +147,8 @@ const Pick = ({ name, legend, value, off, note, onPick }: { name: string; legend
 );
 
 function TradeSheet({ view, game, onClose }: { view: RoomView; game: RempahView; onClose: () => void }) {
-  const [tab, setTab] = useState<"pasar" | "pemain">("pasar");
+  const [tab, setTab] = useState<"pasar" | "pemain" | "teman">("pasar");
+  const [to2, setTo2] = useState(game.mates[0]?.id), [gift, setGift] = useState(zero), pal = game.mates.find((m) => m.id === to2);
   const [from, setFrom] = useState<number | "kepeng" | null>(null), [to, setTo] = useState<number | null>(null);
   const [give, setGive] = useState(zero), [get, setGet] = useState(zero);
   const coins = game.players.find((p) => p.id === view.you)!.coins, price = coinPrice(game.now);
@@ -148,13 +157,19 @@ function TradeSheet({ view, game, onClose }: { view: RoomView; game: RempahView;
   return (
     <Modal label="Tukar barang" onClose={onClose} className="info rp-sheet">
       <h2>Tukar barang</h2>
-      <div className="chips" role="group" aria-label="Tukar dengan">{([["pasar", "Pasar"], ["pemain", "Pemain lain"]] as const).map(([id, name]) => <label key={id} className={tab === id ? "on" : ""}><input type="radio" name="rp-tab" checked={tab === id} onChange={() => setTab(id)} />{name}</label>)}</div>
+      <div className="chips" role="group" aria-label="Tukar dengan">{([["pasar", "Pasar"], ["pemain", "Barter"], ...(game.extra.team ? [["teman", "Kirim ke teman"] as const] : [])] as const).map(([id, name]) => <label key={id} className={tab === id ? "on" : ""}><input type="radio" name="rp-tab" checked={tab === id} onChange={() => setTab(id)} />{name}</label>)}</div>
       {tab === "pasar" ? <>
         <Pick name="rp-from" legend="Kamu serahkan" value={from === "kepeng" ? null : from} off={(g) => game.hand[g] < game.rates[g]} note={(g) => `${game.rates[g]} dari ${game.hand[g]}`} onPick={(g) => { setFrom(g); if (to === g) setTo(null); }} />
         <label className={`rp-coinrow${from === "kepeng" ? " on" : ""}${coins < price ? " off" : ""}`}><input type="radio" name="rp-from" checked={from === "kepeng"} disabled={coins < price} onChange={() => setFrom("kepeng")} /><Kepeng />{price} kepeng<small>kamu punya {coins}</small></label>
         <Pick name="rp-to" legend="Kamu dapat 1" value={to} off={(g) => g === from} onPick={setTo} />
         {game.wind ? <p className="muted">Angin Muson: semua barang 2 banding 1 sampai giliranmu selesai.</p> : game.now && ["pasar", "badai", "saudagar"].includes(game.now.id) && <p className="muted">{hapName(game.now)}: {hapAbout(game.now)}</p>}
         <div className="choices"><button className="btn" onClick={onClose}>Tutup</button><button className="btn primary" disabled={!enough || to === null} onClick={() => { act(from === "kepeng" ? { t: "coin", get: to } : { t: "bank", give: from, get: to }); setFrom(null); setTo(null); }}>{!enough || to === null ? "Pilih barangnya" : "Tukar"}</button></div>
+      </> : tab === "teman" ? <>
+        {game.mates.length > 1 && <div className="chips" role="group" aria-label="Kirim ke siapa">{game.mates.map((m) => <label key={m.id} className={to2 === m.id ? "on" : ""}><input type="radio" name="rp-pal" checked={to2 === m.id} onChange={() => setTo2(m.id)} />{nameIn(view, m.id)}</label>)}</div>}
+        {pal && <div className="rp-pal"><b>Punya {nameIn(view, pal.id)}</b>{total(pal.goods) ? <Pile goods={pal.goods} /> : <small>Belum ada barang</small>}</div>}
+        <div className="rp-cols one"><div>{GOODS.map((_, g) => <Stepper key={g} label="Kirim" g={g} n={gift[g]} max={Math.min(game.hand[g], gift[g] + SEND_MAX - total(gift))} onSet={(n) => setGift(swap(gift, g, n))} />)}</div></div>
+        <p className="muted">{game.can.send ? `Gratis, sekali tiap giliran, paling banyak ${SEND_MAX} barang.` : "Kamu sudah mengirim barang di giliran ini."}</p>
+        <div className="choices"><button className="btn" onClick={onClose}>Tutup</button><button className="btn primary" disabled={!game.can.send || !total(gift)} onClick={() => { act({ t: "send", to: to2, goods: gift }); onClose(); }}>{total(gift) ? "Kirim" : "Pilih barangnya"}</button></div>
       </> : <>
         <div className="rp-cols">
           <div><b>Kamu beri</b>{GOODS.map((_, g) => <Stepper key={g} label="Beri" g={g} n={give[g]} max={get[g] ? 0 : game.hand[g]} onSet={(n) => setGive(swap(give, g, n))} />)}</div>
@@ -163,6 +178,19 @@ function TradeSheet({ view, game, onClose }: { view: RoomView; game: RempahView;
         {!game.can.offer && <p className="muted">Jatah 3 tawaran di giliran ini sudah habis.</p>}
         <div className="choices"><button className="btn" onClick={onClose}>Tutup</button><button className="btn primary" disabled={!ready || !game.can.offer} onClick={() => { act({ t: "offer", give, get }); onClose(); }}>{ready ? "Tawarkan ke semua" : "Isi dua-duanya"}</button></div>
       </>}
+    </Modal>
+  );
+}
+
+function TeamSheet({ view, game, onClose }: { view: RoomView; game: RempahView; onClose: () => void }) {
+  return (
+    <Modal label="Tim" onClose={onClose} className="info rp-sheet">
+      <h2>Tim kamu</h2>
+      <p>Poin kalian digabung, targetnya {game.goal}. Isi tangan ini cuma terlihat oleh satu tim.</p>
+      {game.mates.map((m) => <section key={m.id} className="rp-pal"><b>{nameIn(view, m.id)}</b>{total(m.goods) ? <Pile goods={m.goods} /> : <small>Belum ada barang</small>}{m.cards.length > 0 && <small>Kartu: {m.cards.map((c) => CARDS[c].name).join(", ")}</small>}</section>)}
+      {game.secret > 0 && <p>Pusaka rahasia tim kalian menambah {game.secret} poin.</p>}
+      <p className="muted">Di giliranmu, buka Tukar lalu Kirim ke teman untuk membagi barang.</p>
+      <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>
   );
 }
@@ -249,7 +277,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   // Pilihan lama tidak boleh ikut ke langkah berikutnya
   const step = `${game.turn}${game.phase}${game.towns.length}-${game.routes.length}-${game.towns.filter((t) => t.big).length}-${game.pirate}`;
   useEffect(() => { setChosen(null); setSel(null); }, [step]);
-  useEffect(() => { if (!mine || (game.phase !== "main" && game.phase !== "roll")) setSheet((s) => (s === "panduan" || s === "kabar" ? s : null)); }, [mine, game.phase]);
+  useEffect(() => { if (!mine || (game.phase !== "main" && game.phase !== "roll")) setSheet((s) => (s === "panduan" || s === "kabar" || s === "tim" ? s : null)); }, [mine, game.phase]);
 
   const put = () => {
     if (sel === null) return;
@@ -266,7 +294,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   };
 
   const { map } = game;
-  const victims = mode === "perompak" && sel !== null ? game.players.filter((p) => p.id !== view.you && p.goods > 0 && game.towns.some((t) => t.p === p.id && GRID.cells[sel].verts.includes(t.v))) : [];
+  const victims = mode === "perompak" && sel !== null ? game.players.filter((p) => p.id !== view.you && !game.mates.some((m) => m.id === p.id) && p.goods > 0 && game.towns.some((t) => t.p === p.id && GRID.cells[sel].verts.includes(t.v))) : [];
   const harvest = (v: number) => GRID.verts[v].cells.filter((c) => map.island[c] >= 0).map((c) => `${low(map.good[c])} (${map.num[c]})`).join(", ");
   const last = view.events.map((x) => sayLog(x.e, view)).filter(Boolean);
   const who = nameIn(view, game.turn), first = game.towns.length < game.players.length;
@@ -326,7 +354,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   );
   const hour = hourOf(game), root = `rempah h${hour}${asleep ? " asleep" : ""}${storm ? " storm" : ""}`;
   const scene = <><Water />{!calm() && <Sky />}{storm > 0 && <div key={storm} className="rp-storm" aria-hidden="true" onAnimationEnd={() => setStorm(0)} />}</>;
-  const players = <Players view={view} game={game} goods={shown.goods} />;
+  const players = <Players view={view} game={game} goods={shown.goods} onTeam={() => setSheet("tim")} />;
   const kabar = <KabarBar game={game} onOpen={() => setSheet("kabar")} />;
   const asked = game.phase === "trade" && !!game.trade?.wait.includes(view.you), owes = game.phase === "discard" && !busy ? me.owes : 0;
   const alert = asked ? "Ada tawaran barter." : owes ? "Kamu harus membuang barang." : settled ? "Giliranmu." : "";
@@ -337,6 +365,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         : <div className={root}>{scene}{board}<aside className="rp-panel">{top}{players}{kabar}<ul className="log" aria-hidden="true">{last.slice(-5).map((s, i) => <li key={i}>{s}</li>)}</ul>{status}{hand}<div className="rp-actions">{buttons}</div></aside></div>}
       {sheet === "tukar" && settled && game.phase === "main" && <TradeSheet view={view} game={game} onClose={() => setSheet(null)} />}
       {sheet === "kartu" && settled && <CardSheet game={game} onClose={() => setSheet(null)} onFarm={() => { setChosen("panen"); setSel(null); }} />}
+      {sheet === "tim" && !asked && !owes && <TeamSheet view={view} game={game} onClose={() => setSheet(null)} />}
       {sheet === "kabar" && !asked && !owes && <KabarSheet view={view} game={game} onClose={() => setSheet(null)} />}
       {sheet !== "panduan" && asked && <OfferAnswer view={view} game={game} />}
       {sheet !== "panduan" && owes > 0 && <DiscardSheet game={game} owes={owes} />}
