@@ -1,5 +1,6 @@
 // Gambar Kereta Nusantara: muatan, gerbong, peta, dan kotaknya di halaman depan. Semua digambar sendiri.
 import type { CSSProperties, ReactNode } from "react";
+import { carOf } from "./kosmetikgame";
 import { CITIES, LAUT, LINES, MASINIS, MUATAN } from "../../server/src/kereta-map";
 
 const INK = "#10141c", PAPER = "#fffaf0", YELLOW = "#ffc23d";
@@ -85,13 +86,13 @@ export function Kota({ c, mark, hot }: { c: number; mark: boolean; hot: boolean 
   </g>;
 }
 /** Satu petak rel: kosong berwarna muatannya, atau gerbong pemiliknya */
-export function Rel({ l, owners, seatOf, fresh }: { l: number; owners: string[]; seatOf: (id: string) => number; fresh: boolean }) {
+export function Rel({ l, owners, seatOf, fresh, skinOf }: { l: number; owners: string[]; seatOf: (id: string) => number; fresh: boolean; skinOf: (id: string) => string | undefined }) {
   const { k } = LINES[l], c = k >= 0 ? MUATAN[k].c : "#7c8494";
   const empty = (h: number, y: number) => (s: (typeof TRACK)[number]["slots"][number], i: number) => <rect key={`e${i}`} transform={`translate(${s.x} ${s.y}) rotate(${s.deg})`} x={-s.w / 2 + 3} y={y} width={s.w - 6} height={h} rx="6" fill={k === LAUT ? "#d9f0f0" : PAPER} stroke={k === LAUT ? "#1c6478" : c} strokeWidth={k === LAUT ? 4.5 : 8} strokeDasharray={k === LAUT ? "9 6" : undefined} />;
   if (!owners.length) return <g>{TRACK[l].slots.map(empty(20, -10))}</g>;
   const two = owners.length > 1;
   return <g>{owners.map((id, o) => <g key={id} className={fresh && o === owners.length - 1 ? "fresh" : ""}>{TRACK[l].slots.map((s, i) => <g key={i} transform={`translate(${s.x} ${s.y}) rotate(${s.deg}) translate(0 ${two ? (o ? 10 : -10) : 0})`}>
-    <g className={`car p${seatOf(id)}`} style={{ "--i": i } as CSSProperties}><rect x={-s.w / 2} y={two ? -9 : -15} width={s.w} height={two ? 18 : 30} rx="7" fill="var(--pc)" stroke={INK} strokeWidth="5" /><path d={`M${-s.w / 2 + 9} 0H${s.w / 2 - 9}`} stroke="#fff" strokeWidth={two ? 4 : 7} strokeLinecap="round" strokeDasharray="1 12" /></g>
+    <g className={`car p${seatOf(id)}`} style={{ "--i": i } as CSSProperties}><rect x={-s.w / 2} y={two ? -9 : -15} width={s.w} height={two ? 18 : 30} rx="7" fill="var(--pc)" stroke={INK} strokeWidth="5" /><path d={`M${-s.w / 2 + 9} 0H${s.w / 2 - 9}`} stroke="#fff" strokeWidth={two ? 4 : 7} strokeLinecap="round" strokeDasharray="1 12" />{carOf(skinOf(id)) && <g transform={`scale(${s.w / 60} ${two ? 0.6 : 1})`} dangerouslySetInnerHTML={{ __html: carOf(skinOf(id))! }} />}</g>
   </g>)}</g>)}</g>;
 }
 

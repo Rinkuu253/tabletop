@@ -19,7 +19,7 @@ export const FIRST_LEAST = 10;
 /** Jaminan: paling lambat di peti ke sekian sejak yang terakhir */
 export const EPIC_BY = 15, LEGENDARY_BY = 60;
 
-export const SLOTS = { punggung: "Punggung kartu", uno: "Kartu UNO", rumah: "Rumah Monopoly", pion: "Pion", dadu: "Dadu", bingkai: "Bingkai nama" } as const;
+export const SLOTS = { punggung: "Punggung kartu", uno: "Kartu UNO", rumah: "Rumah Monopoly", pion: "Pion", dadu: "Dadu", bingkai: "Bingkai nama", warga: "Warga Bangun Kampung", gerbong: "Gerbong Kereta", piring: "Piring Nasi Padang", alas: "Alas Juragan Permata", catur: "Buah catur", stik: "Stik billiard" } as const;
 export type Slot = keyof typeof SLOTS;
 export interface Item { id: string; slot: Slot; tier: Tier; name: string }
 /** Yang sedang dipakai satu pemain */
@@ -35,6 +35,12 @@ export const ITEMS: Item[] = [
   ...set("pion", { common: ["Kancing", "Tutup Botol"], uncommon: ["Ayam Jago"], rare: ["Bajaj", "Ondel-ondel"], epic: ["Komodo"] }),
   ...set("dadu", { common: ["Kayu", "Marmer"], uncommon: ["Semangka", "Es Batu"], rare: ["Neon"], epic: ["Kristal Petir"] }),
   ...set("bingkai", { common: ["Garis Putus", "Pita"], uncommon: ["Daun Tropis"], rare: ["Lampu Pasar Malam"] }),
+  ...set("warga", { common: ["Caping", "Peci"], uncommon: ["Blangkon"], rare: ["Hansip"], epic: ["Pendekar"], legendary: ["Raja Kampung"] }),
+  ...set("gerbong", { common: ["Jendela", "Loreng"], uncommon: ["Batik Parang"], rare: ["Uap Klasik"], epic: ["Kereta Kilat"], legendary: ["Naga Api"] }),
+  ...set("piring", { common: ["Seng Lurik", "Rotan"], uncommon: ["Daun Pisang"], rare: ["Keramik Biru"], epic: ["Songket Merah"], legendary: ["Piring Sultan"] }),
+  ...set("alas", { common: ["Beludru Hijau", "Tikar Pandan"], uncommon: ["Tenun Ikat"], rare: ["Marmer Hitam"], epic: ["Langit Malam"], legendary: ["Peti Harta"] }),
+  ...set("catur", { common: ["Kayu Jati", "Plastik Warung"], uncommon: ["Giok"], rare: ["Es dan Arang"], epic: ["Neon Siber"], legendary: ["Emas Keraton"] }),
+  ...set("stik", { common: ["Bambu", "Cat Merah"], uncommon: ["Karbon"], rare: ["Belang Zebra"], epic: ["Petir Biru"], legendary: ["Sisik Naga"] }),
 ];
 export const itemOf = (id: string) => ITEMS.find((x) => x.id === id);
 

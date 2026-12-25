@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { CITIES, KEEP, LAUT, LINE_POINTS, LINES, MASINIS, MUATAN, ownersMax, payments, PESANAN, priceOf, reach, route, RUTE, total, wrongPay, type Rute } from "../../server/src/kereta-map";
 import type { GameEvent, KeretaResult, KeretaView, RoomView } from "../../server/src/protocol";
 import { KeretaGuide } from "./KeretaGuide";
+import { wornBy } from "./worn";
 import { Cargo, Gerbong, Islands, Kota, MAP_H, MAP_W, nearest, Rel, TRACK } from "./keretaart";
 import { Modal } from "./Modal";
 import { act } from "./net";
@@ -117,7 +118,7 @@ function Peta({ view, game, line, path, can, marks, hot, onPick }: { view: RoomV
         <Islands />
         <g className="kt-can" fill="none">{can.map((l) => <path key={l} d={TRACK[l].path} />)}</g>
         <g className="kt-path" fill="none">{path.map((l) => <path key={l} d={TRACK[l].path} />)}{line !== null && <path className="pick" d={TRACK[line].path} />}</g>
-        {LINES.map((_, l) => <Rel key={l} l={l} owners={game.owners[l]} seatOf={seatOf} fresh={game.recent?.line === l} />)}
+        {LINES.map((_, l) => <Rel key={l} l={l} owners={game.owners[l]} seatOf={seatOf} skinOf={(id) => wornBy(view, id, "gerbong")} fresh={game.recent?.line === l} />)}
         {CITIES.map((_, c) => <Kota key={c} c={c} mark={marks.has(c)} hot={!!hot && (hot.a === c || hot.b === c)} />)}
       </svg>
     </div>

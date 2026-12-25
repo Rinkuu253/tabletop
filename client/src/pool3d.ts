@@ -1,4 +1,5 @@
 // Meja billiard 3D dilihat dari atas: bola bernomor yang benar-benar menggelinding, stik, bantalan, dan lubang.
+import { cueOf } from "./kosmetikgame";
 import {
   CircleGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RingGeometry, Shape, SphereGeometry, Vector3,
 } from "three";
@@ -107,10 +108,21 @@ export function pool3d(canvas: HTMLCanvasElement, giveUp: () => void): PoolStage
   const zone = put(new Mesh(own(new PlaneGeometry(KITCHEN, WIDE)), own(new MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.13, side: DoubleSide })))); zone.rotation.x = -Math.PI / 2; zone.position.set(KITCHEN / 2, 0.1, WIDE / 2);
 
   // Stik: ujung biru, batang terang, gagang gelap
-  const cue = new Group();
+  const cue = new Group(), cueParts: Mesh[] = [];
   for (const [a, b, len, at, color] of [[0.62, 0.62, 1, 0.5, "#3b78c9"], [0.64, 0.66, 3, 2.5, "#f3ead2"], [0.66, 1.15, 70, 39, "#e3b873"], [1.17, 1.6, 44, 96, "#4a2413"]] as const) {
-    const m = new Mesh(own(new CylinderGeometry(a, b, len, 20)), mat(color, 0.3)); m.position.y = -at; m.castShadow = true; cue.add(m);
+    const m = new Mesh(own(new CylinderGeometry(a, b, len, 20)), mat(color, 0.3)); m.position.y = -at; m.castShadow = true; cue.add(m); cueParts.push(m);
   }
+  // Cincin hias untuk stik koleksi: di batang dan di gagang
+  const bandPaint = mat("#ffffff", 0.3), bands = [[0.92, 40], [1.02, 56], [1.3, 84], [1.5, 108]].map(([r, at]) => { const m = new Mesh(own(new CylinderGeometry(r, r + 0.02, 2.4, 20)), bandPaint); m.position.y = -at; cue.add(m); return m; });
+  let dressed: string | undefined | null = null;
+  const dress = (skin: string | undefined) => {
+    if (skin === dressed) return;
+    dressed = skin;
+    const { colors, band } = cueOf(skin);
+    cueParts.forEach((m, i) => (m.material as MeshStandardMaterial).color.set(colors[i]));
+    if (band) bandPaint.color.set(band);
+    bands.forEach((m) => (m.visible = !!band));
+  };
   const stick = new Group(); stick.add(cue); table.add(stick);
   cue.rotation.z = -Math.PI / 2; // batang memanjang ke -x, ujungnya di titik nol
 
@@ -156,6 +168,7 @@ export function pool3d(canvas: HTMLCanvasElement, giveUp: () => void): PoolStage
       const l = s.cue?.look ?? null;
       ghost.visible = !!l;
       if (s.cue) {
+        dress(s.cue.skin);
         const { x, y, dx, dy, back, spin: [side, roll] } = s.cue, off = side * R * 0.6;
         stick.position.set(x - dx * back - dy * off, R + 2.2 + roll * R * 0.5, y - dy * back + dx * off); stick.rotation.order = "YXZ"; stick.rotation.set(0, -Math.atan2(dy, dx), -0.07);
       }

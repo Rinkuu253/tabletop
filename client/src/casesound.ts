@@ -52,7 +52,7 @@ export const shatter = (wait: number) => fx((tone, noise) => {
 export const forge = () => fx((tone) => { for (let i = 0; i < 9; i++) tone(i * 0.05, 700 * 1.13 ** i, 0.09, 0.08 + i * 0.008, "sine"); });
 export const FORGE = 0.5;
 
-const WEAR: Record<Slot, SoundId> = { punggung: "flip", uno: "flip", rumah: "build", pion: "step", dadu: "dice", bingkai: "sticker" };
+const WEAR: Record<Slot, SoundId> = { punggung: "flip", uno: "flip", rumah: "build", pion: "step", dadu: "dice", bingkai: "sticker", warga: "step", gerbong: "build", piring: "coin", alas: "flip", catur: "step", stik: "dice" };
 /** Memasang item memakai bunyi bendanya di game; melepasnya satu gesekan pelan */
 export const worn = (slot: Slot, on: boolean) => play(on ? WEAR[slot] : "card");
 

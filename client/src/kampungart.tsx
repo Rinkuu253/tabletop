@@ -1,4 +1,5 @@
 // Gambar Bangun Kampung: ubin, warga, dan kotaknya di halaman depan. Semua digambar sendiri. Satu ubin = 100 x 100.
+import { hatOf } from "./kosmetikgame";
 import { memo, type CSSProperties, type ReactNode } from "react";
 import { spin, SPOT, TILES, type Placed } from "../../server/src/kampung-tiles";
 
@@ -80,10 +81,10 @@ export const Tile = memo(function Tile({ k, r }: { k: number; r: number }) {
 });
 
 /** Warga bercaping di titik (0, 0) */
-export const Folk = ({ c, s = 1 }: { c: number; s?: number }) => (
+export const Folk = ({ c, s = 1, hat }: { c: number; s?: number; hat?: string }) => (
   <g transform={`scale(${s})`} strokeLinejoin="round">
-    <g stroke="#fff" strokeWidth="7" fill="#fff"><path d="M-10 15C-10 3-5-1 0-1S10 3 10 15Z" /><path d="M-15-6L0-18 15-6Z" /></g>
-    <path d="M-10 15C-10 3-5-1 0-1S10 3 10 15Z" fill={FOLK[c][0]} stroke={INK} strokeWidth="1.800" /><circle cy="-4" r="5.500" fill="#f0c090" stroke={INK} strokeWidth="1.500" /><path d="M-15-6L0-18 15-6Q0-2-15-6Z" fill={FOLK[c][1]} stroke={INK} strokeWidth="1.800" />
+    <g stroke="#fff" strokeWidth="7" fill="#fff"><path d="M-10 15C-10 3-5-1 0-1S10 3 10 15Z" />{!hatOf(hat) && <path d="M-15-6L0-18 15-6Z" />}{hatOf(hat) && <circle cy="-4" r="6" />}</g>
+    <path d="M-10 15C-10 3-5-1 0-1S10 3 10 15Z" fill={FOLK[c][0]} stroke={INK} strokeWidth="1.800" /><circle cy="-4" r="5.500" fill="#f0c090" stroke={INK} strokeWidth="1.500" />{hatOf(hat) ? <g dangerouslySetInnerHTML={{ __html: hatOf(hat)! }} /> : <path d="M-15-6L0-18 15-6Q0-2-15-6Z" fill={FOLK[c][1]} stroke={INK} strokeWidth="1.800" />}
   </g>
 );
 /** Letak warga bagian f di dalam ubinnya */

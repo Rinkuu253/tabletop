@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { CaturView, RoomView } from "../../server/src/protocol";
 import { Man, ManIcon, PIECE } from "./caturart";
+import { wornBy } from "./worn";
 import { Confirm } from "./Modal";
 import { act, oops } from "./net";
 import { Papan, usePick } from "./Papan";
@@ -12,6 +13,7 @@ const nameOf = (s: number) => "abcdefgh"[s % 8] + (Math.floor(s / 8) + 1);
 
 export function Catur({ view, game }: { view: RoomView; game: CaturView }) {
   const black = game.ids[1] === view.you, side = black ? 1 : 0, mine = game.turn === view.you && !game.winner;
+  const skin = (s: 0 | 1) => wornBy(view, game.ids[s], "catur");
   /** Letak petak di layar; warnamu selalu di bawah */
   const xy = (s: number): [number, number] => { const x = s % 8, y = Math.floor(s / 8); return black ? [7 - x, y] : [x, 7 - y]; };
   const at = (x: number, y: number) => (black ? y * 8 + 7 - x : (7 - y) * 8 + x);
@@ -82,14 +84,14 @@ export function Catur({ view, game }: { view: RoomView; game: CaturView }) {
         })}
         {[...game.men].sort((a, b) => a.id - b.id).map((m) => {
           const held = drag?.from === m.at, [x, y] = held ? [drag.x - 0.5, drag.y - 0.7] : xy(m.at);
-          return <g key={m.id} className={`ct-man${held ? " held" : ""}`} style={{ transform: `translate(${x}px, ${y}px)` }}><g transform="translate(.06 .05) scale(.0088)"><Man k={m.k} side={m.side} /></g></g>;
+          return <g key={m.id} className={`ct-man${held ? " held" : ""}`} style={{ transform: `translate(${x}px, ${y}px)` }}><g transform="translate(.06 .05) scale(.0088)"><Man k={m.k} side={m.side} skin={skin(m.side)} /></g></g>;
         })}
         {[...targets].map((s) => { const [x, y] = xy(s); return game.men.some((m) => m.at === s) ? <circle key={s} className="eat" cx={x + 0.5} cy={y + 0.5} r=".44" /> : <circle key={s} className="aim" cx={x + 0.5} cy={y + 0.5} r=".16" />; })}
       </svg>
       {up && (
         <div className="ct-up" role="group" aria-label="Pionmu sampai di ujung, ganti jadi apa?">
           <b>Pion naik jadi</b>
-          <div>{[5, 4, 3, 2].map((k) => <button key={k} aria-label={PIECE[k]} onClick={() => { act({ t: "move", from: up[0], to: up[1], up: k }); setUp(null); }}><ManIcon k={k} side={side} /><small>{PIECE[k]}</small></button>)}</div>
+          <div>{[5, 4, 3, 2].map((k) => <button key={k} aria-label={PIECE[k]} onClick={() => { act({ t: "move", from: up[0], to: up[1], up: k }); setUp(null); }}><ManIcon k={k} side={side} skin={skin(side)} /><small>{PIECE[k]}</small></button>)}</div>
           <button className="link" onClick={() => setUp(null)}>Batal</button>
         </div>
       )}
@@ -100,8 +102,8 @@ export function Catur({ view, game }: { view: RoomView; game: CaturView }) {
   const worth = (c: number) => game.men.reduce((n, m) => n + (m.side === c ? WORTH[m.k] : 0), 0);
   const rows = game.ids.map((id, c) => {
     const lead = worth(c) - worth(1 - c);
-    return { id, chip: <ManIcon k={6} side={c as 0 | 1} />, score: lead > 0 ? `+${lead}` : undefined,
-      info: taken(c).length ? <span className="ct-taken">{taken(c).map((k, i) => <ManIcon key={i} k={k} side={(1 - c) as 0 | 1} />)}</span> : c ? "Hitam" : "Putih" };
+    return { id, chip: <ManIcon k={6} side={c as 0 | 1} skin={skin(c as 0 | 1)} />, score: lead > 0 ? `+${lead}` : undefined,
+      info: taken(c).length ? <span className="ct-taken">{taken(c).map((k, i) => <ManIcon key={i} k={k} side={(1 - c) as 0 | 1} skin={skin((1 - c) as 0 | 1)} />)}</span> : c ? "Hitam" : "Putih" };
   });
   if (!black) rows.reverse(); // lawan di atas, seperti di papannya
   const asked = game.offer && game.offer !== view.you, foe = game.ids.find((x) => x !== view.you)!;

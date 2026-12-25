@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { claims, fedBy, JOB, landOf, PART_NAME, type Placed, plusTile, region, spots as spotsOf, TILES, WARGA, worth, type Land } from "../../server/src/kampung-tiles";
 import type { KampungView, RoomView } from "../../server/src/protocol";
+import { wornBy } from "./worn";
 import { Folk, FOLK, folkAt, Tile } from "./kampungart";
 import { KampungGuide } from "./KampungGuide";
 import { act, oops } from "./net";
@@ -23,6 +24,7 @@ function promise(land: Land, i: number, f: number): string {
 
 export function Kampung({ view, game }: { view: RoomView; game: KampungView }) {
   const mine = game.turn === view.you && !game.winner, me = game.players.find((p) => p.id === view.you);
+  const hat = (id: string) => wornBy(view, id, "warga");
   const color = (id: string) => Math.max(0, view.seats.findIndex((s) => s.id === id)) % FOLK.length;
   const step = game.tiles.length + game.turn + game.now;
   const land = useMemo(() => landOf(game.tiles.map(([k, x, y, r]) => ({ k, x, y, r })), game.men), [step]);
@@ -76,8 +78,8 @@ export function Kampung({ view, game }: { view: RoomView; game: KampungView }) {
           {places.map((p) => <rect key={`${p.x},${p.y}`} className="km-spot" x={p.x * 100 + 5} y={p.y * 100 + 5} width="90" height="90" rx="10" {...key(() => put(p.x, p.y), `Taruh di kolom ${p.x}, baris ${p.y}`)} />)}
           {ghost && <g transform={`translate(${ghost.x * 100} ${ghost.y * 100})`} className="km-ghost" {...key(rotate, "Putar ubin")}><Tile k={ghost.k} r={ghost.r} /><rect width="100" height="100" /></g>}
           {hot.map((t) => <rect key={`${t.x},${t.y}`} className="km-hot" x={t.x * 100 + 3} y={t.y * 100 + 3} width="94" height="94" style={{ stroke: FOLK[color(view.you)][0] }} />)}
-          {game.men.map((m) => { const t = land.tiles[m.i], [a, b] = folkAt(t, m.f); return <g key={`${m.i}/${m.f}`} transform={`translate(${t.x * 100 + a} ${t.y * 100 + b})`} className="km-man"><Folk c={color(m.p)} s={1.25} /></g>; })}
-          {ghost && pick !== null && (([a, b]) => <g transform={`translate(${ghost.x * 100 + a} ${ghost.y * 100 + b})`} className="km-man"><Folk c={color(view.you)} s={1.25} /></g>)(folkAt(ghost, pick))}
+          {game.men.map((m) => { const t = land.tiles[m.i], [a, b] = folkAt(t, m.f); return <g key={`${m.i}/${m.f}`} transform={`translate(${t.x * 100 + a} ${t.y * 100 + b})`} className="km-man"><Folk hat={hat(m.p)} c={color(m.p)} s={1.25} /></g>; })}
+          {ghost && pick !== null && (([a, b]) => <g transform={`translate(${ghost.x * 100 + a} ${ghost.y * 100 + b})`} className="km-man"><Folk hat={hat(view.you)} c={color(view.you)} s={1.25} /></g>)(folkAt(ghost, pick))}
           {news?.got.map((g, n) => { const t = middle(g.tiles); return <g key={`${news.i}/${n}`} transform={`translate(${t.x * 100 + 50} ${t.y * 100 + 50 + news.got.slice(0, n).filter((o) => middle(o.tiles) === t).length * 56})`}><g className="km-plus"><text style={{ stroke: FOLK[color(g.p)][0] }}>+{g.n}</text></g></g>; })}
           {game.ending?.map((e, n) => { const t = land.tiles[e.i]; return <g key={`e${n}`} transform={`translate(${t.x * 100 + 50} ${t.y * 100 + 50})`}><g className="km-plus stay" style={{ animationDelay: `${Math.min(n * 0.12, 1.6)}s` }}><text style={{ stroke: FOLK[color(e.p)][0] }}>+{e.n}</text></g></g>; })}
         </svg>
@@ -101,7 +103,7 @@ export function Kampung({ view, game }: { view: RoomView; game: KampungView }) {
     </div>
   );
   const rows = game.players.map((p) => ({
-    id: p.id, chip: <svg viewBox="-19 -22 38 41"><Folk c={color(p.id)} /></svg>, score: p.score,
+    id: p.id, chip: <svg viewBox="-19 -22 38 41"><Folk hat={hat(p.id)} c={color(p.id)} /></svg>, score: p.score,
     info: <span className="km-men" aria-label={`${p.men} warga siap`}>{Array.from({ length: WARGA }, (_, n) => <i key={n} style={n < p.men ? { background: FOLK[color(p.id)][0] } : undefined} />)}</span>,
   }));
   const title = game.winner ? "Ubin habis" : !mine ? `Giliran ${nameIn(view, game.turn)}` : !ghost ? "Taruh ubinmu" : pick !== null ? `Tugaskan ${JOB[TILES[ghost.k].feats[pick].t]}?` : free.length ? "Mau dijaga warga?" : "Pasang di sini?";

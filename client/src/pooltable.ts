@@ -1,4 +1,5 @@
 // Meja billiard: kontrak yang sama untuk versi 3D (pool3d.ts) dan cadangan datar.
+import { cueOf } from "./kosmetikgame";
 import { MAGIC } from "../../server/src/pool-modes";
 import type { Magic, MagicId } from "../../server/src/protocol";
 import { BALLS, CORNER, isOut, isSide, KITCHEN, LONG, POCKETS, R, SIDE, WIDE, type Balls, type Sight, type Spin } from "../../server/src/table8";
@@ -18,7 +19,7 @@ export interface PoolScene {
   /** Bola putih sedang dipegang: daerah yang boleh dipakai */
   hand: "dapur" | "bebas" | null;
   /** back = jarak ujung stik dari bola putih; look kosong saat lawan menyodok */
-  cue: { x: number; y: number; dx: number; dy: number; back: number; spin: Spin; look: Sight | null; wrong: boolean } | null;
+  cue: { x: number; y: number; dx: number; dy: number; back: number; spin: Spin; look: Sight | null; wrong: boolean; skin?: string } | null;
 }
 export interface PoolStage {
   draw(s: PoolScene): void;
@@ -100,7 +101,7 @@ export function flatPool(canvas: HTMLCanvasElement): PoolStage {
         g.restore();
       }
       if (s.boom) { const { x, y, u } = s.boom; g.globalAlpha = 1 - u; disc(x, y, 6 + u * 34, "#ff8a3c"); disc(x, y, 4 + u * 20, "#ffe08a"); g.globalAlpha = 1; }
-      if (s.cue) { const { dx, dy, back, spin } = s.cue, x = s.cue.x - dy * spin[0] * R * 0.6, y = s.cue.y + dx * spin[0] * R * 0.6; line(x - dx * back, y - dy * back, x - dx * (back + 90), y - dy * (back + 90), 1.8, "#e2b26a"); }
+      if (s.cue) { const { dx, dy, back, spin } = s.cue, x = s.cue.x - dy * spin[0] * R * 0.6, y = s.cue.y + dx * spin[0] * R * 0.6; line(x - dx * back, y - dy * back, x - dx * (back + 90), y - dy * (back + 90), 1.8, cueOf(s.cue.skin).colors[2]); }
     },
     dispose() {},
   };

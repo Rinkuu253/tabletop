@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { RoomView } from "../../server/src/protocol";
 import type { Slot } from "../../server/src/kosmetik-data";
 import { ART, DIE_FLAT, RIM, UNO_SKIN, uri } from "./kosmetikart";
+import { matOf, MATS as ART_MATS } from "./kosmetikgame";
 import { dieOf } from "./worn";
 
 /** Bagian id setelah nama jenisnya, hanya kalau gambarnya memang ada */
@@ -24,6 +25,10 @@ export function Dress({ view }: { view: RoomView }) {
     if (uno) out.push(`.uno ${at} .face:not(.c-wild)${id === top ? ",.uno-piles .pile .face:not(.c-wild)" : ""}{background-image:url("${uri(UNO_SKIN[uno])}");background-size:100% 100%}`);
     const rim = key(worn.bingkai, "bingkai", RIM);
     if (rim) out.push(`${at} .plate,${at}.plate,.uno ${at} .id${id === view.you ? ",.uno-me" : ""}{border:4px solid transparent;background:linear-gradient(var(--paper),var(--paper)) padding-box,url("${uri(RIM[rim])}") 0 0/10px 10px border-box}`);
+    // Panel nama di layar yang latarnya gelap: bingkainya jadi garis tepi bermotif, isinya tidak diganti
+    if (rim) out.push(`.kt-players li${at},.pd-foes li${at} button,.pm-foes li${at} button,.km-room li${at}{border:4px solid;border-image:url("${uri(RIM[rim])}") 6 round}`);
+    const mat = matOf(key(worn.alas, "alas", ART_MATS) ?? undefined);
+    if (mat) out.push(`.pm ${at}.pm-dock,.pm .pm-foes li${at} button{background:${mat}}`);
     return out.join("");
   }).join(""), [what, top, view.you]);
   return css || dice ? <style>{css + dice}</style> : null;

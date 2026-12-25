@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { wornBy } from "./worn";
 import type { GameEvent, PoolView, RoomView } from "../../server/src/protocol";
 import { BALLS, clipSpin, free, groupOf, isOut, KITCHEN, LONG, MAX_POWER, MIN_POWER, OUT, R, sight, simulate, WIDE, type Balls, type Spin } from "../../server/src/table8";
 import { act, oops } from "./net";
@@ -48,7 +49,7 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
     await run((ms) => {
       if (ms < lead + HIT) {
         const u = ms < lead ? Math.min(1, (ms / lead) * 1.3) : 1 - (ms - lead) / HIT;
-        live.current = { balls: e.from, falling: [], magic: magicAt(-1), boom: null, haunt: null, cue: { x: e.from[0], y: e.from[1], dx, dy, spin: [e.sx, e.sy], back: R * 0.8 + (back - R * 0.8) * u, look: null, wrong: false } };
+        live.current = { balls: e.from, falling: [], magic: magicAt(-1), boom: null, haunt: null, cue: { x: e.from[0], y: e.from[1], dx, dy, spin: [e.sx, e.sy], back: R * 0.8 + (back - R * 0.8) * u, skin: wornBy(view, e.p, "stik"), look: null, wrong: false } };
         paint.current();
         return false;
       }
@@ -94,7 +95,7 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
   paint.current = () => {
     if (mine) {
       const look = sight(balls, dx, dy, spin, game.magic ?? {});
-      return stage()?.draw({ balls, falling: [], ...still(game), targets: game.targets, hand, cue: { x: balls[0], y: balls[1], dx, dy, spin, back: REST + pull * DRAW, look, wrong: look.ball !== null && game.shots > 0 && !game.targets.includes(look.ball) && game.hand !== "dapur" } });
+      return stage()?.draw({ balls, falling: [], ...still(game), targets: game.targets, hand, cue: { x: balls[0], y: balls[1], dx, dy, spin, back: REST + pull * DRAW, skin: wornBy(view, view.you, "stik"), look, wrong: look.ball !== null && game.shots > 0 && !game.targets.includes(look.ball) && game.hand !== "dapur" } });
     }
     stage()?.draw({ ...live.current, targets: [], hand: null });
   };

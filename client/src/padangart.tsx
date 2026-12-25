@@ -1,4 +1,5 @@
 // Gambar Nasi Padang: hidangan dilihat dari atas, piringnya, dan kotak di halaman depan. Semua digambar sendiri.
+import { plateOf } from "./kosmetikgame";
 import type { CSSProperties, ReactNode } from "react";
 import { DISHES, type Dish } from "../../server/src/padang-cards";
 
@@ -24,11 +25,12 @@ const FOOD: Record<Dish, ReactNode> = {
 export const Food = ({ kind }: { kind: Dish }) => <svg className="pd-food" viewBox="0 0 100 100" aria-hidden="true">{FOOD[kind]}</svg>;
 const Plate = ({ children, r = 47 }: { children?: ReactNode; r?: number }) => <><circle cx="50" cy="52.500" r={r} fill="rgb(40 20 10 / .28)" /><circle cx="50" cy="50" r={r} fill={PAPER} stroke={INK} strokeWidth="2.500" /><circle cx="50" cy="50" r={r - 5} fill="none" stroke="#c9382a" strokeWidth="2" /><circle cx="50" cy="50" r={r - 11} fill="#efe9da" />{children}</>;
 /** Satu hidangan di piring kecilnya. Es teh dan nasi punya wadah sendiri */
-export const DishPlate = ({ kind }: { kind: Dish }) => (
-  <svg className="pd-plate" viewBox="0 0 100 100" aria-hidden="true">{kind === "esteh" ? <g transform="translate(-10 -12) scale(1.200)">{FOOD.esteh}</g> : <Plate><g transform="translate(50 50) scale(.78) translate(-50 -51)">{FOOD[kind]}</g></Plate>}</svg>
-);
+export const DishPlate = ({ kind, skin }: { kind: Dish; skin?: string }) => {
+  const own = plateOf(skin), food = <g transform="translate(50 50) scale(.78) translate(-50 -51)">{FOOD[kind]}</g>;
+  return <svg className="pd-plate" viewBox="0 0 100 100" aria-hidden="true">{kind === "esteh" ? <g transform="translate(-10 -12) scale(1.200)">{FOOD.esteh}</g> : own ? <><g dangerouslySetInnerHTML={{ __html: own }} />{food}</> : <Plate>{food}</Plate>}</svg>;
+};
 /** Piring nasi besar dengan tempat untuk dua lauk */
-export const RicePlate = () => <svg className="pd-rice" viewBox="0 0 150 100" aria-hidden="true"><ellipse cx="75" cy="54" rx="73" ry="45" fill="rgb(40 20 10 / .28)" /><ellipse cx="75" cy="49" rx="73" ry="46" fill={PAPER} stroke={INK} strokeWidth="2.500" /><ellipse cx="75" cy="49" rx="66" ry="39.500" fill="none" stroke="#c9382a" strokeWidth="2" /><path d="M22 52Q22 30 44 26 60 16 78 22 100 16 114 30 132 36 128 54 126 72 104 74 86 84 68 78 44 82 34 72 22 66 22 52z" fill="#fffef9" stroke="#d8c9a4" strokeWidth="2.500" />{[[38, 40, 30], [60, 32, -20], [90, 30, 50], [112, 46, 10], [100, 64, -40], [76, 70, 20], [48, 66, 60], [75, 50, 0], [34, 56, -70]].map(([x, y, r]) => <ellipse key={`${x}${y}`} cx={x} cy={y} rx="5" ry="2.200" fill="#e2d6b8" transform={`rotate(${r} ${x} ${y})`} />)}</svg>;
+export const RicePlate = ({ skin }: { skin?: string }) => plateOf(skin) ? <svg className="pd-rice" viewBox="0 0 150 100" aria-hidden="true"><g transform="translate(75 49) scale(1.540 .970) translate(-50 -50)" dangerouslySetInnerHTML={{ __html: plateOf(skin)! }} /></svg> : <svg className="pd-rice" viewBox="0 0 150 100" aria-hidden="true"><ellipse cx="75" cy="54" rx="73" ry="45" fill="rgb(40 20 10 / .28)" /><ellipse cx="75" cy="49" rx="73" ry="46" fill={PAPER} stroke={INK} strokeWidth="2.500" /><ellipse cx="75" cy="49" rx="66" ry="39.500" fill="none" stroke="#c9382a" strokeWidth="2" /><path d="M22 52Q22 30 44 26 60 16 78 22 100 16 114 30 132 36 128 54 126 72 104 74 86 84 68 78 44 82 34 72 22 66 22 52z" fill="#fffef9" stroke="#d8c9a4" strokeWidth="2.500" />{[[38, 40, 30], [60, 32, -20], [90, 30, 50], [112, 46, 10], [100, 64, -40], [76, 70, 20], [48, 66, 60], [75, 50, 0], [34, 56, -70]].map(([x, y, r]) => <ellipse key={`${x}${y}`} cx={x} cy={y} rx="5" ry="2.200" fill="#e2d6b8" transform={`rotate(${r} ${x} ${y})`} />)}</svg>;
 /** Cabai kecil untuk hitungan pedas */
 export const Hot = ({ cold = false }: { cold?: boolean }) => <svg className="pd-hot" viewBox="0 0 24 24" aria-hidden="true">{cold ? <path d="M12 2V22M3.500 7L20.500 17M20.500 7L3.500 17" stroke="#1477a8" strokeWidth="3" strokeLinecap="round" /> : <><path d="M5 7Q9 20 21 21 20 9 11 5z" fill="#d9271c" stroke={INK} strokeWidth="1.500" strokeLinejoin="round" /><path d="M7.500 6.500Q6 4 3 3" fill="none" stroke="#2f7d33" strokeWidth="3" strokeLinecap="round" /></>}</svg>;
 export const DishFace = ({ kind, children }: { kind: Dish; children?: ReactNode }) => {

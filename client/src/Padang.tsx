@@ -6,6 +6,7 @@ import { turnBuzz } from "./awake";
 import { Modal } from "./Modal";
 import { act } from "./net";
 import { around, clamp, Frame, lastLine, nameIn, presence, Timer, TopBar, useNewEvents, useViewport } from "./parts";
+import { wornBy } from "./worn";
 import { DishFace, DishPlate, Food, Gonjong, Hot, RicePlate } from "./padangart";
 import { PadangGuide, tell } from "./PadangGuide";
 import { fx, play } from "./sound";
@@ -61,7 +62,7 @@ export function Padang({ view, game }: { view: RoomView; game: PadangView }) {
             <Heat bill={own.bill} />
             <div className="sum"><small>Total</small><strong>{own.total}</strong></div>
           </header>
-          {game.phase === "bill" ? <Nota view={view} game={game} own={own} /> : <Mine p={own} fresh={game.last.find((x) => x.p === view.you)?.kinds.length ?? 0} />}
+          {game.phase === "bill" ? <Nota view={view} game={game} own={own} /> : <Mine p={own} fresh={game.last.find((x) => x.p === view.you)?.kinds.length ?? 0} skin={wornBy(view, view.you, "piring")} />}
         </section>
         <div className="pd-dock">
           {game.phase === "bill" ? <div className="pd-bar">
@@ -86,7 +87,7 @@ export function Padang({ view, game }: { view: RoomView; game: PadangView }) {
       </div>
       {seen && <Modal label={`Piring ${nameIn(view, seen.id)}`} className="pd-look" onClose={() => setLook(null)}>
         <h2>Piring {nameIn(view, seen.id)}</h2>
-        <Mine p={seen} fresh={0} />
+        <Mine p={seen} fresh={0} skin={wornBy(view, seen.id, "piring")} />
         <Lines bill={seen.bill} />
         <p className="muted">{seen.extra ? "Jatah Tambuah masih ada." : "Jatah Tambuah sudah dipakai."}{seen.scores.length > 0 && ` Nilai babak: ${seen.scores.join(", ")}.`}</p>
         <button className="btn" onClick={() => setLook(null)}>Tutup</button>
@@ -103,7 +104,7 @@ function Foe({ view, seat, p, game, open }: { view: RoomView; seat: SeatView; p:
     <li data-seat={p.id} className={wait || game.phase !== "pick" ? "" : "done"}>
       <button onClick={open} aria-label={`${seat.name}, ${p.total} poin, ${p.plate.length} hidangan. Lihat piringnya`}>
         <span className="who"><i className={`p${view.seats.indexOf(seat)}`}>{game.phase === "pick" && !wait ? <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.500l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="3.200" strokeLinecap="round" strokeLinejoin="round" /></svg> : seat.name[0].toUpperCase()}</i><b>{seat.name}</b><strong>{p.total}</strong></span>
-        <span className="eats">{p.plate.length ? p.plate.map((c, i) => <span key={c.id} className={i >= p.plate.length - fresh ? "new" : ""}><DishPlate kind={c.kind} /></span>) : <em>Piringnya kosong</em>}</span>
+        <span className="eats">{p.plate.length ? p.plate.map((c, i) => <span key={c.id} className={i >= p.plate.length - fresh ? "new" : ""}><DishPlate kind={c.kind} skin={wornBy(view, p.id, "piring")} /></span>) : <em>Piringnya kosong</em>}</span>
         {(note || next) && <span className="tag">{note || "Bakimu ke sini"}</span>}
       </button>
     </li>
@@ -119,16 +120,16 @@ function Heat({ bill }: { bill: Bill }) {
 }
 
 /** Piring nasi dengan lauk di atasnya, lalu hidangan lainnya di sampingnya */
-export function Mine({ p, fresh }: { p: Pick<Person, "plate" | "bill">; fresh: number }) {
+export function Mine({ p, fresh, skin }: { p: Pick<Person, "plate" | "bill">; fresh: number; skin?: string }) {
   const { seats, seated } = p.bill, isNew = (i: number) => i >= p.plate.length - fresh, dry = p.plate.flatMap((c, i) => (DISHES[c.kind].sort === "lauk" && !seated.includes(i) ? [i] : []));
   const sides = p.plate.flatMap((c, i) => (["sayur", "lain"].includes(DISHES[c.kind].sort) ? [i] : [])).sort((a, b) => Object.keys(DISHES).indexOf(p.plate[a].kind) - Object.keys(DISHES).indexOf(p.plate[b].kind) || a - b);
   const kinds = [...new Set(sides.map((i) => p.plate[i].kind))];
   return (
     <div className="pd-mine">
-      <ul className="rice" aria-label="Nasi dan lauk">{Array.from({ length: seats / PER_RICE }, (_, r) => <li key={r}><RicePlate /><span>{Array.from({ length: PER_RICE }, (_, k) => { const i = seated[r * PER_RICE + k]; return i === undefined ? <i key={k} className="gap" title="Masih muat satu lauk" /> : <i key={p.plate[i].id} className={isNew(i) ? "new" : ""} title={DISHES[p.plate[i].kind].name}><Food kind={p.plate[i].kind} /></i>; })}</span></li>)}
-        {dry.length > 0 && <li className="dry"><span>{dry.map((i) => <i key={p.plate[i].id} className={isNew(i) ? "new" : ""}><DishPlate kind={p.plate[i].kind} /></i>)}</span><small>Butuh nasi</small></li>}
+      <ul className="rice" aria-label="Nasi dan lauk">{Array.from({ length: seats / PER_RICE }, (_, r) => <li key={r}><RicePlate skin={skin} /><span>{Array.from({ length: PER_RICE }, (_, k) => { const i = seated[r * PER_RICE + k]; return i === undefined ? <i key={k} className="gap" title="Masih muat satu lauk" /> : <i key={p.plate[i].id} className={isNew(i) ? "new" : ""} title={DISHES[p.plate[i].kind].name}><Food kind={p.plate[i].kind} /></i>; })}</span></li>)}
+        {dry.length > 0 && <li className="dry"><span>{dry.map((i) => <i key={p.plate[i].id} className={isNew(i) ? "new" : ""}><DishPlate kind={p.plate[i].kind} skin={skin} /></i>)}</span><small>Butuh nasi</small></li>}
       </ul>
-      {kinds.length > 0 && <ul className="extras" aria-label="Pelengkap">{kinds.map((k) => { const at = sides.filter((i) => p.plate[i].kind === k); return <li key={k} className={at.some(isNew) ? "new" : ""}><span><DishPlate kind={k} />{at.length > 1 && <b>×{at.length}</b>}</span><small>{DISHES[k].short}</small></li>; })}</ul>}
+      {kinds.length > 0 && <ul className="extras" aria-label="Pelengkap">{kinds.map((k) => { const at = sides.filter((i) => p.plate[i].kind === k); return <li key={k} className={at.some(isNew) ? "new" : ""}><span><DishPlate kind={k} skin={skin} />{at.length > 1 && <b>×{at.length}</b>}</span><small>{DISHES[k].short}</small></li>; })}</ul>}
     </div>
   );
 }

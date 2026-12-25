@@ -17,10 +17,10 @@ let rounds = 0;
 const rich = (x: ReturnType<typeof make>, device: string, cases: number) => { for (let n = 0; n < cases * CASE_PRICE; n += DAY_CAP) { x.t.now += 86_400_000; x.d.pay(`isi${rounds++}`, [{ device, n: DAY_CAP }]); } };
 
 describe("peti", () => {
-  it("40 item dengan id unik, dan peluangnya berjumlah 100%", () => {
-    expect(new Set(ITEMS.map((x) => x.id)).size).toBe(40);
+  it("76 item dengan id unik, dan peluangnya berjumlah 100%", () => {
+    expect(new Set(ITEMS.map((x) => x.id)).size).toBe(76);
     expect(TIERS.reduce((n, t) => n + TIER[t].odds, 0)).toBeCloseTo(1);
-    expect(TIERS.map((t) => ITEMS.filter((x) => x.tier === t).length)).toEqual([14, 10, 8, 5, 3]);
+    expect(TIERS.map((t) => ITEMS.filter((x) => x.tier === t).length)).toEqual([26, 16, 14, 11, 9]);
   });
   it("sebarannya sesuai, dan jaminannya tidak pernah lewat", () => {
     const rng = seeded(5), n = 200_000, got = Object.fromEntries(TIERS.map((t) => [t, 0]));

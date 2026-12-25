@@ -1,5 +1,8 @@
 // Gambar kosmetik, semuanya SVG dalam bentuk teks supaya bisa jadi <img> di koleksi dan jadi latar CSS di meja.
 // Kunci tiap gambar = id item di kosmetik-data.ts; tesnya memastikan tidak ada yang tertinggal.
+import { BASE, FINE, SHAPE } from "./caturart";
+import { CARS, CUES, HATS, manLook, MATS, MEN, PLATES, type CueLook } from "./kosmetikgame";
+
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 /** width dan height ditulis supaya Firefox mau menggambarnya ke kanvas */
 const svg = (w: number, h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 2}" height="${h * 2}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
@@ -94,9 +97,30 @@ export const RIM: Record<string, string> = {
 const framePreview = (key: string) => { const size = /viewBox="0 0 (\d+)/.exec(RIM[key])![1]; return svg(100, 100, `${pattern("r", +size, +size, inner(RIM[key]))}<rect x="5" y="30" width="90" height="40" rx="12" fill="url(#r)"/><rect x="11" y="36" width="78" height="28" rx="7" fill="#fff"/><circle cx="25" cy="50" r="7" fill="#2f6fc4"/><path d="M39 47h38M39 54h24" stroke="#525a66" stroke-width="4" stroke-linecap="round"/>`); };
 
 const scene = (x: string) => svg(100, 100, ground + x);
-const all = (slot: string, xs: Record<string, string>, f: (key: string) => string) => Object.keys(xs).map((k) => [`${slot}-${k}`, f(k)] as const);
+
+// ---------- pameran untuk kosmetik per game (gambarnya di kosmetikgame.ts), kanvas 100x100 ----------
+const folk = (hat: string) => `<g transform="translate(50 56) scale(2.100)"><path d="M-10 15C-10 3-5-1 0-1S10 3 10 15Z" fill="#d9381e" stroke="#10141c" stroke-width="1.800"/><circle cy="-4" r="5.500" fill="#f0c090" stroke="#10141c" stroke-width="1.500"/>${hat}</g>`;
+const car = (deco: string) => `<path d="M2 66H98" stroke="#10141c" stroke-width="4"/><g transform="translate(50 50) scale(1.400)"><rect x="-30" y="-15" width="60" height="30" rx="7" fill="#2360c4" stroke="#10141c" stroke-width="3.500"/>${deco}</g>`;
+const plate = (art: string) => `<g transform="translate(50 50) scale(.86) translate(-50 -50)">${art}<path d="M34 46q14-14 30-2 6 14-12 20-22 2-18-18z" fill="#a8521f" stroke="#10141c" stroke-width="2"/></g>`;
+const man = (skin: string, x: number, k: number, side: 0 | 1) => { const [f, l, fine] = manLook(skin, side); return `<g transform="translate(${x} 22) scale(.56)" stroke-linejoin="round"><g fill="${f}" stroke="${l}" stroke-width="4.500">${SHAPE[k].map((d) => `<path d="${d}"/>`).join("")}<path d="${BASE}"/></g>${FINE[k] ? `<path d="${FINE[k]}" fill="none" stroke="${fine}" stroke-width="3.500"/>` : ""}</g>`; };
+const cue = ({ colors: [tip, joint, shaft, grip], band }: CueLook) => `<g transform="rotate(-42 50 50)" stroke="#10141c" stroke-width="1"><path d="M-6 44.500h10v11H-6z" fill="${grip}"/><path d="M4 44.500L44 46v8L4 55.500z" fill="${grip}"/><path d="M44 46L94 47.500v5L44 54z" fill="${shaft}"/><path d="M94 47.500h5v5h-5z" fill="${joint}"/><path d="M99 47.500h4v5h-4z" fill="${tip}"/>${band ? [12, 24, 36, 56].map((x) => `<path d="M${x} ${x > 44 ? 46.4 : 45}h4v${x > 44 ? 7.2 : 10}h-4z" fill="${band}" stroke="none"/>`).join("") : ""}</g>`;
+const flat = (stops: string[], body = "") => svg(100, 100, `<linearGradient id="g" x2="1" y2="1"><stop stop-color="${stops[0]}"/><stop offset="1" stop-color="${stops[1]}"/></linearGradient><rect width="100" height="100" fill="url(#g)"/>${body}`);
+const stripes = (xs: number[], color: string, w: number, turn = 0) => xs.map((x) => `<path d="M${x}-50V150" stroke="${color}" stroke-width="${w}" transform="rotate(${turn} 50 50)"/>`).join("");
+/** Pratinjau alas: tiruan SVG dari latar CSS di MATS */
+const MAT_ART: Record<string, string> = {
+  "beludru-hijau": flat(["#1d7a50", "#0b3b27"]),
+  "tikar-pandan": flat(["#6e521f", "#4a3510"], stripes(range(12).map((i) => i * 14 - 26), "rgb(255,230,170,.22)", 7, 45) + stripes(range(12).map((i) => i * 14 - 26), "rgb(255,230,170,.22)", 7, -45)),
+  "tenun-ikat": flat(["#3b1631", "#3b1631"], stripes([12, 46, 80], "#e8a13a", 4) + stripes([22, 56, 90], "#2a6f8f", 7)),
+  "marmer-hitam": flat(["#23262f", "#0c0e13"], `<path d="M0 22C30 30 40 60 100 66M14 0C30 30 70 26 82 100" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/><path d="M0 70C30 62 60 90 100 40" fill="none" stroke="#f2c24b" stroke-opacity=".6" stroke-width="2"/>`),
+  "langit-malam": flat(["#1b1f5e", "#3a1459"], [[14, 24], [30, 70], [55, 18], [74, 56], [88, 30], [46, 46], [66, 84], [18, 50]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.6 : 3}" fill="#fff"/>`).join("")),
+  "peti-harta": flat(["#6a3611", "#4a2208"], stripes([18, 80], "#f2c24b", 8) + range(5).map((i) => `<path d="M0 ${18 + i * 18}H100" stroke="#000" stroke-opacity=".3" stroke-width="2"/>`).join("") + `<rect x="40" y="38" width="20" height="22" rx="3" fill="#f2c24b"/><circle cx="50" cy="47" r="3.500" fill="#4a2208"/>`),
+};
+const matPreview = (k: string) => MAT_ART[k];
+const all = (slot: string, xs: Record<string, unknown>, f: (key: string) => string) => Object.keys(xs).map((k) => [`${slot}-${k}`, f(k)] as const);
 /** Gambar pameran tiap item */
 export const ART: Record<string, string> = Object.fromEntries([
   ...all("punggung", BACKS, (k) => BACKS[k]), ...all("uno", UNO_SKIN, unoPreview), ...all("rumah", HOUSES, (k) => scene(HOUSES[k])),
   ...all("pion", PAWNS, (k) => scene(PAWNS[k])), ...all("dadu", DICE, (k) => scene(DICE[k])), ...all("bingkai", RIM, framePreview),
+  ...all("warga", HATS, (k) => scene(folk(HATS[k]))), ...all("gerbong", CARS, (k) => scene(car(CARS[k]))), ...all("piring", PLATES, (k) => scene(plate(PLATES[k]))),
+  ...all("alas", MATS, (k) => matPreview(k)), ...all("catur", MEN, (k) => scene(man(k, 6, 6, 0) + man(k, 40, 2, 1))), ...all("stik", CUES, (k) => scene(cue(CUES[k]))),
 ]);
