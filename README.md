@@ -253,8 +253,8 @@ Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta,
 
   | Ukuran | Daratan | Petak | Tiap barang | Pelabuhan | Target (bawaan dulu) | Putaran bot berempat |
   |---|---|---|---|---|---|---|
-  | Kecil | satu | 15 | 3 | 6 | 8, 6, 10 | sekitar 13 |
-  | Sedang (bawaan) | satu | 20 | 4 | 7 | 10, 8, 13 | sekitar 15 |
+  | Kecil | satu | 20 | 4 | 7 | 8, 6, 10 | sekitar 12 |
+  | Sedang (bawaan) | satu | 25 | 5 | 8 | 10, 8, 13 | sekitar 13 |
   | Besar | kepulauan | 35 | 7 | 9 | 14, 11, 18 | sekitar 18 |
   | Kerajaan | kepulauan | 60 | 12 | 15 | 20, 15, 26 | sekitar 20 |
 

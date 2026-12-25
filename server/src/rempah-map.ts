@@ -31,16 +31,16 @@ export interface Size {
 }
 export const SIZES: Record<SizeId, Size> = {
   kecil: {
-    name: "Kecil", about: "Satu daratan, 15 petak. Cepat rebutan tempat, cocok untuk main singkat. Sampai 4 pemain.", seats: 4, cols: 5, rows: 5, per: 3, own: 1, any: 1,
-    nums: { 3: 1, 4: 2, 5: 2, 6: 2, 8: 2, 9: 2, 10: 2, 11: 1, 12: 1 },
-    shapes: ["Pulau Camar", "Pulau Penyu", "Pulau Kelapa", "Pulau Karang"].map((name) => ({ name, isles: [15] })),
-    stock: { jalur: 14, kampung: 5, bandar: 4 }, decks: 1, goals: [8, 6, 10], last: 60,
+    name: "Kecil", about: "Satu daratan, 20 petak. Cepat rebutan tempat, cocok untuk main singkat. Sampai 4 pemain.", seats: 4, cols: 6, rows: 6, per: 4, own: 1, any: 2,
+    nums: { 2: 1, 3: 2, 4: 2, 5: 3, 6: 2, 8: 2, 9: 3, 10: 2, 11: 2, 12: 1 },
+    shapes: ["Pulau Camar", "Pulau Penyu", "Pulau Kelapa", "Pulau Karang"].map((name) => ({ name, isles: [20] })),
+    stock: { jalur: 15, kampung: 5, bandar: 4 }, decks: 1, goals: [8, 6, 10], last: 60,
   },
   sedang: {
-    name: "Sedang", about: "Satu daratan, 20 petak. Ukuran biasa. Sampai 4 pemain.", seats: 4, cols: 6, rows: 6, per: 4, own: 1, any: 2,
-    nums: { 2: 1, 3: 2, 4: 2, 5: 3, 6: 2, 8: 2, 9: 3, 10: 2, 11: 2, 12: 1 },
-    shapes: ["Tanah Muson", "Tanah Hulu", "Tanah Kembang", "Tanah Lontar"].map((name) => ({ name, isles: [20] })),
-    stock: { jalur: 16, kampung: 6, bandar: 5 }, decks: 1, goals: [10, 8, 13], last: 60,
+    name: "Sedang", about: "Satu daratan, 25 petak. Ukuran biasa. Sampai 4 pemain.", seats: 4, cols: 7, rows: 7, per: 5, own: 1, any: 3,
+    nums: { 2: 1, 3: 3, 4: 3, 5: 3, 6: 3, 8: 3, 9: 3, 10: 3, 11: 2, 12: 1 },
+    shapes: ["Tanah Muson", "Tanah Hulu", "Tanah Kembang", "Tanah Lontar"].map((name) => ({ name, isles: [25] })),
+    stock: { jalur: 18, kampung: 6, bandar: 5 }, decks: 1, goals: [10, 8, 13], last: 60,
   },
   besar: {
     name: "Besar", about: "Kepulauan, 35 petak. Ada laut yang diseberangi dan pulau untuk dirintis. Sampai 6 pemain.", seats: 6, cols: 8, rows: 9, per: 7, own: 1, any: 4,
@@ -279,7 +279,7 @@ export const QUEST_POINTS = 2;
 export const QUESTS: Record<QuestId, { name: string; n: [number, number, number, number]; about: (n: number) => string }> = {
   pelabuhan: { name: "Syahbandar", n: [3, 3, 3, 4], about: (n) => `Punya kampung atau bandar di ${n} pelabuhan berbeda.` },
   jalur: { name: "Pembuka Jalan", n: [6, 8, 10, 14], about: (n) => `Membangun ${n} ruas jalur.` },
-  bandar: { name: "Juragan Bandar", n: [2, 2, 3, 4], about: (n) => `Punya ${n} bandar.` },
+  bandar: { name: "Juragan Bandar", n: [0, 2, 3, 4], about: (n) => `Punya ${n} bandar.` },
   pasar: { name: "Langganan Pasar", n: [3, 4, 6, 9], about: (n) => `Menukar barang di pasar ${n} kali.` },
   angka: { name: "Segala Musim", n: [7, 8, 8, 9], about: (n) => `Kampung dan bandarmu menempel di ${n} angka dadu yang berbeda.` },
   kabar: { name: "Pengumpul Kabar", n: [3, 4, 5, 6], about: (n) => `Membeli ${n} kartu kabar.` },

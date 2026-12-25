@@ -75,7 +75,7 @@ export const GAMES: Record<GameId, Entry> = {
   capsa: { modes: [], why: "Pemegang kartu terkecil jalan duluan", create: (ids, _m, _r, rng) => new Capsa(newCapsa(ids, rng), rng) },
   blackjack: { modes: [], create: (ids, _m, _r, rng) => new Blackjack(ids, rng) },
   juragan: { modes: Object.keys(THEMES).flatMap((t) => LENGTHS.map((l) => `${t}-${l}`)), opener: "jalan duluan", create: (ids, mode, first, rng) => new Juragan(ids, mode.split("-")[0] as ThemeId, first, rng, mode.split("-")[1] as Length) },
-  rempah: { modes: REMPAH_MODES, rev: 3, opener: "jalan duluan", create: (ids, mode, first, rng) => { const { size, goal, extra } = readRempah(mode); return new Rempah(ids, goal, first, rng, size, extra); } },
+  rempah: { modes: REMPAH_MODES, rev: 4, opener: "jalan duluan", create: (ids, mode, first, rng) => { const { size, goal, extra } = readRempah(mode); return new Rempah(ids, goal, first, rng, size, extra); } },
   mahjong: { modes: [], opener: "jadi bandar", create: (ids, _m, first, rng) => new Mahjong(ids, first, rng) },
   gaple: { modes: [], why: "Pemegang balak tertinggi jalan duluan", create: (ids, _m, _r, rng) => new Gaple(ids, rng) },
   remi: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Remi(ids, first, rng) },
