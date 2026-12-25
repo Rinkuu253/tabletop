@@ -167,7 +167,7 @@ export function Me({ seat, game }: { seat: SeatView; game: GameView }) {
 function LeaveAsk({ view, onClose }: { view: RoomView; onClose: () => void }) {
   const playing = view.phase === "playing", alone = !view.seats.some((s) => s.id !== view.you && !s.bot && s.online);
   return <Confirm title="Keluar dari meja?" no={playing ? "Lanjut main" : "Batal"} yes="Keluar" onYes={leave} onClose={onClose}
-    text={view.paused ? "Mejanya dijeda, jadi kursimu tetap disimpan." : alone ? `Tidak ada pemain lain selain bot, jadi meja ini akan bubar${playing ? " dan rondenya hilang" : ""}.` : playing ? "Ronde masih jalan. Kursimu akan dimainkan otomatis sampai ronde selesai." : "Kamu bisa masuk lagi lewat link yang sama."} />;
+    text={view.paused ? "Mejanya dijeda, jadi kursimu tetap disimpan." : alone ? `Tidak ada pemain lain selain bot, jadi meja ini akan bubar${playing ? " dan rondenya hilang" : ""}.${playing && view.game?.kind === "front" ? " Mau disimpan? Batal, lalu tekan Jeda." : ""}` : playing ? "Ronde masih jalan. Kursimu akan dimainkan otomatis sampai ronde selesai." : "Kamu bisa masuk lagi lewat link yang sama."} />;
 }
 /** Tombol kembali di HP: bertanya, bukan langsung menutup situsnya. Dipasang sekali di App */
 export function BackGuard({ view }: { view: RoomView }) {

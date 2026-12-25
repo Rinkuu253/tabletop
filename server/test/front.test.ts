@@ -145,4 +145,24 @@ describe("jeda", () => {
     await until(() => a.view!.seats.find((s) => s.id === a.view!.you)!.autopilot);
     await a.room.leave();
   }, 30_000);
+
+  it("keluar dari meja yang isinya bot membubarkannya, juga setelah refresh", async () => {
+    const open = async (game: string) => {
+      const who = { pid: `${game}`.padEnd(20, "r"), device: `${game}`.padEnd(20, "s"), name: "Mat" };
+      const first = track(await client().create("kartu", { ...who, game }));
+      await until(() => first.view);
+      // Refresh: koneksi baru mengambil kursinya, yang lama ditutup tanpa pamit
+      first.room.reconnection.enabled = false;
+      const a = track(await client().joinById(first.view!.code, who));
+      await until(() => a.view);
+      if (game === "front") a.room.send("start"); else { a.room.send("addBot"); a.room.send("start"); }
+      await until(() => a.view!.game);
+      await a.room.leave();
+      return a.view!.code;
+    };
+    for (const game of ["front", "satu"]) {
+      const code = await open(game);
+      for (const end = Date.now() + 8000; (await matchMaker.query({ roomId: code })).length;) { expect(Date.now()).toBeLessThan(end); await new Promise((r) => setTimeout(r, 30)); }
+    }
+  }, 30_000);
 });

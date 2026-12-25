@@ -109,6 +109,8 @@ export class CardRoom extends Room {
   /** Sampai kapan meja kosong ditunggu, dan timer untuk membubarkannya */
   private waitUntil = 0;
   private emptyTimer?: NodeJS.Timeout;
+  /** Kursi yang hilang tanpa pamit (sinyal putus, tab ditutup). Selama ada, meja kosong masih ditunggu */
+  private lost = new Set<string>();
   private lag = 0;
   private events: { n: number; e: GameEvent }[] = [];
   private eventNo = 0;
@@ -212,6 +214,7 @@ export class CardRoom extends Room {
     // Melepas kursi di meja yang dijeda. Keluar biasa tidak melepasnya
     this.onMessage("quit", (c) => this.guard(c, (seat) => {
       seat.gone = true;
+      this.lost.delete(seat.id);
       this.changed();
     }));
     this.onMessage("ready", (c) => this.guard(c, (seat) => {
@@ -300,6 +303,7 @@ export class CardRoom extends Room {
     }
     clearTimeout(this.emptyTimer);
     this.autoDispose = true;
+    this.lost.delete(this.seatOf(client)?.id ?? "");
     this.back();
     this.changed();
     if (this.sorry.delete(this.seatOf(client)?.id ?? "")) client.send("oops", "Gamenya baru diperbarui, jadi ronde tadi tidak bisa diteruskan. Mulai ronde baru, ya.");
@@ -321,28 +325,32 @@ export class CardRoom extends Room {
     if (!seat) return;
     seat.reconnection = null;
     this.bind(seat, client);
+    this.lost.delete(seat.id);
     this.changed();
   }
 
   onLeave(client: Client, code?: number) {
     if (this.frozen) return;
     const seat = this.seats.find((s) => s.sessionId === client.sessionId);
-    if (!seat) return this.hold(code); // kursinya sudah diambil koneksi baru
+    // Kursinya sudah diambil koneksi baru (refresh): bukan orang yang hilang
+    if (!seat) return this.hold();
+    if (code === CloseCode.CONSENTED) this.lost.delete(seat.id); else this.lost.add(seat.id);
     seat.client = null;
     seat.reconnection = null;
     if (!this.paused) seat.gone = true;
     if (this.phase !== "playing") this.seats = this.seats.filter((s) => s !== seat);
-    this.hold(code);
+    this.hold();
     this.changed();
   }
 
   /** Masih ada kursi orang yang belum dilepas di ronde yang belum selesai */
   private holds(device: string) { return this.phase === "playing" && this.seats.some((s) => s.device === device && !s.gone); }
 
-  /** Game panjang ditunggu selama masih ada yang memegang kursi, juga kalau semuanya pamit */
-  private hold(code?: number) {
-    const long = this.keepMs && this.seats.some((s) => !s.bot && !s.gone);
-    if (code !== CloseCode.CONSENTED || long) this.waitUntil = Date.now() + (this.keepMs || EMPTY_MS);
+  /** Ditunggu kalau ada yang hilang tanpa pamit, atau masih memegang kursi game panjang yang dijeda. Selain itu pamit berarti bubar */
+  private hold() {
+    const wanted = this.lost.size > 0 || (!!this.keepMs && this.seats.some((s) => !s.bot && !s.gone));
+    if (wanted) this.waitUntil = Date.now() + (this.keepMs || EMPTY_MS);
+    else { this.waitUntil = 0; clearTimeout(this.emptyTimer); this.autoDispose = true; }
     this.waitIfEmpty();
   }
 
@@ -427,7 +435,9 @@ export class CardRoom extends Room {
     this.holding = this.phase === "playing" && !this.paused;
     // Yang tadinya sudah putus tidak ikut ditunggu
     this.holdFor = new Set(s.seats.filter((x) => x.on).map((x) => x.id));
-    this.waitUntil = Date.now() + (this.keepMs || EMPTY_MS);
+    // Yang tadinya tersambung, atau masih memegang kursinya, mungkin kembali. Kalau semuanya sudah pamit, mejanya tidak usah disimpan
+    this.lost = new Set(s.seats.filter((x) => !x.bot && (x.on || !x.gone)).map((x) => x.id));
+    this.waitUntil = this.lost.size ? Date.now() + (this.keepMs || EMPTY_MS) : 0;
     this.waitIfEmpty();
     this.okTimer = setTimeout(() => store?.healthy(this.roomId), 60_000);
   }
@@ -435,7 +445,6 @@ export class CardRoom extends Room {
   private back() {
     if (!this.late.size && !this.holding) return;
     for (const s of this.seats) if (s.client) { this.late.delete(s.id); this.holdFor.delete(s.id); }
-    if (!this.late.size && !this.keepMs) this.waitUntil = 0; // semua sudah kembali: pamit berarti bubar, seperti biasa
     if (this.holding && !this.holdFor.size) this.go();
     if (this.holding) this.holdTimer ??= setTimeout(() => { this.go(); this.changed(); }, HOLD_MS);
     // Sama seperti jatah menyambung lagi: yang tidak kembali dianggap pergi

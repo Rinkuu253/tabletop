@@ -245,6 +245,8 @@ export const join = (name: string, code: string) => open(async () => {
 export function leave() {
   const r = room;
   if (r) remember(r.roomId, true);
+  // Keluar tanpa menjeda melepas kursi, jadi tidak lagi tampil sebagai meja aktif
+  if (r && net.view && !net.view.paused) setActive(r.roomId, false);
   history.replaceState(null, "", "/");
   reset(null);
   void r?.leave();
