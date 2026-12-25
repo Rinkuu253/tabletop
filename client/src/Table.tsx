@@ -21,6 +21,8 @@ import { Front } from "./Front";
 import { Halma } from "./Halma";
 import { Macanan } from "./Macanan";
 import { Surakarta } from "./Surakarta";
+import { Balik } from "./Balik";
+import { Labirin } from "./Labirin";
 import { Juragan } from "./Juragan";
 import { Kampung } from "./Kampung";
 import { Kapal } from "./Kapal";
@@ -79,6 +81,8 @@ function Screen({ view }: { view: RoomView }) {
     case "halma": return <Halma view={view} game={game} />;
     case "macanan": return <Macanan view={view} game={game} />;
     case "surakarta": return <Surakarta view={view} game={game} />;
+    case "labirin": return <Labirin view={view} game={game} />;
+    case "balik": return <Balik view={view} game={game} />;
   }
 }
 

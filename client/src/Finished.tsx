@@ -13,6 +13,7 @@ const WHY: Partial<Record<GameView["kind"], string>> = {
   satu: "Kartunya habis duluan.", capsa: "Kartunya habis duluan.", cangkul: "Kartunya habis duluan.", ludo: "Semua pionnya sampai duluan.", ular: "Sampai di petak 100 duluan.", congklak: "Biji di lumbungnya paling banyak.", gaple: "Batunya habis duluan.",
   macanan: "Menguasai papan.", surakarta: "Bidak lawannya habis.",
   gundu: "Dapat gundu paling banyak.",
+  labirin: "Sampai di seberang duluan.", balik: "Kepingnya paling banyak saat papan buntu.",
   halma: "Semua pionnya sampai di seberang duluan.", kapal: "Semua kapal lawan tenggelam.",
   kampung: "Poinnya paling banyak setelah semua ubin habis.",
   padang: "Piringnya paling mantap setelah semua babak.",

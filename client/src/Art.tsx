@@ -9,6 +9,8 @@ import "./jawa.css";
 import { Hull } from "./kapalart";
 import { BomTile } from "./bomart";
 import { KampungTile } from "./kampungart";
+import { BalikTile } from "./balikart";
+import { LabirinTile } from "./labirinart";
 import { PadangTile } from "./padangart";
 import { KeretaTile } from "./keretaart";
 import { FrontTile } from "./frontart";
@@ -484,6 +486,8 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   macanan: { g: "#8a5a22", b: "#4a2c0a", t: "#fff", Draw: McArt },
   surakarta: { g: "#2e6a6e", b: "#123b3f", t: "#fff", Draw: SkArt },
   halma: { g: "#c8456b", b: "#66162f", t: "#fff", Draw: Halma },
+  labirin: { g: "#5f9a3f", b: "#2f5a1d", t: "#fff", Draw: LabirinTile },
+  balik: { g: "#2f7f76", b: "#f6b51e", t: INK, Draw: BalikTile },
 };
 
 export function Art({ id }: { id: GameId }) {
