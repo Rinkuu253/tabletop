@@ -1,6 +1,6 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), dan **Empat Satu**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), dan **Empat Satu**. Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - **Main sendiri** (`/sendiri`), dibuat untuk HP dan satu tangan: **2048**, **Susun Balok**, **Tebak Kata**, **Ular**, **Solitaire**, **Sudoku**, **Penyapu Ranjau**, **Sortir Warna**, **Menara Kartu**, dan **Turun Gua**. Langsung main tanpa meja, progres dan rekornya disimpan di perangkat, dan tetap bisa dibuka tanpa internet setelah sekali berkunjung
 - Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Kartu Receh 10, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
@@ -81,6 +81,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/rempah-map.ts` | Peta, harga, dan kartu Jalur Rempah, dipakai server dan client. Gambarnya di `client/src/rempahart.tsx`, panduannya di `RempahGuide.tsx` |
 | `server/src/catur-rules.ts` | Langkah catur dan mesin berpikir botnya, tingkatnya di `LEVELS`. Batas `nodes` menjaga server tidak tertahan: tingkat Sulit paling lama sekitar 0,2 detik tiap langkah |
 | `server/src/kapal-map.ts`, `halma-board.ts` | Armada dan laut Perang Kapal, papan bintang dan lompatan Halma; dipakai server dan client |
+| `server/src/kampung.ts`, `kampung-tiles.ts` | Aturan dan bot Bangun Kampung, dan isi ubin serta hitungan wilayahnya (dipakai server dan client). Layarnya `client/src/Kampung.tsx`, gambarnya `kampungart.tsx`, kameranya `RempahCamera.tsx` |
 | `client/src/Papan.tsx`, `papan.css`, `PapanGuides.tsx` | Kerangka layar, gaya, dan panduan Catur, Perang Kapal, dan Halma. Gambarnya di `caturart.tsx`, `kapalart.tsx`, `halmaart.tsx` |
 | `server/src/bom.ts`, `bom-cards.ts` | Aturan dan bot Kartu Bom, dan isi deknya (dipakai server dan client). Layarnya `client/src/KartuBom.tsx`, gambarnya `bomart.tsx`, panduannya `BomGuide.tsx`, gayanya `bom.css` |
 | `server/src/truf.ts`, `truf-rules.ts`, `truf-bot.ts` | Truf: aturan, hitungan poin (dipakai client juga), dan botnya. Layarnya `client/src/Truf.tsx` |
@@ -387,6 +388,16 @@ Host memilih 8-Ball (bawaan) atau 9-Ball, jumlah babak, dan boleh menyalakan bol
 - Mode: **Beruntun** (kena = tembak lagi), **Klasik** (bergantian), **Salvo** (tembakan sebanyak kapal yang tersisa).
 - Senjata khusus (opsional, ubin di lobby, bisa dipilih satu-satu), masing-masing sekali pakai: **Radar** mengintip 3x3 petak dan tidak menghabiskan giliran, **Bom area** menghantam 3x3 petak, **Torpedo** menyapu satu baris. Bom dan torpedo selalu mengakhiri giliran, juga di mode Beruntun. Mode mejanya jadi seperti `klasik-rbt`. Hasil radar hanya dikirim ke pemakainya.
 - Letak kapal lawan baru dikirim ke browser setelah kapalnya tenggelam atau permainan selesai.
+
+## Aturan Bangun Kampung
+
+Game menyambung ubin; tema, isi ubin, angka, dan gambarnya bikinan sendiri. 2-5 pemain, bisa lawan bot.
+
+- Tiap giliran: taruh satu ubin yang tepinya cocok, dan boleh menugaskan satu dari 7 warga ke wilayah di ubin itu yang belum dijaga. Keduanya dikirim dalam satu pesan.
+- Kampung 2 poin tiap ubin dan sumur, jalan 1 tiap ubin ditambah 2 tiap warung, balai desa 9 kalau sekelilingnya penuh, beringin langsung 1 tiap ubin tetangga. Penjaga terbanyak dapat semuanya; kalau sama banyak semuanya dapat penuh.
+- Di akhir, kampung yang belum jadi dihitung 1 tiap ubin, jalan tanpa bonus warung, dan petani 3 tiap kampung jadi yang menempel ke sawahnya.
+- Mode **Normal** 64 ubin, **Kilat** 36 ubin acak tanpa petani. Ubin yang tidak muat di mana pun dibuang.
+- Bot Sulit menghitung ubin yang belum keluar, seperti yang bisa dihitung siapa pun dari peta. Di simulasi menang sekitar 33% berempat lawan tiga Sedang.
 
 ## Aturan Halma
 

@@ -6,6 +6,7 @@ import { Wolf } from "./wolfart";
 import { Man } from "./caturart";
 import { Hull } from "./kapalart";
 import { BomTile } from "./bomart";
+import { KampungTile } from "./kampungart";
 import { PasarTile } from "./pasarart";
 import { BohongTile, RecehTile } from "./bohongart";
 
@@ -435,6 +436,7 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   bola: { g: "#4b9b3e", b: "#fffdf7", t: INK, Draw: Bola },
   catur: { g: "#353d4d", b: "#efe3cb", t: INK, Draw: Catur },
   kapal: { g: "#f0896a", room: "#1b5f86", b: "#0f2f47", t: "#fff", Draw: Kapal },
+  kampung: { g: "#bcd97a", room: "#4c7a33", b: "#6b3115", t: "#fff", Draw: KampungTile },
   halma: { g: "#c8456b", b: "#66162f", t: "#fff", Draw: Halma },
 };
 

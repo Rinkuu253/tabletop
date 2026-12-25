@@ -19,6 +19,8 @@ import { Halma } from "./halma.js";
 import { Holdem } from "./holdem.js";
 import { LENGTHS, THEMES, type Length, type ThemeId } from "./juragan-data.js";
 import { Juragan } from "./juragan.js";
+import { Kampung } from "./kampung.js";
+import { MODES as KAMPUNG_MODES } from "./kampung-tiles.js";
 import { readKapal } from "./kapal-map.js";
 import { Kapal, KAPAL_MODES } from "./kapal.js";
 import { Ludo } from "./ludo.js";
@@ -83,6 +85,7 @@ export const GAMES: Record<GameId, Entry> = {
   bola: { modes: MATCH_MODES, opener: "tendang duluan", create: (ids, mode, first, rng) => new Bola(ids, readMode(mode).firstTo, first, rng, readMode(mode).bestOf) },
   catur: { modes: CATUR_MODES, opener: "pegang putih", create: (ids, mode, first, rng) => new Catur(ids, mode, first, rng) },
   kapal: { modes: KAPAL_MODES, opener: "menembak duluan", create: (ids, mode, first, rng) => { const k = readKapal(mode); return new Kapal(ids, k.mode, first, rng, k.arms); } },
+  kampung: { modes: KAMPUNG_MODES, opener: "jalan duluan", create: (ids, mode, first, rng) => new Kampung(ids, mode, first, rng) },
   halma: { modes: ["6", "10"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Halma(ids, Number(mode) || 6, first, rng) },
 };
 
@@ -259,4 +262,4 @@ class Capsa implements Game {
 }
 
 /** Semua class game, supaya ronde yang disimpan bisa dibaca lagi (snapshot.ts) */
-export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Truf, EmpatSatu, Pasar, Bohong, Receh];
+export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Kampung, Truf, EmpatSatu, Pasar, Bohong, Receh];

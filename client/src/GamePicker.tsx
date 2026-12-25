@@ -28,6 +28,7 @@ import { WerewolfGuide } from "./WerewolfGuide";
 import { EmpatSatuGuide, TrufGuide } from "./KartuGuides";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
 import { HAP_EVERY, QUEST_POINTS, readRempah, rempahMode, SEND_MAX, SIZE_IDS, SIZES, teamGoal, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { KampungGuide } from "./KampungGuide";
 import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
 import { ARM_ART } from "./kapalart";
 import { EXTRA_ART } from "./RempahKabar";
@@ -86,6 +87,8 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
     { id: "beruntun", name: "Beruntun", about: "Tembakan yang kena memberi tembakan lagi. Paling seru untuk mengejar ketinggalan." },
     { id: "klasik", name: "Klasik", about: "Satu tembakan bergantian, kena atau tidak." },
     { id: "salvo", name: "Salvo", about: "Sekali giliran menembak sebanyak kapalmu yang masih mengapung." }] },
+  { id: "kampung", name: "Bangun Kampung", about: "Sambung ubin jalan, sawah, dan kampung jadi satu peta, lalu jaga wilayahnya dengan wargamu.", modeLabel: "Panjang", modes: [
+    { id: "normal", name: "Normal", about: "64 ubin, sekitar 25 menit. Sawah bisa dijaga petani." }, { id: "kilat", name: "Kilat", about: "36 ubin, sekitar 12 menit, tanpa petani. Pas untuk belajar." }] },
   { id: "halma", name: "Halma", about: "Lompat beruntun sampai semua pionmu pindah ke sudut seberang.", modeLabel: "Pion", modes: [
     { id: "6", name: "6 pion", about: "Lebih singkat, kira-kira 25-35 putaran." }, { id: "10", name: "10 pion", about: "Papan penuh, kira-kira 30-45 putaran." }] },
 ];
@@ -107,7 +110,7 @@ export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
     return `${g.name} · ${poolName(m)}${m.bestOf > 1 ? ` · Best of ${m.bestOf}` : ""}`;
   }
   if (g.id === "ular") return `${g.name}${(v.game?.kind === "ular" ? v.game.iseng : v.mode === "kartu") ? " · Kartu iseng" : ""}`;
-  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : g.id === v.gameId ? (g.id === "kapal" ? readKapal(v.mode).mode : v.mode) : "";
+  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "kampung" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : g.id === v.gameId ? (g.id === "kapal" ? readKapal(v.mode).mode : v.mode) : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
 
@@ -336,6 +339,8 @@ export function GamePicker({ view: real, art = true }: { view: RoomView; art?: b
       {guide && g.id === "truf" && <TrufGuide onClose={() => setGuide(false)} />}
       {guide && g.id === "empatsatu" && <EmpatSatuGuide onClose={() => setGuide(false)} />}
       {g.id === "truf" && <Pairs view={view} disabled={disabled} />}
+      {g.id === "kampung" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {guide && g.id === "kampung" && <KampungGuide mode={view.mode} onClose={() => setGuide(false)} />}
       {(g.id === "catur" || g.id === "kapal" || g.id === "halma") && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan {g.name}</button>}
       {guide && g.id === "catur" && <CaturGuide onClose={() => setGuide(false)} />}
       {guide && g.id === "kapal" && <KapalGuide onClose={() => setGuide(false)} />}

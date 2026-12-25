@@ -6,6 +6,7 @@ import type { Outfit, Prize } from "./kosmetik-data.js";
 import type { Role } from "./werewolf-data.js";
 import type { Ship } from "./kapal-map.js";
 import type { BomKind } from "./bom-cards.js";
+import type { Man, Part } from "./kampung-tiles.js";
 import type { GoodsId, PasarAct, PasarCard, Stall } from "./pasar-cards.js";
 import type { Bekal } from "./bohong-cards.js";
 import type { CardId, Extra, Goods, Hap, QuestId, RempahMap } from "./rempah-map.js";
@@ -14,7 +15,7 @@ export type Color = "cabai" | "kunyit" | "pandan" | "telang"
   /* sisi gelap UNO Flip */ | "mawar" | "toska" | "jingga" | "lembayung";
 export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah"
-  | "catur" | "kapal" | "halma" | "bom" | "werewolf" | "gambar"
+  | "catur" | "kapal" | "halma" | "kampung" | "bom" | "werewolf" | "gambar"
   | "truf" | "empatsatu"
   | "pasar" | "bohong" | "receh";
 /** Varian aturan game "satu" */
@@ -107,6 +108,9 @@ export type GameEvent =
   | { t: "arm"; p: string; arm: Arm; spot: number; at: { at: number; hit: boolean }[] }
   /** Halma: lubang yang diinjak pion, termasuk asalnya */
   | { t: "leap"; p: string; pawn: number; path: number[] }
+  /** Bangun Kampung: satu ubin ditaruh; satu wilayah memberi p sebanyak n */
+  | { t: "ubin"; p: string }
+  | { t: "panen"; p: string; n: number }
   | { t: "discard"; p: string; tile: MjTile }
   /** Kartu Bom. take = p menerima satu kartu dari q, tanpa menyebut kartunya */
   | { t: "bom"; do: "play" | "retur" | "open" | "tick" | "safe" | "hide" | "boom" | "take" | "mix"; p: string; q: string }
@@ -798,10 +802,32 @@ export interface HalmaView extends BaseView {
   last: { p: string; pawn: number; path: number[] } | null;
 }
 
+/** Isi ubin dan hitungan wilayahnya ada di kampung-tiles.ts */
+export interface KampungView extends BaseView {
+  kind: "kampung";
+  mode: string;
+  /** Sawah boleh dijaga petani */
+  farm: boolean;
+  /** Banyaknya ubin satu permainan, dan yang masih di tumpukan */
+  total: number;
+  left: number;
+  /** [macam, x, y, putaran], urut sesuai ditaruh */
+  tiles: [number, number, number, number][];
+  men: Man[];
+  /** Ubin yang harus ditaruh sekarang; terlihat semua orang */
+  now: number | null;
+  /** Urut giliran. men = warga yang belum bertugas */
+  players: { id: string; score: number; men: number }[];
+  /** Ubin terakhir, dan wilayah yang jadi karenanya. men = warga yang pulang */
+  last: { p: string; i: number; f: number | null; got: { p: string; n: number; t: Part; tiles: number[]; men: Man[] }[] } | null;
+  /** Hitungan akhir untuk wilayah yang belum jadi dan sawah. i = ubin tempat warganya */
+  ending: { p: string; n: number; t: Part; i: number; tiles: number }[] | null;
+}
+
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
   | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView
-  | CaturView | KapalView | HalmaView | BomView | WerewolfView | GambarView
+  | CaturView | KapalView | HalmaView | KampungView | BomView | WerewolfView | GambarView
   | TrufView | EmpatSatuView | PasarView | BohongView | RecehView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */

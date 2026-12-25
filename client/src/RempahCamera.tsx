@@ -1,4 +1,4 @@
-// Kamera papan Jalur Rempah: digeser, dicubit, dan mendekat sendiri ke tempat yang bisa dipilih. Dibutuhkan peta Besar dan Kerajaan di layar HP.
+// Kamera papan Jalur Rempah dan Bangun Kampung: digeser, dicubit, dan mendekat sendiri ke tempat yang bisa dipilih. Dibutuhkan peta Besar dan Kerajaan di layar HP.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { gridOf, type RempahMap } from "../../server/src/rempah-map";
 import { calm } from "./parts";
@@ -8,9 +8,9 @@ export interface Box { x: number; y: number; w: number; h: number }
 /** u = piksel tiap sisi segi enam; cx, cy = titik papan di tengah layar */
 interface Cam { u: number; cx: number; cy: number }
 
-/** Di bawah ini titiknya terlalu kecil untuk jari: ketukan mendekatkan papan dulu */
-const TOUCH_U = 29;
-const NEAR_U = 46, MAX_U = 68, DRAG_PX = 8, MOVE_MS = 480;
+/** Batas perbesaran bawaan; papan lain boleh memberi angkanya sendiri lewat `zoom` */
+export interface Zoom { /** Di bawah ini ketukan mendekatkan papan dulu */ touch: number; near: number; max: number; /** Jarak tujuan dari tepi layar supaya dianggap terlihat, dalam satuan papan */ pad?: number }
+const HEX: Zoom = { touch: 29, near: 46, max: 68 }, DRAG_PX = 8, MOVE_MS = 480;
 
 let last: { key: string; box: Box } | null = null;
 /** Bidang gambar secukupnya untuk daratan dan pelabuhannya, dalam satuan sisi segi enam */
@@ -25,7 +25,7 @@ export function viewOf(map: RempahMap): Box {
 }
 
 /** `spots`: tempat yang sedang bisa dipilih, null kalau tidak sedang memilih. `stay`: jangan mundur ke seluruh peta walau tidak sedang memilih */
-export function Camera({ view, spots, stay, over, children }: { view: Box; spots: XY[] | null; stay: boolean; over?: ReactNode; children: (u: number) => ReactNode }) {
+export function Camera({ view, spots, stay, over, zoom: { touch: TOUCH_U, near: NEAR_U, max: MAX_U, pad = 0 } = HEX, children }: { view: Box; zoom?: Zoom; spots: XY[] | null; stay: boolean; over?: ReactNode; children: (u: number) => ReactNode }) {
   const stage = useRef<HTMLDivElement>(null), el = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 }), [cam, setCam] = useState<Cam | null>(null);
   /** Yang sedang terlihat; selama jari bergerak ini mendahului `cam` */
@@ -75,7 +75,7 @@ export function Camera({ view, spots, stay, over, children }: { view: Box; spots
       own.current = false;
       const xs = spots.map((s) => s.x), ys = spots.map((s) => s.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
       // Kalau sudah dekat dan semuanya terlihat, papannya tidak perlu bergerak
-      const seen = cam.u >= TOUCH_U && spots.every((s) => Math.abs(s.x - cam.cx) * cam.u < size.w / 2 - 14 && Math.abs(s.y - cam.cy) * cam.u < size.h / 2 - 14);
+      const seen = cam.u >= TOUCH_U && spots.every((s) => Math.abs(s.x - cam.cx) * cam.u < size.w / 2 - Math.max(14, pad * cam.u) && Math.abs(s.y - cam.cy) * cam.u < size.h / 2 - Math.max(14, pad * cam.u));
       if (!seen) go({ u: Math.min(NEAR_U, size.w / (x1 - x0 + 2.2), size.h / (y1 - y0 + 2.2)), cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 });
     } else if (!stay && !own.current) go(home);
   }, [want, stay, !cam]);

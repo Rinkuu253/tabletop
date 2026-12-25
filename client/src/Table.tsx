@@ -16,6 +16,7 @@ import { EmpatSatu, Hands } from "./EmpatSatu";
 import { Finished } from "./Finished";
 import { Halma } from "./Halma";
 import { Juragan } from "./Juragan";
+import { Kampung } from "./Kampung";
 import { Kapal } from "./Kapal";
 import { Ludo } from "./Ludo";
 import { Mahjong, WinningHand } from "./Mahjong";
@@ -60,6 +61,7 @@ function Screen({ view }: { view: RoomView }) {
     case "bola": return <Bola view={view} game={game} />;
     case "catur": return <Catur view={view} game={game} />;
     case "kapal": return <Kapal view={view} game={game} />;
+    case "kampung": return <Kampung view={view} game={game} />;
     case "halma": return <Halma view={view} game={game} />;
   }
 }
@@ -78,7 +80,7 @@ export function Table({ view }: { view: RoomView }) {
   const [page, setPage] = useState<"table" | "result">(over ? "result" : "table");
   useEffect(() => {
     if (!over) return setPage("table");
-    const t = setTimeout(() => setPage("result"), calm() ? 0 : ["mahjong", "remi", "kapal", "bom"].includes(game.kind) ? 2200 : ["truf", "empatsatu"].includes(game.kind) ? 4500 : 1300);
+    const t = setTimeout(() => setPage("result"), calm() ? 0 : ["mahjong", "remi", "kapal", "bom"].includes(game.kind) ? 2200 : ["truf", "empatsatu", "kampung"].includes(game.kind) ? 4500 : 1300);
     return () => clearTimeout(t);
   }, [over, round.current]);
   if (over && page === "result") return (
