@@ -1,6 +1,6 @@
 // Tipe yang dipakai bersama server dan client (client hanya import type).
 import type { BotLevel } from "./bots.js";
-import type { ActionId, ThemeId } from "./juragan-data.js";
+import type { ActionId, Cells, ThemeId } from "./juragan-data.js";
 import type { ArtOp, Dare } from "./gambar-data.js";
 import type { Outfit, Prize } from "./kosmetik-data.js";
 import type { Role } from "./werewolf-data.js";
@@ -108,6 +108,8 @@ export type GameEvent =
   | { t: "pay"; p: string; q: string; n: number }
   /** Kejadian papan Monopoly, nomor di THEMES[tema].news */
   | { t: "news"; i: number }
+  /** Pengumuman papan hidup Monopoly: peta berubah, monster, bos */
+  | { t: "alert"; title: string; text: string; good: boolean }
   /** Jalur Rempah: hasil panen satu lemparan; dry = yang tidak dapat apa-apa dan menerima 1 kepeng */
   | { t: "yield"; got: { p: string; good: number; n: number; tile: number }[]; dry: string[] }
   /** Catur: satu buah berpindah; take = memakan */
@@ -274,7 +276,8 @@ export interface JuraganView extends BaseView {
   kind: "juragan";
   theme: ThemeId;
   /** react = pemain yang diserang memutuskan mau menolak atau tidak */
-  phase: "roll" | "offer" | "debt" | "rent" | "swap" | "react" | "trade";
+  /** mini = pemain di giliran ini sedang main mesin arcade */
+  phase: "roll" | "offer" | "debt" | "rent" | "swap" | "react" | "trade" | "mini";
   round: number;
   /** null = main sampai tinggal satu pemain */
   rounds: number | null;
@@ -307,6 +310,8 @@ export interface JuraganView extends BaseView {
   canTrade: boolean;
   /** Tawaran tukar petak yang sedang dijawab `to`. cash > 0 = penawar menambah uang, < 0 = meminta uang */
   trade: Trade | null;
+  /** Terisi di papan hidup. tour = kamu boleh pergi ke petak mana saja sekarang */
+  live: { cells: Cells; warn: number[]; hot: number[]; tickets: { id: string; n: number }[]; tour: boolean; boss: { hp: number; max: number } | null } | null;
   /** Kejadian papan yang sedang berlaku, sampai putaran `until` selesai */
   news: { i: number; until: number } | null;
 }

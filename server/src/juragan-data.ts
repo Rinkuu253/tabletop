@@ -1,6 +1,8 @@
 // Data papan dan tema. Tanpa import runtime karena client juga memakainya.
 // Tema baru = satu entri di THEMES; aturan main tidak perlu disentuh.
-export type ThemeId = "normal" | "wni" | "sawit" | "it" | "corporate" | "kos" | "jakarta";
+export type ThemeId = "normal" | "wni" | "sawit" | "it" | "corporate" | "kos" | "jakarta" | "arcade" | "gunung" | "dungeon";
+/** Papan yang berubah selama permainan */
+export type LiveId = "arcade" | "gunung" | "dungeon";
 
 export type Tile =
   | { t: "start" | "jail" | "free" | "gotojail" | "tax" }
@@ -9,7 +11,20 @@ export type Tile =
   | { t: "prop"; group: number; price: number }
   | { t: "station"; price: number }
   /** Sewanya kelipatan jumlah dadu */
-  | { t: "util"; price: number };
+  | { t: "util"; price: number }
+  // Petak khusus papan hidup
+  /** Mesin arcade: main mini game. game: 0 stop jarum, 1 refleks, 2 ingat lampu */
+  | { t: "mini"; game: number }
+  /** Jalan pintas: langsung maju jauh, lihat gateTo() */
+  | { t: "gate" }
+  /** Keliling: giliran berikutnya boleh pergi ke petak mana saja */
+  | { t: "tour" }
+  /** Belum pernah diinjak, isinya rahasia */
+  | { t: "fog" }
+  | { t: "lava" }
+  /** Harus melempar minimal `power` */
+  | { t: "monster"; power: number }
+  | { t: "trap" } | { t: "chest" } | { t: "shop" } | { t: "boss" };
 
 /** Empat pojok sama di semua tema: 0 start, 10 penjara, 20 parkir, 30 masuk penjara */
 export const SIZE = 40, JAIL = 10, FREE = 20;
@@ -81,7 +96,9 @@ export type Effect =
   /** Sewa petakmu dobel sampai giliranmu berikutnya; dapat kartu aksi; kartu aksimu hilang */
   | { boost: true } | { action: true } | { drop: true }
   /** Semua lawan lewat satu giliran; semua yang tidak tertahan pindah ke petak acak; uang tunaimu dan satu pemain acak dibagi rata; petak kosongmu yang termurah diambil negara, diganti setengah harga */
-  | { freeze: true } | { scatter: true } | { even: true } | { seize: true };
+  | { freeze: true } | { scatter: true } | { even: true } | { seize: true }
+  /** Papan hidup: dapat tiket, dapat tiket keliling, gunung bergolak, bos terluka, petak dibuka */
+  | { tickets: number } | { tour: true } | { erupt: true } | { strike: number } | { reveal: number };
 export interface Theme {
   id: ThemeId; name: string; about: string; unit: string;
   /** Tema yang family-nya sama tampil sebagai satu pilihan di lobby, lalu dipilih lewat nama mode-nya */
@@ -95,6 +112,10 @@ export interface Theme {
   mark?: string;
   /** Nama semua petak kartu, untuk di tengah kalimat */
   chance: string;
+  /** Terisi = papannya berubah selama permainan */
+  live?: LiveId;
+  /** Jumlah lahan tiap warna. Dipakai untuk "satu warna lengkap", juga saat sebagian petaknya belum terlihat atau jadi lava */
+  sizes: number[];
   /** Cap miring di kain tengah papan */
   stamps?: string[];
   /** Sebutan satu bangunan, dan nama tingkat tertinggi */
@@ -114,19 +135,22 @@ const PRICES = [[60, 60], [100, 100, 120], [140, 140, 160], [180, 180, 200], [22
  */
 function lay(corners: [string, string, string, string], names: string | string[], sides: [string, string, string, string]) {
   const decks = [names].flat(), board: Tile[] = [], tiles: string[] = [], seen = PRICES.map(() => 0);
+  let minis = 0, monsters = 0;
   sides.forEach((side, k) => {
     board.push({ t: (["start", "jail", "free", "gotojail"] as const)[k] }); tiles.push(corners[k]);
     for (const slot of side.split(", ")) {
       const kind = slot[0], name = slot.slice(2);
-      board.push(kind === "C" || kind === "K" ? { t: "card", deck: +(kind === "K") } : kind === "X" ? { t: "tax" } : kind === "S" ? { t: "station", price: 200 } : kind === "U" ? { t: "util", price: 150 } : { t: "prop", group: +kind, price: PRICES[+kind][seen[+kind]++] });
+      const special: Tile | null = kind === "M" ? { t: "mini", game: minis++ % 3 } : kind === "G" ? { t: "gate" } : kind === "T" ? { t: "tour" } : kind === "P" ? { t: "monster", power: 3 + (monsters++ % 3) }
+        : kind === "J" ? { t: "trap" } : kind === "H" ? { t: "chest" } : kind === "W" ? { t: "shop" } : kind === "B" ? { t: "boss" } : null;
+      board.push(special ? special : kind === "C" || kind === "K" ? { t: "card", deck: +(kind === "K") } : kind === "X" ? { t: "tax" } : kind === "S" ? { t: "station", price: 200 } : kind === "U" ? { t: "util", price: 150 } : { t: "prop", group: +kind, price: PRICES[+kind][seen[+kind]++] });
       tiles.push(name || decks[+(kind === "K")]);
     }
   });
-  return { board, tiles, decks, chance: decks.join(" atau ") };
+  return { board, tiles, decks, chance: decks.join(" atau "), sizes: seen };
 }
 type Go = { go: string };
 /** Kartu "pergi ke" ditulis dengan nama petaknya */
-const theme = (x: Omit<Theme, "board" | "tiles" | "decks" | "chance" | "cards" | "news" | "start" | "salary" | "tax" | "term"> & Partial<Pick<Theme, "start" | "salary" | "tax" | "term">>, map: ReturnType<typeof lay>, cards: [string, Effect | Go, deck?: number][], news: [string, NewsFx][]): Theme =>
+const theme = (x: Omit<Theme, "board" | "tiles" | "decks" | "chance" | "sizes" | "cards" | "news" | "start" | "salary" | "tax" | "term"> & Partial<Pick<Theme, "start" | "salary" | "tax" | "term">>, map: ReturnType<typeof lay>, cards: [string, Effect | Go, deck?: number][], news: [string, NewsFx][]): Theme =>
   ({ start: START_CASH, salary: SALARY, tax: TAX, term: TERM, ...x, ...map, news: news.map(([text, fx]) => ({ text, fx })), cards: cards.map(([text, fx, deck = 0]) => ({ text, deck, fx: "go" in fx ? { to: map.tiles.indexOf(fx.go) } : fx })) });
 
 export const THEMES: Record<ThemeId, Theme> = {
@@ -282,7 +306,93 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Banjir, Kemang sampai Pluit terendam", { rent: 0, on: [5] }], ["Jam pulang kantor, kereta penuh", { rent: 2, on: "station" }], ["Konser besar di Senayan", { rent: 2, on: [6] }],
       ["Tanah Abang diserbu pembeli", { rent: 2, on: [0] }], ["Izin bangunan dipermudah", { build: 0.5 }], ["Bantuan warga cair", { pay: 100 }],
     ]),
+  arcade: theme({ id: "arcade", name: "Arcade", family: "Map Hidup", mode: "Arcade: main game di papan", live: "arcade", about: "Ada kotak mesin game. Menang dapat tiket untuk ditukar hadiah, dan mesinnya pindah tempat.", unit: "koin", house: "mesin", landmark: "Game Center" },
+    lay(["Insert Coin", "Ruang Satpam", "Food Court", "Ketahuan Curang"], "Gacha", [
+      "0 Capit Boneka, M Stop Neon, 0 Dorong Koin, C, S Kereta Mini Timur, 1 Bom Bom Car, 1 Komidi Putar, 1 Ontang Anting, G Perosotan Kilat",
+      "2 Air Hockey, M Refleks Kilat, 2 Basket Koin, 2 Lempar Gelang, T Pintu Teleport, 3 Dance Pad, 3 Drum Ajaib, U Genset Arcade, 3 Karaoke Box",
+      "4 Balap Simulator, M Ingat Lampu, 4 Tembak Zombie, 4 Ruang VR, C, 5 Rumah Hantu, X Ganti Kartu, 5 Bioskop 9D, 5 Sepatu Roda",
+      "6 Kora-Kora, M Stop Turbo, 6 Kincir Ria, S Kereta Mini Barat, 6 Halilintar, C, 7 Claw Raksasa, G Lorong Staf, 7 Panggung Jackpot",
+    ]), [
+      ["Jackpot! Mesin koin memuntahkan isinya", { money: 150 }], ["Nemu kartu main di lantai, saldonya masih ada", { money: 75 }],
+      ["Rekor tertinggi baru, hadiahnya tiket", { tickets: 3 }], ["Tiket nyangkut di mesin, kamu tarik semua", { tickets: 2 }],
+      ["Boneka hasil capit laku dijual", { money: 100 }], ["Adik minta koin terus", { money: -75 }],
+      ["Kartu main kamu demagnet", { money: -100 }], ["Kalah taruhan air hockey", { each: -25 }],
+      ["Jadi penonton bayaran turnamen", { salary: true }], ["Traktiran kemenanganmu dibayar teman", { each: 25 }],
+      ["Dapat gelang VIP, boleh ke mana saja", { tour: true }], ["Kebablasan naik kereta mini", { station: true }],
+      ["Lampu mati, mundur cari pintu keluar", { back: 4 }], ["Ketahuan menggoyang mesin capit", { jail: true }],
+      ["Kombo tanpa putus, jalan lagi", { again: true }], ["Antre foto box kelamaan", { skip: true }],
+      ["Penjaga arcade jadi temanmu", { action: true }], ["Wahanamu viral, antreannya panjang", { boost: true }],
+    ], [
+      ["Malam minggu, arcade penuh", { pay: 75 }], ["Listrik jeglek, semua wahana antre ulang", { pay: -75 }], ["Promo mesin baru", { build: 0.5 }],
+      ["Kereta wisata gratis", { rent: 0, on: "station" }], ["Gaji karyawan arcade cair dobel", { salary: 2 }], ["Turnamen wahana air", { rent: 2, on: [2] }],
+    ]),
+  gunung: theme({ id: "gunung", name: "Pulau Gunung Api", family: "Map Hidup", mode: "Gunung Api: petak ditelan lava", live: "gunung", about: "Lava menelan petak beberapa putaran sekali, lalu jadi tanah baru yang lebih mahal. Awas yang diberi tanda.", unit: "emas", house: "pondok", landmark: "Benteng Batu" },
+    lay(["Dermaga", "Gua Karantina", "Pantai Aman", "Disapu Ombak"], "Ramalan", [
+      "0 Desa Nelayan, C, 0 Kebun Kelapa, S Perahu Utara, 1 Ladang Cengkeh, X Sesajen Gunung, 1 Sawah Teras, C, 1 Pasar Pulau",
+      "2 Air Panas, G Terowongan Lava, 2 Kebun Kopi, 2 Hutan Bambu, S Perahu Timur, 3 Lereng Belerang, 3 Tambang Obsidian, U Turbin Uap, 3 Pos Pengamat",
+      "4 Danau Kawah, T Balon Udara, 4 Air Terjun, 4 Lembah Kabut, S Perahu Selatan, 5 Kampung Lereng, G Jembatan Gantung, 5 Kuil Tua, 5 Menara Suar",
+      "6 Teluk Mutiara, C, 6 Pantai Pasir Hitam, S Perahu Barat, 6 Resor Karang, T Capung Raksasa, 7 Puncak Api, C, 7 Istana Kawah",
+    ]), [
+      ["Abu vulkanik bikin panen melimpah", { money: 150 }], ["Nemu batu mulia di bekas lava", { money: 100 }],
+      ["Jadi pemandu turis pendaki", { money: 75 }], ["Atap roboh keberatan abu", { money: -75 }],
+      ["Beli masker untuk sekampung", { money: -50 }], ["Perahu bocor di tengah teluk", { money: -100 }],
+      ["Warga patungan untuk posmu", { each: 25 }], ["Kamu traktir ikan bakar", { each: -25 }],
+      ["Sirene berbunyi, lari ke dermaga", { go: "Dermaga" }], ["Ikut perahu yang lewat", { station: true }],
+      ["Gunungnya batuk. Peringatan baru keluar", { erupt: true }], ["Tanah berguncang keras", { quakeAll: true }],
+      ["Dapat tumpangan capung raksasa", { tour: true }], ["Jalan setapak tertutup, mundur", { back: 3 }],
+      ["Masuk zona larangan", { jail: true }], ["Angin laut mendorongmu", { again: true }],
+      ["Dukun gunung membisikkan rahasia", { action: true }], ["Pemandanganmu jadi buruan turis", { boost: true }],
+    ], [
+      ["Musim panen di lereng", { rent: 2, on: [0, 1] }], ["Wisata kawah lagi ramai", { rent: 2, on: [6, 7] }], ["Batu apung murah, bangun hemat", { build: 0.5 }],
+      ["Ombak besar, perahu libur", { rent: 0, on: "station" }], ["Kapal bantuan merapat", { pay: 100 }], ["Iuran tanggul lava", { pay: -75 }],
+    ]),
+  dungeon: theme({ id: "dungeon", name: "Dungeon", family: "Map Hidup", mode: "Dungeon: petak tertutup dan bos", live: "dungeon", about: "Petaknya tertutup sampai diinjak: monster, jebakan, peti, toko, dan bos yang dikeroyok bareng.", unit: "gold", house: "menara", landmark: "Kastil" },
+    lay(["Gerbang Dungeon", "Sel Bawah Tanah", "Api Unggun", "Lubang Jebakan"], "Gulungan", [
+      "0 Gudang Jamur, P Kelelawar Raksasa, 0 Sarang Tikus, H Peti Lumut, 1 Ruang Tulang, S Lift Tambang Satu, 1 Kolam Lendir, C, 1 Barak Kosong",
+      "2 Tambang Kristal, B Sarang Naga, 2 Gua Gema, 2 Sumur Tua, T Portal Agung, 3 Bengkel Kurcaci, 3 Perpustakaan Sihir, U Kincir Bawah Air, 3 Kebun Bercahaya",
+      "4 Taman Cahaya, J Lantai Licin, 4 Danau Bawah Tanah, 4 Aula Pilar, W Pedagang Gelap, 5 Arena Kuno, X Pajak Goblin, 5 Penjara Lama, 5 Ruang Lonceng",
+      "6 Makam Raja, P Golem Batu, 6 Ruang Harta, S Lift Tambang Dua, 6 Menara Terbalik, G Portal Retak, 7 Perbendaharaan, C, 7 Jantung Gunung",
+    ]), [
+      ["Nemu kantong gold di balik batu", { money: 100 }], ["Jual taring monster", { money: 150 }],
+      ["Upah mengawal pedagang", { money: 75 }], ["Pedangmu patah, beli baru", { money: -100 }],
+      ["Bayar tabib setelah digigit", { money: -75 }], ["Obor habis, beli dari teman", { money: -50 }],
+      ["Kamu jadi ketua regu, semua setor", { each: 25 }], ["Kalah taruhan panco dengan kurcaci", { each: -25 }],
+      ["Peta kuno menunjukkan jalan pulang", { go: "Gerbang Dungeon" }], ["Terseret arus ke lift terdekat", { station: true }],
+      ["Panah dari jarak jauh mengenai sang naga", { strike: 6 }], ["Kristal penerang membuka lorong", { reveal: 3 }],
+      ["Dapat batu portal", { tour: true }], ["Lantai runtuh, mundur", { back: 4 }],
+      ["Membangunkan penjaga sel", { jail: true }], ["Minum ramuan tenaga", { again: true }],
+      ["Menemukan gulungan mantra", { action: true }], ["Ruanganmu jadi tempat mengungsi", { boost: true }],
+    ], [
+      ["Musim panen jamur", { rent: 2, on: [0] }], ["Demam kristal", { rent: 2, on: [2, 3] }], ["Kurcaci banting harga", { build: 0.5 }],
+      ["Lift macet semua", { rent: 0, on: "station" }], ["Raja membagi upeti", { pay: 100 }], ["Pajak penjaga gerbang", { pay: -75 }],
+    ]),
 };
+
+/** Tujuan jalan pintas di petak i: kira-kira sepertiga papan di depannya, bukan jalan pintas lain dan bukan petak masuk penjara */
+export function gateTo(board: Tile[], i: number) {
+  for (let k = 13; ; k++) { const at = (i + k) % SIZE; if (board[at].t !== "gate" && board[at].t !== "gotojail") return at; }
+}
+/** Di Dungeon, pojok dan sarang bos selalu kelihatan */
+export const hidden0 = (t: Theme) => (t.live === "dungeon" ? t.board.flatMap((x, i) => (i % 10 && x.t !== "boss" ? [i] : [])) : []);
+/** Petak yang berubah dari papan aslinya: nomor petak → isi dan namanya sekarang */
+export type Cells = Record<number, { t: Tile; name: string }>;
+/** Papan seperti yang terlihat pemain: yang belum diinjak tertutup, lalu ditimpa perubahan dari server */
+export function liveTheme(t: Theme, cells: Cells = {}): Theme {
+  if (!t.live) return t;
+  const fog = new Set(hidden0(t));
+  return { ...t, board: t.board.map((x, i): Tile => cells[i]?.t ?? (fog.has(i) ? { t: "fog" } : x)), tiles: t.tiles.map((x, i) => cells[i]?.name ?? (fog.has(i) ? "???" : x)) };
+}
+
+/** Mini game: nilai 0 sampai 3, hadiahnya uang dan tiket */
+export const MINI = { names: ["Stop Jarum", "Refleks", "Ingat Lampu"], money: [20, 50, 100, 150], tickets: [0, 1, 2, 3] };
+export type PrizeId = "kartu" | "bangun" | "lahan";
+export const PRIZES: Record<PrizeId, { name: string; cost: number; about: string }> = {
+  kartu: { name: "Kartu aksi", cost: 3, about: "Dapat satu kartu aksi acak." },
+  bangun: { name: "Bangun gratis", cost: 5, about: "Naikkan satu tingkat di petakmu yang mana saja." },
+  lahan: { name: "Lahan gratis", cost: 8, about: "Ambil satu lahan yang belum ada pemiliknya." },
+};
+/** Harga barang di toko dungeon, dan ongkos pergi dari petak keliling */
+export const SHOP_PRICE = 150, TOUR_FEE = 100, LAVA_FEE = 75;
 
 /** Kekayaan awal mode Kilat, mengikuti modal temanya */
 export const kilatWorth = (t: Theme) => KILAT.worth + t.start - START_CASH;
@@ -318,13 +428,18 @@ export function effectText(fx: Effect, t: Theme): string {
   if ("scatter" in fx) return "Semua pemain yang tidak tertahan pindah ke petak acak, tanpa bayar apa-apa";
   if ("even" in fx) return "Uang tunaimu dan uang satu pemain acak digabung, lalu dibagi rata";
   if ("seize" in fx) return "Petakmu yang termurah dan belum dibangun jadi kosong lagi, diganti setengah harganya";
+  if ("tickets" in fx) return `Dapat ${fx.tickets} tiket`;
+  if ("tour" in fx) return "Giliran berikutnya boleh pergi ke petak mana saja";
+  if ("erupt" in fx) return "Dua petak lagi diberi tanda lava";
+  if ("strike" in fx) return `Bos kena ${fx.strike} luka, kamu dapat ${fx.strike * 10}`;
+  if ("reveal" in fx) return `${fx.reveal} petak tertutup terbuka`;
   return "Kartu aksi yang kamu simpan hilang";
 }
 /** Kabar baik, buruk, atau belum tentu; untuk warna kartunya */
 export function moodOf(fx: Effect): "good" | "bad" | "maybe" {
   if ("money" in fx) return fx.money > 0 ? "good" : "bad";
   if ("each" in fx) return fx.each > 0 ? "good" : "bad";
-  if ("salary" in fx || "rob" in fx || "again" in fx || "boost" in fx || "action" in fx || "vacant" in fx || "freeze" in fx) return "good";
+  if ("salary" in fx || "rob" in fx || "tickets" in fx || "tour" in fx || "strike" in fx || "reveal" in fx || "again" in fx || "boost" in fx || "action" in fx || "vacant" in fx || "freeze" in fx) return "good";
   if ("to" in fx) return fx.to === 0 || fx.to === FREE ? "good" : "maybe";
   return "gamble" in fx || "swap" in fx || "station" in fx || "back" in fx || "scatter" in fx || "even" in fx ? "maybe" : "bad";
 }

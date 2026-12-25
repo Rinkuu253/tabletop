@@ -93,7 +93,8 @@ export function Defend({ view, game, theme }: { view: RoomView; game: JuraganVie
 /** Semua lahan sewarna dengan petak itu dipegang pemilik yang sama */
 export const isFull = (theme: Theme, game: JuraganView, i: number) => {
   const t = theme.board[i], p = game.own.find((o) => o.tile === i)?.p;
-  return t.t === "prop" && !!p && theme.board.every((x, k) => x.t !== "prop" || x.group !== t.group || game.own.find((o) => o.tile === k)?.p === p);
+  if (t.t !== "prop" || !p) return false;
+  return theme.board.filter((x, k) => x.t === "prop" && x.group === t.group && game.own.find((o) => o.tile === k)?.p === p).length === theme.sizes[t.group];
 };
 
 /** Efek kejadian papan yang sedang berlaku */
@@ -171,6 +172,20 @@ export function ChanceCard({ who, text, deck, theme, onClose }: { who: string; t
           <p>{passive ? effectText(fx, theme) : who === "Kamu" ? "Masuk ke tanganmu" : `Isinya cuma ${who} yang tahu`}</p>
           <button className="btn" onClick={onClose}>Tutup</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Pengumuman papan hidup: peta berubah, monster, naga */
+export function AlertCard({ title, text, good, theme, onClose }: { title: string; text: string; good: boolean; theme: Theme; onClose: () => void }) {
+  return (
+    <div className="chance" role="dialog" aria-label={title} onClick={onClose}>
+      <div className={`news-card ${good ? "good" : "bad"}`}>
+        <small>{theme.name}</small>
+        <strong>{title}</strong>
+        <p>{text}</p>
+        <button className="btn" onClick={onClose}>Tutup</button>
       </div>
     </div>
   );

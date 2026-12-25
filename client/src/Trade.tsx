@@ -19,7 +19,7 @@ function effects(view: RoomView, game: JuraganView, theme: Theme, by: string, to
   for (const g of new Set([...give, ...get].flatMap((i) => { const t = theme.board[i]; return t.t === "prop" ? [t.group] : []; }))) {
     const all = theme.board.flatMap((t, i) => (t.t === "prop" && t.group === g ? [i] : [])), label = all.map((i) => theme.tiles[i]).join(", ");
     for (const id of [by, to]) {
-      const had = all.every((i) => before(i) === id), has = all.every((i) => after(i) === id), mine = id === view.you, who = mine ? "kamu" : nameIn(view, id);
+      const full = (of: typeof before) => all.filter((i) => of(i) === id).length === theme.sizes[g], had = full(before), has = full(after), mine = id === view.you, who = mine ? "kamu" : nameIn(view, id);
       if (has && !had) out.push({ good: mine, text: `Satu warna jadi lengkap buat ${who}, sewanya dobel: ${label}` });
       if (had && !has) out.push({ good: !mine, text: `Satu warna punya ${who} jadi pecah: ${label}` });
     }

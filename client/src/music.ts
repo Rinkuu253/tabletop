@@ -18,7 +18,8 @@ const SONGS: Record<string, { url: string; len: number }> = Object.fromEntries(
 export function songOf(view: RoomView | null): string | null {
   if (!view) return null;
   const g = view.game, id = view.phase === "lobby" ? "lobby" : g?.kind === "juragan" ? `juragan-${g.theme}` : g?.kind;
-  return id && id in SONGS ? id : null;
+  // Tema yang belum punya lagu sendiri memakai lagu Monopoly biasa
+  return id && id in SONGS ? id : id?.startsWith("juragan-") && "juragan-normal" in SONGS ? "juragan-normal" : null;
 }
 
 /** Nama lagunya kalau filenya ada, selain itu null */

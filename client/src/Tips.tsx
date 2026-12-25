@@ -18,9 +18,10 @@ const TIPS = {
 } satisfies Record<string, (t: Theme) => string[]>;
 type TipId = keyof typeof TIPS;
 
-function moment(view: RoomView, game: JuraganView): TipId | null {
+function moment(view: RoomView, game: JuraganView, theme: Theme): TipId | null {
   if (game.turn !== view.you || game.winner || game.trade || game.debt) return null;
   const o = game.offer, me = game.players.find((p) => p.id === view.you)!;
+  if (o && theme.board[o.tile].t === "shop") return null;
   if (o) return o.sites.length ? "mulai" : o.build ? "bangun" : o.from ? "ambil" : "beli";
   if (!game.canRoll) return null;
   return me.jailed ? "penjara" : game.canPlay ? "kartu" : game.canTrade && game.round >= 3 ? "tukar" : null;
@@ -29,7 +30,7 @@ function moment(view: RoomView, game: JuraganView): TipId | null {
 export function Tip({ view, game, theme, busy }: { view: RoomView; game: JuraganView; theme: Theme; busy: boolean }) {
   const [seen, setSeen] = useState(read);
   const [open, setOpen] = useState<TipId | null>(null);
-  const now = busy ? null : moment(view, game);
+  const now = busy ? null : moment(view, game, theme);
   useEffect(() => {
     if (!now || seen.includes(now)) { setOpen(null); return; }
     setOpen(now);
