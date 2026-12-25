@@ -96,6 +96,12 @@
 .rp-weather.patroli, .rp-weather.gotong { background: linear-gradient(rgb(60 130 220 / .14), transparent 50%); } .rp-weather.patroli i { top: 6%; width: 18px; height: 18px; border-radius: 50%; background: rgb(255 255 255 / .85); box-shadow: 0 0 20px 8px rgb(140 200 255 / .65); animation: rp-beam 4s ease-in-out infinite alternate; } @keyframes rp-beam { from { transform: translateX(-12vw); opacity: .35; } to { transform: translateX(30vw); opacity: 1; } }
 .asleep .rp-weather i, .asleep .rp-weather::after { animation-play-state: paused; }
 
+/* ---------- kabut dan pesanan raja ---------- */
+.rp-fog text { font-size: .62px; font-weight: 800; text-anchor: middle; fill: #41586a; }
+.rp-unfog { pointer-events: none; transform-box: fill-box; transform-origin: center; animation: rp-unfog 1.250s ease-out both; } @keyframes rp-unfog { 0% { opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+.rp-order { display: flex; align-items: center; justify-content: center; gap: 8px; border-color: #e0a400; box-shadow: 0 0 0 1.500px #e0a400; } .rp-order .rp-good { width: 18px; height: 18px; } .rp-order b { color: var(--good); }
+.rp-kabar .ready { box-shadow: inset 0 0 0 2px var(--good); } .rp-kabar .want { display: flex; gap: 8px; } .rp-kabar .want i { display: inline-flex; align-items: center; gap: 2px; font-style: normal; } .rp-kabar .want .rp-good { width: 18px; height: 18px; } .rempah .rp-kabar.tri > span { padding: 3px 7px; gap: 6px; } .rp-kabar.tri b:not(.want) { font-size: 12.500px; line-height: 1.1; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .rempah.slim .rp-kabar.tri > span { padding: 1px 7px; } .rempah.slim .rp-kabar.tri small { display: none; } .rempah.slim .rp-kabar.tri b:not(.want) { font-size: 12px; } .rp-kabar-list .rp-pile { display: inline-flex; vertical-align: middle; } .rp-kabar-list .rp-pile .rp-good { width: 20px; height: 20px; }
+
 /* ---------- pulau yang tumbuh ---------- */
 .rp-yard { stroke: #2a1c12; stroke-width: .022; stroke-linejoin: round; pointer-events: none; animation: rp-in .9s; }
 .rp-home { position: absolute; width: 0; height: 0; }

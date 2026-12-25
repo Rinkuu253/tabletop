@@ -5,7 +5,7 @@ import { Die } from "./Die";
 import { Modal } from "./Modal";
 import { act, oops } from "./net";
 import { calm, Frame, nameIn, presence, sayLog, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
-import { Crop, GoodIcon, hex, Kepeng, Pile, Pirate, Route, Tile, Token, Town } from "./rempahart";
+import { Crop, FogTile, GoodIcon, hex, Kepeng, Pile, Pirate, Route, Tile, Token, Town, Unfog } from "./rempahart";
 import { KabarBar, KabarSheet, KabarSplash } from "./RempahKabar";
 import { BUILDS, RempahGuide } from "./RempahGuide";
 import { Camera, viewOf } from "./RempahCamera";
@@ -67,7 +67,7 @@ const Land = memo(({ map }: { map: RempahMap }) => {
       <g className="rp-cliff deep">{land.map(({ c, i }) => <polygon key={i} points={hex(c.x, c.y + 0.26, 1.03)} />)}</g>
       <g className="rp-cliff">{land.map(({ c, i }) => <polygon key={i} points={hex(c.x, c.y + 0.15, 1.02)} />)}</g>
       <g className="rp-sand">{land.map(({ c, i }) => <polygon key={i} points={hex(c.x, c.y, 1.02)} />)}</g>
-      {land.map(({ c, i }) => <Tile key={i} id={i} x={c.x} y={c.y} good={map.good[i]} num={map.num[i]} bare />)}
+      {land.map(({ c, i }) => map.good[i] < 0 ? <FogTile key={i} id={i} x={c.x} y={c.y} /> : <Tile key={i} id={i} x={c.x} y={c.y} good={map.good[i]} num={map.num[i]} bare />)}
       <g className="rp-shade">{land.map(({ c, i }) => <g key={i}><polygon points={hex(c.x, c.y, 1.23)} /><polygon points={hex(c.x, c.y + 0.15, 1.06)} /></g>)}</g>
     </svg>
   );
@@ -87,7 +87,7 @@ function Marks({ map }: { map: RempahMap }) {
           </g>
         );
       })}
-      {landOf(map).map(({ c, i }) => <Token key={i} x={c.x} y={c.y + 0.32} n={map.num[i]} />)}
+      {landOf(map).filter(({ i }) => map.num[i] > 0).map(({ c, i }) => <Token key={i} x={c.x} y={c.y + 0.32} n={map.num[i]} />)}
     </>
   );
 }
@@ -99,13 +99,23 @@ function Board({ game, mode, sel, onPick, hot, got, seatOf }: { game: RempahView
   const sea = (e: number) => GRID.edges[e].cells.every((c) => map.island[c] < 0);
   const ends = (e: number) => ({ a: GRID.verts[GRID.edges[e].a], b: GRID.verts[GRID.edges[e].b] });
   const pick = (n: number, label: string) => ({ role: "button", tabIndex: 0, "aria-label": label, "aria-pressed": sel === n, onClick: () => onPick(n), onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(n); } } });
-  const around = (v: number) => GRID.verts[v].cells.filter((c) => map.island[c] >= 0).map((c) => `${low(map.good[c])} ${map.num[c]}`).join(", ");
+  const around = (v: number) => GRID.verts[v].cells.filter((c) => map.island[c] >= 0).map((c) => (map.good[c] < 0 ? "kabut" : `${low(map.good[c])} ${map.num[c]}`)).join(", ");
   const mine = new Set(game.towns.filter((t) => t.p === game.turn).map((t) => t.v));
   // Yang sudah ada saat layar dibuka tidak ikut dianimasikan
   const known = useRef<Set<string> | null>(null);
   known.current ??= new Set([...game.towns.map((t) => `t${t.v}${t.big}`), ...game.routes.map((r) => `r${r.e}`)]);
   const fresh = (key: string) => !known.current!.has(key), den = game.pirate >= 0 ? GRID.cells[game.pirate] : null;
-  const tiles = mode === "perompak" ? map.island.flatMap((x, i) => (x >= 0 && i !== game.pirate ? [i] : [])) : mode === "panen" ? map.island.flatMap((x, i) => (x >= 0 && !(game.now?.id === "kemarau" && game.now.good === map.good[i]) && GRID.cells[i].verts.some((v) => mine.has(v)) ? [i] : [])) : [];
+  const tiles = mode === "perompak" ? map.island.flatMap((x, i) => (x >= 0 && i !== game.pirate && map.good[i] >= 0 ? [i] : [])) : mode === "panen" ? map.island.flatMap((x, i) => (x >= 0 && !(game.now?.id === "kemarau" && game.now.good === map.good[i]) && GRID.cells[i].verts.some((v) => mine.has(v)) ? [i] : [])) : [];
+  // Kabut yang baru hilang: tirainya digambar sekali lagi sambil memudar
+  const fog = useRef(game.fog), [gone, setGone] = useState<number[]>([]);
+  useEffect(() => {
+    const open = fog.current.filter((c) => !game.fog.includes(c));
+    fog.current = game.fog;
+    if (!open.length || calm()) return;
+    setGone(open);
+    const t = setTimeout(() => setGone([]), 1300);
+    return () => clearTimeout(t);
+  }, [game.fog.join()]);
   const verts = mode === "kampung" ? game.spots.town : mode === "ekspedisi" ? game.spots.expedition : mode === "bandar" ? game.spots.city : [], edges = mode === "jalur" ? game.spots.route : [];
   return (
     <svg className={`rp-board${mode ? " picking" : ""}`} viewBox={boxOf(map)} role="group" aria-label={`Papan ${map.name}`}>
@@ -113,6 +123,7 @@ function Board({ game, mode, sel, onPick, hot, got, seatOf }: { game: RempahView
       {den && <polygon key={game.pirate} className="rp-gloom" points={hex(den.x, den.y, 0.95)} />}
       <g className="rp-lamp">{game.towns.map((t) => <circle key={t.v} cx={GRID.verts[t.v].x} cy={GRID.verts[t.v].y} r={t.big ? 1 : 0.75} fill="url(#rp-lamp)" />)}</g>
       {art}
+      {gone.map((c) => <Unfog key={`f${c}`} x={GRID.cells[c].x} y={GRID.cells[c].y} />)}
       {hot.map((t) => <polygon key={t} className="rp-hot" points={hex(GRID.cells[t].x, GRID.cells[t].y, 0.93)} />)}
       {hot.map((t) => <g key={`c${t}`} className="rp-crop"><Crop x={GRID.cells[t].x} y={GRID.cells[t].y} good={map.good[t]} /></g>)}
       {tiles.map((t) => <polygon key={t} className={`rp-pick${sel === t ? " on" : ""}`} points={hex(GRID.cells[t].x, GRID.cells[t].y, 0.93)} {...pick(t, `${GOODS[map.good[t]]} ${map.num[t]}`)} />)}
@@ -158,7 +169,7 @@ function Players({ view, game, goods, onTeam }: { view: RoomView; game: RempahVi
           <li key={p.id} data-seat={p.id} className={`${active ? "active" : ""}${near(game, i) ? " near" : ""}`} style={{ borderLeftColor: `var(--s${i})` }}>
             <span className="who">{nameIn(view, p.id)}</span><b aria-label={`${p.points} poin`}>{p.points}{!team && <small>/{game.goal}</small>}</b>
             <small className={`info-line${n > SAFE ? " risk" : ""}`}>{presence(s) || (p.owes ? `membuang ${p.owes}` : <>{n} barang{p.cards > 0 && <span aria-label={`, ${p.cards} kartu`}><i className="rp-mini" aria-hidden="true" />{p.cards}</span>}</>)}</small>
-            <span className="badges">{near(game, i) && <em className="last">Tinggal {Math.max(1, toGo(game, i))}!</em>}{p.longest && <em>Jalur {p.length}</em>}{p.admiral && <em>Laksamana</em>}{p.quest?.done && <em>Misi</em>}{!p.longest && p.length > 2 && <i>jalur {p.length}</i>}{!p.admiral && p.guards > 0 && <i>jaga {p.guards}</i>}</span>
+            <span className="badges">{near(game, i) && <em className="last">Tinggal {Math.max(1, toGo(game, i))}!</em>}{p.longest && <em>Jalur {p.length}</em>}{p.admiral && <em>Laksamana</em>}{p.quest?.done && <em>Misi</em>}{p.safe && <em>Aman</em>}{!p.longest && p.length > 2 && <i>jalur {p.length}</i>}{!p.admiral && p.guards > 0 && <i>jaga {p.guards}</i>}</span>
             {active && <Timer game={game} />}
           </li>
         );
@@ -256,7 +267,7 @@ function CardSheet({ game, onClose, onFarm, onSail }: { game: RempahView; onClos
   const [good, setGood] = useState<number | null>(null), [good2, setGood2] = useState<number | null>(null);
   const kinds = (Object.keys(CARDS) as CardId[]).map((id) => ({ id, all: game.cards.filter((c) => c.id === id) })).filter((k) => k.all.length);
   const use = (id: CardId) => { if (id === "panen") onFarm(); else if (id === "ekspedisi") onSail(); else act({ t: "card", card: id, good, good2 }); onClose(); };
-  const short = (id: CardId) => (id === "upeti" && good === null) || (id === "harta" && (good === null || good2 === null));
+  const short = (id: CardId) => (id === "upeti" && good === null) || (id === "harta" && (good === null || good2 === null)) || (id === "guling" && (good === null || good2 === null || good === good2 || !game.hand[good]));
   return (
     <Modal label="Kartu kabar" onClose={onClose} className="info rp-sheet">
       <h2>Kartu kabar</h2>
@@ -266,6 +277,7 @@ function CardSheet({ game, onClose, onFarm, onSail }: { game: RempahView; onClos
           <b>{CARDS[id].name}{all.length > 1 && ` x${all.length}`} <small className={`rp-rare ${CARDS[id].rarity}`}>{RARITY[CARDS[id].rarity].name}</small></b><p>{CARDS[id].about}</p>
           {id === "upeti" && ready && <Pick name="rp-upeti" legend="Barang yang diminta" value={good} onPick={setGood} />}
           {id === "harta" && ready && <><Pick name="rp-harta1" legend="Barang pertama" value={good} onPick={setGood} /><Pick name="rp-harta2" legend="Barang kedua" value={good2} onPick={setGood2} /></>}
+          {id === "guling" && ready && <><Pick name="rp-guling1" legend="Barang yang diubah" value={good} off={(g) => !game.hand[g]} note={(g) => `punya ${game.hand[g]}`} onPick={setGood} /><Pick name="rp-guling2" legend="Jadi barang ini" value={good2} off={(g) => g === good} onPick={setGood2} /></>}
           {id !== "pusaka" && <button className="btn primary" disabled={!ready || short(id)} onClick={() => use(id)}>{ready ? "Pakai" : "Belum bisa dipakai"}</button>}
         </li>
       ); })}</ul>
@@ -334,8 +346,8 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   };
 
   const { map } = game;
-  const victims = mode === "perompak" && sel !== null ? game.players.filter((p) => p.id !== view.you && !game.mates.some((m) => m.id === p.id) && p.goods > 0 && game.towns.some((t) => t.p === p.id && GRID.cells[sel].verts.includes(t.v))) : [];
-  const harvest = (v: number) => GRID.verts[v].cells.filter((c) => map.island[c] >= 0).map((c) => `${low(map.good[c])} (${map.num[c]})`).join(", ");
+  const victims = mode === "perompak" && sel !== null ? game.players.filter((p) => p.id !== view.you && !p.safe && !game.mates.some((m) => m.id === p.id) && p.goods > 0 && game.towns.some((t) => t.p === p.id && GRID.cells[sel].verts.includes(t.v))) : [];
+  const harvest = (v: number) => GRID.verts[v].cells.filter((c) => map.island[c] >= 0).map((c) => (map.good[c] < 0 ? "petak berkabut" : `${low(map.good[c])} (${map.num[c]})`)).join(", ");
   const last = view.events.map((x) => sayLog(x.e, view)).filter(Boolean);
   const who = nameIn(view, game.turn), first = game.towns.length < game.players.length;
   const [title, hint] = ((): [string, string] => {
@@ -386,12 +398,13 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     : mode ? <div className="rp-row">{!forced && cancel}<button className="btn primary" disabled={sel === null} onClick={put}>{sel === null ? "Pilih di papan" : mode === "perompak" ? "Kirim ke sini" : mode === "panen" ? "Panen di sini" : "Bangun di sini"}</button></div>
     : game.phase === "roll" ? <>{preview && builds(false)}<div className="rp-row">{game.cards.some((c) => c.ready) && cardsButton}<RollButton ready turn={view.events.at(-1)?.n ?? 0} hold={blocked && game.cards.some((c) => c.id === "jaga" && c.ready)}>Lempar dadu</RollButton></div></>
     : game.phase === "main" ? <>
+      {game.order?.can && <button className="btn rp-order" onClick={() => act({ t: "order" })}>Setor pesanan raja <Pile goods={game.order.want} /><b>+1 poin</b></button>}
       {builds(true)}
       <div className="rp-row"><button className="btn" onClick={() => setSheet("tukar")}>Tukar</button>{cardsButton}<button className="btn primary" onClick={() => act({ t: "end" })}>Selesai</button></div>
     </> : null;
   const top = <TopBar view={view}><button className="link" onClick={() => setSheet("panduan")}>Panduan</button></TopBar>;
   const spots = mode === "jalur" ? game.spots.route.map((e) => GRID.edges[e]) : mode === "kampung" ? game.spots.town.map((v) => GRID.verts[v]) : mode === "ekspedisi" ? game.spots.expedition.map((v) => GRID.verts[v]) : mode === "bandar" ? game.spots.city.map((v) => GRID.verts[v])
-    : mode === "panen" ? [...new Set(game.towns.filter((t) => t.p === view.you).flatMap((t) => GRID.verts[t.v].cells.filter((c) => map.island[c] >= 0 && !(game.now?.id === "kemarau" && game.now.good === map.good[c]))))].map((c) => GRID.cells[c]) : mode === "perompak" ? landOf(map).map(({ c }) => c) : null;
+    : mode === "panen" ? [...new Set(game.towns.filter((t) => t.p === view.you).flatMap((t) => GRID.verts[t.v].cells.filter((c) => map.island[c] >= 0 && !(game.now?.id === "kemarau" && game.now.good === map.good[c]))))].map((c) => GRID.cells[c]) : mode === "perompak" ? landOf(map).filter(({ i }) => map.good[i] >= 0).map(({ c }) => c) : null;
   const board = (
     <Camera view={viewOf(map)} spots={spots} stay={mine} over={<><Clock hour={hourOf(game)} />{roll && <Dice roll={roll} />}<KabarSplash view={view} game={game} busy={busy} close={game.players.flatMap((p, i) => (near(game, i) && (!game.extra.team || i < 2) ? [{ p: p.id, left: Math.max(1, toGo(game, i)), seat: i }] : []))} /></>}>
       {(u) => <><Land map={map} /><Board game={game} mode={mode} sel={sel} hot={hot} got={got} seatOf={seatOf} onPick={(n) => (sel === n && !(mode === "perompak" && victims.length > 1) ? put() : setSel(n))} /><Life game={game} u={u} asleep={asleep} seatOf={seatOf} nameOf={(id) => nameIn(view, id)} /></>}

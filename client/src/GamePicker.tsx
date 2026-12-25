@@ -273,6 +273,8 @@ function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
     <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={(id) => setMode(rempahMode(size, goal, { ...extra, [id]: !extra[id as keyof Extra] }))} rules={[
       { id: "events", name: "Peristiwa", on: extra.events, ...EXTRA_ART.events, about: `Tiap ${HAP_EVERY} putaran ada kejadian untuk semua orang, dan jenisnya beda tiap ukuran peta. Diumumkan satu putaran sebelumnya.` },
       { id: "quests", name: "Misi rahasia", on: extra.quests, ...EXTRA_ART.quests, about: `Tiap pemain dapat satu misi berbeda yang dirahasiakan. Yang menuntaskannya dapat ${QUEST_POINTS} poin.` },
+      { id: "fog", name: "Kabut", on: extra.fog, ...EXTRA_ART.fog, about: "Petak luar tertutup kabut sampai ada jalur yang sampai ke sana. Yang menyingkapnya dapat 1 barang dari petak itu." },
+      { id: "orders", name: "Pesanan raja", on: extra.orders, ...EXTRA_ART.orders, about: "Ada satu pesanan barang untuk semua orang. Yang duluan menyetor dapat 1 poin." },
       { id: "team", name: "Main tim", on: extra.team, ...EXTRA_ART.team, about: `${SIZES[size].seats > 4 ? "2 lawan 2 atau 3 lawan 3" : "2 lawan 2"}. Poin digabung, dan tiap giliran boleh mengirim sampai ${SEND_MAX} barang ke teman.` },
     ]} />
     {extra.team && <Pairs view={view} disabled={disabled} mix />}

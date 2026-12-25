@@ -54,6 +54,17 @@ const SCENE: ReactNode[] = [
   <>{GROVE.map(([x, y, s]) => <Tree key={x} x={x} y={y} s={s} crown="#4f7a3a" fruit="#ff6b57" />)}</>,
   <>{GROVE.map(([x, y, s]) => <Tree key={x} x={x} y={y} s={s * 1.05} crown="#7d8f34" fruit="#ffd35c" />)}</>,
 ];
+const Mist = ({ x, y }: { x: number; y: number }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <polygon points={hex(0, 0, 0.95)} fill="#8ea4b3" />
+    <path d="M-.7.12a.2.2 0 0 1 .04-.4.27.27 0 0 1 .5-.1.23.23 0 0 1 .38.13.19.19 0 0 1 .05.37z" fill="#c9d6de" /><path d="M-.32.56a.19.19 0 0 1 .03-.37.28.28 0 0 1 .52-.08.22.22 0 0 1 .36.14.16.16 0 0 1 .04.31z" fill="#e2eaef" />
+    <path d="M-.48-.52q.12-.09.24 0t.24 0 .24 0M-.62.36q.08-.06.16 0" fill="none" stroke="#e2eaef" strokeWidth=".05" strokeLinecap="round" />
+  </g>
+);
+/** Petak yang masih tertutup kabut */
+export const FogTile = ({ x, y, id }: { x: number; y: number; id?: number }) => <g className="rp-tile rp-fog" data-tile={id}><Mist x={x} y={y} /><text x={x} y={y + 0.17}>?</text></g>;
+/** Kabut yang sedang menyingkap, sekali jalan */
+export const Unfog = ({ x, y }: { x: number; y: number }) => <g className="rp-unfog"><Mist x={x} y={y} /></g>;
 /** `bare`: tanpa angka, untuk papan yang menggambar angkanya di lapisan atas */
 export function Tile({ x, y, good, num, id, bare = false }: { x: number; y: number; good: number; num: number; id?: number; bare?: boolean }) {
   return (

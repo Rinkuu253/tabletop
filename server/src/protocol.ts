@@ -623,7 +623,11 @@ export interface RempahView extends BaseView {
   towns: { v: number; p: string; big: boolean }[];
   routes: { e: number; p: string }[];
   /** points tanpa kartu pusaka, kecuali permainannya sudah selesai */
-  players: { id: string; goods: number; coins: number; cards: number; guards: number; points: number; bonus: number; length: number; longest: boolean; admiral: boolean; /** Misinya, terbuka begitu tuntas atau permainan selesai */ quest: { id: QuestId; done: boolean } | null; /** Banyaknya barang yang masih harus dibuang */ owes: number }[];
+  players: { id: string; goods: number; coins: number; cards: number; guards: number; points: number; bonus: number; length: number; longest: boolean; admiral: boolean; /** Misinya, terbuka begitu tuntas atau permainan selesai */ quest: { id: QuestId; done: boolean } | null; /** Banyaknya barang yang masih harus dibuang */ owes: number; /** Gudang Rahasia sedang berlaku */ safe: boolean }[];
+  /** Petak yang masih tertutup kabut. Barang dan angkanya tidak dikirim: di `map` tertulis -1 dan 0 */
+  fog: number[];
+  /** Pesanan raja yang terbuka; left = sisa putaran sebelum diganti */
+  order: { want: Goods; left: number; can: boolean } | null;
   hand: Goods;
   cards: { id: CardId; ready: boolean }[];
   /** Poin dari kartu pusakamu, dan milik teman setim */

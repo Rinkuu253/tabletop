@@ -1,6 +1,6 @@
 // Panduan Jalur Rempah. Angkanya diambil dari server/src/rempah-map.ts supaya tidak pernah beda dengan aturannya.
 import { useState, type ReactNode } from "react";
-import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, cardChance, hapChance, HAPS, RARITY, GOODS, GUARD_MIN, HAP_EVERY, HAP_POOL, hapAbout, hapName, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, ORDER_LAST, ORDER_SIZE, cardChance, hapChance, HAPS, RARITY, GOODS, GUARD_MIN, HAP_EVERY, HAP_POOL, hapAbout, hapName, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
 import { Pic } from "./RempahKabar";
 import { GoodIcon, hex, Kepeng, Pile, Pirate, Route, Tile, Token, Town } from "./rempahart";
@@ -84,6 +84,7 @@ const TABS: { id: string; name: string; body: (goal: number, size: SizeId, extra
       <Point n={1}><b>Perintis</b><span>Kampung pertamamu di pulau yang belum pernah kamu tinggali, setelah penempatan awal. Hanya di peta kepulauan</span></Point>
       <Point n={2}><b>Jalur terpanjang</b><span>Minimal {LONG_MIN} ruas tanpa terputus. Pindah kalau ada yang lebih panjang</span></Point>
       <Point n={2}><b>Laksamana</b><span>Paling banyak memakai Kapal Jaga, minimal {GUARD_MIN}</span></Point>
+      <Point n={1}><b>Pesanan raja</b><span>Tiap pesanan yang kamu penuhi, kalau dinyalakan di lobby</span></Point>
       <Point n={QUEST_POINTS}><b>Misi rahasia</b><span>Kalau dinyalakan di lobby. Lihat bab Tambahan</span></Point>
       <Point n={1}><b>Kartu Pusaka</b><span>Rahasia, cuma kamu yang tahu</span></Point>
     </tbody></table>
@@ -118,7 +119,11 @@ const TABS: { id: string; name: string; body: (goal: number, size: SizeId, extra
     <dl>{(Object.keys(CARDS) as CardId[]).filter((c) => cardCount(c, size) > 0).map((c) => <div className="g-row" key={c}><dt>{CARDS[c].name}</dt><dd>{CARDS[c].about} <small className={`rp-rare ${CARDS[c].rarity}`}>{RARITY[CARDS[c].rarity].name}, {Math.round(cardChance(c, size) * 100)}%</small></dd></div>)}</dl>
   </> },
   { id: "tambahan", name: "Tambahan", body: (_, size, extra) => <>
-    <p>Tiga aturan ini bisa dinyalakan host di lobby. Di meja ini mode tim <b>{extra.team ? "menyala" : "mati"}</b>, peristiwa <b>{extra.events ? "menyala" : "mati"}</b>, dan misi rahasia <b>{extra.quests ? "menyala" : "mati"}</b>.</p>
+    <p>Lima aturan ini bisa dinyalakan host di lobby. Yang menyala di meja ini: <b>{[extra.fog && "kabut", extra.orders && "pesanan raja", extra.team && "mode tim", extra.events && "peristiwa", extra.quests && "misi rahasia"].filter(Boolean).join(", ") || "tidak ada"}</b>.</p>
+    <h3>Kabut</h3>
+    <p>Hampir separuh peta tertutup kabut, jadi barang dan angkanya belum kelihatan. Petaknya terbuka begitu ada jalur atau kampung yang menyentuhnya, dan penemunya langsung dapat 1 barang dari petak itu. Kampung awal hanya di daerah yang sudah terbuka, dan perompak tidak bisa masuk kabut.</p>
+    <h3>Pesanan raja</h3>
+    <p>Selalu ada satu pesanan untuk semua orang, isinya {ORDER_SIZE[size]} barang dari dua jenis. Yang duluan menyetor di gilirannya dapat 1 poin yang tidak bisa hilang. Pesanan berikutnya datang di awal putaran. Kalau {ORDER_LAST} putaran tidak ada yang sanggup, pesanannya diganti.</p>
     <h3>Mode tim</h3>
     <p>Berempat jadi 2 lawan 2, berenam jadi 3 lawan 3. Teman setim duduk selang-seling, jadi gilirannya bergantian dengan lawan.</p>
     <ul>

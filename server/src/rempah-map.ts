@@ -59,8 +59,8 @@ export const SIZES: Record<SizeId, Size> = {
 };
 export const SIZE_IDS = Object.keys(SIZES) as SizeId[];
 /** Aturan tambahan yang boleh dinyalakan host */
-export interface Extra { events: boolean; quests: boolean; /** Dua tim, duduk selang-seling */ team: boolean }
-export const PLAIN: Extra = { events: false, quests: false, team: false };
+export interface Extra { events: boolean; quests: boolean; /** Dua tim, duduk selang-seling */ team: boolean; /** Petak luar tertutup sampai didatangi */ fog: boolean; /** Pesanan raja: rebutan setor barang */ orders: boolean }
+export const PLAIN: Extra = { events: false, quests: false, team: false, fog: false, orders: false };
 /** Target poin gabungan satu tim yang isinya n orang */
 /** Aturan ukuran untuk target ini. Di atas target biasa, buah dan batas putarannya diperbanyak sebanding, supaya targetnya bisa dicapai */
 export function sizeFor(size: SizeId, goal = 0): Size {
@@ -72,13 +72,14 @@ export function sizeFor(size: SizeId, goal = 0): Size {
 export const teamGoal = (goal: number, n: number) => Math.round(goal * (n > 2 ? 2.4 : 1.7));
 /** Paling banyak barang yang dikirim ke teman setim dalam satu giliran */
 export const SEND_MAX = 3;
-/** Mode di lobby: ukuran, target poin, lalu huruf aturan tambahan. "sedang-10", atau "besar-14-pmt" dengan peristiwa, misi, dan tim */
-export const rempahMode = (size: SizeId, goal: number, x: Extra = PLAIN) => { const keys = `${x.events ? "p" : ""}${x.quests ? "m" : ""}${x.team ? "t" : ""}`; return `${size}-${goal}${keys && `-${keys}`}`; };
+/** Mode di lobby: ukuran, target poin, lalu huruf aturan tambahan. "sedang-10", atau "besar-14-pmtkr" dengan peristiwa, misi, tim, kabut, dan pesanan raja */
+export const rempahMode = (size: SizeId, goal: number, x: Extra = PLAIN) => { const keys = `${x.events ? "p" : ""}${x.quests ? "m" : ""}${x.team ? "t" : ""}${x.fog ? "k" : ""}${x.orders ? "r" : ""}`; return `${size}-${goal}${keys && `-${keys}`}`; };
 const ONOFF = [false, true];
-export const REMPAH_MODES = ONOFF.flatMap((team) => ONOFF.flatMap((quests) => ONOFF.flatMap((events) => [...SIZE_IDS].sort((a, b) => Number(b === "sedang") - Number(a === "sedang")).flatMap((s) => [...SIZES[s].goals, ...SIZES[s].long].map((g) => rempahMode(s, g, { events, quests, team }))))));
+const EXTRAS: Extra[] = ONOFF.flatMap((orders) => ONOFF.flatMap((fog) => ONOFF.flatMap((team) => ONOFF.flatMap((quests) => ONOFF.map((events) => ({ events, quests, team, fog, orders }))))));
+export const REMPAH_MODES = EXTRAS.flatMap((x) => [...SIZE_IDS].sort((a, b) => Number(b === "sedang") - Number(a === "sedang")).flatMap((s) => [...SIZES[s].goals, ...SIZES[s].long].map((g) => rempahMode(s, g, x))));
 export function readRempah(mode: string): { size: SizeId; goal: number; extra: Extra } {
   const [size, goal, keys = ""] = (REMPAH_MODES.includes(mode) ? mode : REMPAH_MODES[0]).split("-");
-  return { size: size as SizeId, goal: Number(goal), extra: { events: keys.includes("p"), quests: keys.includes("m"), team: keys.includes("t") } };
+  return { size: size as SizeId, goal: Number(goal), extra: { events: keys.includes("p"), quests: keys.includes("m"), team: keys.includes("t"), fog: keys.includes("k"), orders: keys.includes("r") } };
 }
 
 export interface Cell { x: number; y: number; verts: number[]; edges: number[]; /** Petak yang berbagi sisi */ near: number[] }
@@ -231,6 +232,28 @@ export const islandAt = (map: RempahMap, v: number) => { const c = gridOf(map.si
 export const sailable = (map: RempahMap) => map.island.some((x) => x > 0);
 export const portAt = (map: RempahMap, v: number) => map.ports.find((p) => { const e = gridOf(map.size).edges[p.edge]; return e.a === v || e.b === v; });
 
+// ---------- kabut ----------
+
+/** Petak yang tertutup di awal. Yang terbuka dulu berkumpul: di satu daratan mulai dari tengah, di kepulauan mulai dari pulau terbesar */
+export function fogOf(map: RempahMap, players: number): number[] {
+  const { cells } = gridOf(map.size), land = map.island.flatMap((x, c) => (x < 0 ? [] : [c])), isles = [...new Set(land.map((c) => map.island[c]))];
+  const mid = new Map(isles.map((k) => { const mine = land.filter((c) => map.island[c] === k); return [k, { n: mine.length, x: mine.reduce((a, c) => a + cells[c].x, 0) / mine.length, y: mine.reduce((a, c) => a + cells[c].y, 0) / mine.length }]; }));
+  const far = (c: number) => { const m = mid.get(map.island[c])!; return Math.hypot(cells[c].x - m.x, cells[c].y - m.y); };
+  const open = Math.max(Math.ceil(land.length * 0.55), Math.round(players * 3.5));
+  return land.sort((a, b) => mid.get(map.island[b])!.n - mid.get(map.island[a])!.n || map.island[a] - map.island[b] || far(a) - far(b)).slice(open).sort((a, b) => a - b);
+}
+
+// ---------- pesanan raja ----------
+
+/** Pesanan yang tidak dipenuhi diganti setelah sekian putaran */
+export const ORDER_LAST = 4;
+/** Banyaknya barang di satu pesanan, dari dua jenis */
+export const ORDER_SIZE: Record<SizeId, number> = { kecil: 5, sedang: 5, besar: 6, kerajaan: 6 };
+export function makeOrder(rng: Rng, size: SizeId): Goods {
+  const a = Math.floor(rng() * GOODS.length), b = (a + 1 + Math.floor(rng() * (GOODS.length - 1))) % GOODS.length, n = ORDER_SIZE[size];
+  return GOODS.map((_, g) => (g === a ? Math.ceil(n / 2) : g === b ? Math.floor(n / 2) : 0));
+}
+
 // ---------- harga dan kartu ----------
 
 export type Build = "jalur" | "kampung" | "bandar" | "kartu";
@@ -251,7 +274,7 @@ export const GIFT_TEXT: Record<Gift, string> = {
 export const SAFE = 8;
 export const COIN_PRICE = 3, COIN_MAX = 6;
 export const LONG_MIN = 5, GUARD_MIN = 3;
-export type CardId = "jaga" | "muson" | "panen" | "upeti" | "harta" | "mandor" | "ekspedisi" | "lumbung" | "pusaka";
+export type CardId = "jaga" | "muson" | "panen" | "upeti" | "harta" | "mandor" | "ekspedisi" | "lumbung" | "guling" | "gembok" | "telik" | "bantuan" | "pusaka";
 export type Rarity = "sering" | "jarang" | "langka";
 export const RARITY: Record<Rarity, { name: string; weight: number }> = { sering: { name: "Sering", weight: 4 }, jarang: { name: "Jarang", weight: 2 }, langka: { name: "Langka", weight: 1 } };
 /** sizes kosong = ada di semua ukuran */
@@ -264,6 +287,10 @@ export const CARDS: Record<CardId, { name: string; n: number; rarity: Rarity; ab
   mandor: { name: "Mandor Jalan", n: 3, rarity: "sering", about: "Bangun 2 ruas jalur gratis di giliran ini." },
   ekspedisi: { name: "Ekspedisi", n: 1, rarity: "langka", sizes: ["besar", "kerajaan"], about: "Bangun kampung di pulau yang belum kamu tinggali, tanpa perlu jalur. Harga kampungnya tetap dibayar." },
   lumbung: { name: "Lumbung Raja", n: 1, rarity: "langka", sizes: ["kerajaan"], about: "Tiap kampung dan bandarmu mengirim 1 barang acak, paling banyak 5." },
+  guling: { name: "Tukar Guling", n: 3, rarity: "sering", sizes: ["sedang"], about: "Pilih satu jenis barangmu. Semuanya berubah jadi barang lain, 1 banding 1." },
+  gembok: { name: "Gudang Rahasia", n: 2, rarity: "jarang", sizes: ["sedang"], about: "Sampai giliranmu berikutnya, barangmu aman dari perompak dan tidak ada yang dibuang saat angka 7." },
+  bantuan: { name: "Bantuan Desa", n: 2, rarity: "jarang", sizes: ["sedang"], about: "Tiap lawan yang poinnya lebih tinggi dari kamu memberi 1 barang acak." },
+  telik: { name: "Telik Sandi", n: 1, rarity: "langka", sizes: ["sedang"], about: "Ambil 1 kartu acak dari lawan yang kartunya paling banyak." },
   pusaka: { name: "Pusaka", n: 4, rarity: "jarang", about: "1 poin rahasia. Tidak perlu dimainkan, langsung dihitung." },
 };
 export const total = (g: Goods) => g.reduce((a, b) => a + b, 0);

@@ -4,7 +4,7 @@ import { need, RuleError, say, shuffle, type Game, type Rng } from "./game.js";
 import { pickAny, ponder, slips } from "./ponder.js";
 import type { GameEvent, RempahView } from "./protocol.js";
 import {
-  cardCount, CARDS, chance, COIN_MAX, coinPrice, costOf, covers, GIFTS, GOODS, gridOf, HAP_EVERY, HAP_POOL, HAPS, RARITY, hapAbout, hapName, PLAIN, sizeFor, teamGoal, SEND_MAX, QUEST_POINTS, questGoal, QUESTS, questsOf, GUARD_MIN, islandAt, LONG_MIN, makeMap, portAt, SAFE, sailable, SIZES, total,
+  cardCount, CARDS, fogOf, makeOrder, ORDER_LAST, chance, COIN_MAX, coinPrice, costOf, covers, GIFTS, GOODS, gridOf, HAP_EVERY, HAP_POOL, HAPS, RARITY, hapAbout, hapName, PLAIN, sizeFor, teamGoal, SEND_MAX, QUEST_POINTS, questGoal, QUESTS, questsOf, GUARD_MIN, islandAt, LONG_MIN, makeMap, portAt, SAFE, sailable, SIZES, total,
   type Build, type CardId, type Extra, type Gift, type Goods, type Hap, type HapId, type QuestId, type RempahMap, type SizeId,
 } from "./rempah-map.js";
 
@@ -22,6 +22,10 @@ interface Player {
   /** Berapa kali menukar di pasar dan membeli kartu */
   swaps: number; bought: number;
   quest: QuestId | null; done: boolean;
+  /** Gudang Rahasia: barangnya aman sampai gilirannya lagi */
+  safe?: boolean;
+  /** Pesanan raja yang sudah dipenuhi, 1 poin tiap pesanan */
+  orders?: number;
 }
 type Phase = RempahView["phase"];
 interface Harvest { p: string; good: number; n: number; tile: number }
@@ -40,7 +44,11 @@ export class Rempah implements Game {
   dice: [number, number] | null = null;
   round = 0;
   pirate = -1;
-  readonly map: RempahMap;
+  map: RempahMap;
+  /** Petak yang masih tertutup kabut */
+  private fog = new Set<number>();
+  /** Pesanan raja yang terbuka, dan sejak putaran berapa */
+  private royal: { want: Goods; since: number } | null = null;
   /** Ada pulau lain yang bisa dituju lewat laut */
   private readonly sea: boolean;
   readonly players: Player[];
@@ -85,6 +93,7 @@ export class Rempah implements Game {
     // Peta tidak pernah berubah, jadi salinan untuk bot cukup memakainya bersama
     this.map = Object.freeze(map ?? makeMap(rng, size));
     this.sea = sailable(this.map);
+    if (extra.fog) this.fog = new Set(fogOf(this.map, ids.length));
     this.players = ids.map((id) => ({ id, goods: none(), coins: 0, cards: [], guards: 0, isles: new Set(), bonus: 0, got: 0, stolen: 0, deals: 0, swaps: 0, bought: 0, quest: null, done: false }));
     if (extra.quests) { const pool = shuffle(questsOf(size), rng); for (const p of this.players) p.quest = pool.pop()!; }
     const seats = ids.map((_, i) => (first + i) % ids.length);
@@ -109,6 +118,9 @@ export class Rempah implements Game {
   private get waiting() { const t = this.trade; return t ? this.players.filter((p, i) => i !== this.cur && !t.yes.includes(p.id) && !t.no.includes(p.id)).map((p) => p.id) : []; }
   private get setup() { return this.phase === "town" || this.phase === "route"; }
 
+  /** Ronde yang disimpan sebelum kabut ada tidak punya daftarnya */
+  private dim(c: number) { return !!this.fog?.has(c); }
+
   // ---------- hitungan ----------
 
   /** Semua yang setim dengan p, termasuk p sendiri. Duduknya selang-seling */
@@ -122,7 +134,7 @@ export class Rempah implements Game {
 
   /** Tanpa kartu pusaka: itu rahasia sampai akhir */
   open(p: number) {
-    let n = this.players[p].bonus + (this.longest === p ? 2 : 0) + (this.admiral === p ? 2 : 0) + (this.players[p].done ? QUEST_POINTS : 0);
+    let n = this.players[p].bonus + (this.players[p].orders ?? 0) + (this.longest === p ? 2 : 0) + (this.admiral === p ? 2 : 0) + (this.players[p].done ? QUEST_POINTS : 0);
     for (const t of this.towns.values()) if (t.p === p) n += t.big ? 2 : 1;
     return n;
   }
@@ -134,7 +146,10 @@ export class Rempah implements Game {
   private roomy(v: number) { return islandAt(this.map, v) >= 0 && !this.towns.has(v) && this.grid.verts[v].near.every((w) => !this.towns.has(w)); }
   townSpots(p: number): number[] {
     if (this.count(p, false) >= this.size.stock.kampung) return [];
-    if (this.setup) return this.grid.verts.flatMap((_, v) => (this.roomy(v) ? [v] : []));
+    if (this.setup) {
+      const all = this.grid.verts.flatMap((_, v) => (this.roomy(v) ? [v] : [])), clear = all.filter((v) => !this.grid.verts[v].cells.some((c) => this.dim(c)));
+      return clear.length ? clear : all;
+    }
     return this.reach(p).filter((v) => this.roomy(v));
   }
   private bigSpots(p: number) { return this.count(p, true) >= this.size.stock.bandar ? [] : [...this.towns].flatMap(([v, t]) => (t.p === p && !t.big ? [v] : [])); }
@@ -183,7 +198,7 @@ export class Rempah implements Game {
     return r;
   }
   private victims(tile: number, by: number) {
-    return [...new Set(this.grid.cells[tile].verts.flatMap((v) => { const t = this.towns.get(v); return t && this.foe(by, t.p) && total(this.players[t.p].goods) ? [t.p] : []; }))];
+    return [...new Set(this.grid.cells[tile].verts.flatMap((v) => { const t = this.towns.get(v); return t && this.foe(by, t.p) && !this.players[t.p].safe && total(this.players[t.p].goods) ? [t.p] : []; }))];
   }
 
   // ---------- perubahan ----------
@@ -201,6 +216,19 @@ export class Rempah implements Game {
     if (this.longest !== null && this.longest !== old) ev.push(say(`{p} punya jalur terpanjang, ${top} ruas`, this.players[this.longest].id));
     else if (old !== null && this.longest === null) ev.push(say("Jalur terpanjang {p} terputus", this.players[old].id));
   }
+  /** Kabut tersingkap di petak yang disentuh titik-titik ini. Penemunya dapat 1 barang dari tiap petaknya */
+  private clear(p: number, vs: number[], ev: GameEvent[]) {
+    const found = [...new Set(vs.flatMap((v) => this.grid.verts[v].cells))].filter((c) => this.dim(c)), me = this.players[p];
+    if (!found.length) return;
+    for (const c of found) { this.fog.delete(c); me.goods[this.map.good[c]]++; me.got++; }
+    ev.push(say(`{p} menyingkap kabut: ${found.map((c) => `${GOODS[this.map.good[c]].toLowerCase()} ${this.map.num[c]}`).join(", ")}`, me.id), { t: "yield", got: found.map((tile) => ({ p: me.id, good: this.map.good[tile], n: 1, tile })), dry: [] });
+    this.lagMs += 900;
+  }
+  private lay(p: number, e: number, ev: GameEvent[]) {
+    this.routes.set(e, p);
+    ev.push(say("{p} buka jalur", this.players[p].id));
+    this.clear(p, [this.grid.edges[e].a, this.grid.edges[e].b], ev);
+  }
   private settle(p: number, v: number, ev: GameEvent[]) {
     this.towns.set(v, { p, big: false });
     const me = this.players[p], isle = islandAt(this.map, v);
@@ -209,6 +237,7 @@ export class Rempah implements Game {
     ev.push(say("{p} bangun kampung", me.id));
     if (pioneer) { me.bonus++; ev.push(say("{p} merintis pulau baru, bonus 1 poin", me.id)); this.present(me, "pulau", "merintis pulau", ev); }
     if (!this.setup && portAt(this.map, v)) this.present(me, "pelabuhan", "pelabuhan baru", ev);
+    this.clear(p, [v], ev);
   }
   /** Kartu gratis, kalau cara itu berlaku di ukuran peta ini */
   private present(p: Player, how: Gift, why: string, ev: GameEvent[]) {
@@ -221,10 +250,18 @@ export class Rempah implements Game {
     const me = this.players[p];
     return this.count(p, false) >= this.size.stock.kampung ? [] : this.grid.verts.flatMap((_, v) => (this.roomy(v) && !me.isles.has(islandAt(this.map, v)) ? [v] : []));
   }
-  private take(from: Player, to: Player) {
+  /** Lawan yang poinnya lebih tinggi dan punya barang, untuk Bantuan Desa */
+  private richer(p: number) { return this.players.filter((q, i) => this.foe(p, i) && this.open(i) > this.open(p) && total(q.goods) > 0); }
+  /** Lawan dengan kartu terbanyak, untuk Telik Sandi */
+  private spied(p: number) { return this.players.filter((q, i) => this.foe(p, i) && q.cards.length).sort((a, b) => b.cards.length - a.cards.length)[0]; }
+  /** Syarat kartu di luar giliran dan jatahnya */
+  private fits(p: number, id: CardId) {
+    return id === "ekspedisi" ? this.phase === "main" && this.farSpots(p).length > 0 : id === "bantuan" ? this.richer(p).length > 0 : id === "telik" ? !!this.spied(p) : id === "guling" ? total(this.players[p].goods) > 0 : id !== "pusaka";
+  }
+  private take(from: Player, to: Player, stolen = true) {
     const pool = from.goods.flatMap((n, i) => Array<number>(n).fill(i));
     const good = pool[Math.floor(this.rng() * pool.length)];
-    from.goods[good]--; to.goods[good]++; to.stolen++;
+    from.goods[good]--; to.goods[good]++; if (stolen) to.stolen++;
   }
   /** Menang hanya di giliran sendiri */
   private judge(ev: GameEvent[]) {
@@ -264,7 +301,7 @@ export class Rempah implements Game {
     if (n === 7) {
       ev.push(say("{p} lempar 7, perompak datang", id));
       this.back = "main";
-      this.owe = new Map(this.players.flatMap((p) => (total(p.goods) > SAFE ? [[p.id, Math.floor(total(p.goods) / 2)] as const] : [])));
+      this.owe = new Map(this.players.flatMap((p) => (total(p.goods) > SAFE && !p.safe ? [[p.id, Math.floor(total(p.goods) / 2)] as const] : [])));
       this.enter(this.owe.size ? "discard" : "pirate");
       return ev;
     }
@@ -282,6 +319,10 @@ export class Rempah implements Game {
 
   /** Awal putaran: peristiwa dimulai, selesai, atau diumumkan */
   private dawn(ev: GameEvent[]) {
+    if (this.extra.orders && (!this.royal || this.round - this.royal.since >= ORDER_LAST)) {
+      this.royal = { want: makeOrder(this.rng, this.map.size), since: this.round };
+      ev.push(say(`Pesanan raja: ${list(this.royal.want)}`));
+    }
     if (!this.extra.events) return;
     this.now = null;
     if (this.round % HAP_EVERY === 0 && this.next) {
@@ -331,6 +372,7 @@ export class Rempah implements Game {
   private endTurn(ev: GameEvent[]) {
     this.wind = false; this.played = false; this.offers = 0; this.sent = false; this.free = 0; this.trade = null; this.turnNo++;
     this.cur = (this.cur + 1) % this.players.length;
+    this.players[this.cur].safe = false;
     if (this.cur === this.order[0]) { this.round++; this.dawn(ev); }
     this.enter("roll");
     if (this.round > this.size.last) {
@@ -343,6 +385,7 @@ export class Rempah implements Game {
 
   private movePirate(id: string, tile: unknown, from: unknown) {
     need(typeof tile === "number" && this.map.island[tile] >= 0, "Pilih petak di darat");
+    need(!this.dim(tile), "Petak itu masih tertutup kabut");
     need(tile !== this.pirate, "Perompak harus pindah ke petak lain");
     const at = this.victims(tile, this.cur);
     const q = at.length > 1 ? at.find((i) => this.players[i].id === from) : at[0];
@@ -417,11 +460,10 @@ export class Rempah implements Game {
     }
     if (this.phase === "route") {
       need(t === "route" && this.routeSpots(p).includes(m.e), "Jalurnya harus menempel ke kampung barumu");
-      this.routes.set(m.e, p);
-      ev.push(say("{p} buka jalur", id));
+      this.lay(p, m.e, ev);
       const k = this.routes.size;
       if (k < this.order.length) { this.cur = this.order[k]; this.enter("town"); }
-      else { this.cur = this.order[0]; this.round = 1; this.enter("roll"); }
+      else { this.cur = this.order[0]; this.round = 1; this.dawn(ev); this.enter("roll"); }
       return ev;
     }
     if (this.phase === "pirate") {
@@ -438,8 +480,7 @@ export class Rempah implements Game {
       case "route": {
         need(this.routeSpots(p).includes(m.e), "Tidak bisa di sisi itu");
         if (this.free) this.free--; else this.buy(me, "jalur");
-        this.routes.set(m.e, p);
-        ev.push(say("{p} buka jalur", id));
+        this.lay(p, m.e, ev);
         this.crown(ev);
         break;
       }
@@ -463,6 +504,16 @@ export class Rempah implements Game {
         me.bought++;
         ev.push(say("{p} beli kartu kabar", id));
         break;
+      case "order": {
+        const want = this.royal?.want;
+        need(this.extra.orders && want, "Belum ada pesanan raja");
+        need(covers(me.goods, want), "Barangmu belum cukup untuk pesanan ini");
+        this.pay(me, want);
+        me.orders = (me.orders ?? 0) + 1;
+        this.royal = null;
+        ev.push(say(`{p} memenuhi pesanan raja, 1 poin`, id));
+        break;
+      }
       case "bank": {
         need(isGood(m.give) && isGood(m.get) && m.give !== m.get, "Pilih dua barang yang berbeda");
         const r = this.rate(p, m.give);
@@ -511,6 +562,25 @@ export class Rempah implements Game {
     need(id && id !== "pusaka", me.cards.some((c) => c.id === m.card) ? "Kartu yang baru dibeli dipakai mulai giliran depan" : "Kamu tidak punya kartu itu");
     need(!this.played, "Satu kartu tiap giliran");
     const ev = [say(`{p} pakai kartu ${CARDS[id].name}`, me.id)];
+    if (id === "guling") {
+      need(isGood(m.good) && isGood(m.good2) && m.good !== m.good2 && me.goods[m.good], "Pilih barang yang kamu punya, lalu barang gantinya");
+      const n = me.goods[m.good];
+      me.goods[m.good] = 0; me.goods[m.good2] += n;
+      ev.push(say(`{p} mengubah ${n} ${GOODS[m.good].toLowerCase()} jadi ${GOODS[m.good2].toLowerCase()}`, me.id));
+    }
+    if (id === "gembok") me.safe = true;
+    if (id === "bantuan") {
+      const from = this.richer(p);
+      need(from.length, "Tidak ada lawan yang poinnya lebih tinggi dan punya barang");
+      for (const q of from) this.take(q, me, false);
+      ev.push(say(`{p} dapat ${from.length} barang bantuan`, me.id));
+    }
+    if (id === "telik") {
+      const q = this.spied(p);
+      need(q, "Tidak ada lawan yang punya kartu");
+      me.cards.push({ id: q.cards.splice(Math.floor(this.rng() * q.cards.length), 1)[0].id, turn: this.turnNo });
+      ev.push(say("{p} mengambil 1 kartu dari {q}", me.id, q.id));
+    }
     if (id === "muson") this.wind = true;
     if (id === "harta") {
       need(isGood(m.good) && isGood(m.good2), "Pilih dua barangnya");
@@ -576,6 +646,8 @@ export class Rempah implements Game {
     for (const c of this.grid.verts[v].cells) {
       const g = this.map.good[c];
       if (g < 0) continue;
+      // Isi kabut tidak diintip: dinilai rata-rata, ditambah barang penemuannya
+      if (this.dim(c)) { n += 4; continue; }
       const k = chance(this.map.num[c]);
       n += k * (mine[g] ? 1 : st.fresh) * (seen.has(g) ? 0.8 : 1);
       seen.add(g);
@@ -583,7 +655,7 @@ export class Rempah implements Game {
     const port = portAt(this.map, v), me = this.players[p], quest = me.done ? null : me.quest;
     if (port) n += st.port * (port.good < 0 ? 1.5 : mine[port.good] > 4 ? 3 : 0.8);
     if (quest === "pelabuhan" && port) n += 4;
-    if (quest === "angka") { const known = new Set([...this.towns].flatMap(([w, t]) => (t.p === p ? this.grid.verts[w].cells.map((c) => this.map.num[c]) : []))); n += 1.5 * new Set(this.grid.verts[v].cells.map((c) => this.map.num[c]).filter((x) => x && !known.has(x))).size; }
+    if (quest === "angka") { const known = new Set([...this.towns].flatMap(([w, t]) => (t.p === p ? this.grid.verts[w].cells.map((c) => this.map.num[c]) : []))); n += 1.5 * new Set(this.grid.verts[v].cells.filter((c) => !this.dim(c)).map((c) => this.map.num[c]).filter((x) => x && !known.has(x))).size; }
     if (!this.setup && !this.players[p].isles.has(islandAt(this.map, v))) n += st.isle;
     return n;
   }
@@ -622,7 +694,7 @@ export class Rempah implements Game {
       const t = this.towns.get(v);
       return t ? a + chance(this.map.num[tile]) * (t.big ? 2 : 1) * (this.foe(this.cur, t.p) ? 1 + this.open(t.p) / 6 : -3) : a;
     }, this.victims(tile, this.cur).length ? 3 : 0) + this.rng();
-    const tiles = this.map.island.flatMap((x, i) => (x >= 0 && i !== this.pirate ? [i] : []));
+    const tiles = this.map.island.flatMap((x, i) => (x >= 0 && i !== this.pirate && !this.dim(i) ? [i] : []));
     const tile = tiles.map((i) => ({ i, n: score(i) })).sort((a, b) => b.n - a.n)[0].i;
     const from = this.victims(tile, this.cur).sort((a, b) => this.open(b) - this.open(a))[0];
     return { t: "pirate", tile, from: this.players[from]?.id };
@@ -654,6 +726,7 @@ export class Rempah implements Game {
     else if (this.phase === "trade") { if (p === this.cur) return []; out.push({ t: "decline" }, ...(covers(me.goods, this.trade!.get) ? [{ t: "accept" }] : [])); }
     else if (this.phase === "main") {
       out.push({ t: "end" });
+      if (this.royal && covers(me.goods, this.royal.want)) out.push({ t: "order" });
       if (covers(me.goods, this.cost("bandar"))) out.push(...best(this.bigSpots(p), 2).map((v) => ({ t: "city", v })));
       if (covers(me.goods, this.cost("kampung"))) out.push(...best(this.townSpots(p), 2).map((v) => ({ t: "town", v })));
       if (covers(me.goods, this.cost("jalur"))) { const e = this.headFor(p); if (e !== null && this.routeSpots(p).includes(e)) out.push({ t: "route", e }); }
@@ -695,6 +768,12 @@ export class Rempah implements Game {
       const n = total(x.goods) - total(sure(x)); x.goods = [...sure(x)]; for (let k = 0; k < n; k++) x.goods[goods.pop()!]++;
     }
     this.deck = pool;
+    // Isi kabut juga ditebak: petak yang tertutup diacak ulang di antara sesamanya
+    if (this.fog?.size) {
+      const at = [...this.fog], mix = shuffle([...at], rng), good = [...this.map.good], num = [...this.map.num];
+      at.forEach((c, i) => { good[c] = this.map.good[mix[i]]; num[c] = this.map.num[mix[i]]; });
+      this.map = { ...this.map, good, num };
+    }
     // Misi lawan yang belum tuntas juga rahasia: ditebak dari yang belum terbuka dan memang belum terpenuhi
     if (this.extra.quests) {
       const open = shuffle(questsOf(this.map.size).filter((q) => !this.players.some((x) => (!foes.includes(x) || x.done) && x.quest === q)), rng);
@@ -721,7 +800,17 @@ export class Rempah implements Game {
       }
     }
     if (this.free) { const e = this.headFor(p, st) ?? this.routeSpots(p)[0]; if (e !== undefined && this.routeSpots(p).includes(e)) return { t: "route", e }; if (this.routeSpots(p).length) return { t: "route", e: this.routeSpots(p)[0] }; }
-    const wish = this.wishes(p);
+    const wish = this.wishes(p), royal = this.royal?.want;
+    if (royal && covers(me.goods, royal) && (this.sum(p) + 1 >= this.goal || !wish.some((w) => (w === "kampung" || w === "bandar") && covers(me.goods, this.cost(w))))) return { t: "order" };
+    if (this.usable(me, "telik") && this.spied(p)) return { t: "card", card: "telik" };
+    if (this.usable(me, "bantuan") && this.richer(p).length) return { t: "card", card: "bantuan" };
+    if (this.usable(me, "guling")) {
+      // Barang yang paling berlebih diubah kalau itu melengkapi bangunan
+      for (const w of wish.slice(0, 2)) {
+        const lack = this.lack(p, w), g = lack.findIndex((x) => x > 0), from = me.goods.findIndex((x, i) => i !== g && !this.cost(w)[i] && x >= lack[g]);
+        if (g >= 0 && lack.filter(Boolean).length === 1 && from >= 0) return { t: "card", card: "guling", good: from, good2: g };
+      }
+    }
     if (this.usable(me, "harta")) { const lack = wish[0] ? this.lack(p, wish[0]) : none(), want = lack.flatMap((n, g) => Array<number>(n).fill(g)); return { t: "card", card: "harta", good: want[0] ?? 4, good2: want[1] ?? want[0] ?? 2 }; }
     if (this.usable(me, "lumbung") && total(me.goods) <= 5) return { t: "card", card: "lumbung" };
     if (this.usable(me, "ekspedisi") && covers(me.goods, this.cost("kampung")) && this.farSpots(p).length) return { t: "card", card: "ekspedisi", v: top(this.farSpots(p)) };
@@ -753,6 +842,12 @@ export class Rempah implements Game {
       const from = extra.findIndex((x) => x > 0);
       if (from >= 0) return { t: "bank", give: from, get: g };
     }
+    if (royal) {
+      const lack = royal.map((n, i) => Math.max(0, n - me.goods[i])), g = lack.findIndex((x) => x > 0), from = me.goods.findIndex((x, i) => i !== g && x - royal[i] >= this.rate(p, i));
+      if (total(lack) === 1 && me.coins >= this.coin) return { t: "coin", get: g };
+      if (total(lack) === 1 && from >= 0) return { t: "bank", give: from, get: g };
+    }
+    if (this.usable(me, "gembok") && total(me.goods) >= SAFE) return { t: "card", card: "gembok" };
     const gift = this.gift(p, aim);
     if (gift) return gift;
     if (aim && !this.offers && this.rng() < st.offer) {
@@ -803,16 +898,17 @@ export class Rempah implements Game {
     const p = this.at(id), me = this.players[p], mine = p === this.cur && !this.winner, main = mine && this.phase === "main";
     const afford = (w: Build) => main && covers(me.goods, this.cost(w));
     return {
-      kind: "rempah", turn: this.turn, winner: this.winner, winners: this.winners, phase: this.phase, goal: this.goal, turnNo: this.turnNo, round: this.round, map: this.map, dice: this.dice, pirate: this.pirate, deck: this.deck.length,
+      kind: "rempah", turn: this.turn, winner: this.winner, winners: this.winners, phase: this.phase, goal: this.goal, turnNo: this.turnNo, round: this.round, map: this.fog?.size ? { ...this.map, good: this.map.good.map((g, c) => (this.dim(c) ? -1 : g)), num: this.map.num.map((n, c) => (this.dim(c) ? 0 : n)) } : this.map, fog: [...(this.fog ?? [])],
+      order: this.royal ? { want: this.royal.want, left: Math.max(1, ORDER_LAST - (this.round - this.royal.since)), can: main && covers(me.goods, this.royal.want) } : null, dice: this.dice, pirate: this.pirate, deck: this.deck.length,
       towns: [...this.towns].map(([v, t]) => ({ v, p: this.players[t.p].id, big: t.big })),
       routes: [...this.routes].map(([e, q]) => ({ e, p: this.players[q].id })),
       players: this.players.map((x, i) => ({
         id: x.id, goods: total(x.goods), coins: x.coins, cards: x.cards.length, guards: x.guards, points: this.winner ? this.points(i) : this.open(i), bonus: x.bonus,
-        length: this.length(i), longest: this.longest === i, admiral: this.admiral === i, owes: this.owe.get(x.id) ?? 0,
+        length: this.length(i), longest: this.longest === i, admiral: this.admiral === i, owes: this.owe.get(x.id) ?? 0, safe: !!x.safe,
         quest: x.quest && (x.done || this.winner) ? { id: x.quest, done: x.done } : null,
       })),
       hand: me ? [...me.goods] : none(),
-      cards: me ? me.cards.map((c) => ({ id: c.id, ready: c.id !== "pusaka" && (c.id !== "ekspedisi" || (main && this.farSpots(p).length > 0)) && c.turn < this.turnNo && !this.played && mine && (this.phase === "main" || this.phase === "roll") })) : [],
+      cards: me ? me.cards.map((c) => ({ id: c.id, ready: this.fits(p, c.id) && c.turn < this.turnNo && !this.played && mine && (this.phase === "main" || this.phase === "roll") })) : [],
       secret: me ? this.sum(p) - this.shown(p) : 0,
       rates: GOODS.map((_, g) => (me ? this.rate(p, g) : 4)),
       spots: {
@@ -838,6 +934,7 @@ export class Rempah implements Game {
         { label: "Jalur terpanjang", v: at.map((p) => this.length(p)) }, { label: "Kapal jaga", v: at.map((p) => this.players[p].guards) },
         { label: "Pulau baru dirintis", v: at.map((p) => this.players[p].bonus) }, { label: "Kartu pusaka", v: at.map((p) => this.points(p) - this.open(p)) },
         { label: "Barang dihasilkan", v: at.map((p) => this.players[p].got) }, { label: "Barang dirampas", v: at.map((p) => this.players[p].stolen) }, { label: "Barter", v: at.map((p) => this.players[p].deals) },
+        ...(this.extra.orders ? [{ label: "Pesanan raja", v: at.map((p) => this.players[p].orders ?? 0) }] : []),
         ...(this.extra.quests ? [{ label: "Poin misi", v: at.map((p) => (this.players[p].done ? QUEST_POINTS : 0)) }] : []),
       ],
       facts: [
