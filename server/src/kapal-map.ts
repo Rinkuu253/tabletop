@@ -1,5 +1,6 @@
 // Laut dan armada Perang Kapal, dipakai server dan client. Petak 0 = A1 di kiri atas, urut ke kanan.
 import type { Rng } from "./game.js";
+import type { Arm, KapalMode } from "./protocol.js";
 
 export const SIZE = 10;
 export const FLEET = [
@@ -27,3 +28,25 @@ export function randomFleet(rng: Rng): Ship[] {
 }
 /** "C7": kolom huruf, baris angka */
 export const cellName = (c: number) => "ABCDEFGHIJ"[c % SIZE] + (Math.floor(c / SIZE) + 1);
+
+// ---------- senjata khusus ----------
+
+/** Urut seperti di layar; hurufnya dipakai di nama mode: "klasik-rbt" = klasik dengan radar, bom area, dan torpedo */
+export const ARMS: { id: Arm; key: string; name: string; about: string }[] = [
+  { id: "radar", key: "r", name: "Radar", about: "Intip 3x3 petak di laut lawan. Hasilnya cuma kamu yang lihat, dan kamu masih boleh menembak setelahnya." },
+  { id: "bom", key: "b", name: "Bom area", about: "Hantam 3x3 petak sekaligus. Setelah itu giliran lawan, walaupun kena." },
+  { id: "torpedo", key: "t", name: "Torpedo", about: "Menyapu satu baris penuh, 10 petak. Setelah itu giliran lawan, walaupun kena." },
+];
+export const kapalMode = (mode: KapalMode, arms: Arm[]) => [mode, ARMS.filter((a) => arms.includes(a.id)).map((a) => a.key).join("")].filter(Boolean).join("-");
+export function readKapal(mode: string): { mode: KapalMode; arms: Arm[] } {
+  const [base, keys = ""] = mode.split("-");
+  return { mode: (base || "beruntun") as KapalMode, arms: ARMS.filter((a) => keys.includes(a.key)).map((a) => a.id) };
+}
+/** Titik sasaran yang petaknya utuh di dalam laut: bom dan radar bergeser dari tepi, torpedo memakai awal barisnya */
+export function armSpot(arm: Arm, c: number) {
+  const x = c % SIZE, y = Math.floor(c / SIZE), mid = (n: number) => Math.min(SIZE - 2, Math.max(1, n));
+  return arm === "torpedo" ? y * SIZE : mid(y) * SIZE + mid(x);
+}
+/** Semua petak yang terkena, dari titik sasaran armSpot() */
+export const armCells = (arm: Arm, spot: number) =>
+  arm === "torpedo" ? Array.from({ length: SIZE }, (_, i) => spot + i) : [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((x) => spot + y * SIZE + x));

@@ -1,25 +1,23 @@
 // Pion, dadu, dan teks yang dipakai bersama oleh Ludo dan Juragan.
-import { Euler, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RingGeometry, SphereGeometry, Sprite, SpriteMaterial, Vector2, Vector3 } from "three";
+import { CylinderGeometry, Euler, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RingGeometry, SphereGeometry, Sprite, SpriteMaterial, Vector2, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { canvasTexture, FONT, paper } from "./kit3d";
+import { DIE_LOOK, dieFace, pawnPic, type Own } from "./skins3d";
 
-type Own = <T extends { dispose(): void }>(x: T) => T;
 /** Warna pemain p0-p5, sama dengan titik warna di daftar pemain */
 export const COLORS = ["#dc3d24", "#2f6fc4", "#2f9350", "#b86a1c", "#8a4bb0", "#0f8793"];
 
 /** Dadu yang berguling lalu berhenti di `rest` dengan angka yang benar */
 export function die3d(own: Own, size = 1.5, phase = 0) {
-  const pips = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
-  const side = (n: number) => {
-    const [c, d] = paper(128, 128); d.fillStyle = "#fffdf7"; d.fillRect(0, 0, 128, 128);
-    for (const i of pips[n]) { d.fillStyle = n === 1 ? "#d9381e" : "#10141c"; d.beginPath(); d.arc(32 + (i % 3) * 32, 32 + Math.floor(i / 3) * 32, n === 1 ? 17 : 11.5, 0, 7); d.fill(); }
-    return own(new MeshStandardMaterial({ map: own(canvasTexture(c)), roughness: 0.3 }));
-  };
+  const plain = () => own(new MeshStandardMaterial({ color: "#ffffff", roughness: 0.3 }));
+  const maps = new Map([["", [1, 2, 3, 4, 5, 6].map((n) => dieFace(own, n, null))]]), sides = maps.get("")!.map((map) => { const m = plain(); m.map = map; return m; }), body = plain();
+  body.color.set("#fffdf7");
+  let worn = "";
   const g = new Group(), k = size / 1.5;
-  const core = new Mesh(own(new RoundedBoxGeometry(1.5, 1.5, 1.5, 4, 0.24)), own(new MeshStandardMaterial({ color: "#fffdf7", roughness: 0.3 }))); core.castShadow = true; g.add(core);
+  const core = new Mesh(own(new RoundedBoxGeometry(1.5, 1.5, 1.5, 4, 0.24)), body); core.castShadow = true; g.add(core);
   const faces: [number, [number, number, number], [number, number, number]][] = [[1, [0, 1, 0], [-Math.PI / 2, 0, 0]], [6, [0, -1, 0], [Math.PI / 2, 0, 0]], [2, [0, 0, 1], [0, 0, 0]], [5, [0, 0, -1], [0, Math.PI, 0]], [3, [1, 0, 0], [0, Math.PI / 2, 0]], [4, [-1, 0, 0], [0, -Math.PI / 2, 0]]];
   const flat = own(new PlaneGeometry(1.08, 1.08));
-  for (const [n, d, r] of faces) { const m = new Mesh(flat, side(n)); m.position.set(...d).multiplyScalar(0.752); m.rotation.set(...r); g.add(m); }
+  for (const [n, d, r] of faces) { const m = new Mesh(flat, sides[n - 1]); m.position.set(...d).multiplyScalar(0.752); m.rotation.set(...r); g.add(m); }
   g.scale.setScalar(k);
   const rest = new Vector3(0, 0.76 * k, 0), SETTLE = 170, spin = new Euler(), mix = new Quaternion();
   /** Putaran yang membuat sisi n menghadap ke atas */
@@ -27,6 +25,19 @@ export function die3d(own: Own, size = 1.5, phase = 0) {
   let toss: { t0: number; settle: number; q: Quaternion } | null = null;
   return {
     g, rest,
+    /** Tampilan milik yang melempar; null = dadu putih biasa */
+    dress(name: string | null) {
+      const look = name && Object.hasOwn(DIE_LOOK, name) ? DIE_LOOK[name] : null, key = look ? name! : "";
+      if (key === worn) return;
+      worn = key;
+      if (!maps.has(key)) maps.set(key, [1, 2, 3, 4, 5, 6].map((n) => dieFace(own, n, look)));
+      sides.forEach((m, i) => {
+        const map = maps.get(key)![i];
+        m.map = map; m.emissiveMap = look?.glow ? map : null; m.emissive.set(look?.glow ? "#ffffff" : "#000000");
+        m.roughness = look?.rough ?? 0.3; m.metalness = look?.metal ?? 0; m.needsUpdate = true;
+      });
+      body.color.set(look?.face ?? "#fffdf7"); body.roughness = look?.rough ?? 0.3; body.metalness = look?.metal ?? 0;
+    },
     show(n: number, rolling: boolean, now: number) {
       if (rolling && !toss) toss = { t0: now, settle: 0, q: up(n) };
       else if (!rolling && toss && !toss.settle) { toss.settle = now; toss.q = up(n); }
@@ -49,10 +60,10 @@ export function die3d(own: Own, size = 1.5, phase = 0) {
   };
 }
 
-export interface PawnAt { key: string; color: number; x: number; z: number; size: number; lit: boolean; letter?: string; }
+export interface PawnAt { key: string; color: number; x: number; z: number; size: number; lit: boolean; letter?: string; /** Kosmetik pionnya; kosong = pion biasa */ skin?: string; }
 
 /** Barisan pion yang melompat dari titik ke titik */
-export function troop(own: Own, parent: Group, hop: number) {
+export function troop(own: Own, parent: Group, hop: number, wake: () => void) {
   const shape = own(new LatheGeometry([[0, 0], [0.36, 0], [0.38, 0.07], [0.33, 0.16], [0.2, 0.3], [0.13, 0.55], [0.12, 0.72], [0.2, 0.78], [0.2, 0.84], [0.1, 0.88]].map(([x, y]) => new Vector2(x, y)), 32));
   const head = own(new SphereGeometry(0.235, 24, 18)), halo = own(new RingGeometry(0.42, 0.56, 36));
   const skin = COLORS.map((color) => own(new MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.05 })));
@@ -64,22 +75,25 @@ export function troop(own: Own, parent: Group, hop: number) {
     g.fillStyle = "#fff"; g.font = `800 54px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(letter, 48, 51);
     const s = new Sprite(own(new SpriteMaterial({ map: own(canvasTexture(c)) }))); s.scale.setScalar(0.62); s.position.y = 1.06; return s;
   };
-  interface Pawn { g: Group; ring: Mesh; from: Vector3; to: Vector3; t0: number }
+  const base = own(new CylinderGeometry(0.4, 0.44, 0.14, 32)), pics = new Map<string, () => Sprite>();
+  const pic = (key: string) => { if (!pics.has(key)) pics.set(key, pawnPic(own, key, wake)); return pics.get(key)!(); };
+  interface Pawn { skin: string; g: Group; ring: Mesh; from: Vector3; to: Vector3; t0: number }
   const all = new Map<string, Pawn>();
   return {
     put(list: PawnAt[], now: number) {
-      for (const [key, p] of all) if (!list.some((q) => q.key === key)) { parent.remove(p.g); all.delete(key); }
+      for (const [key, p] of all) if (!list.some((q) => q.key === key && (q.skin ?? "") === p.skin)) { parent.remove(p.g); all.delete(key); }
       for (const q of list) {
         const to = new Vector3(q.x, 0.01, q.z);
         let p = all.get(q.key);
         if (!p) {
-          const g = new Group(), b = new Mesh(shape, skin[q.color]), ring = new Mesh(halo, gold);
+          const g = new Group(), b = new Mesh(q.skin ? base : shape, skin[q.color]), ring = new Mesh(halo, gold);
           b.castShadow = b.receiveShadow = true; ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02;
           g.add(b, ring);
-          if (q.letter) g.add(badge(q.letter, q.color));
+          if (q.skin) { b.position.y = 0.07; g.add(pic(q.skin)); }
+          else if (q.letter) g.add(badge(q.letter, q.color));
           else { const h = new Mesh(head, skin[q.color]); h.position.y = 1.02; h.castShadow = true; g.add(h); }
           parent.add(g);
-          p = { g, ring, from: to.clone(), to, t0: 0 };
+          p = { skin: q.skin ?? "", g, ring, from: to.clone(), to, t0: 0 };
           all.set(q.key, p);
         } else if (p.to.distanceTo(to) > 0.01) { p.from = p.g.position.clone(); p.to = to; p.t0 = now; }
         p.g.scale.setScalar(q.size); p.ring.visible = q.lit;

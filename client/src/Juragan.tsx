@@ -15,6 +15,7 @@ import { Tip } from "./Tips";
 import { TradeAnswer, TradeSheet, tradeText } from "./Trade";
 import { piles } from "./uang";
 import { useStage } from "./useStage";
+import { dieOf, wornBy } from "./worn";
 
 const priceOf = (theme: Theme, i: number) => { const t = theme.board[i]; return "price" in t ? t.price : 0; };
 /** Listrik dan air: sewanya kelipatan jumlah dadu */
@@ -157,9 +158,9 @@ function useSolid(p: Shared, portrait: boolean) {
   const at = look ?? play.pos[play.who] ?? 0;
   const me = Math.max(0, p.seatNo(view.you));
   const scene = {
-    own: game.own.map((o) => ({ tile: o.tile, level: o.level, rent: theme.board[o.tile].t === "util" ? rentText(theme, o) : `sewa ${o.rent}`, color: p.seatNo(o.p), name: view.seats.find((q) => q.id === o.p)?.name ?? "" })), pot: game.pot,
-    pawns: game.players.flatMap((x, color) => (x.out ? [] : [{ key: x.id, color, tile: play.pos[x.id] ?? x.pos, letter: (view.seats.find((q) => q.id === x.id)?.name[0] ?? "?").toUpperCase(), lit: x.id === play.who && !game.winner }])),
-    dice: (game.dice ?? [1, 1]) as [number, number], rolling: play.rolling, offer: play.busy ? null : game.offer?.tile ?? null,
+    own: game.own.map((o) => ({ tile: o.tile, level: o.level, rent: theme.board[o.tile].t === "util" ? rentText(theme, o) : `sewa ${o.rent}`, color: p.seatNo(o.p), skin: wornBy(view, o.p, "rumah"), name: view.seats.find((q) => q.id === o.p)?.name ?? "" })), pot: game.pot,
+    pawns: game.players.flatMap((x, color) => (x.out ? [] : [{ key: x.id, color, tile: play.pos[x.id] ?? x.pos, letter: (view.seats.find((q) => q.id === x.id)?.name[0] ?? "?").toUpperCase(), lit: x.id === play.who && !game.winner, skin: wornBy(view, x.id, "pion") }])),
+    dieSkin: dieOf(view), dice: (game.dice ?? [1, 1]) as [number, number], rolling: play.rolling, offer: play.busy ? null : game.offer?.tile ?? null,
     money: [...game.players.slice(me), ...game.players.slice(0, me)].map((x) => ({ name: p.nameOf(x.id), cash: play.cash[x.id], color: p.seatNo(x.id), lit: x.id === play.who && !game.winner, out: x.out })),
     look: at, want: lens === "ikut" ? (portrait ? 68 : 92) : 0, free,
   };

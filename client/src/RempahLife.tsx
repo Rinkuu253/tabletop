@@ -13,7 +13,7 @@ const EDGE_MS = 1700, REST_MS = 1400;
 
 /** 0 pagi, 1 siang, 2 sore, 3 malam. Makin dekat ada yang menang, makin larut */
 export const hourOf = (game: RempahView) => {
-  const p = Math.max(...game.players.map((x) => x.points)) / game.goal;
+  const p = Math.max(...game.players.map((x, i) => (game.extra.team ? game.players.reduce((a, y, k) => a + (k % 2 === i % 2 ? y.points : 0), 0) : x.points))) / game.goal;
   return p >= 0.85 ? 3 : p >= 0.65 ? 2 : p >= 0.4 ? 1 : 0;
 };
 

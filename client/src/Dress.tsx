@@ -3,7 +3,8 @@
 import { useMemo } from "react";
 import type { RoomView } from "../../server/src/protocol";
 import type { Slot } from "../../server/src/kosmetik-data";
-import { ART, RIM, UNO_SKIN, uri } from "./kosmetikart";
+import { ART, DIE_FLAT, RIM, UNO_SKIN, uri } from "./kosmetikart";
+import { dieOf } from "./worn";
 
 /** Bagian id setelah nama jenisnya, hanya kalau gambarnya memang ada */
 const key = (id: string | undefined, slot: Slot, from: Record<string, string>) => { const k = id?.slice(slot.length + 1); return k && Object.hasOwn(from, k) ? k : null; };
@@ -12,6 +13,9 @@ export function Dress({ view }: { view: RoomView }) {
   // Kartu teratas UNO memakai corak orang yang melemparnya
   const last = view.gameId === "satu" ? view.events.findLast((x) => x.e.t === "play")?.e : null, top = last?.t === "play" ? last.p : "";
   const what = JSON.stringify(view.seats.map((s) => [s.id, s.worn]));
+  // Dadu datar (Ular Tangga, Jalur Rempah, dan papan tanpa 3D)
+  const die = dieOf(view), flat = die && Object.hasOwn(DIE_FLAT, die) ? DIE_FLAT[die] : null;
+  const dice = flat ? `.table .die rect{fill:${flat[0]};stroke:${flat[2]};stroke-width:2}.table .die circle{fill:${flat[1]}}` : "";
   const css = useMemo(() => view.seats.map(({ id, worn }) => {
     const at = `[data-seat="${CSS.escape(id)}"]`, out: string[] = [];
     const back = worn.punggung && Object.hasOwn(ART, worn.punggung) ? ART[worn.punggung] : null;
@@ -22,5 +26,5 @@ export function Dress({ view }: { view: RoomView }) {
     if (rim) out.push(`${at} .plate,${at}.plate,.uno ${at} .id${id === view.you ? ",.uno-me" : ""}{border:4px solid transparent;background:linear-gradient(var(--paper),var(--paper)) padding-box,url("${uri(RIM[rim])}") 0 0/10px 10px border-box}`);
     return out.join("");
   }).join(""), [what, top, view.you]);
-  return css ? <style>{css}</style> : null;
+  return css || dice ? <style>{css + dice}</style> : null;
 }

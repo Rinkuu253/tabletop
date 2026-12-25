@@ -19,13 +19,15 @@ import { Halma } from "./halma.js";
 import { Holdem } from "./holdem.js";
 import { LENGTHS, THEMES, type Length, type ThemeId } from "./juragan-data.js";
 import { Juragan } from "./juragan.js";
+import { readKapal } from "./kapal-map.js";
 import { Kapal, KAPAL_MODES } from "./kapal.js";
 import { Ludo } from "./ludo.js";
 import { Mahjong } from "./mahjong.js";
 import { Pasar } from "./pasar.js";
 import { MATCH_MODES, readMode } from "./pitch.js";
 import { Pool } from "./pool.js";
-import type { Color, GameEvent, GameId, KapalMode, SatuMatch, XoxMode } from "./protocol.js";
+import { POOL_MODES, readPool } from "./pool-modes.js";
+import type { Color, GameEvent, GameId, SatuMatch, XoxMode } from "./protocol.js";
 import { Receh } from "./receh.js";
 import { Remi } from "./remi.js";
 import { Rempah } from "./rempah.js";
@@ -36,6 +38,7 @@ import {
 import { Truf } from "./truf.js";
 import { TRUF_ROUNDS } from "./truf-rules.js";
 import { Ular } from "./ular.js";
+import { UlarKartu } from "./ular-kartu.js";
 import { goalOf, rulesOf, UNO_MODES } from "./uno-rules.js";
 import { Werewolf } from "./werewolf.js";
 import { WEREWOLF_MODES } from "./werewolf-data.js";
@@ -58,7 +61,7 @@ export const GAMES: Record<GameId, Entry> = {
   capsa: { modes: [], why: "Pemegang kartu terkecil jalan duluan", create: (ids, _m, _r, rng) => new Capsa(newCapsa(ids, rng), rng) },
   blackjack: { modes: [], create: (ids, _m, _r, rng) => new Blackjack(ids, rng) },
   juragan: { modes: Object.keys(THEMES).flatMap((t) => LENGTHS.map((l) => `${t}-${l}`)), opener: "jalan duluan", create: (ids, mode, first, rng) => new Juragan(ids, mode.split("-")[0] as ThemeId, first, rng, mode.split("-")[1] as Length) },
-  rempah: { modes: REMPAH_MODES, rev: 2, opener: "jalan duluan", create: (ids, mode, first, rng) => { const { size, goal, extra } = readRempah(mode); return new Rempah(ids, goal, first, rng, size, extra); } },
+  rempah: { modes: REMPAH_MODES, rev: 3, opener: "jalan duluan", create: (ids, mode, first, rng) => { const { size, goal, extra } = readRempah(mode); return new Rempah(ids, goal, first, rng, size, extra); } },
   mahjong: { modes: [], opener: "jadi bandar", create: (ids, _m, first, rng) => new Mahjong(ids, first, rng) },
   gaple: { modes: [], why: "Pemegang balak tertinggi jalan duluan", create: (ids, _m, _r, rng) => new Gaple(ids, rng) },
   remi: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Remi(ids, first, rng) },
@@ -75,11 +78,11 @@ export const GAMES: Record<GameId, Entry> = {
   ludo: { modes: ["cepat", "normal"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Ludo(ids, mode === "normal" ? 4 : 2, first, rng) },
   congklak: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Congklak(ids, first, rng) },
   xox: { modes: ["normal", "hilang", "luas"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Xox(ids, mode as XoxMode, first, rng) },
-  ular: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Ular(ids, first, rng) },
-  pool: { modes: ["bo1", "bo3", "bo5"], opener: "break", create: (ids, mode, first, rng) => new Pool(ids, first, rng, Number(mode.slice(2)) || 1) },
+  ular: { modes: ["biasa", "kartu"], opener: "jalan duluan", create: (ids, mode, first, rng) => (mode === "kartu" ? new UlarKartu(ids, first, rng) : new Ular(ids, first, rng)) },
+  pool: { modes: POOL_MODES, opener: "break", create: (ids, mode, first, rng) => { const { bestOf, nine, magic } = readPool(mode); return new Pool(ids, first, rng, bestOf, nine, magic); } },
   bola: { modes: MATCH_MODES, opener: "tendang duluan", create: (ids, mode, first, rng) => new Bola(ids, readMode(mode).firstTo, first, rng, readMode(mode).bestOf) },
   catur: { modes: CATUR_MODES, opener: "pegang putih", create: (ids, mode, first, rng) => new Catur(ids, mode, first, rng) },
-  kapal: { modes: KAPAL_MODES, opener: "menembak duluan", create: (ids, mode, first, rng) => new Kapal(ids, mode as KapalMode, first, rng) },
+  kapal: { modes: KAPAL_MODES, opener: "menembak duluan", create: (ids, mode, first, rng) => { const k = readKapal(mode); return new Kapal(ids, k.mode, first, rng, k.arms); } },
   halma: { modes: ["6", "10"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Halma(ids, Number(mode) || 6, first, rng) },
 };
 
@@ -256,4 +259,4 @@ class Capsa implements Game {
 }
 
 /** Semua class game, supaya ronde yang disimpan bisa dibaca lagi (snapshot.ts) */
-export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, Pool, Bola, Catur, Kapal, Halma, Truf, EmpatSatu, Pasar, Bohong, Receh];
+export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Truf, EmpatSatu, Pasar, Bohong, Receh];

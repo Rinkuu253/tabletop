@@ -1,7 +1,8 @@
 // Gambar kosmetik, semuanya SVG dalam bentuk teks supaya bisa jadi <img> di koleksi dan jadi latar CSS di meja.
 // Kunci tiap gambar = id item di kosmetik-data.ts; tesnya memastikan tidak ada yang tertinggal.
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
-const svg = (w: number, h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${body}</svg>`;
+/** width dan height ditulis supaya Firefox mau menggambarnya ke kanvas */
+const svg = (w: number, h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 2}" height="${h * 2}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
 export const uri = (x: string) => `data:image/svg+xml,${encodeURIComponent(x)}`;
 const pattern = (id: string, w: number, h: number, body: string, extra = "") => `<defs><pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse" ${extra}>${body}</pattern></defs>`;
 /** Gerakan kecil di dalam gambar; berhenti untuk yang meminta gerakan dikurangi */
@@ -54,7 +55,7 @@ const HOUSES: Record<string, string> = {
 };
 
 // ---------- pion, 100 x 100 ----------
-const PAWNS: Record<string, string> = {
+export const PAWNS: Record<string, string> = {
   "kancing": `<ellipse cx="50" cy="60" rx="38" ry="26" fill="#1c4f86"/><ellipse cx="50" cy="52" rx="38" ry="26" fill="#3d86d1"/><ellipse cx="50" cy="52" rx="28" ry="18" fill="#2b6cb3"/><g fill="#123a66"><ellipse cx="41" cy="47" rx="4.500" ry="3.200"/><ellipse cx="59" cy="47" rx="4.500" ry="3.200"/><ellipse cx="41" cy="57" rx="4.500" ry="3.200"/><ellipse cx="59" cy="57" rx="4.500" ry="3.200"/></g><path d="M41 47l18 10M59 47L41 57" stroke="#ffe08a" stroke-width="3" stroke-linecap="round"/><path d="M20 44c6-11 18-15 30-15" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>`,
   "tutup-botol": `<g fill="#a8b0bd">${range(20).map((i) => { const a = (i / 20) * Math.PI * 2; return `<circle cx="${(50 + Math.cos(a) * 38).toFixed(1)}" cy="${(56 + Math.sin(a) * 27).toFixed(1)}" r="6.500"/>`; }).join("")}</g><ellipse cx="50" cy="53" rx="37" ry="26" fill="#e4e9f0"/><ellipse cx="50" cy="51" rx="30" ry="20" fill="#d9381e"/><path d="M50 36l4.500 9 11 1-8.500 6 3 9-10-5-10 5 3-9-8.500-6 11-1z" fill="#fff"/><path d="M24 44c6-8 14-11 22-12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>`,
   "ayam-jago": `<g fill="#1f6b4a"><path d="M27 50C8 42 6 22 16 12c-2 12 6 16 14 24z"/></g><path d="M30 48C16 34 18 18 28 12c-3 13 6 18 12 28z" fill="#2f63ab"/><path d="M24 50c-2 22 12 32 28 31 18-1 24-16 22-34l-4-22H58l-4 20c-10 8-20 3-30 5z" fill="#d6622a"/><path d="M58 25h14l5 24c-6 10-18 9-25 0z" fill="#f2b01e"/><circle cx="65" cy="24" r="10" fill="#f7c64a"/><path d="M56 17c-3-8 3-11 5-6 1-7 8-7 8 0 4-4 9 0 5 7-6-4-12-4-18-1z" fill="#d9381e"/><path d="M74 22l12 4-12 4z" fill="#8a4b12"/><path d="M71 31c6 1 6 9 1 10-4 0-4-6-1-10z" fill="#d9381e"/><circle cx="68" cy="22" r="2" fill="#10141c"/><path d="M36 56c4 12 16 13 24 6-2-8-14-12-24-6z" fill="#8c3414"/><path d="M46 80v9M58 79v10M40 90h10M53 90h11" stroke="#e39a1d" stroke-width="3.500" stroke-linecap="round"/>`,
@@ -74,6 +75,12 @@ const DICE: Record<string, string> = {
   "es-batu": cube("#e6fbff", "#a8e3f7", "#84cdea", `<path d="M20 36l22 11v20L20 56zM58 62l22-11v14L58 77z" fill="#fff" opacity=".4"/><path d="M26 28l14-7M32 31l8-4" stroke="#fff" stroke-width="3" stroke-linecap="round"/><g fill="none" stroke="#fff" opacity=".9"><circle cx="30" cy="66" r="2"/><circle cx="70" cy="56" r="1.800"/></g><path d="M20 80c-3 5-6 9 0 10s3-5 0-10z" fill="#84cdea"/>`, pips("#1d6f96"), "#f4feff"),
   "neon": cube("#1b1140", "#140b33", "#0e0726", `<g fill="none" stroke-linejoin="round"><path d="M50 12L86 30v42L50 90 14 72V30zM14 30l36 18 36-18M50 48v42" stroke="#ff3fb4" stroke-width="6" opacity=".3"/><path d="M50 12L86 30v42L50 90 14 72V30zM14 30l36 18 36-18M50 48v42" stroke="#ff7fd0" stroke-width="2.200"/></g>`, pips("#3ff0ff", 'stroke="#3ff0ff" stroke-opacity=".35" stroke-width="4"')),
   "kristal-petir": `${motion(".z{animation:z 2.600s steps(1) infinite}@keyframes z{0%,100%{opacity:1}42%{opacity:.6}46%{opacity:1}52%{opacity:.5}58%{opacity:1}}")}` + cube("#c9b2ff", "#7c4fe0", "#5a2fc0", `<g fill="#fff"><path d="M50 12L14 30l22 0z" opacity=".5"/><path d="M14 30l36 18-20 14z" opacity=".28"/><path d="M86 30L50 48l24 12z" opacity=".22"/><path d="M50 90l14-26 22 8z" opacity=".16"/></g><path class="z" d="M58 6L36 40l13 4-9 22 26-32-13-4 12-22z" fill="#fff36b" stroke="#fff" stroke-width="1.500" stroke-linejoin="round" opacity=".95"/>`, `<g fill="#fff">${[[24, 47], [38, 78], [62, 60], [76, 52], [62, 78], [76, 70]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3.400" ry="4.600"/>`).join("")}</g>`, "#efe5ff"),
+};
+
+/** Warna dadu datar (tanpa 3D): sisi, titik, dan tepinya */
+export const DIE_FLAT: Record<string, [string, string, string]> = {
+  "kayu": ["#cf9853", "#4a2a0f", "#7d4e22"], "marmer": ["#f4f5f8", "#27304a", "#8792a6"], "semangka": ["#e8425a", "#241016", "#2f8a35"],
+  "es-batu": ["#b5e8f8", "#145d82", "#ffffff"], "neon": ["#160c38", "#3ff0ff", "#ff7fd0"], "kristal-petir": ["#7c4fe0", "#ffffff", "#fff36b"],
 };
 
 // ---------- bingkai nama ----------

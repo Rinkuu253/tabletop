@@ -2,11 +2,11 @@ import { randomInt, randomUUID } from "node:crypto";
 import { CloseCode, Room, ServerError, matchMaker, type Client, type Deferred } from "@colyseus/core";
 import type { Dompet } from "./dompet.js";
 import { botName, LEVEL_NAME, levelFor, type BotLevel, type Levels } from "./bots.js";
-import { RuleError, type Game } from "./game.js";
+import { RuleError, shuffle, type Game } from "./game.js";
 import { GAMES } from "./games.js";
 import { minutesOf, pointsFor, type Outfit, type Prize } from "./kosmetik-data.js";
 import { Recap } from "./recap.js";
-import { maxFor, SEATS } from "./seats.js";
+import { maxFor, minFor } from "./seats.js";
 import { decode, encode, stale, type Round } from "./snapshot.js";
 import type { Saved, Store } from "./store.js";
 import type { GameEvent, GameId, OpeningView, Peek, RoomView } from "./protocol.js";
@@ -205,7 +205,14 @@ export class CardRoom extends Room {
     }));
     // Truf: yang duduk berhadapan satu tim, jadi menukar pasangan = memutar tiga kursi selain host
     this.onMessage("pairs", (c) => this.asHost(c, () => {
-      if (this.phase === "playing" || this.gameId !== "truf") return;
+      if (this.phase === "playing") return;
+      // Tim Jalur Rempah selang-seling, dan bisa berenam: kursi selain host diacak
+      if (this.gameId === "rempah") {
+        const [host, ...rest] = [this.host!, ...this.seats.filter((s) => s !== this.host)], at = this.seats.indexOf(host), side = () => this.seats.filter((_, i) => i % 2 === at % 2).map((s) => s.id).sort().join(), old = side();
+        for (let k = 0; k < 20 && side() === old; k++) { this.seats = shuffle(rest, rng); this.seats.splice(at, 0, host); }
+        return;
+      }
+      if (this.gameId !== "truf") return;
       if (this.seats.length !== 4) throw new RuleError("Isi dulu keempat kursinya");
       const host = this.host!, at = this.seats.indexOf(host), [a, b, d] = this.seats.filter((s) => s !== host);
       this.seats = [b, d, a];
@@ -454,7 +461,7 @@ export class CardRoom extends Room {
     return this.modes[this.gameId] ?? GAMES[this.gameId].modes[0] ?? "";
   }
 
-  private get level() { return levelFor(this.gameId, this.botLevel); }
+  private get level() { return levelFor(this.gameId, this.botLevel, this.mode); }
   /** Kursi yang ditinggal pemiliknya tidak tercatat di sini, jadi dimainkan dengan tingkat bawaan */
   private get levels(): Levels { return Object.fromEntries(this.seats.filter((s) => s.bot).map((s) => [s.id, this.level])); }
 
@@ -487,7 +494,7 @@ export class CardRoom extends Room {
   private start() {
     if (this.phase === "playing") return;
     this.seats = this.seats.filter((s) => s.bot || !s.gone);
-    const [min] = SEATS[this.gameId];
+    const min = minFor(this.gameId, this.mode, this.seats.length);
     if (min === this.maxSeats) while (this.seats.length < min) this.addBot(); // mahjong: kursi kosong diisi bot
     if (this.seats.length < min) throw new RuleError(`Butuh minimal ${min} pemain. Ajak teman atau tambah bot.`);
     const { create, opener, why = "" } = GAMES[this.gameId];
@@ -551,7 +558,7 @@ export class CardRoom extends Room {
       if (real.length < 2) for (const x of real) why.set(x.seat.id, "Poin cuma dibagikan kalau ada minimal dua orang yang main sampai selesai. Bot tidak dihitung.");
       const champs = this.game!.winners ?? [winner], minutes = minutesOf(this.gameId, this.mode);
       // Seri, atau bandar yang menang: tidak ada juaranya
-      const none = winner === "draw" || winner === "house", team = !!this.game!.winners;
+      const none = winner === "draw" || winner === "house", team = champs.length > 1 || !recap.players.some((p) => p.id === winner);
       const place = (i: number): number => champs.includes(real[i].seat.id) ? 1 : none || team ? 0 : i && real[i].score === real[i - 1].score && !champs.includes(real[i - 1].seat.id) ? place(i - 1) : i + 1;
       const wins = real.length < 2 ? [] : real.map((x, i) => ({ device: x.seat.device!, n: pointsFor(minutes, recap.ms, real.length, place(i)) }));
       const paid = wins.length ? dompet.pay(this.roundId, wins) : null;
@@ -693,7 +700,7 @@ export class CardRoom extends Room {
     const g = this.game;
     return {
       code: this.roomId, phase: this.phase, gameId: this.gameId, mode: this.mode, level: this.level, you: seat.id,
-      host: this.host?.id ?? null, minSeats: SEATS[this.gameId][0], maxSeats: this.maxSeats,
+      host: this.host?.id ?? null, minSeats: minFor(this.gameId, this.mode, this.seats.length), maxSeats: this.maxSeats,
       seats: this.seats.map((s) => {
         return {
           id: s.id, name: s.name, bot: s.bot, online: s.bot || !!s.client, autopilot: !s.bot && s.gone,

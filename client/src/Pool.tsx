@@ -6,6 +6,7 @@ import { fpsOf } from "./pace";
 import { away, clamp, Frame, lastLine, Timer, TopBar, useQueue, useViewport } from "./parts";
 import { CueBall, SpinPad, spinName } from "./SpinPad";
 import { poolSounds } from "./poolsound";
+import { PoolBar } from "./PoolBar";
 import { flatPool, inkOf, type PoolScene, type PoolStage } from "./pooltable";
 import { useReel, useStage } from "./useStage";
 
@@ -13,6 +14,9 @@ import { useReel, useStage } from "./useStage";
 const speedOf = (t: number) => MIN_POWER + (MAX_POWER - MIN_POWER) * t ** 1.7;
 const tOf = (speed: number) => (Math.max(0, speed - MIN_POWER) / (MAX_POWER - MIN_POWER)) ** (1 / 1.7);
 const REST = R + 1.5, DRAW = 26, SHORT = 0.05, FALL = 16;
+/** Lama bola hantu berpindah dan bom meledak, dalam frame */
+const HAUNT = 40, BLAST = 26;
+const still = (game: PoolView): Pick<PoolScene, "magic" | "boom" | "haunt"> => ({ magic: game.magic ?? {}, boom: null, haunt: null });
 const NAMES = ["polos", "belang"];
 
 export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
@@ -23,7 +27,7 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
   const stage = () => solid.current ?? plain.current;
   const { run, stop } = useReel("pool", () => !!stage());
   /** Yang sedang terlihat; berubah tiap frame tanpa render ulang React */
-  const live = useRef<Pick<PoolScene, "balls" | "falling" | "cue">>({ balls: game.balls, falling: [], cue: null });
+  const live = useRef<Pick<PoolScene, "balls" | "falling" | "cue" | "magic" | "boom" | "haunt">>({ balls: game.balls, falling: [], cue: null, ...still(game) });
   const played = useRef(game.shots);
   /** Papan skor baru berubah setelah bolanya berhenti di layar */
   const [shown, setShown] = useState(game);
@@ -36,25 +40,31 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
 
   const busy = useQueue(view, async (e: GameEvent) => {
     if (e.t !== "shot") return;
-    const roll = simulate(e.from, e.vx, e.vy, true, [e.sx, e.sy]), { frames, pots } = roll, speed = Math.hypot(e.vx, e.vy), hear = poolSounds(roll, speed / MAX_POWER), dx = e.vx / speed, dy = e.vy / speed, back = REST + tOf(speed) * DRAW;
+    const roll = simulate(e.from, e.vx, e.vy, true, [e.sx, e.sy], e.magic), { frames, pots, booms } = roll, speed = Math.hypot(e.vx, e.vy), hear = poolSounds(roll, speed / MAX_POWER), dx = e.vx / speed, dy = e.vy / speed, back = REST + tOf(speed) * DRAW;
     // Penyodoknya sudah menarik stik sendiri; penonton melihat tarikannya dulu
-    const lead = e.p === view.you ? 0 : 420, HIT = 70, ends = Math.max(frames.length - 1, ...pots.map((p) => p.at + FALL));
+    const lead = e.p === view.you ? 0 : 420, HIT = 70, ends = Math.max(frames.length - 1, ...pots.map((p) => p.at + FALL)), over = ends + (e.hantu ? HAUNT : 0);
+    // Bom tetap berlencana sampai saatnya meledak
+    const magicAt = (f: number) => ({ ...game.magic, ...Object.fromEntries(Object.entries(e.magic ?? {}).filter(([b]) => !booms.some((x) => x.ball === Number(b) && x.at <= f))) });
     await run((ms) => {
       if (ms < lead + HIT) {
         const u = ms < lead ? Math.min(1, (ms / lead) * 1.3) : 1 - (ms - lead) / HIT;
-        live.current = { balls: e.from, falling: [], cue: { x: e.from[0], y: e.from[1], dx, dy, spin: [e.sx, e.sy], back: R * 0.8 + (back - R * 0.8) * u, look: null, wrong: false } };
+        live.current = { balls: e.from, falling: [], magic: magicAt(-1), boom: null, haunt: null, cue: { x: e.from[0], y: e.from[1], dx, dy, spin: [e.sx, e.sy], back: R * 0.8 + (back - R * 0.8) * u, look: null, wrong: false } };
         paint.current();
         return false;
       }
-      const f = Math.min(ends, ((ms - lead - HIT) * 60) / 1000);
+      const f = Math.min(over, ((ms - lead - HIT) * 60) / 1000);
       hear(f);
       const i = Math.min(frames.length - 1, Math.floor(f)), a = frames[i], b = frames[Math.min(frames.length - 1, i + 1)], t = Math.min(1, f - i);
+      // Setelah semua bola berhenti, bola hantu mengecil lalu muncul di tempat barunya
+      const u = e.hantu && f > ends ? (f - ends) / HAUNT : 0, moved = e.hantu && u > 0.5, shot = booms.find((x) => f >= x.at && f < x.at + BLAST);
+      const seen = a.map((v, k) => (v === OUT || b[k] === OUT ? v : v + (b[k] - v) * t));
+      if (moved) { seen[e.hantu!.ball * 2] = e.hantu!.x; seen[e.hantu!.ball * 2 + 1] = e.hantu!.y; }
       live.current = {
-        cue: null, balls: a.map((v, k) => (v === OUT || b[k] === OUT ? v : v + (b[k] - v) * t)),
+        cue: null, balls: seen, magic: magicAt(f), haunt: u ? { ball: e.hantu!.ball, k: Math.abs(1 - u * 2) } : null, boom: shot ? { x: shot.x, y: shot.y, u: (f - shot.at) / BLAST } : null,
         falling: pots.filter((p) => f >= p.at && f < p.at + FALL).map((p) => { const from = frames.slice(0, p.at + 1).findLast((q) => !isOut(q, p.ball)) ?? e.from; return { ball: p.ball, pocket: p.pocket, u: (f - p.at) / FALL, x: from[p.ball * 2], y: from[p.ball * 2 + 1] }; }),
       };
       paint.current();
-      return f >= ends;
+      return f >= over;
     });
     played.current = e.no;
   }, () => { played.current = game.shots; });
@@ -67,7 +77,7 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
     if (moving) return;
     stop.current();
     setShown(game);
-    live.current = { balls: game.balls, falling: [], cue: null };
+    live.current = { balls: game.balls, falling: [], cue: null, ...still(game) };
     paint.current();
   }, [moving, game.shots, game.round, game.balls.join()]);
   // Giliran baru: stik mengarah ke bola sasaran terdekat
@@ -83,8 +93,8 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
   const dx = Math.cos(angle), dy = Math.sin(angle);
   paint.current = () => {
     if (mine) {
-      const look = sight(balls, dx, dy, spin);
-      return stage()?.draw({ balls, falling: [], targets: game.targets, hand, cue: { x: balls[0], y: balls[1], dx, dy, spin, back: REST + pull * DRAW, look, wrong: look.ball !== null && game.shots > 0 && !game.targets.includes(look.ball) && game.hand !== "dapur" } });
+      const look = sight(balls, dx, dy, spin, game.magic ?? {});
+      return stage()?.draw({ balls, falling: [], ...still(game), targets: game.targets, hand, cue: { x: balls[0], y: balls[1], dx, dy, spin, back: REST + pull * DRAW, look, wrong: look.ball !== null && game.shots > 0 && !game.targets.includes(look.ball) && game.hand !== "dapur" } });
     }
     stage()?.draw({ ...live.current, targets: [], hand: null });
   };
@@ -163,22 +173,24 @@ export function Pool({ view, game }: { view: RoomView; game: PoolView }) {
     return (
       <div className={`pl-team${active ? " on" : ""}`} data-seat={seat(p)?.id}>
         <span className="who">{seat(p)?.name}{away(seat(p))}{game.bestOf > 1 && <span className="bo-sets" role="img" aria-label={`${shown.sets[p]} babak`}>{Array.from({ length: (game.bestOf + 1) / 2 }, (_, i) => <i key={i} className={i < shown.sets[p] ? "won-set" : ""} />)}</span>}</span>
-        <span className="pl-pips" role="img" aria-label={g === null ? "Belum ada kelompok" : `Bola ${NAMES[g]}, sisa ${left.length}`}>
+        {game.nine ? <span className="pl-pips"><small>{`${shown.got[p]} bola masuk`}</small></span> : <span className="pl-pips" role="img" aria-label={g === null ? "Belum ada kelompok" : `Bola ${NAMES[g]}, sisa ${left.length}`}>
           {g === null ? <small>polos atau belang</small> : left.length ? all.map((i) => <i key={i} className={`${i > 8 ? "half" : ""}${left.includes(i) ? "" : " gone"}`} style={{ "--b": inkOf(i) } as React.CSSProperties} />) : <><i className="eight" /><small>tinggal bola 8</small></>}
-        </span>
+        </span>}
         {active && <Timer game={game} />}
       </div>
     );
   };
   const me = game.side, group = shown.groups[me], line = lastLine(view), power = Math.round(pull * 100);
   const status = game.winner ? "Pertandingan selesai" : moving ? "" : mine ? (pull > SHORT ? `Tenaga ${power}%` : hand ? "Taruh bola putih, lalu bidik" : "Bidik, lalu tarik stiknya") : game.turn ? `Giliran ${seat(game.ids.indexOf(game.turn))?.name}` : "";
-  const goal = game.targets.length === 1 && game.targets[0] === 8 ? "Masukkan bola 8" : group === null ? "Bola pertama yang masuk jadi kelompokmu" : `Kamu bola ${NAMES[group]}`;
+  const goal = game.nine ? (game.targets[0] === 9 ? "Masukkan bola 9" : `Kena bola ${game.targets[0] ?? 1} duluan. Bola 9 masuk, menang`) : game.targets.length === 1 && game.targets[0] === 8 ? "Masukkan bola 8" : group === null ? "Bola pertama yang masuk jadi kelompokmu" : `Kamu bola ${NAMES[group]}`;
   return (
     <Frame portrait={portrait} short={h < 480} cardW={80}>
       <div className="bola pool">
         <TopBar view={view} />
         <div className="pl-score">{team(me)}{team(1 - me)}</div>
+        {portrait && <PoolBar game={shown} />}
         <div className="pl-main">
+          {!portrait && <PoolBar game={shown} />}
           <div className={`bo-stage${mine ? " mine" : ""}`}>
             <canvas key={String(flat)} ref={canvas} tabIndex={0} role="application" aria-label="Meja billiard. Panah kiri dan kanan memutar bidikan, dengan Shift lebih halus. Panah atas dan bawah mengatur tenaga, Enter menyodok. Alt dan panah menggeser bola putih kalau boleh."
               onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { grip.current = null; }} onKeyDown={keys} onWheel={(e) => mine && setAngle((a) => a + Math.sign(e.deltaY) * 0.003)} />

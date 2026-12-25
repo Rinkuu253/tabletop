@@ -1,18 +1,19 @@
 // Papan Monopoly 3D: petak bergambar, bangunan yang jatuh ke lahannya, pion berhuruf, dan dua dadu.
-import { BoxGeometry, ConeGeometry, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, type Material, Object3D, ShadowMaterial, Vector3 } from "three";
+import { BoxGeometry, ConeGeometry, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, type Material, Object3D, ShadowMaterial, Vector3, SphereGeometry } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { LANDMARK, SIZE, type Theme } from "../../server/src/juragan-data";
 import { CELLS, SIDE, spot } from "./juraganspot";
 import { canvasTexture, FONT, kit, loop, paper } from "./kit3d";
 import { COLORS, die3d, textIn, troop } from "./pieces3d";
+import { hasHome, homeShape } from "./skins3d";
 import { MOST, PILE, piles } from "./uang";
 import type { Fits } from "./useStage";
 
 export interface JuraganScene {
-  own: { tile: number; level: number; /** Tulisan sewanya */ rent: string; color: number; name: string }[];
+  own: { tile: number; level: number; /** Kosmetik rumah pemiliknya */ skin?: string; /** Tulisan sewanya */ rent: string; color: number; name: string }[];
   pot: number;
-  pawns: { key: string; color: number; tile: number; letter: string; lit: boolean }[];
-  dice: [number, number]; rolling: boolean;
+  pawns: { key: string; color: number; tile: number; letter: string; lit: boolean; skin?: string }[];
+  dice: [number, number]; rolling: boolean; /** Kosmetik dadu yang melempar */ dieSkin: string | null;
   /** Uang tiap pemain, mulai dari kamu lalu searah jarum jam */
   money: { name: string; cash: number; color: number; lit: boolean; out: boolean }[];
   /** Petak yang sedang ditawarkan */
@@ -122,7 +123,21 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
   const cube = own(new BoxGeometry(1, 1, 1)), cone = own(new ConeGeometry(0.72, 0.42, 4).rotateY(Math.PI / 4));
   const goldM = own(new MeshStandardMaterial({ color: "#f0b429", roughness: 0.25, metalness: 0.35 }));
   /** Tingkat 1-3 = sebanyak itu rumah berjajar; tingkat 4 = landmark bermenara emas. Atapnya warna pemilik. */
-  const building = (level: number, color: number) => {
+  const tinted = own(new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })), homes = new Map<string, ReturnType<typeof homeShape>>();
+  /** Rumah berkosmetik: 1 sampai 3 berjajar, atau satu yang besar dengan bola emas sebagai landmark. Atapnya tetap warna pemilik */
+  const dressed = (level: number, color: number, key: string) => {
+    const b = new Group(), big = level >= LANDMARK, shape = homes.get(key) ?? homeShape(own, key);
+    homes.set(key, shape);
+    for (let i = 0; i < (big ? 1 : level); i++) for (const [geo, m] of [[shape.wall, tinted], [shape.roof, roofs[color]]] as const) {
+      const o = new Mesh(geo, m); o.position.x = big ? 0 : (i - (level - 1) / 2) * 0.63; o.position.z = big ? -0.12 : 0; o.scale.setScalar(big ? 1.5 : 1); o.castShadow = o.receiveShadow = true; b.add(o);
+    }
+    if (big) for (const x of [-0.66, 0.66]) { const o = new Mesh(orb, goldM); o.position.set(x, 0.16, 0.12); o.castShadow = true; b.add(o); }
+    b.scale.setScalar(S / 2.2);
+    return b;
+  };
+  const orb = own(new SphereGeometry(0.16, 16, 12));
+  const building = (level: number, color: number, skin = "") => {
+    if (skin && hasHome(skin)) return dressed(level, color, skin);
     const b = new Group(), roof = roofs[color];
     const add = (m: Material, w: number, h: number, d: number, x: number, y: number, z: number) => { const o = new Mesh(cube, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; b.add(o); };
     const peak = (m: Material, w: number, h: number, d: number, x: number, y: number) => { const o = new Mesh(cone, m); o.scale.set(w, h, d); o.position.set(x, y, 0); o.castShadow = true; b.add(o); };
@@ -202,7 +217,7 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
     notes.count = n; notes.instanceMatrix.needsUpdate = true;
   };
 
-  const pawns = troop(own, board, calm ? 0 : 120), dice = [die3d(own, 0.95), die3d(own, 0.95, 2)];
+  const pawns = troop(own, board, calm ? 0 : 120, () => run.wake()), dice = [die3d(own, 0.95), die3d(own, 0.95, 2)];
   const REST = dice[0].rest.y, DIE = dice[0].g.scale.x;
   for (const d of dice) world.add(d.g);
   // Kamera. Berpindah seperti orang menoleh: mulai pelan, lalu mengerem sebelum sampai (pegas teredam kritis).
@@ -285,11 +300,11 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
     draw(s) {
       const now = performance.now(), wide = last?.money.length !== s.money.length;
       repaint(s);
-      for (const [tile, b] of built) if (!s.own.some((o) => o.tile === tile && o.level && `${o.level}/${o.color}` === b.key)) { board.remove(b.g); built.delete(tile); }
+      for (const [tile, b] of built) if (!s.own.some((o) => o.tile === tile && o.level && `${o.level}/${o.color}/${o.skin ?? ""}` === b.key)) { board.remove(b.g); built.delete(tile); }
       for (const o of s.own) if (o.level && !built.has(o.tile)) {
-        const b = building(o.level, o.color), [r, col] = spot(o.tile);
+        const b = building(o.level, o.color, o.skin), [r, col] = spot(o.tile);
         b.position.set((col + 0.5) * S, 0, (r + 0.13) * S); board.add(b);
-        built.set(o.tile, { key: `${o.level}/${o.color}`, g: b, t0: last ? now : 0 });
+        built.set(o.tile, { key: `${o.level}/${o.color}/${o.skin ?? ""}`, g: b, t0: last ? now : 0 });
       }
       frameG.visible = s.offer !== null;
       if (s.offer !== null) { const [r, col] = spot(s.offer); frameG.position.set((col + 0.5) * S, 0, (r + 0.5) * S); }
@@ -297,11 +312,11 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
       const size = !s.want && !s.free && cell < 47 ? 0.92 : 0.56;
       pawns.put(s.pawns.map((q) => {
         const here = s.pawns.filter((x) => x.tile === q.tile), [r, col] = spot(q.tile), [ox, oz] = OFF[here.indexOf(q)];
-        return { key: q.key, color: q.color, x: (col + ox) * S, z: (r + oz) * S, size, lit: q.lit, letter: q.letter };
+        return { key: q.key, color: q.color, x: (col + ox) * S, z: (r + oz) * S, size, lit: q.lit, letter: q.letter, skin: q.skin };
       }), now);
       focus(s);
       showMoney(shelves === "none" ? [] : s.money);
-      dice.forEach((d, i) => d.show(s.dice[i], s.rolling, now));
+      dice.forEach((d, i) => { d.dress(s.dieSkin); d.show(s.dice[i], s.rolling, now); });
       last = s;
       if (wide && box) self.resize(...box);
       run.wake();

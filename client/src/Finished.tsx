@@ -27,10 +27,11 @@ function why(view: RoomView, game: GameView): string {
   if (game.kind === "satu" && game.out.length && game.out.length === (view.recap?.players.length ?? 0) - 1) return "Semua lawan tersingkir.";
   if (game.kind === "gaple" && game.blocked) return "Permainan buntu, dan isi tangannya paling ringan.";
   // Kalimat terakhir dari game yang menutup rondenya dengan cara tertentu, misalnya menang karena waktu habis
-  const last = view.events.findLast((x) => x.e.t === "log" && /TSUMO|RON|TUTUP|Tumpukan habis|Terlalu lama|bola 8/.test(x.e.text))?.e;
+  const last = view.events.findLast((x) => x.e.t === "log" && /TSUMO|RON|TUTUP|Tumpukan habis|Terlalu lama|bola [89]/.test(x.e.text))?.e;
   if (last?.t === "log") return `${last.text.replace("{p}", nameIn(view, last.p)).replace("{q}", nameIn(view, last.q)).replace(/!$/, "")}.`;
   if (game.kind === "pasar") return `${game.goal} lapak lengkap duluan, di putaran ke-${game.round}.`;
   if (game.kind === "bola") return game.bestOf > 1 ? `Menang ${Math.max(...game.sets)} babak.` : `Skor akhir ${[...game.score].sort((a, b) => b - a).join("-")}.`;
+  if (game.kind === "rempah" && game.extra.team) return `Poin gabungannya ${game.players.reduce((a, p) => a + (game.winners.includes(p.id) ? p.points : 0), 0)} di putaran ke-${game.round}.`;
   if (game.kind === "rempah") return `Mengumpulkan ${game.players.find((p) => p.id === game.winner)?.points ?? game.goal} poin di putaran ke-${game.round}.`;
   if (game.kind === "xox") return game.target > 1 ? `Skor akhir ${[...game.score].sort((a, b) => b - a).join("-")}.` : "Lima berjajar duluan.";
   return WHY[game.kind] ?? "";
@@ -43,10 +44,10 @@ export function Finished({ view, onTable, children }: { view: RoomView; onTable:
   const [reason] = useState(() => why(view, game));
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => { head.current?.focus({ preventScroll: true }); }, []);
-  const team = game.kind === "werewolf" || game.kind === "truf" ? game.winners : null;
+  const team = game.kind === "werewolf" || game.kind === "truf" || (game.kind === "rempah" && game.extra.team) ? game.winners : null;
   const won = team ? team.includes(view.you) : w === view.you, host = view.host === view.you;
   const called = (id: string, fallback = "Pemain") => (id === view.you ? "Kamu" : recap?.players.find((p) => p.id === id)?.name ?? fallback);
-  const title = game.kind === "truf" ? (won ? "Timmu menang!" : `${team!.map((id) => called(id)).join(" & ")} menang`) : team ? `${w === "warga" ? "Warga" : "Serigala"} menang${won ? "!" : ""}` : won ? "Kamu menang!" : w === "house" ? "Bandar menang" : w === "draw" ? "Seri" : `${called(w)} menang`;
+  const title = game.kind === "truf" || (team && game.kind === "rempah") ? (won ? "Timmu menang!" : `${team!.map((id) => called(id)).join(" & ")} menang`) : team ? `${w === "warga" ? "Warga" : "Serigala"} menang${won ? "!" : ""}` : won ? "Kamu menang!" : w === "house" ? "Bandar menang" : w === "draw" ? "Seri" : `${called(w)} menang`;
   const ranks = recap?.players ?? [], named = ranks.map((p) => ({ ...p, name: called(p.id) }));
   const place = (i: number): number => team ? (team.includes(ranks[i].id) ? 1 : 2) : (i && ranks[i].score === ranks[i - 1].score && ranks[i - 1].id !== w ? place(i - 1) : i + 1);
   const short = view.seats.length < view.minSeats && view.minSeats < view.maxSeats;

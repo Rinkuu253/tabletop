@@ -7,9 +7,9 @@ const TAGS: Record<string, [Kind, string?]> = {
   cangkul: ["kartu", "cangkul minuman"], bom: ["kartu", "bomb exploding kittens kucing"], poker: ["kartu", "texas holdem"], truf: ["kartu", "trump bridge spades tarneeb"], empatsatu: ["kartu", "41 forty one"], pasar: ["kartu", "monopoly deal properti juragan"], bohong: ["kartu", "liar bluff tipu cheat"], receh: ["kartu", "cards against humanity kalimat lucu rumpang"],
   gaple: ["kartu", "domino batu"], mahjong: ["kartu", "majong mahyong riichi"],
   juragan: ["papan", "monopoli properti wni"], rempah: ["papan", "catan pulau dagang"], ludo: ["papan", "pion dadu"], congklak: ["papan", "dakon mancala"], xox: ["papan", "tic tac toe tictactoe silang bulat"],
-  ular: ["papan", "snakes ladders uler"], catur: ["papan", "chess sekak"], kapal: ["papan", "battleship kapal perang"], halma: ["papan", "chinese checkers"],
+  ular: ["papan", "snakes ladders uler iseng"], catur: ["papan", "chess sekak"], kapal: ["papan", "battleship kapal perang"], halma: ["papan", "chinese checkers"],
   werewolf: ["pesta", "mafia serigala"], gambar: ["pesta", "skribbl gambar pictionary"],
-  pool: ["aksi", "biliar bilyar billiar snooker bola sodok"], bola: ["aksi", "sepak bola futsal football"],
+  pool: ["aksi", "biliar bilyar billiar snooker bola sodok 8 ball 9 ball eight nine kacau"], bola: ["aksi", "sepak bola futsal football"],
 };
 const SOLO_WORDS: Record<string, string> = {
   "2048": "angka geser", balok: "tetris block blast blok", kata: "wordle katla tebak", ranjau: "minesweeper bom", solitaire: "kartu klondike soliter", sudoku: "angka", ular: "snake uler", warna: "water sort tabung air", menara: "poker balatro joker kartu", gua: "dungeon roguelike petualangan kartu slay spire",

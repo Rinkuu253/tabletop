@@ -27,8 +27,8 @@ function Players({ view, game, rows }: { view: RoomView; game: GameView; rows: R
 }
 
 /** `side`: isi panel di laptop; kalau kosong, kabar terakhir yang tampil. `guide`: panduannya, menerima cara menutup dan kalimat pengingat */
-export function Papan({ view, game, room, rows, board, title, hint, side, guide, children }: {
-  view: RoomView; game: GameView; room: string; rows: Row[]; board: ReactNode; title: string; hint: string; side?: ReactNode;
+export function Papan({ view, game, room, rows, board, title, hint, side, tools, guide, children }: {
+  view: RoomView; game: GameView; room: string; rows: Row[]; board: ReactNode; title: string; hint: string; side?: ReactNode; /** Baris tambahan di atas tombol utama */ tools?: ReactNode;
   guide: (close: () => void, alert: string) => ReactNode; children?: ReactNode;
 }) {
   const { w, h } = useViewport(), portrait = h > w;
@@ -41,8 +41,8 @@ export function Papan({ view, game, room, rows, board, title, hint, side, guide,
   return (
     <Frame portrait={portrait} short={h < 480} cardW={80} room={room}>
       {portrait
-        ? <div className="papan">{top}{players}<div className="pp-stage">{board}</div><div className="pp-dock">{status}{buttons}</div></div>
-        : <div className="papan"><div className="pp-stage">{board}</div><aside className="pp-panel">{top}{players}{side ?? <ul className="log" aria-hidden="true">{said.slice(-6).map((s, i) => <li key={i}>{s}</li>)}</ul>}{status}{buttons}</aside></div>}
+        ? <div className="papan">{top}{players}<div className="pp-stage">{board}</div><div className="pp-dock">{status}{tools}{buttons}</div></div>
+        : <div className="papan"><div className="pp-stage">{board}</div><aside className="pp-panel">{top}{players}{side ?? <ul className="log" aria-hidden="true">{said.slice(-6).map((s, i) => <li key={i}>{s}</li>)}</ul>}{status}{tools}{buttons}</aside></div>}
       {open && guide(() => setOpen(false), game.turn === view.you && !game.winner ? "Giliranmu." : "")}
     </Frame>
   );

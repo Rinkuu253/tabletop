@@ -7,8 +7,10 @@ import type { Fits } from "./useStage";
 
 export interface LudoScene {
   /** x dan y = titik tengah petak di papan 15x15 */
-  pawns: { key: string; color: number; x: number; y: number; can: boolean; small: boolean }[];
+  pawns: { key: string; color: number; x: number; y: number; can: boolean; small: boolean; skin?: string }[];
   die: number; rolling: boolean;
+  /** Kosmetik dadu yang melempar */
+  dieSkin: string | null;
 }
 export interface LudoStage extends Fits { draw(s: LudoScene): void; /** Pion yang boleh jalan di dekat titik itu */ pick(x: number, y: number): string | null }
 
@@ -24,7 +26,7 @@ export function ludo3d(canvas: HTMLCanvasElement, paint: (g: CanvasRenderingCont
   const slab = new Mesh(own(new RoundedBoxGeometry(16.4, 0.9, 16.4, 4, 0.22)), wood); slab.position.y = -0.47; slab.castShadow = slab.receiveShadow = true; world.add(slab);
   const top = new Mesh(own(new PlaneGeometry(15, 15)), own(new MeshStandardMaterial({ map: own(canvasTexture(c)), roughness: 0.55 }))); top.rotation.x = -Math.PI / 2; top.receiveShadow = true; world.add(top);
 
-  const pawns = troop(own, board, calm ? 0 : 130), die = die3d(own);
+  const pawns = troop(own, board, calm ? 0 : 130, () => run.wake()), die = die3d(own);
   world.add(die.g);
   const frame = (now: number) => {
     const walking = pawns.frame(now), tossing = die.frame(now);
@@ -46,7 +48,8 @@ export function ludo3d(canvas: HTMLCanvasElement, paint: (g: CanvasRenderingCont
     },
     draw(s) {
       const now = performance.now();
-      pawns.put(s.pawns.map((q) => ({ key: q.key, color: q.color, x: q.x, z: q.y, size: q.small ? 0.8 : 1.05, lit: q.can })), now);
+      pawns.put(s.pawns.map((q) => ({ key: q.key, color: q.color, x: q.x, z: q.y, size: q.small ? 0.8 : 1.05, lit: q.can, skin: q.skin })), now);
+      die.dress(s.dieSkin);
       die.show(s.die, s.rolling, now);
       last = s;
       run.wake();

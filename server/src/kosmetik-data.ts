@@ -56,12 +56,13 @@ export function draw(pity: Pity, rng: () => number): { item: Item; pity: Pity } 
 /** Perkiraan lama satu permainan dalam menit; yang tidak tercantum 20 menit */
 const MINUTES: Partial<Record<GameId, number | Record<string, number>>> = {
   xox: 5, capsa: 10, gaple: 10, remi: 10, cangkul: 10, congklak: 10, ular: 10, kapal: 10, bola: 10, blackjack: 10, rempah: 45,
-  bom: { normal: 10, kilat: 5 }, pool: { bo1: 10, bo3: 20, bo5: 30 }, truf: { 4: 10, 8: 20, 13: 30 }, empatsatu: { 1: 5, 5: 20, 10: 30 },
+  bom: { normal: 10, kilat: 5 }, truf: { 4: 10, 8: 20, 13: 30 }, empatsatu: { 1: 5, 5: 20, 10: 30 },
   receh: { 3: 10, 5: 20, 8: 30 }, pasar: { normal: 20, kilat: 10 }, bohong: { normal: 20, kilat: 10 }, ludo: { cepat: 20, normal: 30 },
 };
 export function minutesOf(id: GameId, mode: string): number {
   if (id === "satu") return mode.endsWith("-500") ? 45 : mode.endsWith("-200") ? 20 : 10;
   if (id === "juragan") return mode.endsWith("-10") ? 20 : 45;
+  if (id === "pool") return { bo1: 10, bo3: 20, bo5: 30 }[mode.slice(-3)] ?? 20;
   const m = MINUTES[id];
   return typeof m === "number" ? m : m?.[mode] ?? 20;
 }

@@ -1,5 +1,7 @@
 // Fisika meja billiard. Dipakai server (yang menentukan) dan client (yang memutar gerakannya).
 // Hanya + - * / dan sqrt: hasilnya dijamin sama persis di semua browser. Jangan pakai sin, cos, atau hypot di simulate().
+import type { Magic } from "./protocol.js";
+
 export const LONG = 200, WIDE = 100, R = 2.7;
 export const MAX_POWER = 430, MIN_POWER = 14;
 /** Bola 0 = putih, 1-7 polos, 8 hitam, 9-15 belang */
@@ -25,6 +27,8 @@ export const clipSpin = (x: number, y: number): Spin => { const d = Math.sqrt(x 
 const ROLL = 0.55, GRIP = 110, SHED = 1.6;
 /** Putaran samping sebagai bagian dari kecepatan sodokan, dan bagian yang jadi belokan di bantalan */
 const TWIST = 0.6, KICK = 0.4;
+/** Bola kacau: berat bola besi, gesekan bola es, dan ledakan bom (sekeras apa benturannya, sejauh apa, sekuat apa) */
+const HEAVY = 3, SLICK = 0.55, FUSE = 45, BLAST = 42, BOOM = 210;
 /** Ujung bantalan di mulut lubang */
 const POSTS: [number, number][] = [
   [CORNER, 0], [0, CORNER], [LONG - CORNER, 0], [LONG, CORNER], [CORNER, WIDE], [0, WIDE - CORNER], [LONG - CORNER, WIDE], [LONG, WIDE - CORNER],
@@ -57,13 +61,16 @@ export interface Roll {
   pots: Pot[];
   /** Hanya diisi kalau direkam */
   knocks: Knock[];
+  /** Bom yang meledak, dan di frame berapa */
+  booms: { ball: number; x: number; y: number; at: number }[];
   /** Bola pertama yang disentuh bola putih */
   first: number | null;
   ms: number;
 }
 const DT = 1 / 240;
 
-export function simulate(from: Balls, vx: number, vy: number, record = true, spin: Spin = [0, 0]): Roll {
+export function simulate(from: Balls, vx: number, vy: number, record = true, spin: Spin = [0, 0], magic: Magic = {}): Roll {
+  const booms: Roll["booms"] = [], heavy = (i: number) => (magic[i] === "berat" ? HEAVY : 1);
   const p = [...from], v = new Array<number>(BALLS * 2).fill(0), pots: Pot[] = [];
   v[0] = vx; v[1] = vy;
   const frames: Balls[] = record ? [[...p]] : [];
@@ -95,7 +102,7 @@ export function simulate(from: Balls, vx: number, vy: number, record = true, spi
     for (const i of live) {
       const a = i * 2, s2 = v[a] * v[a] + v[a + 1] * v[a + 1];
       if (s2 === 0) continue;
-      const s = Math.sqrt(s2), n = s - (16 + s * 0.42) * DT;
+      const s = Math.sqrt(s2), n = s - (16 + s * 0.42) * DT * (magic[i] === "licin" ? SLICK : 1);
       if (n <= 0.6) { if (i === 0 && (ux !== 0 || uy !== 0)) continue; v[a] = v[a + 1] = 0; continue; }
       moving = true;
       v[a] *= n / s; v[a + 1] *= n / s;
@@ -114,8 +121,20 @@ export function simulate(from: Balls, vx: number, vy: number, record = true, spi
       if (vn >= 0) continue;
       knock(false, -vn);
       const k = -0.965 * vn; // massa sama, pantulan 0,93
-      v[a] -= k * nx; v[a + 1] -= k * ny; v[b] += k * nx; v[b + 1] += k * ny;
+      const wi = heavy(i), wj = heavy(j), ki = wi === wj ? k : (2 * k * wj) / (wi + wj), kj = wi === wj ? k : (2 * k * wi) / (wi + wj);
+      v[a] -= ki * nx; v[a + 1] -= ki * ny; v[b] += kj * nx; v[b + 1] += kj * ny;
       moving = true;
+      for (const c of [i, j]) {
+        if (magic[c] !== "bom" || -vn < FUSE || booms.some((x) => x.ball === c)) continue;
+        const x = p[c * 2], y = p[c * 2 + 1];
+        booms.push({ ball: c, x, y, at: step / 4 });
+        for (const o of live) {
+          const ex = p[o * 2] - x, ey = p[o * 2 + 1] - y, far = Math.sqrt(ex * ex + ey * ey);
+          if (o === c || far >= BLAST || far === 0) continue;
+          const push = (BOOM * (1 - far / BLAST)) / heavy(o);
+          v[o * 2] += (ex / far) * push; v[o * 2 + 1] += (ey / far) * push;
+        }
+      }
     }
     for (let m = live.length - 1; m >= 0; m--) {
       const i = live[m], a = i * 2, x = p[a], y = p[a + 1];
@@ -128,11 +147,11 @@ export function simulate(from: Balls, vx: number, vy: number, record = true, spi
         p[a] = p[a + 1] = OUT; v[a] = v[a + 1] = 0; live.splice(m, 1);
         continue;
       }
-      const nearX = y > CORNER && y < WIDE - CORNER, nearY = (x > CORNER && x < LONG / 2 - SIDE) || (x > LONG / 2 + SIDE && x < LONG - CORNER);
-      if (nearX && x < R) { p[a] = R; if (v[a] < 0) { knock(true, -v[a]); v[a] *= -0.78; v[a + 1] *= 0.94; if (i === 0) cushion(1, 0); } }
-      else if (nearX && x > LONG - R) { p[a] = LONG - R; if (v[a] > 0) { knock(true, v[a]); v[a] *= -0.78; v[a + 1] *= 0.94; if (i === 0) cushion(-1, 0); } }
-      if (nearY && y < R) { p[a + 1] = R; if (v[a + 1] < 0) { knock(true, -v[a + 1]); v[a + 1] *= -0.78; v[a] *= 0.94; if (i === 0) cushion(0, 1); } }
-      else if (nearY && y > WIDE - R) { p[a + 1] = WIDE - R; if (v[a + 1] > 0) { knock(true, v[a + 1]); v[a + 1] *= -0.78; v[a] *= 0.94; if (i === 0) cushion(0, -1); } }
+      const [back, along] = magic[i] === "karet" ? [-1, 1] : [-0.78, 0.94], nearX = y > CORNER && y < WIDE - CORNER, nearY = (x > CORNER && x < LONG / 2 - SIDE) || (x > LONG / 2 + SIDE && x < LONG - CORNER);
+      if (nearX && x < R) { p[a] = R; if (v[a] < 0) { knock(true, -v[a]); v[a] *= back; v[a + 1] *= along; if (i === 0) cushion(1, 0); } }
+      else if (nearX && x > LONG - R) { p[a] = LONG - R; if (v[a] > 0) { knock(true, v[a]); v[a] *= back; v[a + 1] *= along; if (i === 0) cushion(-1, 0); } }
+      if (nearY && y < R) { p[a + 1] = R; if (v[a + 1] < 0) { knock(true, -v[a + 1]); v[a + 1] *= back; v[a] *= along; if (i === 0) cushion(0, 1); } }
+      else if (nearY && y > WIDE - R) { p[a + 1] = WIDE - R; if (v[a + 1] > 0) { knock(true, v[a + 1]); v[a + 1] *= back; v[a] *= along; if (i === 0) cushion(0, -1); } }
       for (const [qx, qy] of POSTS) {
         const dx = p[a] - qx, dy = p[a + 1] - qy, d2 = dx * dx + dy * dy;
         if (d2 >= R * R || d2 === 0) continue;
@@ -145,7 +164,7 @@ export function simulate(from: Balls, vx: number, vy: number, record = true, spi
     if (!moving) break;
   }
   if (record) frames.push([...p]);
-  return { balls: p.map((x) => Math.round(x * 1000) / 1000), frames, pots, knocks, first, ms: (step * 1000) / 240 };
+  return { balls: p.map((x) => Math.round(x * 1000) / 1000), frames, pots, knocks, booms, first, ms: (step * 1000) / 240 };
 }
 
 export interface Sight {
@@ -156,7 +175,7 @@ export interface Sight {
   ox: number; oy: number; cx: number; cy: number;
 }
 /** Garis bidik: apa yang pertama disentuh bola putih di arah itu (panjang 1), dan ke mana ia pergi sesudahnya dengan putaran itu */
-export function sight(b: Balls, dx: number, dy: number, [side, roll]: Spin = [0, 0]): Sight {
+export function sight(b: Balls, dx: number, dy: number, [side, roll]: Spin = [0, 0], magic: Magic = {}): Sight {
   const x = b[0], y = b[1];
   let t = Infinity, ball: number | null = null;
   for (let i = 1; i < BALLS; i++) {
@@ -178,6 +197,6 @@ export function sight(b: Balls, dx: number, dy: number, [side, roll]: Spin = [0,
     const turn = TWIST * KICK * side;
     return { x: hx, y: hy, ball, ox: 0, oy: 0, cx: dx * (nx ? -0.78 : 0.94) + turn * ny, cy: dy * (nx ? 0.94 : -0.78) - turn * nx };
   }
-  const ox = (b[ball * 2] - hx) / (2 * R), oy = (b[ball * 2 + 1] - hy) / (2 * R), k = dx * ox + dy * oy;
+  const ox = (b[ball * 2] - hx) / (2 * R), oy = (b[ball * 2 + 1] - hy) / (2 * R), k = (dx * ox + dy * oy) * (magic[ball] === "berat" ? (2 * HEAVY) / (1 + HEAVY) : 1);
   return { x: hx, y: hy, ball, ox, oy, cx: dx - ox * k + dx * push, cy: dy - oy * k + dy * push };
 }

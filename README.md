@@ -123,13 +123,13 @@ Aturan rumah UNO dan paketnya ada di `uno-rules.ts`, permainannya di `satu.ts` (
 - Rumusnya `pointsFor()`: 3 poin tiap menit perkiraan lama main (`minutesOf()`), dikali bonus lawan dan peringkat. Game atau mode baru dihitung 20 menit sampai dicantumkan di `MINUTES`.
 - Undian peti ada di `draw()`, dan selalu terjadi di server sebelum animasinya mulai.
 - Pemain dikenali dari `meja.device` di localStorage. Itu kunci koleksinya, jadi jangan pernah dikirim ke pemain lain; di database cuma sidik SHA-256-nya. Kode pindah HP membuka koleksi yang sama.
-- **Koleksi ikut hilang kalau `/data` bukan volume.**
+- Seluruh fitur ini mati sendiri kalau `/data` bukan volume, supaya koleksi tidak hilang tiap deploy. `/health` menampilkannya sebagai `koleksi`. Untuk mencoba di komputer sendiri: isi `DATA_DIR` dan `KOSMETIK=1`.
 - Item baru: tambah namanya di `ITEMS` dan gambarnya di `kosmetikart.ts`. Nama yang sudah dirilis jangan diganti, karena id-nya dibuat dari situ. Corak kartu UNO harus tembus pandang supaya warnanya tetap terbaca.
-- Punggung kartu, corak UNO, dan bingkai nama terpasang sendiri di layar yang memakai `data-seat`, `.back`, dan `.plate`. Rumah, pion, dan dadu belum dipasang di papan 3D.
+- Punggung kartu, corak UNO, dan bingkai nama terpasang sendiri di layar yang memakai `data-seat`, `.back`, dan `.plate`. Rumah, pion, dan dadu 3D ada di `client/src/skins3d.ts`; layarnya memakai `wornBy()` dan `dieOf()` dari `worn.ts`. Pion di Ular Tangga memakai gambar yang sama. Papan datar Monopoly dan Ludo (perangkat tanpa 3D) tetap memakai rumah dan pion biasa.
 
 ## Tingkat bot
 
-Host memilih **Mudah**, **Sedang** (bawaan), atau **Sulit** di lobby, berlaku untuk semua bot di meja dan tetap saat ganti game. Catur punya satu lagi di bawahnya, Pemula. Ular Tangga murni untung-untungan dan Kartu Receh soal selera, jadi di sana tidak ada pilihannya. Kursi manusia yang ditinggal selalu dimainkan setingkat Sedang. Nama bot diacak dari daftar di `bots.ts` dan tidak pernah kembar di satu meja.
+Host memilih **Mudah**, **Sedang** (bawaan), atau **Sulit** di lobby, berlaku untuk semua bot di meja dan tetap saat ganti game. Catur punya satu lagi di bawahnya, Pemula. Ular Tangga tanpa kartu iseng murni untung-untungan dan Kartu Receh soal selera, jadi di sana tidak ada pilihannya. Kursi manusia yang ditinggal selalu dimainkan setingkat Sedang. Nama bot diacak dari daftar di `bots.ts` dan tidak pernah kembar di satu meja.
 
 - Bot Sulit lebih banyak berpikir, bukan mengintip: yang tidak terlihat olehnya diacak ulang dulu (`blur`), baru tiap pilihan dicoba di banyak salinan permainan (`ponder`). Jumlah langkah yang dicoba dibatasi supaya server tidak tertahan; di simulasi keputusan terlama sekitar 0,3 detik.
 - Di game yang banyak untung-untungannya bedanya tipis. Di simulasi berempat (25% kalau sama kuat) satu bot Sulit di antara tiga Sedang menang sekitar 31% di UNO dan 29% di Ludo, tapi 55% di Halma.
@@ -197,7 +197,7 @@ Menambah game: terima tingkatnya di `bot(id, level)` (juga `react` dan `crew` ka
 
 Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta, kartu, dan gambarnya bikinan sendiri. Panduan untuk pemain ada di dalam game, dari lobby atau tombol **Panduan** di meja.
 
-- 2-4 pemain di Kecil dan Sedang, 2-6 di Besar dan Kerajaan (`seats` di `SIZES`, dibaca `maxFor`). Memilih peta yang lebih kecil mengeluarkan bot yang berlebih, dan ditolak kalau orangnya tidak muat. Menang hanya di giliran sendiri. Host memilih ukuran peta, target poin, dan aturan tambahan; mode di lobby berbentuk `ukuran-target`, misalnya `sedang-10`, ditambah `-p` (peristiwa), `-m` (misi), atau `-pm` (`rempahMode`). Semua angkanya di `SIZES` (`rempah-map.ts`), dan aturan mainnya sama di semua ukuran:
+- 2-4 pemain di Kecil dan Sedang, 2-6 di Besar dan Kerajaan (`seats` di `SIZES`, dibaca `maxFor`). Memilih peta yang lebih kecil mengeluarkan bot yang berlebih, dan ditolak kalau orangnya tidak muat. Menang hanya di giliran sendiri. Host memilih ukuran peta, target poin, dan aturan tambahan; mode di lobby berbentuk `ukuran-target`, misalnya `sedang-10`, ditambah `-p` (peristiwa), `-m` (misi), `-t` (tim), atau gabungannya seperti `-pmt` (`rempahMode`). Semua angkanya di `SIZES` (`rempah-map.ts`), dan aturan mainnya sama di semua ukuran:
 
   | Ukuran | Daratan | Petak | Tiap barang | Pelabuhan | Target (bawaan dulu) | Putaran bot berempat |
   |---|---|---|---|---|---|---|
@@ -214,6 +214,7 @@ Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta,
 - Kepeng: tiap lemparan tanpa panen dapat 1 (paling banyak 6), dan 3 kepeng dibelikan satu barang apa saja.
 - Angka 7: yang memegang lebih dari 8 barang membuang separuh, lalu pelempar memindahkan perompak dan merampas 1 barang.
 - Suasananya ada di `RempahLife.tsx` dan `rempah.css`: ombak, awan, pedagang di jalur terpanjang tiap pemain, hewan laut, dadu besar, dan pagi sampai malam menurut poin tertinggi dibanding target. Semuanya cuma hiasan. Yang bergerak terus hanya boleh `transform` dan `opacity` di elemen HTML, bukan isi SVG, supaya ringan di HP. Berhenti setelah 2 menit tanpa sentuhan, dan mati kalau perangkatnya meminta kurangi gerakan.
+- **Mode tim** (opsional, akhiran `t`): 2 lawan 2 atau 3 lawan 3, pemain ke-i ada di tim i % 2. Poin satu tim digabung dan targetnya dari `teamGoal`. Sekali tiap giliran boleh mengirim sampai 3 barang ke teman. Teman saling melihat isi tangan, kartu, dan misi; perompak dan Upeti tidak merampas teman, dan kampung teman tidak memutus jalur. Berlima tidak bisa (`minFor`).
 - **Peristiwa** (opsional, `HAPS`): satu kejadian berlaku penuh di putaran 3, 6, 9, dan seterusnya, diumumkan satu putaran sebelumnya. Musim Subur dan Kemarau mengacak satu barang. Ketujuhnya keluar dulu sebelum ada yang berulang.
 - **Misi rahasia** (opsional, `QUESTS`): tiap pemain dapat satu misi berbeda, nilainya 2 poin, dan tidak hilang setelah tuntas. Targetnya per ukuran peta, disetel lewat simulasi supaya tuntas di 22-78% permainan bot berempat. Misi lawan baru dikirim ke client setelah tuntas atau ronde selesai, dan bot juga tidak tahu.
 - Barter: ditawarkan ke semua lawan sekaligus. Semua menjawab dulu; kalau lebih dari satu yang mau, penawar memilih. Paling banyak 3 tawaran tiap giliran.
@@ -232,9 +233,10 @@ Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta,
 
 - 3-8 pemain, 1-3 putaran (bawaan 2), 60, 80 (bawaan), atau 120 detik per gambar. Penggambar memilih satu dari tiga kata dalam 15 detik.
 - Menebak benar 40-100 poin tergantung sisa waktu, yang pertama +20. Penggambar dapat rata-rata poin semua penebak. Sepertiga huruf dibuka bertahap di separuh dan seperempat waktu terakhir.
+- **Tantangan acak** (opsional, ubin di lobby): Satu warna, Irit tinta, Sekali tarik. Tiap gambar mengundi satu dari yang menyala. Batasnya ada di `allow()` di `gambar-data.ts`, dipakai server dan layar penggambar; isi tinta `INK_MAX`, dihitung dari goresan yang masih terlihat, jadi membatalkan goresan mengembalikan tintanya.
 - Kanvas kosong selama 25 detik, atau penggambarnya terputus sebelum mulai: gilirannya dilewati.
 - Goresan dikirim lewat pesan `live` tiap 80 ms (`quick()` dan `packets()` di kontrak Game), bukan lewat isi meja. Yang baru masuk meminta isi lengkapnya. Kata rahasia hanya ada di `view()` penggambar dan yang sudah menebak benar.
-- Bot menggambar 44 benda dari `doodles.ts`, dan menebak dari jumlah huruf serta huruf yang terbuka; bot tidak melihat gambarnya. Kata baru: tambah di `WORDS`.
+- Bot menggambar 44 benda dari `doodles.ts`, dan menebak dari jumlah huruf serta huruf yang terbuka; bot tidak melihat gambarnya. Kena tantangan, gambarnya disesuaikan (`bend()`) dan dipilih dari yang tetap jelas (`repertoire()`). Kata baru: tambah di `WORDS`.
 
 ## Aturan Mahjong
 
@@ -281,6 +283,9 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 
 - Papan 100 petak. Tiap ronde dapat 4-9 tangga dan 4-9 ular dengan letak dan arah acak. Papan yang terlalu cepat atau terlalu lama dibuang.
 - Dadu 6 lempar lagi, paling banyak tiga lemparan berturut-turut. Harus pas di 100; kelebihan memantul mundur.
+- **Kartu iseng** (opsional, dinyalakan host di lobby): tiap pemain mulai dengan 3 kartu acak dan boleh memainkan satu sebelum tiap lemparan. Berhenti di petak kado memberi satu kartu baru, paling banyak 4 di tangan. Isi tangan orang lain tidak dikirim ke client. Waktu tiap giliran jadi 30 detik.
+  - Tukar Posisi, Dorong (lawan mundur 6 petak, ular dan tangga di sana tetap berlaku), Nina Bobo (lawan melewatkan satu giliran), Pasang Ular (turun 10 petak, menggigit siapa pun sekali, paling banyak 6 di papan), Kebal Ular (sekali), Dadu Akal (pilih angkanya), Dobel (maju dua kali lipat).
+  - Aturannya di `server/src/ular-kartu.ts`, tampilannya di `client/src/ularkartu.tsx`. Bot punya tingkat hanya di mode ini, dan bedanya tipis karena dadunya tetap menentukan.
 
 ## Aturan Cangkulan
 
@@ -343,7 +348,11 @@ Game orisinal bertema pasar; nama barang, teks, dan gambarnya bikinan sendiri. B
 - Pemain selain juri bisa menekan muka ketawa di jawaban orang lain. Sekali tiap permainan boleh mengganti seluruh kartu di tangan.
 - Menambah kartu: hindari agama, suku, orang sungguhan, partai, dan kalimat yang bisa memancing emosi.
 
-## Aturan Billiard 8-Ball
+## Aturan Billiard
+
+Host memilih 8-Ball (bawaan) atau 9-Ball, jumlah babak, dan boleh menyalakan bola kacau. Pilihannya di `server/src/pool-modes.ts`.
+
+### 8-Ball
 
 - Bola pertama yang masuk setelah break menentukan kelompok: polos (1-7) atau belang (9-15). Habiskan kelompokmu, lalu masukkan bola 8.
 - Masuk bola sendiri: lanjut. Tidak masuk: giliran lawan. 40 detik per giliran.
@@ -351,6 +360,17 @@ Game orisinal bertema pasar; nama barang, teks, dan gambarnya bikinan sendiri. B
 - Bola 8 masuk terlalu cepat atau sambil pelanggaran = kalah. Kalau masuk saat break, bola 8 ditaruh lagi.
 - Spin: ketuk bola putih di atas tarikan tenaga lalu geser titik merahnya. Atas = bola putih ikut maju, bawah = ditarik mundur, samping = belok waktu kena bantalan. Kembali ke tengah tiap giliran. Bot selalu menyodok di tengah.
 - Aturan "harus kena bantalan" dan "sebut lubang" sengaja tidak dipakai.
+
+### 9-Ball
+
+- Bola 1 sampai 9. Bola putih harus kena angka terkecil di meja duluan; setelah itu bola mana pun yang masuk sah, dan pemainnya lanjut.
+- Bola 9 masuk dengan sah langsung menang, termasuk waktu break. Kalau sambil pelanggaran, bola 9 ditaruh lagi. Pelanggaran lainnya sama dengan 8-Ball.
+
+### Bola kacau
+
+- Tiap babak beberapa bola diacak punya efek, ditandai lencana: enam di 8-Ball (tiga tiap kelompok), empat di 9-Ball. Bola 8 dan 9 selalu biasa.
+- Bom meledak kalau tersenggol cukup keras (sekali, aman selama break), Besi tiga kali lebih berat, Es meluncur lebih lama, Karet memantul tanpa kehilangan tenaga, Hantu pindah ke tempat acak setiap habis sodokan, Emas memberi bola bebas ke yang memasukkannya dengan sah.
+- Efek geraknya dihitung di `simulate()` (`table8.ts`), jadi server dan semua browser melihat gerakan yang sama.
 
 ## Aturan Catur
 
@@ -362,6 +382,7 @@ Game orisinal bertema pasar; nama barang, teks, dan gambarnya bikinan sendiri. B
 
 - Laut 10x10, armada 5, 4, 3, 3, 2. Kapal boleh bersebelahan. Menyusun paling lama 90 detik, lalu yang belum siap memakai susunan terakhirnya.
 - Mode: **Beruntun** (kena = tembak lagi), **Klasik** (bergantian), **Salvo** (tembakan sebanyak kapal yang tersisa).
+- Senjata khusus (opsional, ubin di lobby, bisa dipilih satu-satu), masing-masing sekali pakai: **Radar** mengintip 3x3 petak dan tidak menghabiskan giliran, **Bom area** menghantam 3x3 petak, **Torpedo** menyapu satu baris. Bom dan torpedo selalu mengakhiri giliran, juga di mode Beruntun. Mode mejanya jadi seperti `klasik-rbt`. Hasil radar hanya dikirim ke pemakainya.
 - Letak kapal lawan baru dikirim ke browser setelah kapalnya tenggelam atau permainan selesai.
 
 ## Aturan Halma

@@ -7,7 +7,12 @@ import { SEATS, seatsText } from "../../server/src/seats";
 import { KILAT, THEMES, type ThemeId } from "../../server/src/juragan-data";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { CLASH, GOALS, goalOf, HOUSE, modeName, modeOf, presetOf, PRESETS, rulesOf, type RuleId, type Rules } from "../../server/src/uno-rules";
+import { DARE_IDS, gambarMode, readGambar, type DareId } from "../../server/src/gambar-data";
+import { DARES } from "./dares";
 import { GambarGuide } from "./GambarGuide";
+import { BEST, poolMode, poolName, readPool } from "../../server/src/pool-modes";
+import { MagicGuide, POOL_ART } from "./PoolBar";
+import { ISENG_ART, IsengGuide } from "./ularkartu";
 import { BomGuide } from "./BomGuide";
 import { BohongGuide, PasarGuide, RecehGuide } from "./PasarGuides";
 import { MahjongGuide } from "./Guide";
@@ -22,7 +27,9 @@ import { deckOf } from "../../server/src/werewolf-data";
 import { WerewolfGuide } from "./WerewolfGuide";
 import { EmpatSatuGuide, TrufGuide } from "./KartuGuides";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
-import { HAP_EVERY, QUEST_POINTS, readRempah, rempahMode, SIZE_IDS, SIZES, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { HAP_EVERY, QUEST_POINTS, readRempah, rempahMode, SEND_MAX, SIZE_IDS, SIZES, teamGoal, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
+import { ARM_ART } from "./kapalart";
 import { EXTRA_ART } from "./RempahKabar";
 import { RuleTiles, UNO_ART } from "./RuleTiles";
 import { RempahGuide } from "./RempahGuide";
@@ -72,8 +79,7 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
     { id: "hilang", name: "Tanda hilang", about: "Papan 3x3, maksimal 3 tanda per orang. Begitu menaruh yang ke-4, tandamu yang paling lama hilang. Duluan 3 poin menang." },
     { id: "luas", name: "Unlimited 5 row", about: "Papan tumbuh terus tanpa batas. 5 berjajar menang." }] },
   { id: "ular", name: "Ular Tangga", about: "Jumlah, letak, dan arah ular serta tangga diacak tiap ronde." },
-  { id: "pool", name: "Billiard 8-Ball", about: "Bisa sendirian lawan bot. Habiskan bolamu, lalu masukkan bola 8.", modeLabel: "Babak", modes: [
-    { id: "bo1", name: "Satu babak", about: "Sekali main, langsung ketahuan pemenangnya." }, { id: "bo3", name: "Best of 3", about: "Duluan menang 2 babak." }, { id: "bo5", name: "Best of 5", about: "Duluan menang 3 babak." }] },
+  { id: "pool", name: "Billiard", about: "8-Ball atau 9-Ball, bisa sendirian lawan bot. Mau lebih seru, nyalakan bola kacau." },
   { id: "bola", name: "Mini Soccer", about: "Bisa sendirian lawan bot. Tarik pion, lepas, dan bidik bola ke gawang." },
   { id: "catur", name: "Catur", about: "Bisa sendirian lawan bot, dari yang masih belajar sampai yang susah dikalahkan." },
   { id: "kapal", name: "Perang Kapal", about: "Bisa sendirian lawan bot. Sembunyikan armadamu, lalu tebak letak kapal lawan.", modeLabel: "Mode", modes: [
@@ -96,7 +102,12 @@ export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
     const { bestOf, firstTo } = v.game?.kind === "bola" ? { bestOf: v.game.bestOf, firstTo: v.game.target } : readMode(v.mode);
     return `${g.name} · ${bestOf > 1 ? `Bo${bestOf} Ft${firstTo}` : `First to ${firstTo}`}`;
   }
-  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
+  if (g.id === "pool") {
+    const m = v.game?.kind === "pool" ? { nine: v.game.nine, magic: !!v.game.magic, bestOf: v.game.bestOf } : readPool(v.mode);
+    return `${g.name} · ${poolName(m)}${m.bestOf > 1 ? ` · Best of ${m.bestOf}` : ""}`;
+  }
+  if (g.id === "ular") return `${g.name}${(v.game?.kind === "ular" ? v.game.iseng : v.mode === "kartu") ? " · Kartu iseng" : ""}`;
+  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : g.id === v.gameId ? (g.id === "kapal" ? readKapal(v.mode).mode : v.mode) : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
 
@@ -131,7 +142,7 @@ function Choice({ legend, name, options, value, onPick, disabled }: {
 
 /** Satu tingkat untuk semua bot di meja */
 function BotPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
-  const all = levelsOf(view.gameId);
+  const all = levelsOf(view.gameId, view.mode);
   // Yang bukan host cukup melihat tingkatnya kalau memang ada botnya
   if (disabled && !view.seats.some((s) => s.bot)) return null;
   if (!all.length) return <p className="muted bot-note">{NO_LEVEL[view.gameId]}</p>;
@@ -200,30 +211,66 @@ const DRAWS: Option[] = [["1", "1 putaran"], ["2", "2 putaran"], ["3", "3 putara
 const PENS: Option[] = [["60", "60 detik", "Buru-buru, gambarnya pasti lucu."], ["80", "80 detik", "Pas untuk kebanyakan orang."], ["120", "120 detik", "Santai, bisa menggambar rapi."]].map(([id, name, about]) => ({ id, name, about }));
 
 /** Truf: siapa setim dengan siapa. Yang duduk berhadapan (kursi 1 dan 3, 2 dan 4) satu tim */
-function Pairs({ view, disabled }: { view: RoomView; disabled: boolean }) {
-  const full = view.seats.length >= 4;
+/** Dua tim yang duduk selang-seling. Truf menukar pasangan, Jalur Rempah mengacaknya karena bisa berenam */
+function Pairs({ view, disabled, mix = false }: { view: RoomView; disabled: boolean; mix?: boolean }) {
+  const full = view.seats.length >= 4, side = (k: number) => (view.seats.length > 4 ? [0, 2, 4] : [0, 2]).map((i) => who(i + k));
   const who = (i: number) => { const s = view.seats[i]; return <b key={i} className={s ? "" : "none"}>{s && <Dot view={view} id={s.id} />}<span>{s ? (s.id === view.you ? "Kamu" : s.name) : "Diisi bot"}</span></b>; };
   return (
     <section className="pairs" aria-label="Tim">
-      <h3>Tim, yang duduk berhadapan</h3>
-      <div><span style={{ "--c": "var(--kunyit)" } as CSSProperties}>{who(0)}{who(2)}</span>lawan<span style={{ "--c": "var(--cabai)" } as CSSProperties}>{who(1)}{who(3)}</span></div>
-      {!disabled && <button type="button" className="btn" disabled={!full} onClick={() => send("pairs")}>Tukar pasangan</button>}
-      {!disabled && !full && <p>Isi dulu keempat kursinya, dengan teman atau bot, untuk menukar pasangan.</p>}
+      <h3>{mix ? "Tim" : "Tim, yang duduk berhadapan"}</h3>
+      <div><span style={{ "--c": "var(--kunyit)" } as CSSProperties}>{side(0)}</span>lawan<span style={{ "--c": "var(--cabai)" } as CSSProperties}>{side(1)}</span></div>
+      {!disabled && <button type="button" className="btn" disabled={!full} onClick={() => send("pairs")}>{mix ? "Acak tim" : "Tukar pasangan"}</button>}
+      {!disabled && !full && <p>Isi dulu keempat kursinya, dengan teman atau bot, untuk {mix ? "mengacak tim" : "menukar pasangan"}.</p>}
     </section>
   );
 }
 
 /** Jalur Rempah: ukuran peta, dan target poin yang cocok untuk ukuran itu */
-function MapPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
-  const { size, goal, extra } = readRempah(mode), goals = SIZES[size].goals;
+function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
+  const { mode } = view, { size, goal, extra } = readRempah(mode), goals = SIZES[size].goals;
   const about = (n: number) => (n === goals[0] ? "Target yang pas untuk ukuran ini." : n < goals[0] ? "Lebih singkat." : "Lebih lama, cukup waktu untuk menguasai peta.");
   return <>
     <Choice legend="Ukuran peta" name="map-size" options={SIZE_IDS.map((id) => ({ id, name: SIZES[id].name, about: SIZES[id].about }))} value={size} disabled={disabled} onPick={(x) => send("mode", rempahMode(x as SizeId, SIZES[x as SizeId].goals[0], extra))} />
-    <Choice legend="Target" name="map-goal" options={[...goals].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => send("mode", rempahMode(size, Number(x), extra))} />
+    <Choice legend="Target" name="map-goal" options={[...goals].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: extra.team ? `Tim berdua butuh ${teamGoal(n, 2)} poin${SIZES[size].seats > 4 ? `, tim bertiga ${teamGoal(n, 3)} poin` : ""}.` : about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => send("mode", rempahMode(size, Number(x), extra))} />
     <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={(id) => send("mode", rempahMode(size, goal, { ...extra, [id]: !extra[id as keyof Extra] }))} rules={[
       { id: "events", name: "Peristiwa", on: extra.events, ...EXTRA_ART.events, about: `Tiap ${HAP_EVERY} putaran ada kejadian untuk semua orang, seperti badai atau pasar malam. Diumumkan satu putaran sebelumnya.` },
       { id: "quests", name: "Misi rahasia", on: extra.quests, ...EXTRA_ART.quests, about: `Tiap pemain dapat satu misi berbeda yang dirahasiakan. Yang menuntaskannya dapat ${QUEST_POINTS} poin.` },
+      { id: "team", name: "Main tim", on: extra.team, ...EXTRA_ART.team, about: `${SIZES[size].seats > 4 ? "2 lawan 2 atau 3 lawan 3" : "2 lawan 2"}. Poin digabung, dan tiap giliran boleh mengirim sampai ${SEND_MAX} barang ke teman.` },
     ]} />
+    {extra.team && <Pairs view={view} disabled={disabled} mix />}
+  </>;
+}
+
+/** Perang Kapal: mode, dan senjata khusus yang boleh dipakai */
+function FleetPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
+  const k = readKapal(mode), g = GAMES.find((x) => x.id === "kapal")!;
+  return <>
+    <Choice legend={g.modeLabel!} name="mode" options={g.modes!} value={k.mode} disabled={disabled} onPick={(x) => send("mode", kapalMode(x as typeof k.mode, k.arms))} />
+    <RuleTiles legend="Senjata khusus" disabled={disabled} onFlip={(id) => send("mode", kapalMode(k.mode, ARMS.map((a) => a.id).filter((a) => k.arms.includes(a) !== (a === id))))} rules={ARMS.map((a) => ({ id: a.id, name: a.name, on: k.arms.includes(a.id), ...ARM_ART[a.id], about: `${a.about} Sekali pakai untuk tiap pemain.` }))} />
+  </>;
+}
+
+const RACKS: Option[] = [
+  { id: "8", name: "8-Ball", about: "Habiskan tujuh bola kelompokmu, lalu masukkan bola 8." },
+  { id: "9", name: "9-Ball", about: "Lebih cepat. Selalu kena angka terkecil duluan, dan siapa pun yang memasukkan bola 9 menang." },
+];
+const SETS: Option[] = BEST.map((n) => ({ id: `${n}`, name: n === 1 ? "Satu babak" : `Best of ${n}`, about: n === 1 ? "Sekali main, langsung ketahuan pemenangnya." : `Duluan menang ${(n + 1) / 2} babak.` }));
+function PoolPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
+  const now = readPool(mode), pick = (x: Partial<typeof now>) => send("mode", poolMode({ ...now, ...x })), [guide, setGuide] = useState(false);
+  return <>
+    <Choice legend="Permainan" name="rack" options={RACKS} value={now.nine ? "9" : "8"} disabled={disabled} onPick={(x) => pick({ nine: x === "9" })} />
+    <Choice legend="Babak" name="sets" options={SETS} value={`${now.bestOf}`} disabled={disabled} onPick={(x) => pick({ bestOf: Number(x) })} />
+    <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={() => pick({ magic: !now.magic })} rules={[{ id: "magic", name: "Bola kacau", on: now.magic, ...POOL_ART, about: "Beberapa bola punya efek sendiri: ada yang meledak, berat, licin, memantul, pindah sendiri, dan ada yang memberi hadiah." }]} />
+    <button type="button" className="link guide-link" onClick={() => setGuide(true)}>Lihat semua bola kacau</button>
+    {guide && <MagicGuide onClose={() => setGuide(false)} />}
+  </>;
+}
+function UlarPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
+  const on = mode === "kartu", [guide, setGuide] = useState(false);
+  return <>
+    <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={() => send("mode", on ? "biasa" : "kartu")} rules={[{ id: "kartu", name: "Kartu iseng", on, ...ISENG_ART.tukar, about: "Tiap pemain pegang kartu untuk menolong diri atau mengerjai lawan, seperti tukar posisi dan pasang ular kecil. Petak kado memberi kartu baru." }]} />
+    <button type="button" className="link guide-link" onClick={() => setGuide(true)}>Lihat semua kartu iseng</button>
+    {guide && <IsengGuide onClose={() => setGuide(false)} />}
   </>;
 }
 
@@ -283,7 +330,7 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
       <BotPicker view={view} disabled={disabled} />
       {g.id === "catur" && <Choice legend="Waktu" name="pace" options={PACES} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
       {guide && g.id === "rempah" && <RempahGuide {...readRempah(view.mode)} onClose={() => setGuide(false)} />}
-      {g.id === "rempah" && <MapPicker mode={view.mode} disabled={disabled} />}
+      {g.id === "rempah" && <MapPicker view={view} disabled={disabled} />}
       {g.id === "juragan" && <button className="link guide-link" onClick={() => setGuide(true)}>Lihat semua kartu dan efeknya</button>}
       {guide && g.id === "juragan" && <CardGuide theme={view.mode.split("-")[0] as ThemeId} onClose={() => setGuide(false)} />}
       {guide && g.id === "mahjong" && <MahjongGuide onClose={() => setGuide(false)} />}
@@ -299,16 +346,21 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
         <Choice legend="Waktu ngobrol tiap siang" name="talk" options={TALKS} value={talk} disabled={disabled} onPick={(x) => send("mode", `${set}-${x}`)} />
         <p className="muted bot-note">Paling seru dengan sesama orang. Bot bisa ikut mengisi kursi, tapi tidak bisa membaca obrolan.</p>
       </>)(view.mode.split("-"))}
-      {g.id === "gambar" && (([rounds, seconds]) => <>
+      {g.id === "gambar" && (({ rounds, seconds, dares }) => <>
         <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>
         {guide && <GambarGuide onClose={() => setGuide(false)} />}
-        <Choice legend="Lama main" name="rounds" options={DRAWS} value={rounds} disabled={disabled} onPick={(x) => send("mode", `${x}-${seconds}`)} />
-        <Choice legend="Waktu menggambar" name="seconds" options={PENS} value={seconds} disabled={disabled} onPick={(x) => send("mode", `${rounds}-${x}`)} />
+        <Choice legend="Lama main" name="rounds" options={DRAWS} value={`${rounds}`} disabled={disabled} onPick={(x) => send("mode", gambarMode(x, seconds, dares))} />
+        <Choice legend="Waktu menggambar" name="seconds" options={PENS} value={`${seconds}`} disabled={disabled} onPick={(x) => send("mode", gambarMode(rounds, x, dares))} />
+        <RuleTiles legend="Tantangan acak" disabled={disabled} rules={DARE_IDS.map((id) => ({ id, on: dares.includes(id), ...DARES[id] }))} onFlip={(id) => send("mode", gambarMode(rounds, seconds, dares.includes(id as DareId) ? dares.filter((d) => d !== id) : [...dares, id as DareId]))} />
+        {dares.length > 0 && <p className="muted bot-note">{dares.length > 1 ? "Tiap gambar dapat salah satu tantangan yang menyala, diundi sebelum memilih kata." : "Tantangan ini berlaku untuk semua gambar."}</p>}
         <p className="muted bot-note">Paling seru dengan sesama orang. Bot menggambar dari koleksi yang sudah jadi, dan menebak dari jumlah huruf.</p>
-      </>)(view.mode.split("-"))}
+      </>)(readGambar(view.mode))}
       {g.id === "satu" && <UnoPicker mode={view.mode} disabled={disabled} />}
+      {g.id === "pool" && <PoolPicker mode={view.mode} disabled={disabled} />}
+      {g.id === "ular" && <UlarPicker mode={view.mode} disabled={disabled} />}
       {g.id === "bola" && <MatchPicker mode={view.mode} disabled={disabled} />}
-      {g.modes && <Choice legend={g.modeLabel!} name="mode" options={g.modes} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
+      {g.id === "kapal" && <FleetPicker mode={view.mode} disabled={disabled} />}
+      {g.modes && g.id !== "kapal" && <Choice legend={g.modeLabel!} name="mode" options={g.modes} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
     </>
   );
 }

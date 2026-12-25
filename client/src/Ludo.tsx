@@ -4,6 +4,7 @@ import { Die } from "./Die";
 import { act } from "./net";
 import type { LudoStage } from "./ludo3d";
 import { useStage } from "./useStage";
+import { dieOf, wornBy } from "./worn";
 import { calm, Frame, lastLine, presence, schedule, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
 import { RollButton } from "./RollButton";
 import { play as sound } from "./sound";
@@ -81,7 +82,7 @@ export function Ludo({ view, game }: { view: RoomView; game: LudoView }) {
     return { p, k, many, x: x + 0.5 + (many ? ((n % 2) - 0.5) * 0.42 : 0), y: y + 0.5 + (many ? (Math.floor(n / 2) - (same.length > 2 ? 0.5 : 0)) * 0.42 : 0), can: p.id === view.you && movable.includes(k) };
   });
   const { canvas, stage, flat } = useStage<LudoStage>(() => import("./ludo3d").then((m) => (el, giveUp) => m.ludo3d(el, (g) => paintBoard(g, turn, game.players.map((p) => p.color)), calm(), giveUp)));
-  const scene = { die: die ?? 1, rolling, pawns: spots.map((s) => ({ key: `${s.p.id}/${s.k}`, color: s.p.color, x: s.x, y: s.y, can: s.can, small: s.many })) };
+  const scene = { die: die ?? 1, rolling, dieSkin: dieOf(view), pawns: spots.map((s) => ({ key: `${s.p.id}/${s.k}`, color: s.p.color, x: s.x, y: s.y, can: s.can, small: s.many, skin: wornBy(view, s.p.id, "pion") })) };
   const ready = !!stage.current;
   useEffect(() => stage.current?.draw(scene), [JSON.stringify(scene), ready]);
   const solid = (

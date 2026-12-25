@@ -1,7 +1,7 @@
 // Tipe yang dipakai bersama server dan client (client hanya import type).
 import type { BotLevel } from "./bots.js";
 import type { ActionId, ThemeId } from "./juragan-data.js";
-import type { ArtOp } from "./gambar-data.js";
+import type { ArtOp, Dare } from "./gambar-data.js";
 import type { Outfit, Prize } from "./kosmetik-data.js";
 import type { Role } from "./werewolf-data.js";
 import type { Ship } from "./kapal-map.js";
@@ -103,6 +103,8 @@ export type GameEvent =
   | { t: "place"; p: string; take: boolean }
   /** Perang Kapal: tembakan p ke laut lawan */
   | { t: "fire"; p: string; at: number; hit: boolean }
+  /** Perang Kapal: senjata khusus p ke laut lawan. spot = titik sasarannya. Hasil radar tidak ikut di sini, cuma ada di `seen` pemiliknya */
+  | { t: "arm"; p: string; arm: Arm; spot: number; at: { at: number; hit: boolean }[] }
   /** Halma: lubang yang diinjak pion, termasuk asalnya */
   | { t: "leap"; p: string; pawn: number; path: number[] }
   | { t: "discard"; p: string; tile: MjTile }
@@ -124,10 +126,14 @@ export type GameEvent =
   | { t: "hop"; p: string; from: number; die: number }
   /** Naik tangga atau turun lewat ular */
   | { t: "slide"; p: string; from: number; to: number }
+  /** Kartu iseng Ular Tangga. q = yang dikerjai, n = petak yang dipasangi atau angka dadu yang dipilih */
+  | { t: "iseng"; p: string; card: IsengId; q: string; n: number }
+  /** Pion digeser lurus ke petak lain, dan pemain mendapat kartu dari petak kado */
+  | { t: "geser"; p: string; from: number; to: number } | { t: "kado"; p: string }
   /** Client memutar ulang tendangan ini dengan simulate() dari pitch.ts */
-  | { t: "kick"; p: string; disc: number; vx: number; vy: number; from: number[]; no: number }
+  | { t: "kick"; p: string; disc: number; vx: number; vy: number; from: number[]; no: number; /** Bola kacau yang masih berefek di sodokan ini */ magic?: Magic; /** Bola hantu pindah ke sini sesudahnya */ hantu?: { ball: number; x: number; y: number } }
   /** Sodokan billiard; diputar ulang dengan simulate() dari table8.ts */
-  | { t: "shot"; p: string; vx: number; vy: number; /** Titik sodok, lihat Spin di table8.ts */ sx: number; sy: number; from: number[]; no: number };
+  | { t: "shot"; p: string; vx: number; vy: number; /** Titik sodok, lihat Spin di table8.ts */ sx: number; sy: number; from: number[]; no: number; /** Bola kacau yang masih berefek di sodokan ini */ magic?: Magic; /** Bola hantu pindah ke sini sesudahnya */ hantu?: { ball: number; x: number; y: number } };
 
 /** a di kiri, b di kanan */
 export interface Domino { id: string; a: number; b: number }
@@ -380,6 +386,7 @@ export interface XoxView extends BaseView {
   fading: [number, number] | null;
 }
 
+export type IsengId = "tukar" | "pasang" | "kebal" | "pilih" | "dorong" | "tidur" | "dobel";
 export interface UlarView extends BaseView {
   kind: "ular";
   die: number | null;
@@ -387,6 +394,20 @@ export interface UlarView extends BaseView {
   jumps: { from: number; to: number }[];
   players: { id: string; pos: number }[];
   canRoll: boolean;
+  /** Hanya di mode kartu iseng, lihat ular-kartu.ts */
+  iseng: IsengView | null;
+}
+export interface IsengView {
+  /** Kartumu sendiri; milik orang lain hanya jumlahnya */
+  hand: IsengId[];
+  players: { id: string; cards: number; kebal: boolean; tidur: boolean }[];
+  /** Kepala ular kecil yang dipasang pemain */
+  traps: number[];
+  gifts: number[];
+  /** Boleh memainkan kartu sekarang */
+  canPlay: boolean;
+  /** Lemparan berikutnya digandakan */
+  dobel: boolean;
 }
 
 export interface BolaView extends BaseView {
@@ -410,6 +431,9 @@ export interface BolaView extends BaseView {
   left: number;
 }
 
+export type MagicId = "bom" | "berat" | "licin" | "karet" | "hantu" | "emas";
+/** Bola nomor berapa punya efek apa */
+export type Magic = Record<number, MagicId>;
 export interface PoolView extends BaseView {
   kind: "pool";
   ids: string[];
@@ -422,6 +446,11 @@ export interface PoolView extends BaseView {
   hand: "dapur" | "bebas" | null;
   /** Bola yang boleh disentuh duluan */
   targets: number[];
+  nine: boolean;
+  /** 9-ball: bola yang sudah dimasukkan tiap pemain di babak ini */
+  got: number[];
+  /** Mode kacau: jenis tiap bola menurut nomornya */
+  magic: Magic | null;
   sets: number[];
   bestOf: number;
   round: number;
@@ -545,15 +574,19 @@ export interface RempahView extends BaseView {
   players: { id: string; goods: number; coins: number; cards: number; guards: number; points: number; bonus: number; length: number; longest: boolean; admiral: boolean; /** Misinya, terbuka begitu tuntas atau permainan selesai */ quest: { id: QuestId; done: boolean } | null; /** Banyaknya barang yang masih harus dibuang */ owes: number }[];
   hand: Goods;
   cards: { id: CardId; ready: boolean }[];
-  /** Poin dari kartu pusakamu */
+  /** Poin dari kartu pusakamu, dan milik teman setim */
   secret: number;
   /** Berapa barang sejenis untuk 1 barang lain di pasar */
   rates: Goods;
   /** Tempat yang sah, walau barangnya belum cukup */
   spots: { town: number[]; city: number[]; route: number[] };
-  can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean };
+  can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean; /** Mengirim barang ke teman setim */ send: boolean };
   /** Aturan tambahan di ronde ini */
   extra: Extra;
+  /** Mode tim: teman setimmu, dengan isi tangan, kartu, dan misinya. Pemain ke-i ada di tim i % 2. Kosong kalau main sendiri-sendiri */
+  mates: { id: string; goods: Goods; cards: CardId[]; quest: { id: QuestId; have: number; n: number; done: boolean } | null }[];
+  /** Semua yang menang; satu orang kalau bukan mode tim */
+  winners: string[];
   /** Peristiwa yang sedang berlaku, dan yang sudah diumumkan untuk putaran depan */
   now: Hap | null; next: Hap | null;
   /** Misi rahasiamu */
@@ -613,6 +646,8 @@ export interface GambarView extends BaseView {
   round: number; rounds: number;
   /** Nomor gambar, dan banyaknya goresan yang sudah tercatat di server */
   pic: number;
+  /** Tantangan untuk gambar ini, terbuka untuk semua */
+  dare: Dare | null;
   /** Tiga pilihan kata, hanya untuk yang menggambar */
   choices: string[];
   /** Kata lengkap: untuk yang menggambar, yang sudah menebak benar, dan semua orang setelah waktunya habis */
@@ -653,6 +688,7 @@ export interface CaturView extends BaseView {
 }
 
 export type KapalMode = "beruntun" | "klasik" | "salvo";
+export type Arm = "radar" | "bom" | "torpedo";
 export interface KapalView extends BaseView {
   kind: "kapal";
   mode: KapalMode;
@@ -660,7 +696,11 @@ export interface KapalView extends BaseView {
   /** Banyaknya petak yang harus dipilih di giliran ini */
   rounds: number;
   /** Laut tiap pemain. shots = tembakan lawan ke sana; spot null = letaknya masih rahasia */
-  players: { id: string; ready: boolean; shots: { at: number; hit: boolean }[]; ships: { spot: Ship | null; sunk: boolean }[] }[];
+  players: { id: string; ready: boolean; shots: { at: number; hit: boolean }[]; ships: { spot: Ship | null; sunk: boolean }[]; /** Senjata khusus yang belum dipakai */ arms: Arm[] }[];
+  /** Senjata khusus yang dipakai di ronde ini */
+  arms: Arm[];
+  /** Hasil radarmu di laut lawan */
+  seen: { at: number; ship: boolean }[];
 }
 
 /** Satu tagihan atau serangan yang menunggu jawaban */

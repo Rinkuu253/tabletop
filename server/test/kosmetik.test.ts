@@ -47,6 +47,7 @@ describe("rumus poin", () => {
     expect(pointsFor(20, 10 * 60_000, 2, 0)).toBe(60);
     expect(pointsFor(20, 1e9, 2, 0)).toBe(60);
   });
+  it("mode billiard baru ikut jumlah babaknya", () => expect(["bo1", "9-bo3", "9k-bo5"].map((m) => minutesOf("pool", m))).toEqual([10, 20, 30]));
   it("semua game dan mode punya lama yang masuk akal", () => {
     for (const [id, g] of Object.entries(GAMES)) for (const m of g.modes.length ? g.modes : [""]) expect(minutesOf(id as GameId, m), `${id} ${m}`).toBeGreaterThanOrEqual(5);
   });

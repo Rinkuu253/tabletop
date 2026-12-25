@@ -1,5 +1,6 @@
 // Ular tangga dengan papan acak: jumlah, letak, dan arah ular serta tangga berbeda tiap ronde.
 // Petak 1-100 berkelok dari kiri bawah; 0 = belum masuk papan.
+import type { BotLevel } from "./bots.js";
 import { need, say, type Game, type Rng } from "./game.js";
 import type { GameEvent, UlarView } from "./protocol.js";
 
@@ -69,12 +70,12 @@ export class Ular implements Game {
   pauseMs = 0;
   readonly jumps: Jump[];
   readonly players: { id: string; pos: number }[];
-  readonly clockMs = 15_000;
-  private sixes = 0;
+  readonly clockMs: number = 15_000;
+  protected sixes = 0;
   /** Sudah sampai 100; hasilnya diumumkan setelah pionnya selesai berjalan di layar */
-  private done = false;
+  protected done = false;
 
-  constructor(ids: string[], first: number, private rng: Rng, jumps?: Jump[]) {
+  constructor(ids: string[], first: number, protected rng: Rng, jumps?: Jump[]) {
     need(ids.length >= 2 && ids.length <= 6, "Ular tangga untuk 2-6 pemain");
     this.players = ids.map((id) => ({ id, pos: 0 }));
     this.cur = first % ids.length;
@@ -86,36 +87,43 @@ export class Ular implements Game {
   act(id: string, m: any): GameEvent[] {
     need(this.actors.includes(id), "Belum giliran kamu");
     need(m?.t === "roll", "Lempar dadu dulu");
-    const me = this.players[this.cur], from = me.pos;
     this.seq++;
-    const d = (this.die = 1 + Math.floor(this.rng() * 6));
-    const at = land(from, d);
-    const ev: GameEvent[] = [{ t: "die", p: id, n: d }, { t: "hop", p: id, from, die: d }];
-    this.lagMs = 550 + d * 170;
-    me.pos = at;
-    if (from + d > END) ev.push(say("{p} kelebihan, mundur lagi", id));
-    const j = this.jumps.find((x) => x.from === at);
-    if (j) {
-      me.pos = j.to;
-      ev.push(say(j.to > at ? `{p} naik tangga ke ${j.to}` : `{p} digigit ular, turun ke ${j.to}`, id), { t: "slide", p: id, from: at, to: j.to });
-      this.lagMs += 1000;
-    }
+    const d = 1 + Math.floor(this.rng() * 6);
+    return this.go(d, d);
+  }
+  /** Dadunya d, majunya `steps` petak */
+  protected go(d: number, steps: number): GameEvent[] {
+    const me = this.players[this.cur], id = me.id, from = me.pos, at = land(from, steps);
+    this.die = d;
+    const ev: GameEvent[] = [{ t: "die", p: id, n: d }, { t: "hop", p: id, from, die: steps }];
+    this.lagMs = 550 + steps * 170;
+    if (from + steps > END) ev.push(say("{p} kelebihan, mundur lagi", id));
+    this.arrive(this.cur, at, ev);
     if (me.pos === END) {
       this.done = true;
       this.pauseMs = this.lagMs + 300;
       return ev;
     }
     if (d === 6 && ++this.sixes < 3) ev.push(say("{p} dapat 6, lempar lagi", id));
-    else { this.sixes = 0; this.cur = (this.cur + 1) % this.players.length; }
+    else { this.sixes = 0; this.pass(ev); }
     return ev;
   }
+  /** Pemain k berhenti di petak itu: naik tangga atau digigit ular kalau ada */
+  protected arrive(k: number, at: number, ev: GameEvent[]) {
+    const p = this.players[k], j = this.jumps.find((x) => x.from === at);
+    p.pos = j?.to ?? at;
+    if (!j) return;
+    ev.push(say(j.to > at ? `{p} naik tangga ke ${j.to}` : `{p} digigit ular, turun ke ${j.to}`, p.id), { t: "slide", p: p.id, from: at, to: j.to });
+    this.lagMs += 1000;
+  }
+  protected pass(_ev: GameEvent[]) { this.cur = (this.cur + 1) % this.players.length; }
   step(): GameEvent[] {
     this.seq++;
     this.winner = this.turn;
     return [{ t: "win", p: this.turn }];
   }
-  timeout(id: string) { return this.act(id, { t: "roll" }); }
-  bot(id: string) { return this.timeout(id); }
+  timeout(id: string): GameEvent[] { return this.act(id, { t: "roll" }); }
+  bot(id: string, _level?: BotLevel): GameEvent[] { return this.timeout(id); }
   seat(id: string) {
     const p = this.players.find((x) => x.id === id);
     return { cards: 0, called: false, score: p ? `petak ${p.pos}` : "" };
@@ -123,7 +131,7 @@ export class Ular implements Game {
   view(id: string): Omit<UlarView, "remainingMs" | "totalMs"> {
     return {
       kind: "ular", turn: this.done && !this.winner ? "" : this.turn, winner: this.winner, die: this.die, jumps: this.jumps, players: this.players,
-      canRoll: this.actors.includes(id),
+      canRoll: this.actors.includes(id), iseng: null,
     };
   }
 }

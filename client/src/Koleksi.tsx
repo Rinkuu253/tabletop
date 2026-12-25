@@ -168,7 +168,14 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Tombol pembuka koleksi, dengan poinnya kalau sudah diketahui */
+/** Tombol di halaman depan. Baru muncul kalau server memang menyimpan koleksi */
+export function KoleksiDoor() {
+  const k = useKoleksi();
+  useEffect(() => { refresh().catch(() => { /* tanpa internet, atau koleksinya belum dinyalakan */ }); }, []);
+  return k && <KoleksiButton>{k.points >= CASE_PRICE ? "Koleksi, ada peti yang bisa dibuka" : "Koleksi dan peti"}</KoleksiButton>;
+}
+
+/** Tombol pembuka koleksi */
 export function KoleksiButton({ children = "Koleksi", className = "btn" }: { children?: string; className?: string }) {
   const [open, setOpen] = useState(false);
   return <><button type="button" className={className} onClick={() => setOpen(true)}>{children}</button>{open && <Koleksi onClose={() => setOpen(false)} />}</>;

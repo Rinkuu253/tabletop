@@ -57,14 +57,19 @@ export const SIZES: Record<SizeId, Size> = {
 };
 export const SIZE_IDS = Object.keys(SIZES) as SizeId[];
 /** Aturan tambahan yang boleh dinyalakan host */
-export interface Extra { events: boolean; quests: boolean }
-export const PLAIN: Extra = { events: false, quests: false };
-/** Mode di lobby: ukuran, target poin, lalu huruf aturan tambahan. "sedang-10", atau "besar-14-pm" dengan peristiwa dan misi */
-export const rempahMode = (size: SizeId, goal: number, x: Extra = PLAIN) => `${size}-${goal}${x.events || x.quests ? `-${x.events ? "p" : ""}${x.quests ? "m" : ""}` : ""}`;
-export const REMPAH_MODES = [false, true].flatMap((quests) => [false, true].flatMap((events) => [...SIZE_IDS].sort((a, b) => Number(b === "sedang") - Number(a === "sedang")).flatMap((s) => SIZES[s].goals.map((g) => rempahMode(s, g, { events, quests })))));
+export interface Extra { events: boolean; quests: boolean; /** Dua tim, duduk selang-seling */ team: boolean }
+export const PLAIN: Extra = { events: false, quests: false, team: false };
+/** Target poin gabungan satu tim yang isinya n orang */
+export const teamGoal = (goal: number, n: number) => Math.round(goal * (n > 2 ? 2.4 : 1.7));
+/** Paling banyak barang yang dikirim ke teman setim dalam satu giliran */
+export const SEND_MAX = 3;
+/** Mode di lobby: ukuran, target poin, lalu huruf aturan tambahan. "sedang-10", atau "besar-14-pmt" dengan peristiwa, misi, dan tim */
+export const rempahMode = (size: SizeId, goal: number, x: Extra = PLAIN) => { const keys = `${x.events ? "p" : ""}${x.quests ? "m" : ""}${x.team ? "t" : ""}`; return `${size}-${goal}${keys && `-${keys}`}`; };
+const ONOFF = [false, true];
+export const REMPAH_MODES = ONOFF.flatMap((team) => ONOFF.flatMap((quests) => ONOFF.flatMap((events) => [...SIZE_IDS].sort((a, b) => Number(b === "sedang") - Number(a === "sedang")).flatMap((s) => SIZES[s].goals.map((g) => rempahMode(s, g, { events, quests, team }))))));
 export function readRempah(mode: string): { size: SizeId; goal: number; extra: Extra } {
   const [size, goal, keys = ""] = (REMPAH_MODES.includes(mode) ? mode : REMPAH_MODES[0]).split("-");
-  return { size: size as SizeId, goal: Number(goal), extra: { events: keys.includes("p"), quests: keys.includes("m") } };
+  return { size: size as SizeId, goal: Number(goal), extra: { events: keys.includes("p"), quests: keys.includes("m"), team: keys.includes("t") } };
 }
 
 export interface Cell { x: number; y: number; verts: number[]; edges: number[]; /** Petak yang berbagi sisi */ near: number[] }

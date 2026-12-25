@@ -12,7 +12,9 @@ const clientDir = path.resolve(import.meta.dirname, "../../client/dist");
 
 const store = await Store.open(process.env.DATA_DIR);
 useStore(store);
-useDompet(store?.dompet ?? null);
+// Tanpa volume, koleksi semua orang hilang tiap deploy. Jadi fiturnya baru menyala setelah volumenya terpasang; KOSMETIK=1 memaksanya untuk mencoba di komputer sendiri
+const dompet = store && (store.kind === "volume" || process.env.KOSMETIK === "1") ? store.dompet : null;
+useDompet(dompet);
 /** Nama file utama halaman; browser yang kembali setelah deploy membandingkannya dengan miliknya */
 const web = existsSync(clientDir) ? /\/assets\/index-[\w-]+\.js/.exec(readFileSync(path.join(clientDir, "index.html"), "utf8"))?.[0] ?? null : null;
 
@@ -22,7 +24,7 @@ const server = new Server({
   transport: new WebSocketTransport({ pingInterval: 10_000, pingMaxRetries: 3, maxPayload: 4 * 1024 }),
   express: (app) => {
     app.disable("x-powered-by");
-    app.get("/health", (_req, res) => { res.json({ ok: true, simpan: store?.kind ?? "tidak" }); });
+    app.get("/health", (_req, res) => { res.json({ ok: true, simpan: store?.kind ?? "tidak", koleksi: !!dompet }); });
     // Dipakai halaman undangan dan tombol "Kembali ke meja"; client bisa ada di domain lain
     app.get("/meja/:code", (req, res) => {
       const room = matchMaker.getLocalRoomById(req.params.code) as CardRoom | undefined;
@@ -32,7 +34,7 @@ const server = new Server({
         wait: !room && !!store?.has(req.params.code),
       });
     });
-    app.post("/koleksi", express.text({ limit: "1kb" }), koleksi(store?.dompet ?? null));
+    app.post("/koleksi", express.text({ limit: "1kb" }), koleksi(dompet));
     if (!existsSync(clientDir)) return;
     app.use("/assets", express.static(path.join(clientDir, "assets"), { immutable: true, maxAge: "1y" }));
     // Saat deploy, container lama bisa kebagian permintaan file baru. Tanpa no-store, Cloudflare menyimpan 404-nya berjam-jam dan situs jadi kosong

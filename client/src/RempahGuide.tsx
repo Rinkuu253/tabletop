@@ -1,6 +1,6 @@
 // Panduan Jalur Rempah. Angkanya diambil dari server/src/rempah-map.ts supaya tidak pernah beda dengan aturannya.
 import { useState, type ReactNode } from "react";
-import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GOODS, GUARD_MIN, HAP_EVERY, HAP_IDS, hapAbout, hapName, LONG_MIN, PLAIN, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GOODS, GUARD_MIN, HAP_EVERY, HAP_IDS, hapAbout, hapName, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
 import { Pic } from "./RempahKabar";
 import { GoodIcon, hex, Kepeng, Pile, Pirate, Route, Tile, Token, Town } from "./rempahart";
@@ -19,9 +19,9 @@ const Sample = ({ children, w, h, label }: { children: ReactNode; w: number; h: 
 const Point = ({ n, children }: { n: number; children: ReactNode }) => <tr><td>{children}</td><td>{n}</td></tr>;
 
 const TABS: { id: string; name: string; body: (goal: number, size: SizeId, extra: Extra) => ReactNode }[] = [
-  { id: "dasar", name: "Dasar", body: (goal) => <>
+  { id: "dasar", name: "Dasar", body: (goal, _, extra) => <>
     <h3>Tujuan</h3>
-    <p>Kamu pedagang yang membangun jaringan kampung di tanah rempah. Yang duluan mencapai <b>{goal} poin</b> di gilirannya sendiri menang.</p>
+    <p>Kamu pedagang yang membangun jaringan kampung di tanah rempah. Yang duluan mencapai <b>{goal} poin</b> di gilirannya sendiri menang.{extra.team && " Di mode tim, poin satu tim digabung dan targetnya lebih tinggi. Lihat bab Tambahan."}</p>
     <h3>Dari mana barang datang</h3>
     <Sample w={5.2} h={3.5} label="Tiga petak dengan satu kampung di titik pertemuannya">
       <polygon points={hex(1.7, 1.15, 1)} className="rp-sand" /><polygon points={hex(1.7 + H * 2, 1.15, 1)} className="rp-sand" />
@@ -116,7 +116,16 @@ const TABS: { id: string; name: string; body: (goal: number, size: SizeId, extra
     <dl>{(Object.keys(CARDS) as CardId[]).map((c) => <div className="g-row" key={c}><dt>{CARDS[c].name}</dt><dd>{CARDS[c].about} <small className="muted">{cardCount(c, size)} lembar</small></dd></div>)}</dl>
   </> },
   { id: "tambahan", name: "Tambahan", body: (_, size, extra) => <>
-    <p>Dua aturan ini bisa dinyalakan host di lobby. Di meja ini peristiwa <b>{extra.events ? "menyala" : "mati"}</b> dan misi rahasia <b>{extra.quests ? "menyala" : "mati"}</b>.</p>
+    <p>Tiga aturan ini bisa dinyalakan host di lobby. Di meja ini mode tim <b>{extra.team ? "menyala" : "mati"}</b>, peristiwa <b>{extra.events ? "menyala" : "mati"}</b>, dan misi rahasia <b>{extra.quests ? "menyala" : "mati"}</b>.</p>
+    <h3>Mode tim</h3>
+    <p>Berempat jadi 2 lawan 2, berenam jadi 3 lawan 3. Teman setim duduk selang-seling, jadi gilirannya bergantian dengan lawan.</p>
+    <ul>
+      <li>Poin satu tim digabung. Di peta {SIZES[size].name} dengan target biasa, 2 lawan 2 butuh {teamGoal(SIZES[size].goals[0], 2)} poin{SIZES[size].seats > 4 && ` dan 3 lawan 3 butuh ${teamGoal(SIZES[size].goals[0], 3)} poin`}.</li>
+      <li>Tim menang di giliran salah satu anggotanya.</li>
+      <li>Sekali tiap giliran kamu boleh mengirim sampai {SEND_MAX} barang ke teman, gratis. Tekan <b>Tukar</b>, lalu <b>Kirim ke teman</b>.</li>
+      <li>Kalian saling melihat isi tangan, kartu, dan misi. Tekan <b>Timmu</b> di atas papan.</li>
+      <li>Perompak dan Upeti tidak merampas teman, dan kampung teman tidak memutus jalurmu.</li>
+    </ul>
     <h3>Peristiwa</h3>
     <p>Mulai putaran ke-{HAP_EVERY}, tiap {HAP_EVERY} putaran ada satu kejadian yang berlaku untuk semua orang selama satu putaran penuh. Diumumkan satu putaran sebelumnya, jadi kamu bisa bersiap.</p>
     <ul className="rp-kabar-list">{HAP_IDS.map((id) => { const h = { id, good: id === "musim" ? 3 : id === "kemarau" ? 2 : -1 }; return <li key={id}><Pic hap={id} /><div><b>{hapName(h)}</b><p>{hapAbout(h)}{h.good >= 0 && " Barangnya diacak."}</p></div></li>; })}</ul>
