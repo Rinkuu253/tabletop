@@ -1,6 +1,6 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, **Nasi Padang** (pilih hidangan, geser bakinya), dan **Juragan Permata** (kumpulkan permata, buat perhiasan). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, **Nasi Padang** (pilih hidangan, geser bakinya), **Juragan Permata** (kumpulkan permata, buat perhiasan), dan **Kereta Nusantara** (bangun jalur antar kota). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - **Main sendiri** (`/sendiri`), dibuat untuk HP dan satu tangan: **2048**, **Susun Balok**, **Tebak Kata**, **Ular**, **Solitaire**, **Sudoku**, **Penyapu Ranjau**, **Sortir Warna**, **Menara Kartu**, dan **Turun Gua**. Langsung main tanpa meja, progres dan rekornya disimpan di perangkat, dan tetap bisa dibuka tanpa internet setelah sekali berkunjung
 - Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Kartu Receh 10, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
@@ -92,6 +92,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/padang.ts`, `padang-cards.ts` | Aturan, bot, dan hitungan piring Nasi Padang (dipakai client juga). Layarnya `client/src/Padang.tsx`, gambarnya `padangart.tsx`, panduannya `PadangGuide.tsx`, gayanya `padang.css` |
 | `server/src/bohong.ts`, `bohong-cards.ts` | Aturan dan bot Bohong Dong, dan isi kotak bekalnya. Layarnya `client/src/Bohong.tsx`, gambarnya `bohongart.tsx` |
 | `server/src/receh.ts`, `receh-cards.ts` | Aturan dan bot Kartu Receh; kalimat ada di `PROMPTS` dan jawabannya di `ANSWERS`. Layarnya `client/src/Receh.tsx`. Panduan ketiga game ini di `client/src/PasarGuides.tsx` |
+| `server/src/kereta.ts`, `kereta-map.ts` | Kereta Nusantara: aturan dan bot; peta, jalur, rute, dan hitungannya (dipakai server dan client). Layarnya `client/src/Kereta.tsx`, gambarnya `keretaart.tsx`, panduannya `KeretaGuide.tsx`, gayanya `kereta.css` |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
 | `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `juragan3d.ts`, `useStage.ts` | Panggung 3D tiap game; dadu dan pion bersama ada di `pieces3d.ts`. Hanya digambar saat ada yang bergerak |
@@ -436,3 +437,16 @@ Game menyambung ubin; tema, isi ubin, angka, dan gambarnya bikinan sendiri. 2-5 
 - 5 pion per tim. Bergantian menyentil satu pion sendiri: tarik ke belakang, lepas. 25 detik per giliran. Tenaganya melengkung: setengah tarikan baru sekitar 19%.
 - Sebelum pertandingan, kedua pemain menyusun formasi bersamaan (45 detik). Habis gol semua kembali ke susunan itu. Hanya di wilayah sendiri, lingkaran tengah kosong, paling banyak 2 pion di kotak penalti. Susunan lawan baru terlihat setelah keduanya siap.
 - Host memilih **Best of** 1-9 babak dan **First to** 1-10 gol per babak. Pertandingan berhenti begitu ada yang menang mayoritas babak; babak baru mulai dari 0-0 dan yang menendang duluan bergantian. Yang kebobolan mulai dari tengah. Satu babak dibatasi 20 + 20 x target gol tendangan; setelah itu gol terbanyak menang.
+
+## Aturan Kereta Nusantara
+
+Game orisinal bertema kereta barang; peta, kota, muatan, rute, teks, dan gambarnya bikinan sendiri.
+
+- 2-5 pemain. Poin terbanyak menang. Di awal semua memilih rute rahasia bersamaan, paling sedikit 2 (dari 4; Kilat 3).
+- Tiap giliran pilih satu: ambil semua kartu di satu dari tiga peron (lalu tiap peron bertambah satu, paling banyak 3), ambil 2 kartu tertutup, bangun satu jalur, atau lihat 3 rute baru dan simpan minimal 1.
+- Jalur berwarna dibayar muatan sewarna, abu-abu satu jenis bebas, laut boleh campur tapi satu kartu lebih banyak. Masinis menggantikan apa pun. Poin jalur 1-5 petak: 1, 2, 4, 6, 9.
+- Berempat atau berlima tiap jalur muat dua pemain, yang kedua membayar satu lebih.
+- Dua **pesanan kilat** terbuka: yang duluan menyambung dapat poinnya.
+- Rute rahasia yang tidak tersambung mengurangi poin. Yang cuma kurang satu jalur boleh numpang di jalur lawan dengan bayar 3 poin ke pemiliknya.
+- Bonus keliling wilayah untuk jaringan terluas. Rel tinggal 2 atau kurang membunyikan peluit: putaran itu selesai, lalu satu putaran penuh lagi.
+- Yang jalan ketiga sampai kelima mulai dengan 5 kartu, bukan 4. Di simulasi bot satu permainan 16-23 putaran (Kilat 11-15).

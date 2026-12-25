@@ -27,6 +27,7 @@ const LOUD: [RegExp, string, string][] = [
   [/ membuka bom/, "Bom!", "red"], [/ menjinakkan bom/, "Jinak!", "green"], [/ meledak!/, "Duar!", "red"], [/ meretur kartu/, "Retur!", "violet"], [/ oper shift,/, "Oper shift!", "gold"],
   [/ bilang OGAH /, "Ogah!", "violet"], [/ melengkapi lapak/, "Lengkap!", "gold"], [/ memborong lapak /, "Diborong!", "red"], [/ bikin pasar ramai/, "Pasar ramai!", "gold"],
   [/ memenuhi pesanan/, "Pesanan!", "gold"],
+  [/ merebut pesanan kilat/, "Kilat!", "gold"], [/^Peluit terakhir/, "Peluit terakhir!", "red"],
   [/ menuduh .* bohong!/, "Bohong!", "red"], [/ ketahuan bohong/, "Ketahuan!", "red"], [/ salah tuduh/, "Salah tuduh!", "violet"],
   [/ jalan lagi/, "Jalan lagi!", "blue"], [/ dapat 6 tiga kali/, "Hangus!", "red"],
 ];
@@ -51,6 +52,7 @@ const NOISE: Partial<Record<GameEvent["t"], SoundId>> = { roll: "dice", die: "di
 const BOM_NOISE: Record<Extract<GameEvent, { t: "bom" }>["do"], SoundId> = { play: "card", retur: "shout", open: "flip", tick: "tick", safe: "build", hide: "card", boom: "boom", take: "flip", mix: "dice" };
 const PASAR_NOISE: Record<Extract<GameEvent, { t: "pasar" }>["do"], SoundId | undefined> = { draw: "card", put: "card", bank: "coin", use: "flip", ogah: undefined, pay: "coin" };
 const PERMATA_NOISE: Record<Extract<GameEvent, { t: "permata" }>["do"], SoundId | undefined> = { take: "coin", buy: "build", drop: "card", order: undefined };
+const KERETA_NOISE: Record<Extract<GameEvent, { t: "kereta" }>["do"], SoundId> = { take: "card", deck: "card", rute: "flip", build: "build", order: "coin" };
 const BOHONG_NOISE: Record<Extract<GameEvent, { t: "bohong" }>["do"], SoundId> = { play: "card", open: "flip", take: "dice", clear: "flip" };
 const soundOf = (e: GameEvent, view: RoomView): SoundId | undefined => {
   if (e.t === "win" && view.game?.kind === "werewolf") return view.game.winners.includes(view.you) ? "win" : "lose";
@@ -58,6 +60,7 @@ const soundOf = (e: GameEvent, view: RoomView): SoundId | undefined => {
   if (e.t === "win") return e.p === view.you ? "win" : "lose";
   if (e.t === "pasar") return PASAR_NOISE[e.do];
   if (e.t === "permata") return PERMATA_NOISE[e.do];
+  if (e.t === "kereta") return KERETA_NOISE[e.do];
   if (e.t === "bohong") return BOHONG_NOISE[e.do];
   if (e.t === "receh") return e.do === "pick" ? "news" : "flip";
   if (e.t === "bom") return BOM_NOISE[e.do];

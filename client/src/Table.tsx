@@ -19,6 +19,7 @@ import { Halma } from "./Halma";
 import { Juragan } from "./Juragan";
 import { Kampung } from "./Kampung";
 import { Kapal } from "./Kapal";
+import { Kereta, RuteStory } from "./Kereta";
 import { Ludo } from "./Ludo";
 import { Mahjong, WinningHand } from "./Mahjong";
 import { calm, useNewEvents, useTurnSound } from "./parts";
@@ -54,6 +55,7 @@ function Screen({ view }: { view: RoomView }) {
     case "receh": return <Receh view={view} game={game} />;
     case "padang": return <Padang view={view} game={game} />;
     case "permata": return <Permata view={view} game={game} />;
+    case "kereta": return <Kereta view={view} game={game} />;
     case "poker": return <Poker view={view} game={game} />;
     case "werewolf": return <Werewolf view={view} game={game} />;
     case "gambar": return <Gambar view={view} game={game} />;
@@ -93,6 +95,7 @@ export function Table({ view }: { view: RoomView }) {
       {game.kind === "werewolf" && <WolfStory view={view} game={game} />}
       {game.kind === "truf" && <TrufStory view={view} game={game} />}
       {game.kind === "empatsatu" && game.result && <Hands view={view} game={game} />}
+      {game.kind === "kereta" && <RuteStory view={view} game={game} />}
       {game.kind === "gambar" && <Gallery />}
       {game.kind === "remi" && game.reveal && <Reveal game={game} />}
     </Finished>

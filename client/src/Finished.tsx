@@ -33,6 +33,7 @@ function why(view: RoomView, game: GameView): string {
   if (last?.t === "log") return `${last.text.replace("{p}", nameIn(view, last.p)).replace("{q}", nameIn(view, last.q)).replace(/!$/, "")}.`;
   if (game.kind === "pasar") return `${game.goal} lapak lengkap duluan, di putaran ke-${game.round}.`;
   if (game.kind === "permata") return `Poin terbanyak setelah ${game.round} putaran.`;
+  if (game.kind === "kereta") return `Poinnya paling banyak setelah ${game.round} putaran.`;
   if (game.kind === "bola") return game.bestOf > 1 ? `Menang ${Math.max(...game.sets)} babak.` : `Skor akhir ${[...game.score].sort((a, b) => b - a).join("-")}.`;
   if (game.kind === "rempah" && game.extra.team) return `Poin gabungannya ${game.players.reduce((a, p) => a + (game.winners.includes(p.id) ? p.points : 0), 0)} di putaran ke-${game.round}.`;
   if (game.kind === "rempah") return `Mengumpulkan ${game.players.find((p) => p.id === game.winner)?.points ?? game.goal} poin di putaran ke-${game.round}.`;
