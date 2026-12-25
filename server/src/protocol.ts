@@ -102,6 +102,8 @@ export type GameEvent =
   | { t: "place"; p: string; take: boolean }
   /** Perang Kapal: tembakan p ke laut lawan */
   | { t: "fire"; p: string; at: number; hit: boolean }
+  /** Perang Kapal: senjata khusus p ke laut lawan. spot = titik sasarannya. Hasil radar tidak ikut di sini, cuma ada di `seen` pemiliknya */
+  | { t: "arm"; p: string; arm: Arm; spot: number; at: { at: number; hit: boolean }[] }
   /** Halma: lubang yang diinjak pion, termasuk asalnya */
   | { t: "leap"; p: string; pawn: number; path: number[] }
   | { t: "discard"; p: string; tile: MjTile }
@@ -654,6 +656,7 @@ export interface CaturView extends BaseView {
 }
 
 export type KapalMode = "beruntun" | "klasik" | "salvo";
+export type Arm = "radar" | "bom" | "torpedo";
 export interface KapalView extends BaseView {
   kind: "kapal";
   mode: KapalMode;
@@ -661,7 +664,11 @@ export interface KapalView extends BaseView {
   /** Banyaknya petak yang harus dipilih di giliran ini */
   rounds: number;
   /** Laut tiap pemain. shots = tembakan lawan ke sana; spot null = letaknya masih rahasia */
-  players: { id: string; ready: boolean; shots: { at: number; hit: boolean }[]; ships: { spot: Ship | null; sunk: boolean }[] }[];
+  players: { id: string; ready: boolean; shots: { at: number; hit: boolean }[]; ships: { spot: Ship | null; sunk: boolean }[]; /** Senjata khusus yang belum dipakai */ arms: Arm[] }[];
+  /** Senjata khusus yang dipakai di ronde ini */
+  arms: Arm[];
+  /** Hasil radarmu di laut lawan */
+  seen: { at: number; ship: boolean }[];
 }
 
 /** Satu tagihan atau serangan yang menunggu jawaban */

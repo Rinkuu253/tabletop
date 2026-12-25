@@ -5,7 +5,7 @@ import { Catur, CATUR_MODES, readCatur } from "../src/catur.js";
 import type { Game } from "../src/game.js";
 import { camp, HOLES, NEXT, opposite, reach } from "../src/halma-board.js";
 import { FREE_ROUND, Halma } from "../src/halma.js";
-import { cellsOf, FLEET, randomFleet, sound, type Ship } from "../src/kapal-map.js";
+import { ARMS, cellsOf, FLEET, kapalMode, randomFleet, readKapal, sound, type Ship } from "../src/kapal-map.js";
 import { Kapal, KAPAL_MODES } from "../src/kapal.js";
 import { seeded } from "./rng.js";
 
@@ -145,8 +145,9 @@ describe("catur: bot", () => {
 
 describe("perang kapal", () => {
   const line: Ship[] = FLEET.map((_, k) => ({ at: k * 10, down: false }));
-  const ready = (mode: "beruntun" | "klasik" | "salvo") => {
-    const g = new Kapal(["a", "b"], mode, 0, seeded(1));
+  const make = (mode: string, first = 0, seed = 1) => { const k = readKapal(mode); return new Kapal(["a", "b"], k.mode, first, seeded(seed), k.arms); };
+  const ready = (mode: string) => {
+    const g = make(mode);
     for (const id of g.ids) { g.act(id, { t: "lay", ships: line }); g.act(id, { t: "ready" }); }
     return g;
   };
@@ -159,8 +160,8 @@ describe("perang kapal", () => {
     g.act("a", { t: "ready" }); expect(g.actors).toEqual(["b"]); expect(() => g.act("a", { t: "lay", ships: line })).toThrow("sudah siap");
   });
   it("letak kapal lawan tidak pernah terkirim sebelum tenggelam", () => {
-    for (const mode of KAPAL_MODES) for (let s = 0; s < 20; s++) {
-      const g = new Kapal(["a", "b"], mode, s, seeded(s));
+    for (const mode of KAPAL_MODES) for (let s = 0; s < 3; s++) {
+      const g = make(mode, s, s);
       play(g, () => {
         if (g.winner) return;
         for (const id of g.ids) {
@@ -189,10 +190,48 @@ describe("perang kapal", () => {
     all.forEach((c) => g.act("a", { t: "fire", at: [c] }));
     expect(g.winner).toBe("a"); expect(g.seat("b").score).toBe("0 kapal tersisa");
   });
+  const arm = (g: Kapal, id: string, a: string, at: number) => g.act(id, { t: "arm", arm: a, at });
+  it("nama mode memuat senjatanya, dan mode tanpa senjata tetap yang pertama", () => {
+    expect(KAPAL_MODES.length).toBe(24); expect(new Set(KAPAL_MODES).size).toBe(24); expect(KAPAL_MODES.slice(0, 3)).toEqual(["beruntun", "klasik", "salvo"]);
+    for (const m of KAPAL_MODES) { const k = readKapal(m); expect(kapalMode(k.mode, k.arms)).toBe(m); }
+  });
+  it("radar: hasilnya cuma untuk pemakainya, dan giliran tidak berpindah", () => {
+    const g = ready("klasik-rbt"), ev = arm(g, "a", "radar", 0);
+    expect(g.turn).toBe("a"); expect(g.view("a").seen.map((x) => x.at)).toEqual([0, 1, 2, 10, 11, 12, 20, 21, 22]); // digeser dari pojok
+    expect(g.view("a").seen.every((x) => x.ship)).toBe(true); expect(g.view("a").players[1].ships.every((x) => x.spot === null)).toBe(true);
+    expect(g.view("b").seen).toEqual([]); expect(ev.find((e) => e.t === "arm")).toMatchObject({ arm: "radar", at: [] });
+    expect(g.view("b").players[0].arms).toEqual(["bom", "torpedo"]);
+    expect(() => arm(g, "a", "radar", 55)).toThrow("sudah dipakai"); g.act("a", { t: "fire", at: [99] }); expect(() => arm(g, "a", "bom", 55)).toThrow("Belum giliran");
+  });
+  it("torpedo dan bom area: petak yang sudah ditembak dilewati, dan giliran selalu pindah walau mode beruntun", () => {
+    const g = ready("beruntun-rbt");
+    g.act("a", { t: "fire", at: [0] });
+    const ev = arm(g, "a", "torpedo", 7), fell = ev.find((e) => e.t === "arm") as any;
+    expect(fell.at.map((x: any) => x.at)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]); expect(fell.at.filter((x: any) => x.hit).length).toBe(4);
+    expect(texts(ev)).toContain("menenggelamkan kapal induk"); expect(g.turn).toBe("b");
+    g.act("b", { t: "fire", at: [99] });
+    expect(() => arm(g, "a", "bom", -1)).toThrow("luar"); expect(() => arm(g, "a", "nuklir", 5)).toThrow("tidak ada");
+    arm(g, "a", "bom", 44); expect(g.view("a").players[1].shots.length).toBe(19); expect(g.turn).toBe("b");
+  });
+  it("bom di petak yang semuanya sudah ditembak ditolak dan tidak terpakai", () => {
+    const g = ready("klasik-bt");
+    arm(g, "a", "bom", 55); g.act("b", { t: "fire", at: [99] });
+    (g as any).navy[0].arms.push("bom"); expect(() => arm(g, "a", "bom", 55)).toThrow("sudah ditembak"); expect(g.view("a").players[0].arms).toContain("bom");
+  });
+  it("tanpa pilihan senjata, tidak ada yang bisa dipakai; senjata bisa menamatkan permainan", () => {
+    const g = ready("klasik"); for (const a of ARMS) expect(() => arm(g, "a", a.id, 5)).toThrow("tidak ada");
+    const k = ready("beruntun-t"); for (const [i, s] of line.entries()) if (i) for (const c of cellsOf(s, FLEET[i].len)) k.act("a", { t: "fire", at: [c] });
+    expect(arm(k, "a", "torpedo", 0).at(-1)).toEqual({ t: "win", p: "a" }); expect(k.actors).toEqual([]);
+  });
+  it("bot memakai semua senjatanya, dan radar langsung ada gunanya", () => {
+    const used = { radar: 0, bom: 0, torpedo: 0 };
+    for (let s = 0; s < 40; s++) { const g = make("klasik-rbt", 0, s); play(g); for (const p of g.view("a").players) for (const a of ARMS) if (!p.arms.includes(a.id)) used[a.id]++; }
+    for (const a of ARMS) expect(used[a.id]).toBeGreaterThan(20);
+  });
   it("bot menembak masuk akal", () => {
-    for (const mode of KAPAL_MODES) {
+    for (const mode of ["beruntun", "klasik", "salvo", "beruntun-rbt", "klasik-rbt", "salvo-rbt"]) {
       let shots = 0, first = 0;
-      for (let s = 0; s < 200; s++) { const g = new Kapal(["a", "b"], mode, 0, seeded(s)); play(g); shots += g.recap([g.winner!]).rows[0].v[0]; if (g.winner === "a") first++; }
+      for (let s = 0; s < 200; s++) { const g = make(mode, 0, s); play(g); shots += g.recap([g.winner!]).rows[0].v[0]; if (g.winner === "a") first++; }
       console.log("perang kapal", mode, "tembakan pemenang", (shots / 200).toFixed(1), "yang duluan menang", first, "/ 200");
       expect(shots / 200).toBeLessThan(60); expect(first).toBeGreaterThan(75); expect(first).toBeLessThan(145);
     }

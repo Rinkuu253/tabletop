@@ -71,6 +71,7 @@ const SOUNDS = {
   hit: () => { noise(0, 420, 0.07, 0.7, 1.5); tone(0, 170, 0.12, 0.4, "sine", 80); },
   cannon: () => { noise(0, 260, 0.4, 0.9, 0.7); tone(0, 130, 0.35, 0.5, "sine", 42); },
   splash: () => { noise(0, 1500, 0.28, 0.32, 0.6); noise(0.08, 2800, 0.3, 0.16, 0.8); },
+  sonar: () => { for (const t of [0, 0.5]) tone(t, 1180, 0.45, 0.2, "sine", 1080); },
   shout: () => { tone(0, 300, 0.2, 0.2, "sawtooth", 620); noise(0, 1200, 0.2, 0.2, 0.6); },
   news: () => { for (const [i, f] of [784, 784, 1046].entries()) tone(i * 0.13, f, 0.14, 0.2, "triangle"); },
   bad: () => { for (const [i, f] of [392, 330, 262].entries()) tone(i * 0.16, f, 0.24, 0.18, "sawtooth", f * 0.94); },

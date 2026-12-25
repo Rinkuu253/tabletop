@@ -23,6 +23,8 @@ import { WerewolfGuide } from "./WerewolfGuide";
 import { EmpatSatuGuide, TrufGuide } from "./KartuGuides";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
 import { HAP_EVERY, QUEST_POINTS, readRempah, rempahMode, SEND_MAX, SIZE_IDS, SIZES, teamGoal, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
+import { ARM_ART } from "./kapalart";
 import { EXTRA_ART } from "./RempahKabar";
 import { RuleTiles, UNO_ART } from "./RuleTiles";
 import { RempahGuide } from "./RempahGuide";
@@ -96,7 +98,7 @@ export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
     const { bestOf, firstTo } = v.game?.kind === "bola" ? { bestOf: v.game.bestOf, firstTo: v.game.target } : readMode(v.mode);
     return `${g.name} · ${bestOf > 1 ? `Bo${bestOf} Ft${firstTo}` : `First to ${firstTo}`}`;
   }
-  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
+  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? (g.id === "kapal" ? readKapal(v.mode).mode : v.mode) : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
 
@@ -230,6 +232,15 @@ function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
   </>;
 }
 
+/** Perang Kapal: mode, dan senjata khusus yang boleh dipakai */
+function FleetPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
+  const k = readKapal(mode), g = GAMES.find((x) => x.id === "kapal")!;
+  return <>
+    <Choice legend={g.modeLabel!} name="mode" options={g.modes!} value={k.mode} disabled={disabled} onPick={(x) => send("mode", kapalMode(x as typeof k.mode, k.arms))} />
+    <RuleTiles legend="Senjata khusus" disabled={disabled} onFlip={(id) => send("mode", kapalMode(k.mode, ARMS.map((a) => a.id).filter((a) => k.arms.includes(a) !== (a === id))))} rules={ARMS.map((a) => ({ id: a.id, name: a.name, on: k.arms.includes(a.id), ...ARM_ART[a.id], about: `${a.about} Sekali pakai untuk tiap pemain.` }))} />
+  </>;
+}
+
 /** Game yang sedang dipilih, dan rak untuk menggantinya */
 function Picked({ view, disabled, art }: { view: RoomView; disabled: boolean; art: boolean }) {
   const [open, setOpen] = useState(false);
@@ -311,7 +322,8 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
       </>)(view.mode.split("-"))}
       {g.id === "satu" && <UnoPicker mode={view.mode} disabled={disabled} />}
       {g.id === "bola" && <MatchPicker mode={view.mode} disabled={disabled} />}
-      {g.modes && <Choice legend={g.modeLabel!} name="mode" options={g.modes} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
+      {g.id === "kapal" && <FleetPicker mode={view.mode} disabled={disabled} />}
+      {g.modes && g.id !== "kapal" && <Choice legend={g.modeLabel!} name="mode" options={g.modes} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
     </>
   );
 }

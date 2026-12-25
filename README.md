@@ -349,6 +349,7 @@ Game orisinal bertema pasar; nama barang, teks, dan gambarnya bikinan sendiri. B
 
 - Laut 10x10, armada 5, 4, 3, 3, 2. Kapal boleh bersebelahan. Menyusun paling lama 90 detik, lalu yang belum siap memakai susunan terakhirnya.
 - Mode: **Beruntun** (kena = tembak lagi), **Klasik** (bergantian), **Salvo** (tembakan sebanyak kapal yang tersisa).
+- Senjata khusus (opsional, ubin di lobby, bisa dipilih satu-satu), masing-masing sekali pakai: **Radar** mengintip 3x3 petak dan tidak menghabiskan giliran, **Bom area** menghantam 3x3 petak, **Torpedo** menyapu satu baris. Bom dan torpedo selalu mengakhiri giliran, juga di mode Beruntun. Mode mejanya jadi seperti `klasik-rbt`. Hasil radar hanya dikirim ke pemakainya.
 - Letak kapal lawan baru dikirim ke browser setelah kapalnya tenggelam atau permainan selesai.
 
 ## Aturan Halma
