@@ -26,6 +26,7 @@ const LOUD: [RegExp, string, string][] = [
   [/ dapat (?:1[2-9]|[2-9]\d) dari (?:kampung|jalan|balai)/, "Panen!", "gold"], [/ memotong dengan truf/, "Motong!", "red"], [/ pas menebak$/, "Pas!", "green"], [/ MENUTUP ronde/, "Tutup!", "red"], [/ 41 pas!/, "41!", "gold"],
   [/ membuka bom/, "Bom!", "red"], [/ menjinakkan bom/, "Jinak!", "green"], [/ meledak!/, "Duar!", "red"], [/ meretur kartu/, "Retur!", "violet"], [/ oper shift,/, "Oper shift!", "gold"],
   [/ bilang OGAH /, "Ogah!", "violet"], [/ melengkapi lapak/, "Lengkap!", "gold"], [/ memborong lapak /, "Diborong!", "red"], [/ bikin pasar ramai/, "Pasar ramai!", "gold"],
+  [/ memenuhi pesanan/, "Pesanan!", "gold"],
   [/ menuduh .* bohong!/, "Bohong!", "red"], [/ ketahuan bohong/, "Ketahuan!", "red"], [/ salah tuduh/, "Salah tuduh!", "violet"],
   [/ jalan lagi/, "Jalan lagi!", "blue"], [/ dapat 6 tiga kali/, "Hangus!", "red"],
 ];
@@ -49,12 +50,14 @@ function shoutOf(e: GameEvent): [string, string, string] | null {
 const NOISE: Partial<Record<GameEvent["t"], SoundId>> = { roll: "dice", die: "dice", play: "card", combo: "card", toss: "card", discard: "card", draw: "card", card: "flip", ubin: "step", panen: "coin", news: "news", pay: "coin", kick: "hit", call: "shout", catch: "shout", bounce: "shout", dare: "shout", jump: "shout", swap: "flip", shift: "flip", flip: "news", skip: "hit", purge: "flip", out: "bad", points: "coin", yield: "coin", leap: "step", iseng: "flip", geser: "flip", kado: "coin" };
 const BOM_NOISE: Record<Extract<GameEvent, { t: "bom" }>["do"], SoundId> = { play: "card", retur: "shout", open: "flip", tick: "tick", safe: "build", hide: "card", boom: "boom", take: "flip", mix: "dice" };
 const PASAR_NOISE: Record<Extract<GameEvent, { t: "pasar" }>["do"], SoundId | undefined> = { draw: "card", put: "card", bank: "coin", use: "flip", ogah: undefined, pay: "coin" };
+const PERMATA_NOISE: Record<Extract<GameEvent, { t: "permata" }>["do"], SoundId | undefined> = { take: "coin", buy: "build", drop: "card", order: undefined };
 const BOHONG_NOISE: Record<Extract<GameEvent, { t: "bohong" }>["do"], SoundId> = { play: "card", open: "flip", take: "dice", clear: "flip" };
 const soundOf = (e: GameEvent, view: RoomView): SoundId | undefined => {
   if (e.t === "win" && view.game?.kind === "werewolf") return view.game.winners.includes(view.you) ? "win" : "lose";
   if (e.t === "win" && (view.game?.kind === "truf" || view.game?.kind === "rempah")) return view.game.winners.includes(view.you) ? "win" : "lose";
   if (e.t === "win") return e.p === view.you ? "win" : "lose";
   if (e.t === "pasar") return PASAR_NOISE[e.do];
+  if (e.t === "permata") return PERMATA_NOISE[e.do];
   if (e.t === "bohong") return BOHONG_NOISE[e.do];
   if (e.t === "receh") return e.do === "pick" ? "news" : "flip";
   if (e.t === "bom") return BOM_NOISE[e.do];

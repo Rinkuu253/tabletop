@@ -9,6 +9,7 @@ import type { BomKind } from "./bom-cards.js";
 import type { Man, Part } from "./kampung-tiles.js";
 import type { Bill, Dish, DishCard } from "./padang-cards.js";
 import type { GoodsId, PasarAct, PasarCard, Stall } from "./pasar-cards.js";
+import type { Perk, Pile } from "./permata-cards.js";
 import type { Bekal } from "./bohong-cards.js";
 import type { CardId, Extra, Goods, Hap, QuestId, RempahMap } from "./rempah-map.js";
 
@@ -19,7 +20,7 @@ export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "catur" | "kapal" | "halma" | "kampung" | "bom" | "werewolf" | "gambar"
   | "truf" | "empatsatu"
   | "pasar" | "bohong" | "receh"
-  | "padang";
+  | "padang" | "permata";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -118,6 +119,8 @@ export type GameEvent =
   | { t: "bom"; do: "play" | "retur" | "open" | "tick" | "safe" | "hide" | "boom" | "take" | "mix"; p: string; q: string }
   /** Juragan Pasar. kinds = kartu yang terlihat semua orang; pay = p menyerahkan ke q */
   | { t: "pasar"; do: "draw" | "put" | "bank" | "use" | "ogah" | "pay"; p: string; q: string; kinds: string[] }
+  /** Juragan Permata. at = nomor nampan atau pesanan, card = kartu yang dibeli, gems = butir yang berpindah */
+  | { t: "permata"; do: "take" | "buy" | "drop" | "order"; p: string; at: number; card: number; gems: Pile }
   /** Bohong Dong. n = banyaknya kartu; isinya tidak pernah ikut */
   | { t: "bohong"; do: "play" | "open" | "take" | "clear"; p: string; n: number }
   /** Kartu Receh: jawaban terkumpul semua, atau juri sudah memilih */
@@ -747,6 +750,26 @@ export interface PasarView extends BaseView {
   waiting: string[];
 }
 
+/** Nomor kartu, permata, dan pesanan ada di permata-cards.ts */
+export interface PermataView extends BaseView {
+  kind: "permata";
+  /** drop = kotaknya kepenuhan, harus mengembalikan butir */
+  phase: "turn" | "drop";
+  goal: number;
+  round: number;
+  /** Sudah ada yang mencapai target; putaran ini diselesaikan dulu */
+  last: boolean;
+  trays: Pile[];
+  bag: number;
+  /** Perajin lalu perhiasan; yang paling kanan sedang diobral sebesar sale */
+  rows: [number[], number[]];
+  decks: [number, number];
+  sale: [number, number];
+  orders: { k: number; by: string[] }[];
+  /** secret null = pesanan rahasia lawan yang belum terpenuhi */
+  players: { id: string; gems: Pile; cut: Pile; perks: Perk[]; types: Pile; crew: number; cards: number[]; points: number; secret: number | null; paid: boolean }[];
+}
+
 export interface BekalCard { id: string; kind: Bekal }
 export interface BohongView extends BaseView {
   kind: "bohong";
@@ -854,7 +877,7 @@ export type GameView =
   | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView
   | CaturView | KapalView | HalmaView | KampungView | BomView | WerewolfView | GambarView
   | TrufView | EmpatSatuView | PasarView | BohongView | RecehView
-  | PadangView;
+  | PadangView | PermataView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {

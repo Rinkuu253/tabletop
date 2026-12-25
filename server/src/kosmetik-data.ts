@@ -60,6 +60,7 @@ const MINUTES: Partial<Record<GameId, number | Record<string, number>>> = {
   padang: { 3: 10, 2: 5 },
   bom: { normal: 10, kilat: 5 }, truf: { 4: 10, 8: 20, 13: 30 }, empatsatu: { 1: 5, 5: 20, 10: 30 },
   receh: { 3: 10, 5: 20, 8: 30 }, pasar: { normal: 20, kilat: 10 }, bohong: { normal: 20, kilat: 10 }, ludo: { cepat: 20, normal: 30 }, kampung: { normal: 20, kilat: 10 },
+  permata: { normal: 20, kilat: 10 },
 };
 export function minutesOf(id: GameId, mode: string): number {
   if (id === "satu") return mode.endsWith("-500") ? 45 : mode.endsWith("-200") ? 20 : 10;

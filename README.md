@@ -1,6 +1,6 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, dan **Nasi Padang** (pilih hidangan, geser bakinya). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, **Nasi Padang** (pilih hidangan, geser bakinya), dan **Juragan Permata** (kumpulkan permata, buat perhiasan). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - **Main sendiri** (`/sendiri`), dibuat untuk HP dan satu tangan: **2048**, **Susun Balok**, **Tebak Kata**, **Ular**, **Solitaire**, **Sudoku**, **Penyapu Ranjau**, **Sortir Warna**, **Menara Kartu**, dan **Turun Gua**. Langsung main tanpa meja, progres dan rekornya disimpan di perangkat, dan tetap bisa dibuka tanpa internet setelah sekali berkunjung
 - Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Kartu Receh 10, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
@@ -87,6 +87,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/truf.ts`, `truf-rules.ts`, `truf-bot.ts` | Truf: aturan, hitungan poin (dipakai client juga), dan botnya. Layarnya `client/src/Truf.tsx` |
 | `server/src/empatsatu.ts`, `empatsatu-rules.ts` | Empat Satu: aturan dan bot, dan hitungan nilai tangan (dipakai client juga). Layarnya `client/src/EmpatSatu.tsx` |
 | `client/src/KartuMeja.tsx`, `KartuGuides.tsx`, `kartumeja.css` | Kerangka layar, panduan, dan gaya Truf dan Empat Satu |
+| `server/src/permata.ts`, `permata-cards.ts` | Aturan dan bot Juragan Permata, dan isi dek serta hitungan harganya (dipakai server dan client). Layarnya `client/src/Permata.tsx`, gambarnya `permataart.tsx`, panduannya `PermataGuide.tsx` |
 | `server/src/pasar.ts`, `pasar-cards.ts` | Aturan dan bot Juragan Pasar, dan isi deknya (dipakai server dan client). Layarnya `client/src/Pasar.tsx`, gambarnya `pasarart.tsx` |
 | `server/src/padang.ts`, `padang-cards.ts` | Aturan, bot, dan hitungan piring Nasi Padang (dipakai client juga). Layarnya `client/src/Padang.tsx`, gambarnya `padangart.tsx`, panduannya `PadangGuide.tsx`, gayanya `padang.css` |
 | `server/src/bohong.ts`, `bohong-cards.ts` | Aturan dan bot Bohong Dong, dan isi kotak bekalnya. Layarnya `client/src/Bohong.tsx`, gambarnya `bohongart.tsx` |
@@ -328,6 +329,19 @@ Game orisinal bertema shift malam di gudang paket; nama kartu, teks, dan gambarn
 - Tiap kartu menunggu 3,4 detik sebelum jalan supaya bisa diretur. Jedanya sengaja sama walau tidak ada yang memegang Retur, supaya itu tidak ketahuan.
 - Urutan tumpukan tidak pernah dikirim ke client. Hasil Sinar X dan letak bom yang kamu selipkan sendiri hanya dikirim ke kamu (`known`), dan bot memakai catatan yang sama, bukan mengintip.
 
+
+## Aturan Juragan Permata
+
+Game orisinal bertema toko perhiasan; nama, angka, kartu, dan gambarnya bikinan sendiri. Tidak perlu ngobrol. Panduan untuk pemain ada di dalam game.
+
+- 2-4 pemain. Sampai 36 poin (singkat: 20), putarannya diselesaikan, lalu poin terbanyak menang. Kalau sama: kartunya paling sedikit, lalu sisa permatanya paling banyak, lalu yang jalan lebih belakang.
+- Satu giliran satu langkah: ambil isi satu nampan (ada pemain + 1 nampan), atau beli satu kartu.
+- Nampan yang diambil diisi 2 butir acak. Tiap giliran berakhir, nampan yang paling lama ditinggal dapat 1 butir, sampai 5.
+- Perajin memotong harga satu jenis permata 1 butir. Perhiasan bernilai poin. Kurang 1 butir boleh diganti 2 butir apa saja.
+- Kartu paling kanan di tiap baris 1 butir lebih murah, naik 1 tiap putaran belum laku, sampai 3.
+- Empat keahlian: Pendulang, Penawar, Peti Jati, Penukar. Kotak muat 9 butir.
+- Tiga pesanan terbuka (yang pertama 4 poin, menyusul 2) dan satu pesanan rahasia tiap pemain (4 poin). Pesanan rahasia lawan tidak dikirim ke browser sebelum terpenuhi.
+- Yang jalan ketiga dan keempat mulai dengan 3 butir, yang lain 2. Di simulasi bot satu permainan sekitar 18 putaran (singkat: 11-12).
 
 ## Aturan Juragan Pasar
 

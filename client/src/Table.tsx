@@ -22,6 +22,7 @@ import { Kapal } from "./Kapal";
 import { Ludo } from "./Ludo";
 import { Mahjong, WinningHand } from "./Mahjong";
 import { calm, useNewEvents, useTurnSound } from "./parts";
+import { Permata } from "./Permata";
 import { Poker } from "./Poker";
 import { Pool } from "./Pool";
 import { Remi, Reveal } from "./Remi";
@@ -52,6 +53,7 @@ function Screen({ view }: { view: RoomView }) {
     case "bohong": return <Bohong view={view} game={game} />;
     case "receh": return <Receh view={view} game={game} />;
     case "padang": return <Padang view={view} game={game} />;
+    case "permata": return <Permata view={view} game={game} />;
     case "poker": return <Poker view={view} game={game} />;
     case "werewolf": return <Werewolf view={view} game={game} />;
     case "gambar": return <Gambar view={view} game={game} />;
