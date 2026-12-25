@@ -53,7 +53,7 @@ export function KabarBar({ game, onOpen }: { game: RempahView; onOpen: () => voi
   if (!game.extra.events && !quest) return null;
   return (
     <button type="button" className="rp-kabar" onClick={onOpen} aria-label="Peristiwa dan misi">
-      {game.extra.events && <span className={now ? "now" : next ? "next" : ""}>{hap && <Pic hap={hap.id} />}<span>{hap ? <><small>{now ? "Putaran ini" : "Putaran depan"}</small><b>{hapName(hap)}</b></> : <><small>Peristiwa</small><b>{game.round ? `${wait(game.round) + 1} putaran lagi` : "Belum mulai"}</b></>}</span></span>}
+      {game.extra.events && <span className={now ? "hap-now" : next ? "next" : ""}>{hap && <Pic hap={hap.id} />}<span>{hap ? <><small>{now ? "Putaran ini" : "Putaran depan"}</small><b>{hapName(hap)}</b></> : <><small>Peristiwa</small><b>{game.round ? `${wait(game.round) + 1} putaran lagi` : "Belum mulai"}</b></>}</span></span>}
       {quest && <span className={quest.done ? "done" : ""}><Pic quest={quest.id} /><span><small>Misimu {quest.done ? "tuntas" : `${Math.min(quest.have, quest.n)}/${quest.n}`}</small><b>{QUESTS[quest.id].name}</b></span></span>}
     </button>
   );
