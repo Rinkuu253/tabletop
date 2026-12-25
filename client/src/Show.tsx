@@ -22,7 +22,7 @@ const LOUD: [RegExp, string, string][] = [
   [/, perompak datang/, "Perompak!", "red"], [/ jalur terpanjang,/, "Jalur terpanjang!", "gold"], [/ jadi Laksamana/, "Laksamana!", "gold"], [/ merintis pulau/, "Perintis!", "green"], [/ sepakat barter/, "Sepakat!", "green"], [/ panen raya/, "Panen raya!", "green"], [/ terima upeti/, "Upeti!", "violet"],
   [/ diusir dari kampung/, "Diusir!", "red"], [/ tidak bangun pagi/, "Gugur!", "red"], [/^Panah terakhir/, "Kena panah!", "red"], [/ mengaku penerawang/, "Penerawang?", "violet"], [/ berhasil menebak!/, "Benar!", "green"],
   [/ skakmat$/, "Skakmat!", "red"], [/ skak$/, "Skak!", "gold"], [/ promosi jadi /, "Promosi!", "green"], [/ rokade$/, "Rokade!", "blue"], [/ menyerah$/, "Menyerah!", "violet"],
-  [/ menenggelamkan /, "Tenggelam!", "red"], [/ lompat (?:[4-9]|\d\d) kali/, "Lompat jauh!", "green"],
+  [/ menenggelamkan /, "Tenggelam!", "red"], [/ menyalakan radar /, "Radar!", "green"], [/ menjatuhkan bom area /, "Bom area!", "red"], [/ meluncurkan torpedo /, "Torpedo!", "gold"], [/ lompat (?:[4-9]|\d\d) kali/, "Lompat jauh!", "green"],
   [/ memotong dengan truf/, "Motong!", "red"], [/ pas menebak$/, "Pas!", "green"], [/ MENUTUP ronde/, "Tutup!", "red"], [/ 41 pas!/, "41!", "gold"],
   [/ membuka bom/, "Bom!", "red"], [/ menjinakkan bom/, "Jinak!", "green"], [/ meledak!/, "Duar!", "red"], [/ meretur kartu/, "Retur!", "violet"], [/ oper shift,/, "Oper shift!", "gold"],
   [/ bilang OGAH /, "Ogah!", "violet"], [/ melengkapi lapak/, "Lengkap!", "gold"], [/ memborong lapak /, "Diborong!", "red"], [/ bikin pasar ramai/, "Pasar ramai!", "gold"],

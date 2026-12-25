@@ -1,10 +1,10 @@
 // Panduan Catur, Perang Kapal, dan Halma. Angkanya diambil dari server supaya tidak pernah beda dengan aturannya.
 import type { ReactNode } from "react";
 import { HOLES, NEXT } from "../../server/src/halma-board";
-import { FLEET, type Ship } from "../../server/src/kapal-map";
+import { ARMS, FLEET, type Ship } from "../../server/src/kapal-map";
 import { Man, ManIcon, PIECE } from "./caturart";
 import { Marble, Paints, place } from "./halmaart";
-import { Hit, Miss, Vessel } from "./kapalart";
+import { ArmIcon, Blip, Hit, Miss, Vessel } from "./kapalart";
 import { Book } from "./Papan";
 
 type Props = { onClose: () => void; alert?: string };
@@ -106,6 +106,15 @@ export const KapalGuide = (p: Props) => <Book {...p} title="Panduan Perang Kapal
       <div className="g-row"><dt>Salvo</dt><dd>Sekali giliran menembak sebanyak kapalmu yang masih mengapung. Kehilangan kapal berarti kehilangan peluru.</dd></div>
     </dl>
     <p>Kalau waktunya habis, tembakanmu dilepas acak.</p>
+  </> },
+  { id: "senjata", name: "Senjata", body: <>
+    <p>Pembuat meja bisa menyalakan senjata khusus di lobby. Tiap pemain dapat satu untuk masing-masing, dan cuma <b>sekali pakai</b>.</p>
+    {ARMS.map((a) => <div key={a.id} className="kp-arm-row"><ArmIcon arm={a.id} /><div><h3>{a.name}</h3><p>{a.about}</p></div></div>)}
+    <h3>Cara memakainya</h3>
+    <p>Tekan senjatanya, ketuk sasaran di laut lawan, lalu tekan tombol birunya. Berubah pikiran? Tekan senjatanya sekali lagi.</p>
+    <Sea w={5} h={3} label="Hasil radar: dua petak berisi kapal, tujuh petak kosong">{Array.from({ length: 9 }, (_, i) => <g key={i} transform={`translate(${(i % 3) + 1.5} ${Math.floor(i / 3) + 0.5})`}><Blip ship={i === 4 || i === 5} /></g>)}</Sea>
+    <p>Di hasil radar, <b>tanda kuning</b> berarti ada kapal dan <b>titik kecil</b> berarti kosong. Lawan tahu kamu memakai radar, tapi tidak tahu hasilnya.</p>
+    <p>Ikon kecil di samping nama lawan menunjukkan senjata yang masih ia pegang.</p>
   </> },
   { id: "tips", name: "Tips", body: <>
     <Sea w={6} h={4} label="Menembak berselang-seling seperti papan catur">{Array.from({ length: 24 }, (_, i) => (i % 6 + Math.floor(i / 6)) % 2 === 0 && <g key={i} transform={`translate(${(i % 6) + 0.5} ${Math.floor(i / 6) + 0.5})`}><Miss /></g>)}</Sea>
