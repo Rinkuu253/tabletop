@@ -1,13 +1,13 @@
 // Layar Kereta Nusantara: peta di tengah, rute dan pesanan di bawahnya, lalu peron dan rangkaian gerbongmu.
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
-import { CITIES, KEEP, LAUT, LINE_POINTS, LINES, MASINIS, MUATAN, ownersMax, payments, PESANAN, priceOf, reach, route, RUTE, total, wrongPay, type Rute } from "../../server/src/kereta-map";
+import { CITIES, KEEP, KERETA, keretaMode, LAUT, LINE_POINTS, LINES, MASINIS, MUATAN, ownersMax, payments, PESANAN, priceOf, reach, route, RUTE, total, wrongPay, type Rute } from "../../server/src/kereta-map";
 import type { GameEvent, KeretaResult, KeretaView, RoomView } from "../../server/src/protocol";
 import { KeretaGuide } from "./KeretaGuide";
 import { wornBy } from "./worn";
 import { Cargo, Gerbong, Islands, Kota, MAP_H, MAP_W, nearest, Rel, TRACK } from "./keretaart";
 import { Modal } from "./Modal";
 import { act } from "./net";
-import { calm, Frame, lastLine, nameIn, presence, Timer, TopBar, useNewEvents, useViewport } from "./parts";
+import { calm, Frame, lastLine, nameIn, presence, sayLog, Timer, TopBar, useNewEvents, useViewport } from "./parts";
 import "./kereta.css";
 
 const none = () => Array<number>(7).fill(0);
@@ -59,7 +59,7 @@ export function Kereta({ view, game }: { view: RoomView; game: KeretaView }) {
   );
   const dock = (
     <div className="kt-dock">
-      <div className="kt-say" role="status"><div><strong>{title}</strong><span>{say}</span></div>
+      <div className="kt-say" role="status"><div><Papan text={title} /><span>{say}</span></div>
         {game.last !== null && !game.winner && <em>Peluit terakhir, sisa {game.last} giliran</em>}
         {turn && line === null && <button className="btn" onClick={() => setList(true)} disabled={!can.length}>Bisa dibangun: {can.length}</button>}
       </div>
@@ -73,7 +73,7 @@ export function Kereta({ view, game }: { view: RoomView; game: KeretaView }) {
   const players = <Players view={view} game={game} />;
   return (
     <Frame portrait={portrait} short={h < 480} cardW={80}>
-      {portrait ? <div className="kt">{top}{players}{map}{goals}{dock}</div> : <div className="kt">{map}<aside>{top}{players}{goals}{dock}</aside></div>}
+      {portrait ? <div className="kt">{top}{players}{map}{goals}{dock}</div> : <div className="kt">{map}<aside>{top}{players}{goals}<ul className="kt-log" aria-hidden="true">{view.events.map((x) => sayLog(x.e, view)).filter(Boolean).slice(-9).map((s, i) => <li key={i}>{s}</li>)}</ul>{dock}</aside></div>}
       {list && <Modal label="Jalur yang bisa dibangun" onClose={() => setList(false)} className="info kt-list">
         <h2>Bisa dibangun</h2>
         <ul>{[...can].sort((a, b) => LINES[b].n - LINES[a].n).map((l) => <li key={l}><button className="btn" onClick={() => { setList(false); choose(l); }}><b>{cities(LINES[l])}</b><Price l={l} second={game.owners[l].length > 0} /><small>{LINE_POINTS[LINES[l].n]} poin</small></button></li>)}</ul>
@@ -93,12 +93,18 @@ export function swapIn(pay: number[], k: number, price: number, mixed: boolean):
   return next;
 }
 
+/** Judul bergaya papan jadwal stasiun: hurufnya membalik tiap kali berganti */
+function Papan({ text }: { text: string }) {
+  return <strong className="kt-flap" key={text} aria-label={text}>{text.split(" ").map((word, w, all) => { const from = all.slice(0, w).join("").length; return <span key={w} aria-hidden="true">{[...word].map((ch, i) => <i key={i} style={{ animationDelay: `${(from + i) * 18}ms` }}>{ch}</i>)}</span>; })}</strong>;
+}
+
 function Players({ view, game }: { view: RoomView; game: KeretaView }) {
   return (
     <ul className={`kt-players n${game.players.length}`} aria-label="Pemain">{game.players.map((p) => {
       const no = view.seats.findIndex((s) => s.id === p.id), seat = view.seats[no], on = game.waiting.includes(p.id) && !game.winner, note = presence(seat);
       return <li key={p.id} data-seat={p.id} className={`p${no}${on ? " active" : ""}`}>
         <span className="who">{nameIn(view, p.id)}</span><b>{game.result?.find((x) => x.id === p.id)?.total ?? p.points}<small> poin</small></b>
+        <span className="track" aria-hidden="true"><i style={{ width: `${(100 * p.rel) / KERETA[keretaMode(view.mode)].rel[game.players.length]}%` }} /></span>
         <span className="has">{note || <><u>{p.rel} rel</u><u>{seat?.cards ?? 0} kartu</u><u>{p.routes} rute</u></>}</span>{on && <Timer game={game} />}
       </li>;
     })}</ul>
@@ -141,7 +147,7 @@ function Offer({ game, keep, least, flip }: { game: KeretaView; keep: number[]; 
 function Station({ game, turn }: { game: KeretaView; turn: boolean }) {
   const text = (x: number[]) => x.map((k) => MUATAN[k].name).join(", ");
   return <div className="kt-station">
-    {game.perons.map((x, i) => <button key={i} className="kt-peron" data-peron={i} disabled={!turn || !x.length} aria-label={`Ambil peron ${i + 1}: ${text(x) || "kosong"}`} onClick={() => act({ t: "peron", i })}><small>Peron {i + 1}</small><span>{x.map((k, j) => <i key={`${j}${k}`} style={{ background: MUATAN[k].c }}><Cargo k={k} /></i>)}</span></button>)}
+    {game.perons.map((x, i) => <button key={i} className="kt-peron" data-peron={i} disabled={!turn || !x.length} aria-label={`Ambil peron ${i + 1}: ${text(x) || "kosong"}`} onClick={() => act({ t: "peron", i })}><span className="roof" aria-hidden="true" /><small>Peron {i + 1}</small><span className="load">{x.map((k, j) => <i key={`${j}${k}`} style={{ background: MUATAN[k].c }}><Cargo k={k} /></i>)}</span></button>)}
     <div className="kt-more">
       <button className="btn" disabled={!turn || !game.deck} onClick={() => act({ t: "deck" })}>2 tertutup</button>
       {game.canPass ? <button className="btn" onClick={() => act({ t: "pass" })}>Lewat</button> : <button className="btn" disabled={!turn || !game.routeDeck} onClick={() => act({ t: "rute" })}>Rute baru</button>}
