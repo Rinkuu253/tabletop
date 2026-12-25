@@ -1,0 +1,26 @@
+// Memasang kosmetik pemain di meja lewat CSS, dikunci ke data-seat. Layar tiap game tidak perlu tahu apa-apa:
+// asalkan kursinya punya data-seat, punggung kartunya .back, dan papan namanya .plate atau .id.
+import { useMemo } from "react";
+import type { RoomView } from "../../server/src/protocol";
+import type { Slot } from "../../server/src/kosmetik-data";
+import { ART, RIM, UNO_SKIN, uri } from "./kosmetikart";
+
+/** Bagian id setelah nama jenisnya, hanya kalau gambarnya memang ada */
+const key = (id: string | undefined, slot: Slot, from: Record<string, string>) => { const k = id?.slice(slot.length + 1); return k && Object.hasOwn(from, k) ? k : null; };
+
+export function Dress({ view }: { view: RoomView }) {
+  // Kartu teratas UNO memakai corak orang yang melemparnya
+  const last = view.gameId === "satu" ? view.events.findLast((x) => x.e.t === "play")?.e : null, top = last?.t === "play" ? last.p : "";
+  const what = JSON.stringify(view.seats.map((s) => [s.id, s.worn]));
+  const css = useMemo(() => view.seats.map(({ id, worn }) => {
+    const at = `[data-seat="${CSS.escape(id)}"]`, out: string[] = [];
+    const back = worn.punggung && Object.hasOwn(ART, worn.punggung) ? ART[worn.punggung] : null;
+    if (back) out.push(`${at} .back:not(.bh-face):not(.mj){background:url("${uri(back)}") center/100% 100%;box-shadow:0 1px 3px rgb(0 0 0/.45)}`);
+    const uno = key(worn.uno, "uno", UNO_SKIN);
+    if (uno) out.push(`.uno ${at} .face:not(.c-wild)${id === top ? ",.uno-piles .pile .face:not(.c-wild)" : ""}{background-image:url("${uri(UNO_SKIN[uno])}");background-size:100% 100%}`);
+    const rim = key(worn.bingkai, "bingkai", RIM);
+    if (rim) out.push(`${at} .plate,${at}.plate,.uno ${at} .id${id === view.you ? ",.uno-me" : ""}{border:4px solid transparent;background:linear-gradient(var(--paper),var(--paper)) padding-box,url("${uri(RIM[rim])}") 0 0/10px 10px border-box}`);
+    return out.join("");
+  }).join(""), [what, top, view.you]);
+  return css ? <style>{css}</style> : null;
+}

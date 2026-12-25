@@ -3,7 +3,9 @@ import { LEVEL_NAME, levelsOf } from "../../server/src/bots";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { GamePicker, GAMES } from "./GamePicker";
 import { Invite, usePeek } from "./Invite";
+import { Dress } from "./Dress";
 import { Kick, Kicked } from "./Kick";
+import { KoleksiButton } from "./Koleksi";
 import { Modal } from "./Modal";
 import { codeFromUrl, create, join, lastTable, leave, oops, saveName, savedName, send, useNet } from "./net";
 import { useNotices } from "./notices";
@@ -41,6 +43,7 @@ export function App() {
   return (
     <>
       {!net.view ? (solo ? <Solo id={solo} /> : <Front />) : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
+      {net.view && <Dress view={net.view} />}
       {net.view && <Stickers view={net.view} />}
       {net.status === "reconnecting" && <div className={net.updating ? "banner calm" : "banner"} role="status">{net.updating ? "Server lagi diperbarui, mejamu sebentar lagi lanjut…" : "Koneksi putus, menyambung lagi…"}</div>}
       {net.status === "on" && net.view?.resuming && <div className="banner calm" role="status">Meja dilanjutkan, menunggu yang lain kembali…</div>}
@@ -100,6 +103,7 @@ function Home({ gone }: { gone: string }) {
         </div>
         {(net.error || gone) && <p className="error" role="alert">{net.error ?? `Meja ${gone} sudah bubar. Minta link baru, atau buka meja sendiri di sini.`}</p>}
         {back && <button className="btn primary" disabled={busy} onClick={() => enter(back)}>Kembali ke meja {back}</button>}
+        {!solo && <KoleksiButton>Koleksi dan peti</KoleksiButton>}
         {!solo && <form onSubmit={(e) => { e.preventDefault(); if (joining) enter(code); }}>
           <label htmlFor="name" className="wide-only">Nama kamu</label>
           <input id="name" className="wide-only" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />

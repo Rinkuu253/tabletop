@@ -4,6 +4,7 @@ import type { GameView, RecapView, RoomView } from "../../server/src/protocol";
 import { LineChart } from "./Chart";
 import { GamePicker, gameTitle } from "./GamePicker";
 import { Kick, Kicked } from "./Kick";
+import { PrizeCard } from "./Koleksi";
 import { leave, send } from "./net";
 import { calm, nameIn, TopBar } from "./parts";
 
@@ -61,6 +62,7 @@ export function Finished({ view, onTable, children }: { view: RoomView; onTable:
           {reason && <p>{reason}</p>}
           <small>{gameTitle({ ...view, gameId: game.kind })}{recap && `, ${time(recap.ms)}`}</small>
         </header>
+        {view.prize && <PrizeCard prize={view.prize} />}
         {children && <section className="fin-card fin-show">{children}</section>}
         <section className="fin-card fin-rank" aria-label="Peringkat">
           <h2>Peringkat</h2>

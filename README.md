@@ -99,6 +99,10 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/werewolf.ts`, `werewolf-data.ts` | Moderator Werewolf dan botnya; peran dan susunannya. Gambarnya di `client/src/wolfart.tsx`, layarnya `Werewolf.tsx` |
 | `server/src/gambar.ts`, `gambar-data.ts`, `doodles.ts` | Tebak Gambar: aturan, daftar kata dan bentuk goresan, dan gambar yang bisa dibuat bot. Kanvasnya di `client/src/artboard.ts` |
 | `client/src/Chat.tsx`, `server/src/talk.ts` | Ruang obrolan di meja, dan pembersih serta pembatas pesannya |
+| `server/src/kosmetik-data.ts` | Daftar item, harga peti, peluang, jaminan, dan rumus poin; dipakai server dan client. Lihat "Kosmetik" |
+| `server/src/dompet.ts`, `koleksi.ts` | Poin dan koleksi tiap pemain di SQLite, dan alamat `POST /koleksi` |
+| `client/src/Koleksi.tsx`, `koleksi.ts`, `koleksi.css` | Halaman koleksi, buka peti, dan kartu poin di halaman hasil |
+| `client/src/kosmetikart.ts`, `Dress.tsx` | Gambar semua item (SVG), dan pemasangannya di meja lewat CSS |
 | `server/src/combo.ts` | Kombinasi capsa, dipakai server dan client |
 | `server/src/games.ts` | Penghubung room dan engine; game baru didaftarkan di sini |
 | `server/src/bots.ts`, `ponder.ts` | Tingkat dan nama bot; cara bot Sulit mencoba-coba langkah. Lihat "Tingkat bot" |
@@ -112,6 +116,16 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `client/src/net.ts` | Koneksi dan state client |
 
 Aturan rumah UNO dan paketnya ada di `uno-rules.ts`, permainannya di `satu.ts` (id gamenya di kode tetap `satu`). Isi tangan pemain lain tidak pernah dikirim ke client; semua state keluar lewat `viewFor()` di `CardRoom.ts`.
+
+## Kosmetik
+
+- Poin dibagikan server di akhir ronde (`reward()` di `CardRoom.ts`), hanya kalau minimal dua orang dengan koleksi berbeda main sampai selesai. Bot tidak dihitung, juga di peringkat. Yang lebih dari separuh gilirannya habis waktu tidak dapat.
+- Rumusnya `pointsFor()`: 3 poin tiap menit perkiraan lama main (`minutesOf()`), dikali bonus lawan dan peringkat. Game atau mode baru dihitung 20 menit sampai dicantumkan di `MINUTES`.
+- Undian peti ada di `draw()`, dan selalu terjadi di server sebelum animasinya mulai.
+- Pemain dikenali dari `meja.device` di localStorage. Itu kunci koleksinya, jadi jangan pernah dikirim ke pemain lain; di database cuma sidik SHA-256-nya. Kode pindah HP membuka koleksi yang sama.
+- **Koleksi ikut hilang kalau `/data` bukan volume.**
+- Item baru: tambah namanya di `ITEMS` dan gambarnya di `kosmetikart.ts`. Nama yang sudah dirilis jangan diganti, karena id-nya dibuat dari situ. Corak kartu UNO harus tembus pandang supaya warnanya tetap terbaca.
+- Punggung kartu, corak UNO, dan bingkai nama terpasang sendiri di layar yang memakai `data-seat`, `.back`, dan `.plate`. Rumah, pion, dan dadu belum dipasang di papan 3D.
 
 ## Tingkat bot
 

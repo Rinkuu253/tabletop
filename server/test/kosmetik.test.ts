@@ -63,6 +63,12 @@ describe("dompet", () => {
     t.now += 86_400_000;
     expect(d.pay("r5", [{ device: A, n: 30 }]).get(A)).toMatchObject({ n: 80, first: true, total: DAY_CAP + 80 });
   });
+  it("ronde sekejap tidak mengambil bonus harian, tapi juga tidak menghanguskannya", () => {
+    const { d } = make();
+    expect(d.pay("s1", [{ device: A, n: 2 }]).get(A)).toEqual({ n: 2, first: false, total: 2 });
+    expect(d.pay("s2", [{ device: A, n: 30 }]).get(A)).toMatchObject({ n: 80, first: true });
+    expect(d.pay("s3", [{ device: A, n: 30 }]).get(A)).toMatchObject({ n: 30, first: false });
+  });
   it("hari berganti tengah malam WIB", () => {
     const { d, t } = make();
     t.now = Date.UTC(2026, 11, 25, 16, 59); d.pay("x1", [{ device: A, n: 10 }]);

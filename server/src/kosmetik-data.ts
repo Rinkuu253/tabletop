@@ -13,6 +13,8 @@ export const TIER: Record<Tier, { name: string; odds: number; dust: number; cost
 };
 /** Harga satu peti, dan poin terbanyak yang bisa didapat dalam sehari (WIB) */
 export const CASE_PRICE = 100, DAY_CAP = 900, FIRST_BONUS = 50;
+/** Bonus ronde pertama hanya untuk ronde yang sungguhan; langsung menyerah tidak dihitung */
+export const FIRST_LEAST = 10;
 /** Jaminan: paling lambat di peti ke sekian sejak yang terakhir */
 export const EPIC_BY = 15, LEGENDARY_BY = 60;
 

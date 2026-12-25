@@ -3,7 +3,7 @@
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { RuleError } from "./game.js";
-import { CASE_PRICE, DAY_CAP, draw, FIRST_BONUS, itemOf, SLOTS, TIER, type Item, type Koleksi, type Outfit, type Prize, type Slot } from "./kosmetik-data.js";
+import { CASE_PRICE, DAY_CAP, draw, FIRST_BONUS, FIRST_LEAST, itemOf, SLOTS, TIER, type Item, type Koleksi, type Outfit, type Prize, type Slot } from "./kosmetik-data.js";
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa I, O, 0, 1
 const hash = (x: string) => createHash("sha256").update(x).digest("hex");
@@ -11,12 +11,12 @@ const random = () => randomInt(0, 2 ** 32) / 2 ** 32;
 /** Hari di WIB; batas harian mulai lagi tengah malam */
 export const dayOf = (at: number) => new Date(at + 7 * 3_600_000).toISOString().slice(0, 10);
 
-interface Row { id: string; kode: string; poin: number; serpihan: number; hari: string; hari_poin: number; sejak_epic: number; sejak_legendary: number; dipakai: string }
+interface Row { id: string; kode: string; poin: number; serpihan: number; hari: string; hari_poin: number; hari_bonus: string; sejak_epic: number; sejak_legendary: number; dipakai: string }
 
 export class Dompet {
   constructor(private db: DatabaseSync, private rng: () => number = random, private now: () => number = Date.now) {
     db.exec(`CREATE TABLE IF NOT EXISTS pemain (id TEXT PRIMARY KEY, kode TEXT NOT NULL UNIQUE, poin INTEGER NOT NULL DEFAULT 0, serpihan INTEGER NOT NULL DEFAULT 0,
-        hari TEXT NOT NULL DEFAULT '', hari_poin INTEGER NOT NULL DEFAULT 0, sejak_epic INTEGER NOT NULL DEFAULT 0, sejak_legendary INTEGER NOT NULL DEFAULT 0, dipakai TEXT NOT NULL DEFAULT '{}');
+        hari TEXT NOT NULL DEFAULT '', hari_poin INTEGER NOT NULL DEFAULT 0, hari_bonus TEXT NOT NULL DEFAULT '', sejak_epic INTEGER NOT NULL DEFAULT 0, sejak_legendary INTEGER NOT NULL DEFAULT 0, dipakai TEXT NOT NULL DEFAULT '{}');
       CREATE TABLE IF NOT EXISTS perangkat (sidik TEXT PRIMARY KEY, pemain TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS koleksi (pemain TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY (pemain, item));
       CREATE TABLE IF NOT EXISTS ronde (id TEXT PRIMARY KEY, selesai INTEGER NOT NULL);`);
@@ -107,8 +107,8 @@ export class Dompet {
         let dust = from.serpihan;
         for (const id of this.items(from.id)) { const item = itemOf(id); if (item && !this.give(to.id, item)) dust += TIER[item.tier].dust; }
         const today = dayOf(this.now()), earned = (p: Row) => (p.hari === today ? p.hari_poin : 0);
-        this.db.prepare("UPDATE pemain SET poin = poin + ?, serpihan = serpihan + ?, hari = ?, hari_poin = ?, sejak_epic = max(sejak_epic, ?), sejak_legendary = max(sejak_legendary, ?) WHERE id = ?")
-          .run(from.poin, dust, earned(from) || earned(to) ? today : to.hari, earned(from) + earned(to), from.sejak_epic, from.sejak_legendary, to.id);
+        this.db.prepare("UPDATE pemain SET poin = poin + ?, serpihan = serpihan + ?, hari = ?, hari_poin = ?, sejak_epic = max(sejak_epic, ?), sejak_legendary = max(sejak_legendary, ?), hari_bonus = max(hari_bonus, ?) WHERE id = ?")
+          .run(from.poin, dust, earned(from) || earned(to) ? today : to.hari, earned(from) + earned(to), from.sejak_epic, from.sejak_legendary, from.hari_bonus, to.id);
         this.db.prepare("UPDATE perangkat SET pemain = ? WHERE pemain = ?").run(to.id, from.id);
         this.db.prepare("DELETE FROM koleksi WHERE pemain = ?").run(from.id);
         this.db.prepare("DELETE FROM pemain WHERE id = ?").run(from.id);
@@ -124,9 +124,9 @@ export class Dompet {
       if (!Number(this.db.prepare("INSERT OR IGNORE INTO ronde (id, selesai) VALUES (?, ?)").run(round, now).changes)) return out;
       this.db.prepare("DELETE FROM ronde WHERE selesai < ?").run(now - 7 * 86_400_000);
       for (const { device, n } of wins) {
-        const p = this.mine(device), first = p.hari !== today && n > 0, had = p.hari === today ? p.hari_poin : 0;
+        const p = this.mine(device), first = p.hari_bonus !== today && n >= FIRST_LEAST, had = p.hari === today ? p.hari_poin : 0;
         const got = Math.max(0, Math.min(DAY_CAP - had, n + (first ? FIRST_BONUS : 0)));
-        if (got) this.db.prepare("UPDATE pemain SET poin = poin + ?, hari = ?, hari_poin = ? WHERE id = ?").run(got, today, had + got, p.id);
+        if (got) this.db.prepare("UPDATE pemain SET poin = poin + ?, hari = ?, hari_poin = ?, hari_bonus = ? WHERE id = ?").run(got, today, had + got, first ? today : p.hari_bonus, p.id);
         out.set(device, { n: got, first: first && got > 0, total: p.poin + got, ...(n > 0 && !got ? { why: `Poin hari ini sudah penuh (${DAY_CAP}). Lanjut lagi besok.` } : {}) });
       }
       return out;

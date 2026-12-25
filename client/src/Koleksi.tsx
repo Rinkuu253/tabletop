@@ -1,0 +1,186 @@
+// Halaman koleksi: buka peti, lihat dan pakai item, tukar serpihan, dan pindah browser.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CASE_PRICE, DAY_CAP, EPIC_BY, ITEMS, itemOf, LEGENDARY_BY, SLOTS, TIER, TIERS, type Item, type Koleksi as Data, type Prize, type Slot } from "../../server/src/kosmetik-data";
+import { connect, craft, openCase, refresh, secret, useKoleksi, wear } from "./koleksi";
+import { ART, uri } from "./kosmetikart";
+import { Modal } from "./Modal";
+import { calm } from "./parts";
+import { fx, play } from "./sound";
+import "./koleksi.css";
+
+const src = Object.fromEntries(Object.entries(ART).map(([id, x]) => [id, uri(x)]));
+const Pic = ({ id }: { id: string }) => <img src={src[id]} alt="" draggable={false} />;
+const num = (n: number) => n.toLocaleString("id-ID");
+const pct = (n: number) => `${String(+(n * 100).toFixed(1)).replace(".", ",")}%`;
+export const Poin = ({ n }: { n: number }) => <span className="ks-poin"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f2b01e" stroke="#7a5600" strokeWidth="1.600" /><path d="M10 4.500l1.600 3.600 3.900.4-2.900 2.600.8 3.900-3.400-2-3.400 2 .8-3.900L4.500 8.500l3.900-.4z" fill="#7a5600" /></svg>{num(n)}<i className="sr">poin</i></span>;
+const Dust = ({ n }: { n: number }) => <span className="ks-poin"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l5 7-5 11L5 8z" fill="#8f6bff" /><path d="M10 1l5 7h-5zM5 8h5v11z" fill="#c4b0ff" /></svg>{num(n)}<i className="sr">serpihan</i></span>;
+const Case = () => (
+  <svg className="ks-case" viewBox="0 0 160 120" aria-hidden="true">
+    <ellipse cx="80" cy="110" rx="66" ry="8" fill="#000" opacity=".25" />
+    <path d="M14 52h132v48a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8z" fill="#2b5c9e" /><path d="M14 52h132v9H14z" fill="#1b3f70" />
+    <path d="M22 18h116a10 10 0 0 1 10 10v26H12V28a10 10 0 0 1 10-10z" fill="#3d7ac8" /><path d="M22 18h116a10 10 0 0 1 9 6H13a10 10 0 0 1 9-6z" fill="#6ea4e6" />
+    <g fill="#f2b01e"><path d="M32 18h13v90H32zM115 18h13v90h-13z" /><path d="M12 28a10 10 0 0 1 10-10h7L12 36zM148 28a10 10 0 0 0-10-10h-7l17 18zM14 90v10a8 8 0 0 0 8 8h10zM146 90v10a8 8 0 0 1-8 8h-10z" /></g>
+    <rect x="64" y="40" width="32" height="32" rx="7" fill="#f2b01e" stroke="#7a5600" strokeWidth="2.500" /><path d="M80 47l2.800 6 6.500.7-4.900 4.300 1.400 6.500-5.800-3.300-5.800 3.300 1.400-6.500-4.900-4.300 6.500-.7z" fill="#7a5600" />
+  </svg>
+);
+
+/** Banyaknya kotak di pita, dan kotak yang berhenti di tengah */
+const REEL = 42, STOP = 36, SPIN_MS = 6200;
+/** Pengisi pita: diacak dengan peluang dasar, tidak dibuat lebih menggoda dari aslinya */
+function filler(): Item {
+  let r = Math.random();
+  const tier = TIERS.find((t) => (r -= TIER[t].odds) < 0) ?? "common", pool = ITEMS.filter((x) => x.tier === tier);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function Opening({ got, onDone }: { got: { item: Item; dust: number }; onDone: (again: boolean) => void }) {
+  const strip = useRef<HTMLDivElement>(null), run = useRef<Animation | null>(null);
+  const [open, setOpen] = useState(calm);
+  const reel = useMemo(() => Array.from({ length: REEL }, (_, i) => (i === STOP ? got.item : filler())), [got]);
+  const k = useKoleksi();
+  useEffect(() => {
+    const el = strip.current;
+    if (!el || open) return;
+    const cell = el.children[STOP] as HTMLElement, box = el.parentElement!.clientWidth;
+    // Berhenti di titik acak di dalam kotaknya, tidak selalu pas di tengah
+    const to = cell.offsetLeft + cell.offsetWidth * (0.2 + Math.random() * 0.6) - box / 2;
+    const a = el.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-to}px)` }], { duration: SPIN_MS, easing: "cubic-bezier(.08,.72,.1,1)", fill: "forwards" });
+    run.current = a;
+    let raf = 0, seen = -1;
+    const step = el.children[1] ? (el.children[1] as HTMLElement).offsetLeft - (el.children[0] as HTMLElement).offsetLeft : 1;
+    const tick = () => {
+      const at = Math.floor((box / 2 - new DOMMatrix(getComputedStyle(el).transform).m41) / step);
+      if (at !== seen) { seen = at; fx((tone) => tone(0, 900, 0.03, 0.12, "square", 620)); }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    let wait: ReturnType<typeof setTimeout>;
+    a.finished.then(() => { cancelAnimationFrame(raf); wait = setTimeout(() => setOpen(true), 500); }, () => {});
+    return () => { cancelAnimationFrame(raf); clearTimeout(wait); a.cancel(); };
+  }, [reel]);
+  useEffect(() => { if (open) play(["epic", "legendary"].includes(got.item.tier) ? "win" : "coin"); }, [open]);
+  const { item, dust } = got;
+  return (
+    <Modal label="Buka peti" className="ks-open" onClose={() => (open ? onDone(false) : run.current?.finish())}>
+      {!open ? (
+        <>
+          <h2>Membuka peti…</h2>
+          <div className="ks-reel"><div ref={strip}>{reel.map((x, i) => <span key={i} className={`ks-cell t-${x.tier}`}><Pic id={x.id} /><b>{x.name}</b></span>)}</div></div>
+          <button className="link" onClick={() => run.current?.finish()}>Lewati animasi</button>
+        </>
+      ) : (
+        <div className={`ks-got t-${item.tier}`} role="status">
+          <p className="ks-tier">{TIER[item.tier].name}</p>
+          <div className="ks-shine"><Pic id={item.id} /></div>
+          <h2>{item.name}</h2>
+          <p className="muted">{SLOTS[item.slot]}</p>
+          {dust > 0 && <p>Sudah punya, jadi berubah menjadi <b>{dust} serpihan</b>.</p>}
+          <div className="choices">
+            {!dust && k?.worn[item.slot] !== item.id && <button className="btn" onClick={() => { void wear(item.slot, item.id).then(() => onDone(false), () => onDone(false)); }}>Pakai</button>}
+            <button className="btn" onClick={() => onDone(false)}>Tutup</button>
+            <button className="btn primary" disabled={!k || k.points < CASE_PRICE} onClick={() => onDone(true)}>Buka lagi</button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function Detail({ item, k, busy, run, onClose }: { item: Item; k: Data; busy: boolean; run: (f: () => Promise<unknown>) => void; onClose: () => void }) {
+  const have = k.items.includes(item.id), on = k.worn[item.slot] === item.id, { cost, name } = TIER[item.tier];
+  return (
+    <Modal label={item.name} className="ks-open" onClose={onClose}>
+      <div className={`ks-got t-${item.tier}`}>
+        <p className="ks-tier">{name}</p>
+        <div className="ks-shine"><Pic id={item.id} /></div>
+        <h2>{item.name}</h2>
+        <p className="muted">{SLOTS[item.slot]}</p>
+        {!have && <p>{k.dust >= cost ? `Tukar dengan ${num(cost)} serpihan, atau tunggu keluar dari peti.` : `Harganya ${num(cost)} serpihan, kurang ${num(cost - k.dust)} lagi. Bisa juga keluar dari peti.`}</p>}
+        <div className="choices">
+          <button className="btn" onClick={onClose}>Tutup</button>
+          {have ? <button className="btn primary" disabled={busy} onClick={() => run(() => wear(item.slot, on ? null : item.id).then(onClose))}>{on ? "Lepas" : "Pakai"}</button>
+            : <button className="btn primary" disabled={busy || k.dust < cost} onClick={() => run(() => craft(item.id))}>Tukar</button>}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function Pindah({ busy, run }: { busy: boolean; run: (f: () => Promise<unknown>) => void }) {
+  const [mine, setMine] = useState(""), [code, setCode] = useState("");
+  return (
+    <details className="ks-more"><summary>Pakai koleksi ini di HP lain</summary>
+      <p>Simpan kode rahasia ini, lalu masukkan di HP lain atau setelah data browser terhapus. Siapa pun yang tahu kodenya bisa memakai koleksimu.</p>
+      {mine ? <p className="ks-kode">{mine.match(/.{4}/g)!.join("-")}</p> : <button className="btn" disabled={busy} onClick={() => run(() => secret().then(setMine))}>Lihat kodeku</button>}
+      <form onSubmit={(e) => { e.preventDefault(); run(() => connect(code).then(() => setCode(""))); }}>
+        <label htmlFor="ks-kode">Punya kode dari HP lain? Isi koleksinya digabung ke sini.</label>
+        <div><input id="ks-kode" value={code} maxLength={16} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="XXXX-XXXX-XXXX" onChange={(e) => setCode(e.target.value.toUpperCase())} />
+          <button className="btn" disabled={busy || code.replace(/\W/g, "").length !== 12}>Sambungkan</button></div>
+      </form>
+    </details>
+  );
+}
+
+export function Koleksi({ onClose }: { onClose: () => void }) {
+  const k = useKoleksi();
+  const [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const [got, setGot] = useState<{ item: Item; dust: number; n: number } | null>(null);
+  const [look, setLook] = useState<Item | null>(null);
+  const run = (f: () => Promise<unknown>) => { if (busy) return; setBusy(true); setError(""); f().catch((e: Error) => { setLook(null); setError(e.message); }).finally(() => setBusy(false)); };
+  useEffect(() => run(refresh), []);
+  const spin = () => run(async () => { const x = await openCase(); setGot((old) => ({ item: itemOf(x.item)!, dust: x.dust, n: (old?.n ?? 0) + 1 })); });
+  const short = k ? CASE_PRICE - k.points : 0;
+  return (
+    <Modal label="Koleksi" className="ks" onClose={onClose}>
+      <header><h2>Koleksi</h2>{k && <span><Poin n={k.points} /><Dust n={k.dust} /></span>}<button className="btn" onClick={onClose}>Tutup</button></header>
+      {error && <p className="error" role="alert">{error}</p>}
+      {!k ? !error && <p className="muted">Membuka koleksimu…</p> : (
+        <>
+          <section className="ks-hero">
+            <Case />
+            <div>
+              <button className="btn primary" disabled={busy || short > 0} onClick={spin}>Buka peti, {CASE_PRICE} poin</button>
+              <p>{short > 0 ? `Kurang ${short} poin lagi. ` : ""}Poin didapat dari main bareng minimal satu orang lain. Bot tidak dihitung. Hari ini {num(k.today)} dari maksimal {num(DAY_CAP)} poin.</p>
+            </div>
+          </section>
+          <details className="ks-more"><summary>Peluang tiap peti</summary>
+            <ul className="ks-odds">{TIERS.map((t) => <li key={t} className={`t-${t}`}><b>{TIER[t].name}</b><span>{pct(TIER[t].odds)}</span></li>)}</ul>
+            <p>Epic atau Legendary pasti keluar paling lambat {EPIC_BY - k.pity.epic} peti lagi, dan Legendary paling lambat {LEGENDARY_BY - k.pity.legendary} peti lagi. Item yang dobel jadi serpihan untuk ditukar dengan item pilihanmu.</p>
+          </details>
+          {(Object.keys(SLOTS) as Slot[]).map((slot) => {
+            const list = ITEMS.filter((x) => x.slot === slot), n = list.filter((x) => k.items.includes(x.id)).length;
+            return (
+              <section key={slot} aria-label={SLOTS[slot]}>
+                <h3>{SLOTS[slot]} <small>{n} dari {list.length}</small></h3>
+                <div className="ks-grid">{list.map((x) => {
+                  const have = k.items.includes(x.id), on = k.worn[slot] === x.id;
+                  return <button key={x.id} className={`ks-cell t-${x.tier}${have ? "" : " none"}${on ? " on" : ""}`} onClick={() => setLook(x)} aria-label={`${x.name}, ${TIER[x.tier].name}${on ? ", dipakai" : have ? "" : ", belum punya"}`}><Pic id={x.id} /><b>{x.name}</b>{on && <em>Dipakai</em>}</button>;
+                })}</div>
+              </section>
+            );
+          })}
+          <Pindah busy={busy} run={run} />
+          {look && <Detail item={look} k={k} busy={busy} run={run} onClose={() => setLook(null)} />}
+          {got && <Opening key={got.n} got={got} onDone={(again) => (again ? spin() : setGot(null))} />}
+        </>
+      )}
+    </Modal>
+  );
+}
+
+/** Tombol pembuka koleksi, dengan poinnya kalau sudah diketahui */
+export function KoleksiButton({ children = "Koleksi", className = "btn" }: { children?: string; className?: string }) {
+  const [open, setOpen] = useState(false);
+  return <><button type="button" className={className} onClick={() => setOpen(true)}>{children}</button>{open && <Koleksi onClose={() => setOpen(false)} />}</>;
+}
+
+/** Poin yang didapat dari ronde ini, untuk halaman hasil */
+export function PrizeCard({ prize }: { prize: Prize }) {
+  return (
+    <section className="fin-card ks-prize" aria-label="Poin koleksi">
+      {prize.n > 0 ? <h2>+<Poin n={prize.n} /></h2> : <h2>Belum dapat poin</h2>}
+      <p>{prize.why ?? `${prize.first ? "Termasuk bonus ronde pertama hari ini. " : ""}Poinmu sekarang ${num(prize.total)}${prize.total >= CASE_PRICE ? ", cukup untuk buka peti." : "."}`}</p>
+      <KoleksiButton>{prize.total >= CASE_PRICE ? "Buka peti" : "Lihat koleksi"}</KoleksiButton>
+    </section>
+  );
+}

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { Client, type Room } from "@colyseus/sdk";
 import type { GameId, Peek, RoomView } from "../../server/src/protocol";
 
-const url = import.meta.env.VITE_SERVER_URL
+export const url = import.meta.env.VITE_SERVER_URL
   || (import.meta.env.DEV ? `http://${location.hostname}:2567` : location.origin);
 const client = new Client(url);
 
@@ -34,8 +34,8 @@ export const saveName = (n: string) => write(local, "meja.name", n);
 let pid = read(session, "meja.pid")
   ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 write(session, "meja.pid", pid);
-// Sama untuk semua tab di browser ini; hanya dipakai server untuk menolak yang dikeluarkan host
-const device = read(local, "meja.device") ?? pid;
+// Sama untuk semua tab di browser ini. Dipakai server untuk menolak yang dikeluarkan host, dan sebagai kunci koleksi kosmetik: jangan pernah ditampilkan
+export const device = read(local, "meja.device") ?? pid;
 write(local, "meja.device", device);
 
 // Browser juga ingat kursi di tiap meja, supaya tab yang ditutup bisa duduk lagi lewat link-nya.
