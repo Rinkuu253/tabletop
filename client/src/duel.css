@@ -1,0 +1,56 @@
+/* ---------- duel pendekar: padepokan malam ---------- */
+.dl { height: 100%; position: relative; isolation: isolate; display: flex; flex-direction: column; color: #fff; background: radial-gradient(120% 80% at 50% 42%, #5a2a1d, #24110f); }
+.dl .topbar { position: relative; inset: auto; flex: none; height: calc(48px + var(--safe-t)); color: #fff; background: #1b0d0c; } .dl .topbar .theme:hover { background: rgb(255 255 255 / .16); } .dl :focus-visible { outline-color: #ffd23f; } .dl .timer { background: #f2b01e; }
+.dl > :not(dialog) .btn:not(.go) { background: rgb(255 255 255 / .12); border-color: rgb(255 255 255 / .35); color: #fff; } .dl > :not(dialog) .btn:not(.go):hover:not(:disabled) { background: rgb(255 255 255 / .2); }
+.dl .btn.go { min-width: 108px; background: #ffd23f; border-color: #ffd23f; color: #10141c; } .dl .btn.go:hover:not(:disabled) { background: #ffe07a; }
+.dl-glyph, .dl-emblem { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* Muka kartu */
+.dl-face { height: 100%; width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: stretch; border: 2.500px solid #10141c; border-radius: 9px; background: #fffdf7; color: #10141c; overflow: hidden; text-align: center; }
+.dl-face .pic { position: relative; flex: 1 1 0; min-height: 34px; padding: 4px 6px; background: var(--s); }
+.dl-face .cost { position: absolute; left: 0; top: 0; min-width: 22px; padding: 0 3px; border-radius: 0 0 9px 0; background: #10141c; color: #ffd23f; font-size: 16px; line-height: 22px; font-weight: 800; }
+.dl-face .kind { flex: none; background: var(--t); color: #fff; font-size: 10px; line-height: 14px; font-weight: 800; }
+.dl-face strong { flex: none; padding: 2px 2px 0; font-size: 11.500px; line-height: 1.1; min-height: 2.3em; display: grid; place-items: center; }
+.dl-face em { flex: none; font-style: normal; font-size: 10px; line-height: 1.2; padding-bottom: 3px; white-space: nowrap; } .dl-face em b { font-size: 17px; line-height: 1; }
+.dl-face.full .pic { flex: none; height: 62px; } .dl-face.full strong { font-size: 13px; min-height: 0; padding-top: 4px; } .dl-face.full small { flex: 1; font-size: 11.500px; line-height: 1.25; padding: 2px 5px 6px; }
+.dl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.dl-card { position: relative; display: block; min-width: 0; padding: 0; border: 0; border-radius: 9px; background: none; text-align: center; touch-action: manipulation; }
+.dl-card u { position: absolute; right: -4px; top: -6px; padding: 0 7px; border-radius: 99px; border: 2px solid #10141c; background: #ffd23f; color: #10141c; text-decoration: none; font: 800 14px/20px var(--font); }
+.dl-tri { font-size: 12px; line-height: 1.9; text-align: center; } .dl-tri span { padding: 2px 7px; border-radius: 6px; color: #fff; font-weight: 800; white-space: nowrap; } .dl-tri .t0 { background: #c8321e; } .dl-tri .t1 { background: #2359a3; } .dl-tri .t2 { background: #6b3fa0; }
+
+/* Susun dek */
+.dl-build { flex: 1; min-height: 0; width: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; }
+.dl-schools { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 8px 0; }
+.dl-schools button { display: grid; justify-items: center; gap: 2px; padding: 5px 2px; border: 2px solid transparent; border-radius: 11px; background: rgb(255 255 255 / .1); color: #fff; touch-action: manipulation; } .dl-schools .dl-emblem { width: 40px; height: 40px; } .dl-schools b { font-size: 13px; line-height: 1.1; } .dl-schools button[aria-pressed="true"] { background: var(--d); border-color: #ffd23f; }
+.dl-passive { flex: none; padding: 6px 12px 0; font-size: 13px; line-height: 1.3; }
+.dl-tools { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 12px; } .dl-tools > b { font-size: 22px; font-weight: 800; } .dl-tools > b.ok { color: #7ee2a0; } .dl-tools > span { flex: 1; display: flex; gap: 4px; flex-wrap: wrap; } .dl-tools i { font-style: normal; font-size: 11.500px; font-weight: 700; padding: 1px 6px; border-radius: 6px; } .dl-tools .link { color: #fff; font-size: 13px; }
+.dl-pool { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 12px; } .dl-pool h3 { font-size: 14px; margin: 10px 0 8px; } .dl-pool .dl-card:not(.on) { opacity: .82; } .dl-pool .dl-card.on .dl-face { border-color: #ffd23f; box-shadow: 0 0 0 2px #ffd23f; }
+.dl-foot { flex: none; position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; padding: 9px 10px calc(12px + var(--safe-b)); background: #1b0d0c; } .dl-foot .btn.go { flex: 1; max-width: 320px; } .dl-foot small { width: 100%; text-align: center; color: #ffd23f; }
+.dl .dl-foot .timer, .dl .dl-act .timer, .dl .dl-wait .timer { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; }
+.dl-wait { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; } .dl-wait > .dl-emblem { width: 140px; height: 140px; }
+
+/* Gelanggang */
+.dl-bar { flex: none; width: calc(100% - 16px); max-width: 560px; margin: 6px auto 0; display: flex; align-items: center; gap: 9px; padding: 6px 10px 6px 8px; border: 0; border-radius: 13px; background: rgb(255 255 255 / .1); color: #fff; text-align: left; touch-action: manipulation; } .dl-bar.mine { background: rgb(255 210 63 / .18); } .dl-bar > .dl-emblem { flex: none; width: 46px; height: 46px; } .dl-bar .mid { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.dl-bar .who { display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 1.2; white-space: nowrap; } .dl-bar .who b { overflow: hidden; text-overflow: ellipsis; font-size: 15px; } .dl-bar .who small { font-size: 12px; opacity: .75; } .dl-bar .who i { font-style: normal; font-size: 11px; font-weight: 800; padding: 0 6px; border-radius: 5px; color: #10141c; } .dl-bar i.poison { background: #b7e25a; } .dl-bar i.focus { background: #ffb24a; }
+.dl-bar .hp { position: relative; display: block; height: 17px; border-radius: 6px; background: #10141c; overflow: hidden; } .dl-bar .hp i { display: block; height: 100%; background: #2f9e5b; transition: width .6s .5s; } .dl-bar .hp.low i { background: #d9381e; } .dl-bar .hp b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+.dl-bar .ten { display: flex; align-items: center; gap: 3px; } .dl-bar .ten i { width: 10px; height: 10px; rotate: 45deg; border-radius: 2px; background: rgb(255 255 255 / .2); } .dl-bar .ten i.on { background: #ffd23f; } .dl-bar .ten small { margin-left: 5px; font-size: 12px; line-height: 1.2; }
+.dl-ring { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px 8px; overflow: hidden; } .dl-ring h2 { font-size: 13px; line-height: 1; opacity: .8; }
+.dl-clash { flex: 0 1 230px; min-height: 0; width: 100%; max-width: 340px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 34px; }
+.dl-clash .dl-slot { min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; } .dl-clash .dl-slot > small { font-size: 12px; line-height: 1.2; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-card.dl-big, .dl-back { flex: 1 1 0; min-height: 0; width: 100%; max-width: 132px; } .dl-card.dl-big { animation: dl-hit .34s cubic-bezier(.2, 1.3, .4, 1) both; } .dl-slot:first-child .dl-card.dl-big { --from: -30px; } .dl-slot:last-child .dl-card.dl-big { --from: 30px; } @keyframes dl-hit { from { translate: var(--from) 0; scale: 1.12; opacity: 0; } }
+.dl-card.dl-big .pic { flex: 1 1 0; height: auto; min-height: 0; } .dl-card.dl-big .dl-glyph { position: absolute; inset: 4px 6px; width: calc(100% - 12px); height: calc(100% - 8px); } .dl-card.dl-big .kind, .dl-card.dl-big strong, .dl-card.dl-big small { flex: none; }
+.dl-card.off .dl-face { filter: grayscale(.9) brightness(.72); } .dl-card.off u { left: 50%; right: auto; top: 30%; translate: -50% 0; rotate: -10deg; background: #fffdf7; white-space: nowrap; }
+.dl-back { display: grid; place-items: center; border: 2px dashed rgb(255 255 255 / .45); border-radius: 10px; font-weight: 800; text-align: center; padding: 6px; } .dl-back.rest { border-style: solid; background: rgb(255 255 255 / .1); }
+.dl-result { flex: none; min-height: 24px; display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; } .dl-result b { padding: 0 8px; border-radius: 7px; background: #fffdf7; color: #10141c; font-size: 14px; line-height: 22px; font-weight: 800; animation: dl-pop .3s .3s both; } .dl-result b.hurt { background: #d9381e; color: #fff; font-size: 18px; } .dl-result b.heal { background: #2f9e5b; color: #fff; } .dl-result b.poison { background: #b7e25a; } @keyframes dl-pop { from { scale: 0; } }
+.dl-hand { flex: none; width: 100%; max-width: 560px; margin: 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 84px); justify-content: center; gap: 4px; height: 132px; padding: 10px 6px 0; }
+.dl-hand .dl-card { min-height: 0; height: 100%; } .dl-hand .dl-card.on { translate: 0 -8px; } .dl-hand .dl-card.on .dl-face { border-color: #ffd23f; box-shadow: 0 0 0 2px #ffd23f; } .dl-hand .dl-card.no .dl-face { filter: brightness(.6) saturate(.6); }
+.dl-act { position: relative; flex: none; display: flex; align-items: center; gap: 10px; min-height: 92px; padding: 6px 12px calc(10px + var(--safe-b)); } .dl-act > p { flex: 1; min-width: 0; font-size: 13.500px; line-height: 1.3; } .dl-act > p b { display: block; font-size: 15px; } .dl-do { flex: none; display: flex; flex-direction: column; gap: 5px; } .dl-do .btn { min-height: 38px; padding: 0 14px; }
+
+.landscape .dl > .dl-bar { max-width: 620px; }
+.short .dl .topbar { height: 36px; }
+.short .dl-bar { margin-top: 3px; padding-block: 2px; } .short .dl-bar > .dl-emblem { width: 30px; height: 30px; } .short .dl-bar .ten { display: none; }
+.short .dl-ring h2, .short .dl-ring .dl-tri { display: none; } .short .dl-hand { height: 92px; padding-top: 6px; } .short .dl-hand .kind, .short .dl-hand em { display: none; } .short .dl-act { min-height: 50px; padding-block: 3px; } .short .dl-do { flex-direction: row; } .short .dl-card.dl-big .pic, .short .dl-card.dl-big .kind { display: none; } .short .dl-card.dl-big .dl-face { justify-content: center; } .short .dl-card.dl-big small { font-size: 10.500px; line-height: 1.15; padding-bottom: 2px; } .short .dl-card.dl-big strong { font-size: 12px; padding-top: 1px; } .short .dl-schools .dl-emblem, .short .dl-passive { display: none; }
+
+/* Popup dan panduan */
+.dl-person .dl-grid, .sheet.guide .dl-grid { margin-bottom: 12px; }
+.dl-school-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; } .dl-school-row .dl-emblem { flex: none; width: 44px; height: 44px; }

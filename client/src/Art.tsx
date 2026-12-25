@@ -12,6 +12,7 @@ import { KeretaTile } from "./keretaart";
 import { FrontTile } from "./frontart";
 import { PasarTile } from "./pasarart";
 import { PermataTile } from "./permataart";
+import { DuelTile } from "./duelart";
 import { BohongTile, RecehTile } from "./bohongart";
 
 export const INK = "#10141c", PAPER = "#fffdf7", RED = "#d9381e", YELLOW = "#f2b01e", GREEN = "#2b8449", BLUE = "#2b5c9e", SHADE = "rgb(0 0 0 / .24)";
@@ -430,6 +431,7 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   bohong: { g: "#fff6da", room: "#c98a12", b: "#2b3270", t: "#fff", Draw: BohongTile },
   receh: { g: "#ff5c93", room: "#b82a5e", b: "#ffd62e", t: INK, Draw: RecehTile },
   padang: { g: "#f4b82e", room: "#a92318", b: "#6b120a", t: "#fff", Draw: PadangTile },
+  duel: { g: "#f6b23c", room: "#5a2a1d", b: "#7d1f12", t: "#fff", Draw: DuelTile },
   permata: { g: "#5a3222", room: "#5e1024", b: "#f2c14e", t: INK, Draw: PermataTile },
   kereta: { g: "#ff9d4d", room: "#15372f", b: "#15372f", t: "#fff", Draw: KeretaTile },
   front: { g: "#6f7a45", room: "#232a1c", b: "#232a1c", t: "#fff", Draw: FrontTile },

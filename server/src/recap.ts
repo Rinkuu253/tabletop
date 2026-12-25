@@ -31,7 +31,7 @@ const ROWS: Record<GameId, [string, Count][]> = {
   pool: [["Sodokan", on("shot")], ["Bola masuk", log(/ masukkan (\d+) bola/)], ["Pelanggaran", log(/ pelanggaran:/)]],
   bola: [["Tendangan", on("kick")], ["Gol", log(/ GOL,/)], ["Gol bunuh diri", log(/ bunuh diri/)]],
   catur: [], kapal: [], halma: [], kampung: [],
-  pasar: [], receh: [], padang: [], permata: [], kereta: [], front: [],
+  pasar: [], receh: [], padang: [], permata: [], duel: [], kereta: [], front: [],
   bohong: [["Ketahuan bohong", log(/ ketahuan bohong/)], ["Tuduhan benar", log(/ ketahuan bohong/, "q")], ["Salah tuduh", log(/ salah tuduh/)], ["Kartu diangkut", (e) => (e.t === "bohong" && e.do === "take" ? [e.p, e.n] : null)]],
 };
 /** Skor yang menarik dilihat naik turunnya. low = makin kecil makin bagus */
