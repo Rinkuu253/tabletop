@@ -8,6 +8,7 @@ const TAGS: Record<string, [Kind, string?]> = {
   gaple: ["kartu", "domino batu"], mahjong: ["kartu", "majong mahyong riichi"],
   juragan: ["papan", "monopoli properti wni"], rempah: ["papan", "catan pulau dagang"], ludo: ["papan", "pion dadu"], congklak: ["papan", "dakon mancala"], xox: ["papan", "tic tac toe tictactoe silang bulat"],
   ular: ["papan", "snakes ladders uler iseng"], catur: ["papan", "chess sekak"], kapal: ["papan", "battleship kapal perang"], halma: ["papan", "chinese checkers"],
+  kereta: ["papan", "ticket to ride kereta api rel sepur stasiun"],
   werewolf: ["pesta", "mafia serigala"], gambar: ["pesta", "skribbl gambar pictionary"],
   pool: ["aksi", "biliar bilyar billiar snooker bola sodok 8 ball 9 ball eight nine kacau"], bola: ["aksi", "sepak bola futsal football"],
 };

@@ -21,6 +21,7 @@ import { LENGTHS, THEMES, type Length, type ThemeId } from "./juragan-data.js";
 import { Juragan } from "./juragan.js";
 import { readKapal } from "./kapal-map.js";
 import { Kapal, KAPAL_MODES } from "./kapal.js";
+import { Kereta } from "./kereta.js";
 import { Ludo } from "./ludo.js";
 import { Mahjong } from "./mahjong.js";
 import { Pasar } from "./pasar.js";
@@ -72,6 +73,7 @@ export const GAMES: Record<GameId, Entry> = {
   pasar: { modes: ["normal", "kilat"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Pasar(ids, mode, first, rng) },
   bohong: { modes: ["normal", "kilat"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Bohong(ids, mode, first, rng) },
   receh: { modes: ["5", "3", "8"], opener: "jadi juri duluan", create: (ids, mode, first, rng) => new Receh(ids, Number(mode) || 5, first, rng) },
+  kereta: { modes: ["normal", "kilat"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Kereta(ids, mode, first, rng) },
   poker: { modes: [], opener: "jadi dealer", create: (ids, _m, first, rng) => new Holdem(ids, first + 1, rng) },
   werewolf: { modes: WEREWOLF_MODES, create: (ids, mode, _r, rng) => new Werewolf(ids, mode, rng) },
   gambar: { modes: GAMBAR_MODES, opener: "menggambar duluan", create: (ids, mode, first, rng) => new Gambar(ids, mode, first, rng) },
@@ -259,4 +261,4 @@ class Capsa implements Game {
 }
 
 /** Semua class game, supaya ronde yang disimpan bisa dibaca lagi (snapshot.ts) */
-export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Truf, EmpatSatu, Pasar, Bohong, Receh];
+export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Truf, EmpatSatu, Pasar, Bohong, Receh, Kereta];

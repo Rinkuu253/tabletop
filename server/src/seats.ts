@@ -10,6 +10,7 @@ export const SEATS: Record<GameId, [number, number]> = {
   bom: [2, 6],
   truf: [4, 4], empatsatu: [2, 4],
   pasar: [2, 5], bohong: [3, 6], receh: [3, 10],
+  kereta: [2, 5],
 };
 export const seatsText = (id: GameId) => { const [a, b] = SEATS[id]; return a === b ? `${a}` : `${a}-${b}`; };
 /** Kursi terbanyak di mode ini; peta Jalur Rempah yang kecil tidak muat enam orang */

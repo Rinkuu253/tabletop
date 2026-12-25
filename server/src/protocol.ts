@@ -16,7 +16,8 @@ export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah"
   | "catur" | "kapal" | "halma" | "bom" | "werewolf" | "gambar"
   | "truf" | "empatsatu"
-  | "pasar" | "bohong" | "receh";
+  | "pasar" | "bohong" | "receh"
+  | "kereta";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -110,6 +111,8 @@ export type GameEvent =
   | { t: "discard"; p: string; tile: MjTile }
   /** Kartu Bom. take = p menerima satu kartu dari q, tanpa menyebut kartunya */
   | { t: "bom"; do: "play" | "retur" | "open" | "tick" | "safe" | "hide" | "boom" | "take" | "mix"; p: string; q: string }
+  /** Kereta Nusantara. cards = yang diambil dari peron atau dibayarkan, menurut muatan; yang tertutup tidak diisi */
+  | { t: "kereta"; do: "take" | "deck" | "rute" | "build" | "order"; p: string; line: number; cards: number[] }
   /** Juragan Pasar. kinds = kartu yang terlihat semua orang; pay = p menyerahkan ke q */
   | { t: "pasar"; do: "draw" | "put" | "bank" | "use" | "ogah" | "pay"; p: string; q: string; kinds: string[] }
   /** Bohong Dong. n = banyaknya kartu; isinya tidak pernah ikut */
@@ -787,6 +790,37 @@ export interface RecehView extends BaseView {
   canSwap: boolean;
 }
 
+/** Hitungan akhir satu pemain Kereta Nusantara */
+export interface KeretaResult {
+  id: string; track: number; orders: number;
+  /** r = nomor di RUTE; via = jalur lawan yang ditumpangi */
+  routes: { r: number; v: number; ok: boolean; via: number | null }[]; secret: number;
+  /** Biaya menumpang, dikurangi yang diterima dari penumpang */
+  ride: number; wilayah: number; wide: number; total: number;
+}
+/** Nomor kota, jalur, rute, dan pesanan ada di kereta-map.ts */
+export interface KeretaView extends BaseView {
+  kind: "kereta";
+  /** pick = semua memilih rute awal, choose = pemilik giliran memilih rute baru */
+  phase: "pick" | "turn" | "choose";
+  cur: string; round: number;
+  /** Banyaknya kartu tiap muatan */
+  hand: number[];
+  perons: number[][];
+  deck: number; routeDeck: number;
+  /** Pemilik tiap jalur */
+  owners: string[][];
+  orders: number[]; orderDeck: number;
+  /** Giliran yang tersisa setelah peluit terakhir */
+  last: number | null;
+  recent: { p: string; line: number } | null;
+  /** Rute rahasiamu, dan yang sedang ditawarkan ke kamu */
+  routes: number[]; offer: number[];
+  waiting: string[]; canPass: boolean;
+  players: { id: string; rel: number; routes: number; points: number; orders: number[] }[];
+  result: KeretaResult[] | null;
+}
+
 /** Nomor lubang dan sudutnya ada di halma-board.ts */
 export interface HalmaView extends BaseView {
   kind: "halma";
@@ -802,7 +836,7 @@ export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
   | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView
   | CaturView | KapalView | HalmaView | BomView | WerewolfView | GambarView
-  | TrufView | EmpatSatuView | PasarView | BohongView | RecehView;
+  | TrufView | EmpatSatuView | PasarView | BohongView | RecehView | KeretaView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {
