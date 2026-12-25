@@ -1,3 +1,5 @@
+import { DARE_IDS } from "../../server/src/gambar-data";
+import { DarePic, DARES } from "./dares";
 import { Modal } from "./Modal";
 
 export function GambarGuide({ onClose }: { onClose: () => void }) {
@@ -18,6 +20,9 @@ export function GambarGuide({ onClose }: { onClose: () => void }) {
           <tr><td>Jadi yang pertama benar</td><td>+20</td></tr>
           <tr><td>Menggambar: rata-rata poin semua penebak, yang tidak berhasil dihitung nol</td><td>0-120</td></tr>
         </tbody></table>
+        <h3>Tantangan acak</h3>
+        <p>Pilihan tambahan di lobby. Tiap gambar dapat satu dari tantangan yang dinyalakan, dan semua orang bisa melihat tantangannya.</p>
+        <ul className="tg-dares">{DARE_IDS.map((id) => <li key={id}><DarePic id={id} /><div><b>{DARES[id].name}</b><p>{DARES[id].about}</p></div></li>)}</ul>
         <h3>Etika menggambar</h3>
         <ul>
           <li>Jangan menulis huruf atau angka di kanvas.</li>

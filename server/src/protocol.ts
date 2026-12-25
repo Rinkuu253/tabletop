@@ -1,7 +1,7 @@
 // Tipe yang dipakai bersama server dan client (client hanya import type).
 import type { BotLevel } from "./bots.js";
 import type { ActionId, ThemeId } from "./juragan-data.js";
-import type { ArtOp } from "./gambar-data.js";
+import type { ArtOp, Dare } from "./gambar-data.js";
 import type { Role } from "./werewolf-data.js";
 import type { Ship } from "./kapal-map.js";
 import type { BomKind } from "./bom-cards.js";
@@ -616,6 +616,8 @@ export interface GambarView extends BaseView {
   round: number; rounds: number;
   /** Nomor gambar, dan banyaknya goresan yang sudah tercatat di server */
   pic: number;
+  /** Tantangan untuk gambar ini, terbuka untuk semua */
+  dare: Dare | null;
   /** Tiga pilihan kata, hanya untuk yang menggambar */
   choices: string[];
   /** Kata lengkap: untuk yang menggambar, yang sudah menebak benar, dan semua orang setelah waktunya habis */

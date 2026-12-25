@@ -219,9 +219,10 @@ Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta,
 
 - 3-8 pemain, 1-3 putaran (bawaan 2), 60, 80 (bawaan), atau 120 detik per gambar. Penggambar memilih satu dari tiga kata dalam 15 detik.
 - Menebak benar 40-100 poin tergantung sisa waktu, yang pertama +20. Penggambar dapat rata-rata poin semua penebak. Sepertiga huruf dibuka bertahap di separuh dan seperempat waktu terakhir.
+- **Tantangan acak** (opsional, ubin di lobby): Satu warna, Irit tinta, Sekali tarik. Tiap gambar mengundi satu dari yang menyala. Batasnya ada di `allow()` di `gambar-data.ts`, dipakai server dan layar penggambar; isi tinta `INK_MAX`, dihitung dari goresan yang masih terlihat, jadi membatalkan goresan mengembalikan tintanya.
 - Kanvas kosong selama 25 detik, atau penggambarnya terputus sebelum mulai: gilirannya dilewati.
 - Goresan dikirim lewat pesan `live` tiap 80 ms (`quick()` dan `packets()` di kontrak Game), bukan lewat isi meja. Yang baru masuk meminta isi lengkapnya. Kata rahasia hanya ada di `view()` penggambar dan yang sudah menebak benar.
-- Bot menggambar 44 benda dari `doodles.ts`, dan menebak dari jumlah huruf serta huruf yang terbuka; bot tidak melihat gambarnya. Kata baru: tambah di `WORDS`.
+- Bot menggambar 44 benda dari `doodles.ts`, dan menebak dari jumlah huruf serta huruf yang terbuka; bot tidak melihat gambarnya. Kena tantangan, gambarnya disesuaikan (`bend()`) dan dipilih dari yang tetap jelas (`repertoire()`). Kata baru: tambah di `WORDS`.
 
 ## Aturan Mahjong
 

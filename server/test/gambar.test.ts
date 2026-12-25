@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { doodle, DOODLES } from "../src/doodles.js";
+import { doodle, DOODLES, repertoire } from "../src/doodles.js";
 import { Gambar } from "../src/gambar.js";
-import { addOp, ART_H, ART_W, isOp, plain, WORDS, type ArtOp } from "../src/gambar-data.js";
+import { addOp, allow, ART_H, ART_W, DARE_INKS, GAMBAR_MODES, gambarMode, INK_MAX, inkUsed, isOp, plain, readGambar, WORDS, type ArtOp, type Dare } from "../src/gambar-data.js";
 import { seeded } from "./rng.js";
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
@@ -110,5 +110,54 @@ describe("tebak gambar", () => {
     const l: ArtOp[] = []; addOp(l, line); addOp(l, ["c"]); addOp(l, ["u"]);
     expect(l).toEqual([line]);
     expect(isOp(["s", 0, 0, ART_W, ART_H])).toBe(true);
+  });
+  it("tantangan: mode terbaca balik, dan tanpa tantangan tidak ada yang berubah", () => {
+    expect(GAMBAR_MODES[0]).toBe("2-80");
+    expect(new Set(GAMBAR_MODES).size).toBe(72);
+    for (const m of GAMBAR_MODES) { const x = readGambar(m); expect(gambarMode(x.rounds, x.seconds, x.dares)).toBe(m); }
+    expect(make(3).view("p1").dare).toBeNull();
+  });
+  const dared = (mode: string) => { const g = make(3, 1, [], mode); const a = start(g); return { g, draw: (...ops: ArtOp[]) => { g.quick(a, { t: "art", ops }); return (g.quick(a, { t: "all" }) as any).ops as ArtOp[]; } }; };
+  it("satu warna: warna lain ditolak bersama sambungannya, penghapus boleh", () => {
+    const { g, draw } = dared("1-60-w"), ink = g.view("p1").dare!.ink!, other = (ink + 2) % 14;
+    expect(DARE_INKS).toContain(ink);
+    expect(draw(["s", other, 1, 5, 5], ["m", 9, 9], ["f", other, 5, 5])).toEqual([]);
+    expect(draw(["s", ink, 1, 5, 5], ["s", other, 1, 7, 7], ["m", 9, 9], ["s", 1, 2, 5, 5], ["f", ink, 5, 5])).toEqual([["s", ink, 1, 5, 5], ["s", 1, 2, 5, 5], ["f", ink, 5, 5]]);
+  });
+  it("irit tinta: terpotong saat habis, dan membatalkan mengembalikan tintanya", () => {
+    const { draw } = dared("1-60-t");
+    draw(["s", 0, 1, 0, 0, 800, 0], ["m", 0, 0, 100, 0]);
+    let all = draw(["m", 200, 0, 300, 0]);
+    expect(inkUsed(all)).toBe(INK_MAX);
+    expect(all[0].slice(-2)).toEqual([200, 0]);
+    expect(draw(["s", 0, 0, 5, 5], ["m", 9, 9], ["f", 3, 5, 5])).toEqual(all);
+    expect(draw(["s", 1, 3, 5, 5, 600, 5]).length).toBe(2);
+    all = draw(["u"], ["u"], ["s", 0, 3, 0, 0, 100, 0]);
+    expect(inkUsed(all)).toBe(400);
+  });
+  it("sekali tarik: cuma satu garis, boleh diulang setelah dibatalkan atau dibersihkan", () => {
+    const { draw } = dared("1-60-s");
+    expect(draw(line)).toEqual([line]);
+    const long = [...line, 60, 60] as ArtOp;
+    expect(draw(["m", 60, 60], line, ["m", 9, 9], ["f", 3, 5, 5], ["s", 1, 1, 5, 5])).toEqual([long]);
+    expect(draw(["u"], line)).toEqual([line]);
+    expect(draw(["c"], line, line)).toEqual([line, ["c"], line]);
+  });
+  it("gambar bot mematuhi semua tantangan, dan rondenya sampai selesai", () => {
+    for (const dare of [{ id: "warna", ink: 8 }, { id: "tinta" }, { id: "sekali" }] as Dare[]) {
+      const words = repertoire(dare);
+      expect(words.length).toBeGreaterThan(20);
+      for (const w of words) for (let i = 0; i < 5; i++) {
+        const ops = doodle(w, seeded(i), dare), list: ArtOp[] = [];
+        for (const o of ops) { const x = allow(list, o, dare); expect(x, `${dare.id} ${w}`).toEqual(o); addOp(list, x!); }
+        expect(list.length).toBeGreaterThan(0);
+      }
+    }
+    const seen = new Set<string>();
+    for (let i = 0; i < 6; i++) {
+      const g = make(4, i, ids(4), "2-60-wts");
+      for (let k = 0; !g.winner; k++) { expect(k).toBeLessThan(9000); if (g.actors.length) g.bot(g.actors[0]); else g.step(); seen.add(g.view("p1").dare!.id); g.packets(); }
+    }
+    expect(seen.size).toBe(3);
   });
 });

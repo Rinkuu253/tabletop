@@ -7,6 +7,8 @@ import { SEATS, seatsText } from "../../server/src/seats";
 import { KILAT, THEMES, type ThemeId } from "../../server/src/juragan-data";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { CLASH, GOALS, goalOf, HOUSE, modeName, modeOf, presetOf, PRESETS, rulesOf, type RuleId, type Rules } from "../../server/src/uno-rules";
+import { DARE_IDS, gambarMode, readGambar, type DareId } from "../../server/src/gambar-data";
+import { DARES } from "./dares";
 import { GambarGuide } from "./GambarGuide";
 import { BomGuide } from "./BomGuide";
 import { BohongGuide, PasarGuide, RecehGuide } from "./PasarGuides";
@@ -313,13 +315,15 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
         <Choice legend="Waktu ngobrol tiap siang" name="talk" options={TALKS} value={talk} disabled={disabled} onPick={(x) => send("mode", `${set}-${x}`)} />
         <p className="muted bot-note">Paling seru dengan sesama orang. Bot bisa ikut mengisi kursi, tapi tidak bisa membaca obrolan.</p>
       </>)(view.mode.split("-"))}
-      {g.id === "gambar" && (([rounds, seconds]) => <>
+      {g.id === "gambar" && (({ rounds, seconds, dares }) => <>
         <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>
         {guide && <GambarGuide onClose={() => setGuide(false)} />}
-        <Choice legend="Lama main" name="rounds" options={DRAWS} value={rounds} disabled={disabled} onPick={(x) => send("mode", `${x}-${seconds}`)} />
-        <Choice legend="Waktu menggambar" name="seconds" options={PENS} value={seconds} disabled={disabled} onPick={(x) => send("mode", `${rounds}-${x}`)} />
+        <Choice legend="Lama main" name="rounds" options={DRAWS} value={`${rounds}`} disabled={disabled} onPick={(x) => send("mode", gambarMode(x, seconds, dares))} />
+        <Choice legend="Waktu menggambar" name="seconds" options={PENS} value={`${seconds}`} disabled={disabled} onPick={(x) => send("mode", gambarMode(rounds, x, dares))} />
+        <RuleTiles legend="Tantangan acak" disabled={disabled} rules={DARE_IDS.map((id) => ({ id, on: dares.includes(id), ...DARES[id] }))} onFlip={(id) => send("mode", gambarMode(rounds, seconds, dares.includes(id as DareId) ? dares.filter((d) => d !== id) : [...dares, id as DareId]))} />
+        {dares.length > 0 && <p className="muted bot-note">{dares.length > 1 ? "Tiap gambar dapat salah satu tantangan yang menyala, diundi sebelum memilih kata." : "Tantangan ini berlaku untuk semua gambar."}</p>}
         <p className="muted bot-note">Paling seru dengan sesama orang. Bot menggambar dari koleksi yang sudah jadi, dan menebak dari jumlah huruf.</p>
-      </>)(view.mode.split("-"))}
+      </>)(readGambar(view.mode))}
       {g.id === "satu" && <UnoPicker mode={view.mode} disabled={disabled} />}
       {g.id === "bola" && <MatchPicker mode={view.mode} disabled={disabled} />}
       {g.id === "kapal" && <FleetPicker mode={view.mode} disabled={disabled} />}
