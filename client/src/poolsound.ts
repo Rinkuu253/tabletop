@@ -1,10 +1,11 @@
 // Bunyi billiard: stik, bola kena bola, bantalan, dan bola masuk lubang. Kerasnya mengikuti kerasnya benturan.
 import type { Roll } from "../../server/src/table8";
 import { ringsOf, type Ring } from "./poolrings";
-import { fx } from "./sound";
+import { fx, play } from "./sound";
 
 const strike = (loud: number) => fx((tone, noise) => { noise(0, 1500, 0.035, 0.35 + loud * 0.6, 1.5); tone(0, 620, 0.05, 0.12 + loud * 0.2, "triangle", 300); });
 const ring = ({ kind, loud }: Ring, wait: number) => fx((tone, noise) => {
+  if (kind === "ledak") { play("boom"); return; }
   if (kind === "bola") { // klik resin yang pendek dan tinggi; makin keras makin terang
     noise(wait, 3600 + loud * 1400, 0.018, 0.9 * loud, 1.6);
     tone(wait, 2100 + loud * 500 + Math.random() * 160, 0.045, 0.34 * loud, "sine", 1700);

@@ -3,9 +3,19 @@ import {
   CircleGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RingGeometry, Shape, SphereGeometry, Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { MAGIC } from "../../server/src/pool-modes";
+import type { MagicId } from "../../server/src/protocol";
 import { BALLS, isOut, KITCHEN, LONG, POCKETS, R, WIDE } from "../../server/src/table8";
 import { canvasTexture, FONT, kit, paper } from "./kit3d";
-import { CUSHIONS, FRAME, HOLES, inkOf, type PoolScene, type PoolStage } from "./pooltable";
+import { BADGE, CUSHIONS, FRAME, HOLES, ICON, inkOf, type PoolScene, type PoolStage } from "./pooltable";
+
+function badge(id: MagicId) {
+  const [c, g] = paper(128, 128);
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(64, 64, 63, 0, 7); g.fill();
+  g.fillStyle = MAGIC[id].color; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fill();
+  g.fillStyle = "#15171c"; g.translate(64, 64); g.scale(3.3, 3.3); g.translate(-12, -12); g.fill(new Path2D(ICON[id]), "evenodd");
+  return c;
+}
 
 /** 10 satuan meja = 1 satuan three.js */
 const K = 0.1, r = R * K;
@@ -74,6 +84,18 @@ export function pool3d(canvas: HTMLCanvasElement, giveUp: () => void): PoolStage
     const halo = put(new Mesh(ring, ringMat)); halo.rotation.x = -Math.PI / 2; halo.position.y = 0.15;
     return { m, halo, x: NaN, y: NaN };
   });
+  // Bola kacau: lingkaran berwarna di kain dan lencana di pojok bolanya. Dibuat hanya kalau modenya dipakai
+  let marks: Record<MagicId, { aura: Mesh; tag: Mesh }> | null = null;
+  const makeMarks = () => {
+    const disc = own(new CircleGeometry(R + 1, 40)), face = own(new CircleGeometry(BADGE.r + 0.25, 32));
+    return Object.fromEntries((Object.keys(MAGIC) as MagicId[]).map((id) => {
+      const aura = put(new Mesh(disc, own(new MeshBasicMaterial({ color: MAGIC[id].color, transparent: true, opacity: 0.8 })))); aura.rotation.x = -Math.PI / 2; aura.position.y = 0.13;
+      const tag = put(new Mesh(face, own(new MeshBasicMaterial({ map: own(canvasTexture(badge(id))), transparent: true })))); tag.rotation.order = "YXZ"; tag.rotation.x = -Math.PI / 2;
+      return [id, { aura, tag }];
+    })) as Record<MagicId, { aura: Mesh; tag: Mesh }>;
+  };
+  const blast = [["#ff7a2e", 40], ["#ffe08a", 24]].map(([color, size]) => { const m = put(new Mesh(own(new CircleGeometry(size as number, 48)), own(new MeshBasicMaterial({ color, transparent: true, depthWrite: false })))); m.rotation.x = -Math.PI / 2; m.visible = false; return m; });
+
   const white = own(new MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.85 })), bad = own(new MeshBasicMaterial({ color: "#ff5a3c", transparent: true, opacity: 0.95 })), gold = own(new MeshBasicMaterial({ color: "#ffd75e" }));
   const strip = own(new PlaneGeometry(1, 1));
   const lineOf = (m: typeof white | typeof gold, w: number) => { const o = put(new Mesh(strip, m)); o.rotation.order = "YXZ"; return (x0: number, y0: number, x1: number, y1: number, skinOf?: typeof white) => {
@@ -115,8 +137,20 @@ export function pool3d(canvas: HTMLCanvasElement, giveUp: () => void): PoolStage
         if (!(d < 30)) b.m.quaternion.setFromAxisAngle(axis.set(0, 1, 0), spin.rotation.y ? -Math.PI / 2 : 0).multiply(turn.setFromAxisAngle(axis.set(Math.sin(i * 7), 0, Math.cos(i * 7)), i ? 0.3 : 0)).multiply(faceUp);
         else if (d > 0.001) b.m.quaternion.premultiply(turn.setFromAxisAngle(axis.set(dy / d, 0, -dx / d), d / R));
         b.x = x; b.y = y;
+        b.m.scale.setScalar(s.haunt?.ball === i ? Math.max(0.001, s.haunt.k) : 1);
         b.m.position.set(x, h, y); b.halo.position.x = x; b.halo.position.z = y;
       });
+      const kinds = Object.entries(s.magic) as [string, MagicId][];
+      if (kinds.length) marks ??= makeMarks();
+      if (marks) for (const id of Object.keys(marks) as MagicId[]) {
+        const { aura, tag } = marks[id], n = Number(kinds.find(([, x]) => x === id)?.[0] ?? 0), on = n > 0 && balls[n].m.visible && !s.falling.some((f) => f.ball === n);
+        aura.visible = tag.visible = on;
+        if (!on) continue;
+        const { x, y } = balls[n], k = s.haunt?.ball === n ? Math.max(0.001, s.haunt.k) : 1, tall = spin.rotation.y !== 0, o = BADGE.off * k;
+        aura.position.x = x; aura.position.z = y; aura.scale.setScalar(k);
+        tag.position.set(x + o, R * 2 + 0.6, y + (tall ? o : -o)); tag.rotation.y = tall ? -Math.PI / 2 : 0; tag.scale.setScalar(k);
+      }
+      blast.forEach((m, i) => { m.visible = !!s.boom; if (s.boom) { m.position.set(s.boom.x, R * 2 + 1 + i * 0.2, s.boom.y); m.scale.setScalar(0.15 + 0.85 * Math.sqrt(s.boom.u)); (m.material as MeshBasicMaterial).opacity = (1 - s.boom.u) * 0.9; } });
       zone.visible = s.hand === "dapur";
       stick.visible = !!s.cue;
       const l = s.cue?.look ?? null;

@@ -125,10 +125,14 @@ export type GameEvent =
   | { t: "hop"; p: string; from: number; die: number }
   /** Naik tangga atau turun lewat ular */
   | { t: "slide"; p: string; from: number; to: number }
+  /** Kartu iseng Ular Tangga. q = yang dikerjai, n = petak yang dipasangi atau angka dadu yang dipilih */
+  | { t: "iseng"; p: string; card: IsengId; q: string; n: number }
+  /** Pion digeser lurus ke petak lain, dan pemain mendapat kartu dari petak kado */
+  | { t: "geser"; p: string; from: number; to: number } | { t: "kado"; p: string }
   /** Client memutar ulang tendangan ini dengan simulate() dari pitch.ts */
-  | { t: "kick"; p: string; disc: number; vx: number; vy: number; from: number[]; no: number }
+  | { t: "kick"; p: string; disc: number; vx: number; vy: number; from: number[]; no: number; /** Bola kacau yang masih berefek di sodokan ini */ magic?: Magic; /** Bola hantu pindah ke sini sesudahnya */ hantu?: { ball: number; x: number; y: number } }
   /** Sodokan billiard; diputar ulang dengan simulate() dari table8.ts */
-  | { t: "shot"; p: string; vx: number; vy: number; /** Titik sodok, lihat Spin di table8.ts */ sx: number; sy: number; from: number[]; no: number };
+  | { t: "shot"; p: string; vx: number; vy: number; /** Titik sodok, lihat Spin di table8.ts */ sx: number; sy: number; from: number[]; no: number; /** Bola kacau yang masih berefek di sodokan ini */ magic?: Magic; /** Bola hantu pindah ke sini sesudahnya */ hantu?: { ball: number; x: number; y: number } };
 
 /** a di kiri, b di kanan */
 export interface Domino { id: string; a: number; b: number }
@@ -379,6 +383,7 @@ export interface XoxView extends BaseView {
   fading: [number, number] | null;
 }
 
+export type IsengId = "tukar" | "pasang" | "kebal" | "pilih" | "dorong" | "tidur" | "dobel";
 export interface UlarView extends BaseView {
   kind: "ular";
   die: number | null;
@@ -386,6 +391,20 @@ export interface UlarView extends BaseView {
   jumps: { from: number; to: number }[];
   players: { id: string; pos: number }[];
   canRoll: boolean;
+  /** Hanya di mode kartu iseng, lihat ular-kartu.ts */
+  iseng: IsengView | null;
+}
+export interface IsengView {
+  /** Kartumu sendiri; milik orang lain hanya jumlahnya */
+  hand: IsengId[];
+  players: { id: string; cards: number; kebal: boolean; tidur: boolean }[];
+  /** Kepala ular kecil yang dipasang pemain */
+  traps: number[];
+  gifts: number[];
+  /** Boleh memainkan kartu sekarang */
+  canPlay: boolean;
+  /** Lemparan berikutnya digandakan */
+  dobel: boolean;
 }
 
 export interface BolaView extends BaseView {
@@ -409,6 +428,9 @@ export interface BolaView extends BaseView {
   left: number;
 }
 
+export type MagicId = "bom" | "berat" | "licin" | "karet" | "hantu" | "emas";
+/** Bola nomor berapa punya efek apa */
+export type Magic = Record<number, MagicId>;
 export interface PoolView extends BaseView {
   kind: "pool";
   ids: string[];
@@ -421,6 +443,11 @@ export interface PoolView extends BaseView {
   hand: "dapur" | "bebas" | null;
   /** Bola yang boleh disentuh duluan */
   targets: number[];
+  nine: boolean;
+  /** 9-ball: bola yang sudah dimasukkan tiap pemain di babak ini */
+  got: number[];
+  /** Mode kacau: jenis tiap bola menurut nomornya */
+  magic: Magic | null;
   sets: number[];
   bestOf: number;
   round: number;

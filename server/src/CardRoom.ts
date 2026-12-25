@@ -431,7 +431,7 @@ export class CardRoom extends Room {
     return this.modes[this.gameId] ?? GAMES[this.gameId].modes[0] ?? "";
   }
 
-  private get level() { return levelFor(this.gameId, this.botLevel); }
+  private get level() { return levelFor(this.gameId, this.botLevel, this.mode); }
   /** Kursi yang ditinggal pemiliknya tidak tercatat di sini, jadi dimainkan dengan tingkat bawaan */
   private get levels(): Levels { return Object.fromEntries(this.seats.filter((s) => s.bot).map((s) => [s.id, this.level])); }
 

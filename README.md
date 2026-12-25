@@ -115,7 +115,7 @@ Aturan rumah UNO dan paketnya ada di `uno-rules.ts`, permainannya di `satu.ts` (
 
 ## Tingkat bot
 
-Host memilih **Mudah**, **Sedang** (bawaan), atau **Sulit** di lobby, berlaku untuk semua bot di meja dan tetap saat ganti game. Catur punya satu lagi di bawahnya, Pemula. Ular Tangga murni untung-untungan dan Kartu Receh soal selera, jadi di sana tidak ada pilihannya. Kursi manusia yang ditinggal selalu dimainkan setingkat Sedang. Nama bot diacak dari daftar di `bots.ts` dan tidak pernah kembar di satu meja.
+Host memilih **Mudah**, **Sedang** (bawaan), atau **Sulit** di lobby, berlaku untuk semua bot di meja dan tetap saat ganti game. Catur punya satu lagi di bawahnya, Pemula. Ular Tangga tanpa kartu iseng murni untung-untungan dan Kartu Receh soal selera, jadi di sana tidak ada pilihannya. Kursi manusia yang ditinggal selalu dimainkan setingkat Sedang. Nama bot diacak dari daftar di `bots.ts` dan tidak pernah kembar di satu meja.
 
 - Bot Sulit lebih banyak berpikir, bukan mengintip: yang tidak terlihat olehnya diacak ulang dulu (`blur`), baru tiap pilihan dicoba di banyak salinan permainan (`ponder`). Jumlah langkah yang dicoba dibatasi supaya server tidak tertahan; di simulasi keputusan terlama sekitar 0,3 detik.
 - Di game yang banyak untung-untungannya bedanya tipis. Di simulasi berempat (25% kalau sama kuat) satu bot Sulit di antara tiga Sedang menang sekitar 31% di UNO dan 29% di Ludo, tapi 55% di Halma.
@@ -269,6 +269,9 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 
 - Papan 100 petak. Tiap ronde dapat 4-9 tangga dan 4-9 ular dengan letak dan arah acak. Papan yang terlalu cepat atau terlalu lama dibuang.
 - Dadu 6 lempar lagi, paling banyak tiga lemparan berturut-turut. Harus pas di 100; kelebihan memantul mundur.
+- **Kartu iseng** (opsional, dinyalakan host di lobby): tiap pemain mulai dengan 3 kartu acak dan boleh memainkan satu sebelum tiap lemparan. Berhenti di petak kado memberi satu kartu baru, paling banyak 4 di tangan. Isi tangan orang lain tidak dikirim ke client. Waktu tiap giliran jadi 30 detik.
+  - Tukar Posisi, Dorong (lawan mundur 6 petak, ular dan tangga di sana tetap berlaku), Nina Bobo (lawan melewatkan satu giliran), Pasang Ular (turun 10 petak, menggigit siapa pun sekali, paling banyak 6 di papan), Kebal Ular (sekali), Dadu Akal (pilih angkanya), Dobel (maju dua kali lipat).
+  - Aturannya di `server/src/ular-kartu.ts`, tampilannya di `client/src/ularkartu.tsx`. Bot punya tingkat hanya di mode ini, dan bedanya tipis karena dadunya tetap menentukan.
 
 ## Aturan Cangkulan
 
@@ -331,7 +334,11 @@ Game orisinal bertema pasar; nama barang, teks, dan gambarnya bikinan sendiri. B
 - Pemain selain juri bisa menekan muka ketawa di jawaban orang lain. Sekali tiap permainan boleh mengganti seluruh kartu di tangan.
 - Menambah kartu: hindari agama, suku, orang sungguhan, partai, dan kalimat yang bisa memancing emosi.
 
-## Aturan Billiard 8-Ball
+## Aturan Billiard
+
+Host memilih 8-Ball (bawaan) atau 9-Ball, jumlah babak, dan boleh menyalakan bola kacau. Pilihannya di `server/src/pool-modes.ts`.
+
+### 8-Ball
 
 - Bola pertama yang masuk setelah break menentukan kelompok: polos (1-7) atau belang (9-15). Habiskan kelompokmu, lalu masukkan bola 8.
 - Masuk bola sendiri: lanjut. Tidak masuk: giliran lawan. 40 detik per giliran.
@@ -339,6 +346,17 @@ Game orisinal bertema pasar; nama barang, teks, dan gambarnya bikinan sendiri. B
 - Bola 8 masuk terlalu cepat atau sambil pelanggaran = kalah. Kalau masuk saat break, bola 8 ditaruh lagi.
 - Spin: ketuk bola putih di atas tarikan tenaga lalu geser titik merahnya. Atas = bola putih ikut maju, bawah = ditarik mundur, samping = belok waktu kena bantalan. Kembali ke tengah tiap giliran. Bot selalu menyodok di tengah.
 - Aturan "harus kena bantalan" dan "sebut lubang" sengaja tidak dipakai.
+
+### 9-Ball
+
+- Bola 1 sampai 9. Bola putih harus kena angka terkecil di meja duluan; setelah itu bola mana pun yang masuk sah, dan pemainnya lanjut.
+- Bola 9 masuk dengan sah langsung menang, termasuk waktu break. Kalau sambil pelanggaran, bola 9 ditaruh lagi. Pelanggaran lainnya sama dengan 8-Ball.
+
+### Bola kacau
+
+- Tiap babak beberapa bola diacak punya efek, ditandai lencana: enam di 8-Ball (tiga tiap kelompok), empat di 9-Ball. Bola 8 dan 9 selalu biasa.
+- Bom meledak kalau tersenggol cukup keras (sekali, aman selama break), Besi tiga kali lebih berat, Es meluncur lebih lama, Karet memantul tanpa kehilangan tenaga, Hantu pindah ke tempat acak setiap habis sodokan, Emas memberi bola bebas ke yang memasukkannya dengan sah.
+- Efek geraknya dihitung di `simulate()` (`table8.ts`), jadi server dan semua browser melihat gerakan yang sama.
 
 ## Aturan Catur
 
