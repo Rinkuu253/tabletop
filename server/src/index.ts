@@ -3,7 +3,8 @@ import path from "node:path";
 import express from "express";
 import { matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
-import { CardRoom, useStore } from "./CardRoom.js";
+import { CardRoom, useDompet, useStore } from "./CardRoom.js";
+import { koleksi } from "./koleksi.js";
 import { Store } from "./store.js";
 
 const port = Number(process.env.PORT ?? 2567);
@@ -11,6 +12,7 @@ const clientDir = path.resolve(import.meta.dirname, "../../client/dist");
 
 const store = await Store.open(process.env.DATA_DIR);
 useStore(store);
+useDompet(store?.dompet ?? null);
 /** Nama file utama halaman; browser yang kembali setelah deploy membandingkannya dengan miliknya */
 const web = existsSync(clientDir) ? /\/assets\/index-[\w-]+\.js/.exec(readFileSync(path.join(clientDir, "index.html"), "utf8"))?.[0] ?? null : null;
 
@@ -30,6 +32,7 @@ const server = new Server({
         wait: !room && !!store?.has(req.params.code),
       });
     });
+    app.post("/koleksi", express.text({ limit: "1kb" }), koleksi(store?.dompet ?? null));
     if (!existsSync(clientDir)) return;
     app.use("/assets", express.static(path.join(clientDir, "assets"), { immutable: true, maxAge: "1y" }));
     // Saat deploy, container lama bisa kebagian permintaan file baru. Tanpa no-store, Cloudflare menyimpan 404-nya berjam-jam dan situs jadi kosong

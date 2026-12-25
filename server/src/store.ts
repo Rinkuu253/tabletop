@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { chmodSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { Dompet } from "./dompet.js";
 
 const BEAT_MS = 2_000;
 /** Server yang diam selama ini dianggap mati, dan mejanya boleh diambil */
@@ -36,11 +37,14 @@ export class Store {
   private dirty = new Set<string>();
   private timers: NodeJS.Timeout[] = [];
   private closed = false;
+  /** Poin dan kosmetik pemain, di file yang sama */
+  readonly dompet: Dompet;
 
   private constructor(private db: DatabaseSync, readonly kind: "volume" | "container") {
     db.exec(`PRAGMA busy_timeout = 1000; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;
       CREATE TABLE IF NOT EXISTS meja (code TEXT PRIMARY KEY, owner TEXT NOT NULL, state TEXT NOT NULL, saved_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS server (id TEXT PRIMARY KEY, seen_at INTEGER NOT NULL);`);
+    this.dompet = new Dompet(db);
     this.beat();
   }
 

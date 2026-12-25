@@ -1,0 +1,78 @@
+// Kosmetik: daftar item, harga, peluang peti, dan rumus poin. Dipakai server dan client, jadi tanpa import runtime.
+import type { GameId } from "./protocol.js";
+
+export const TIERS = ["common", "uncommon", "rare", "epic", "legendary"] as const;
+export type Tier = (typeof TIERS)[number];
+/** `odds` = peluang dasar (jumlahnya 1), `dust` = serpihan dari item dobel, `cost` = harga tukarnya */
+export const TIER: Record<Tier, { name: string; odds: number; dust: number; cost: number }> = {
+  common: { name: "Common", odds: 0.5, dust: 5, cost: 30 },
+  uncommon: { name: "Uncommon", odds: 0.29, dust: 10, cost: 60 },
+  rare: { name: "Rare", odds: 0.14, dust: 25, cost: 150 },
+  epic: { name: "Epic", odds: 0.055, dust: 80, cost: 450 },
+  legendary: { name: "Legendary", odds: 0.015, dust: 250, cost: 1200 },
+};
+/** Harga satu peti, dan poin terbanyak yang bisa didapat dalam sehari (WIB) */
+export const CASE_PRICE = 100, DAY_CAP = 900, FIRST_BONUS = 50;
+/** Jaminan: paling lambat di peti ke sekian sejak yang terakhir */
+export const EPIC_BY = 15, LEGENDARY_BY = 60;
+
+export const SLOTS = { punggung: "Punggung kartu", uno: "Kartu UNO", rumah: "Rumah Monopoly", pion: "Pion", dadu: "Dadu", bingkai: "Bingkai nama" } as const;
+export type Slot = keyof typeof SLOTS;
+export interface Item { id: string; slot: Slot; tier: Tier; name: string }
+/** Yang sedang dipakai satu pemain */
+export type Outfit = Partial<Record<Slot, string>>;
+
+const set = (slot: Slot, tiers: Partial<Record<Tier, string[]>>): Item[] =>
+  TIERS.flatMap((tier) => (tiers[tier] ?? []).map((name) => ({ id: `${slot}-${name.toLowerCase().replace(/[^a-z]+/g, "-")}`, slot, tier, name })));
+/** Id item tersimpan di koleksi pemain: nama yang sudah dirilis jangan diganti */
+export const ITEMS: Item[] = [
+  ...set("punggung", { common: ["Gingham", "Garis Pantai", "Polkadot"], uncommon: ["Batik Kawung", "Ubin Tegel"], rare: ["Mega Mendung", "Neon Arcade"], epic: ["Galaksi"], legendary: ["Naga Emas"] }),
+  ...set("uno", { common: ["Krayon", "Kertas Lipat"], uncommon: ["Piksel", "Kain Perca"], rare: ["Kaca Patri"], epic: ["Hologram"], legendary: ["Lava"] }),
+  ...set("rumah", { common: ["Bata", "Kayu", "Tenda"], uncommon: ["Joglo", "Kos-kosan"], rare: ["Rumah Gadang"], epic: ["Rumah Permen"], legendary: ["Istana Awan"] }),
+  ...set("pion", { common: ["Kancing", "Tutup Botol"], uncommon: ["Ayam Jago"], rare: ["Bajaj", "Ondel-ondel"], epic: ["Komodo"] }),
+  ...set("dadu", { common: ["Kayu", "Marmer"], uncommon: ["Semangka", "Es Batu"], rare: ["Neon"], epic: ["Kristal Petir"] }),
+  ...set("bingkai", { common: ["Garis Putus", "Pita"], uncommon: ["Daun Tropis"], rare: ["Lampu Pasar Malam"] }),
+];
+export const itemOf = (id: string) => ITEMS.find((x) => x.id === id);
+
+/** Sudah berapa peti sejak Epic (atau Legendary) dan sejak Legendary terakhir */
+export interface Pity { epic: number; legendary: number }
+/** Mengundi satu peti. `rng` menghasilkan 0 sampai kurang dari 1 */
+export function draw(pity: Pity, rng: () => number): { item: Item; pity: Pity } {
+  const now = { epic: pity.epic + 1, legendary: pity.legendary + 1 };
+  let tier: Tier = "legendary", left = rng();
+  for (const t of TIERS) { if (left < TIER[t].odds) { tier = t; break; } left -= TIER[t].odds; }
+  if (now.legendary >= LEGENDARY_BY) tier = "legendary";
+  else if (now.epic >= EPIC_BY && tier !== "legendary") tier = "epic";
+  const pool = ITEMS.filter((x) => x.tier === tier);
+  return {
+    item: pool[Math.floor(rng() * pool.length)],
+    pity: { epic: tier === "epic" || tier === "legendary" ? 0 : now.epic, legendary: tier === "legendary" ? 0 : now.legendary },
+  };
+}
+
+/** Perkiraan lama satu permainan dalam menit; yang tidak tercantum 20 menit */
+const MINUTES: Partial<Record<GameId, number | Record<string, number>>> = {
+  xox: 5, capsa: 10, gaple: 10, remi: 10, cangkul: 10, congklak: 10, ular: 10, kapal: 10, bola: 10, blackjack: 10, rempah: 45,
+  bom: { normal: 10, kilat: 5 }, pool: { bo1: 10, bo3: 20, bo5: 30 }, truf: { 4: 10, 8: 20, 13: 30 }, empatsatu: { 1: 5, 5: 20, 10: 30 },
+  receh: { 3: 10, 5: 20, 8: 30 }, pasar: { normal: 20, kilat: 10 }, bohong: { normal: 20, kilat: 10 }, ludo: { cepat: 20, normal: 30 },
+};
+export function minutesOf(id: GameId, mode: string): number {
+  if (id === "satu") return mode.endsWith("-500") ? 45 : mode.endsWith("-200") ? 20 : 10;
+  if (id === "juragan") return mode.endsWith("-10") ? 20 : 45;
+  const m = MINUTES[id];
+  return typeof m === "number" ? m : m?.[mode] ?? 20;
+}
+
+/** Hasil satu ronde untuk satu pemain manusia. `place` = peringkat di antara manusia; 0 = tidak ada juaranya */
+export function pointsFor(minutes: number, ms: number, people: number, place: number): number {
+  if (people < 2) return 0;
+  const full = Math.min(1, ms / (minutes * 30_000)); // separuh perkiraan lamanya sudah dihitung penuh
+  const rank = place === 1 ? 1.5 : place === 2 && people >= 3 ? 1.25 : 1;
+  return Math.round(minutes * 3 * full * (1 + Math.min(5, people - 2) / 10) * rank);
+}
+
+/** Koleksi seperti yang dilihat pemiliknya */
+export interface Koleksi { points: number; dust: number; items: string[]; worn: Outfit; pity: Pity; today: number }
+/** Kabar poin di halaman hasil. `why` terisi kalau tidak dapat apa-apa */
+export interface Prize { n: number; first: boolean; total: number; why?: string }

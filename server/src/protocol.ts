@@ -2,6 +2,7 @@
 import type { BotLevel } from "./bots.js";
 import type { ActionId, ThemeId } from "./juragan-data.js";
 import type { ArtOp } from "./gambar-data.js";
+import type { Outfit, Prize } from "./kosmetik-data.js";
 import type { Role } from "./werewolf-data.js";
 import type { Ship } from "./kapal-map.js";
 import type { BomKind } from "./bom-cards.js";
@@ -157,6 +158,8 @@ export interface SeatView {
   /** Skor akhir siap tampil, misalnya "sisa 3" atau "1250 chip" */
   score: string;
   wins: number;
+  /** Kosmetik yang dipakai pemain ini */
+  worn: Outfit;
 }
 
 interface BaseView {
@@ -823,4 +826,6 @@ export interface RoomView {
   resuming: boolean;
   /** Terisi begitu ronde selesai */
   recap: RecapView | null;
+  /** Poin kosmetik dari ronde ini; null = tidak ikut, atau server tidak menyimpan apa-apa */
+  prize: Prize | null;
 }

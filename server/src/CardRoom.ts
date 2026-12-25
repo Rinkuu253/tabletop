@@ -1,8 +1,10 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { CloseCode, Room, ServerError, matchMaker, type Client, type Deferred } from "@colyseus/core";
+import type { Dompet } from "./dompet.js";
 import { botName, LEVEL_NAME, levelFor, type BotLevel, type Levels } from "./bots.js";
 import { RuleError, type Game } from "./game.js";
 import { GAMES } from "./games.js";
+import { minutesOf, pointsFor, type Outfit, type Prize } from "./kosmetik-data.js";
 import { Recap } from "./recap.js";
 import { maxFor, SEATS } from "./seats.js";
 import { decode, encode, stale, type Round } from "./snapshot.js";
@@ -31,6 +33,9 @@ const cleanName = (x: unknown) =>
 
 let store: Store | null = null;
 export const useStore = (x: Store | null) => { store = x; };
+/** Poin dan kosmetik; null = tidak ada tempat menyimpan, jadi tidak ada yang dibagikan */
+let dompet: Dompet | null = null;
+export const useDompet = (x: Dompet | null) => { dompet = x; };
 /** Simpanan yang sedang dihidupkan. Kuncinya acak, jadi tidak bisa ditebak lewat opsi dari client */
 const reviving = new Map<string, Saved>();
 /** Naikkan kalau bentuk Shell berubah; simpanan lama lalu dibuang */
@@ -43,7 +48,12 @@ interface Shell {
   level?: BotLevel;
   /** Isi rondenya (encode), rev gamenya, dan sisa waktu giliran */
   round: string | null; rev: number; left: number;
+  /** Nomor ronde untuk pembagian poin, dan siapa saja yang jalan sendiri atau kehabisan waktu */
+  roundId?: string; played?: [string, Turns][];
 }
+
+/** `did` = giliran yang dijalankan sendiri, `missed` = yang habis waktu atau diteruskan otomatis */
+interface Turns { did: number; missed: number }
 
 interface Seat {
   id: string;
@@ -61,6 +71,8 @@ interface Seat {
   wins: number;
   /** Kapan terakhir kirim stiker */
   stuck: number;
+  /** Kosmetik yang sedang dipakai */
+  worn: Outfit;
 }
 
 export class CardRoom extends Room {
@@ -89,6 +101,10 @@ export class CardRoom extends Room {
   private lag = 0;
   private events: { n: number; e: GameEvent }[] = [];
   private eventNo = 0;
+  private roundId = "";
+  private played = new Map<string, Turns>();
+  /** Poin ronde yang baru selesai, tiap kursi */
+  private prizes = new Map<string, Prize>();
 
   /** Satu timer untuk tiap pemain yang sedang ditunggu */
   private timers = new Map<string, { at: number; auto: boolean; timer: NodeJS.Timeout }>();
@@ -146,7 +162,7 @@ export class CardRoom extends Room {
       if (this.phase !== "playing" || !this.game) throw new RuleError("Ronde belum mulai");
       const waited = this.game.actors.includes(seat.id), since = Date.now() - (this.deadline - this.game.clockMs);
       const events = this.game.act(seat.id, m);
-      if (waited) this.recap?.think(seat.id, since);
+      if (waited) { this.recap?.think(seat.id, since); this.count(seat.id, "did"); }
       this.done(events);
     }));
     // Goresan gambar dan sejenisnya: lewat jalur sendiri, tanpa mengirim ulang isi meja
@@ -159,6 +175,11 @@ export class CardRoom extends Room {
       if (!Number.isInteger(k) || k < 0 || k >= STICKERS || Date.now() - seat.stuck < STICKER_MS) return;
       seat.stuck = Date.now();
       this.broadcast("sticker", { p: seat.id, k });
+    }));
+    // Kosmetik diganti lewat halaman koleksi; meja cukup membaca ulang yang dipakai
+    this.onMessage("dress", (c) => this.guard(c, (seat) => {
+      this.dress(seat);
+      this.changed();
     }));
     this.onMessage("ready", (c) => this.guard(c, (seat) => {
       if (!this.opening) return;
@@ -217,6 +238,8 @@ export class CardRoom extends Room {
     if (mine) { // refresh atau buka lagi: ambil alih kursi lama
       const old = mine.client;
       mine.name = this.uniqueName(cleanName(opts.name), mine);
+      if (device) mine.device = device;
+      this.dress(mine);
       this.bind(mine, client);
       mine.reconnection?.reject(new Error("diganti"));
       mine.reconnection = null;
@@ -225,6 +248,7 @@ export class CardRoom extends Room {
       if (this.phase === "playing") throw new ServerError(4403, "Ronde sedang berjalan. Coba lagi setelah selesai.");
       if (this.seats.length >= this.maxSeats) throw new ServerError(4403, "Meja sudah penuh");
       const seat = this.seat({ name: this.uniqueName(cleanName(opts.name)), pid, device });
+      this.dress(seat);
       this.bind(seat, client);
       this.seats.push(seat);
     }
@@ -307,7 +331,7 @@ export class CardRoom extends Room {
       v: SHELL, gameId, modes, level: this.botLevel, phase, eventNo, kicked, events,
       seats: this.seats.map(({ id, pid, name, bot, gone, device, wins, client }) => ({ id, pid, name, bot, gone, device, wins, on: !!client || this.holdFor.has(id) })),
       round: game && phase !== "lobby" ? encode({ game, recap } satisfies Round, rng) : null, rev: GAMES[gameId].rev ?? 0,
-      left: this.left,
+      left: this.left, roundId: this.roundId, played: [...this.played],
     };
     return JSON.stringify(shell);
   }
@@ -323,6 +347,8 @@ export class CardRoom extends Room {
     if (s.v !== SHELL || !Object.hasOwn(GAMES, s.gameId)) throw new Error("bentuk simpanannya sudah berubah");
     this.gameId = s.gameId; this.modes = Object.fromEntries(Object.entries(s.modes).filter(([id, m]) => GAMES[id as GameId]?.modes.includes(m))); this.botLevel = s.level && Object.hasOwn(LEVEL_NAME, s.level) ? s.level : "sedang"; this.phase = s.phase; this.eventNo = s.eventNo; this.kicked = s.kicked; this.events = s.events;
     this.seats = s.seats.map(({ on, ...x }) => this.seat(x));
+    for (const x of this.seats) this.dress(x);
+    this.roundId = s.roundId ?? ""; this.played = new Map(s.played);
     if (s.round) {
       // Ronde yang sudah berkali-kali dihidupkan tapi servernya mati terus: kemungkinan rondenya sendiri penyebabnya
       const bad = tries > 3 ? "server mati terus" : stale(s.round, s.gameId, this.mode, s.seats.map((x) => x.id), rng, s.rev);
@@ -387,7 +413,7 @@ export class CardRoom extends Room {
   private seat(x: Partial<Seat>): Seat {
     return {
       id: randomUUID().slice(0, 8), pid: null, name: "Tamu", bot: false, client: null,
-      sessionId: null, reconnection: null, gone: false, device: null, wins: 0, stuck: 0, ...x,
+      sessionId: null, reconnection: null, gone: false, device: null, wins: 0, stuck: 0, worn: {}, ...x,
     };
   }
 
@@ -399,6 +425,10 @@ export class CardRoom extends Room {
     seat.client = client;
     seat.sessionId = client.sessionId;
     seat.gone = false;
+  }
+
+  private dress(seat: Seat) {
+    try { seat.worn = seat.device && dompet ? dompet.worn(seat.device) : {}; } catch (e) { console.error("Kosmetik tidak terbaca:", e); }
   }
 
   private uniqueName(name: string, self?: Seat) {
@@ -468,6 +498,7 @@ export class CardRoom extends Room {
     this.game = create(this.seats.map((s) => s.id), this.mode, first, rng);
     this.recap = new Recap(this.gameId, this.game, this.seats.map((s) => s.id));
     this.phase = "playing";
+    this.roundId = randomUUID(); this.played.clear(); this.prizes.clear();
     this.events = [];
     this.stopTimers();
     this.log([{ t: "start" }, ...(opener ? [{ t: "opener" as const, p: this.seats[first].id, dice, role: opener }] : [])]);
@@ -491,9 +522,42 @@ export class CardRoom extends Room {
       this.recap?.finish(winner, (id) => this.seats.find((s) => s.id === id)?.name ?? "Pemain", this.game!.winners);
       this.phase = "over";
       for (const s of this.seats) if (this.game!.winners?.includes(s.id) ?? s.id === winner) s.wins++;
+      this.reward(winner);
     }
     this.relay();
     this.changed();
+  }
+
+  private count(id: string, k: keyof Turns) {
+    const t = this.played.get(id) ?? { did: 0, missed: 0 };
+    t[k]++;
+    this.played.set(id, t);
+  }
+
+  /** Bagikan poin kosmetik. Cuma orang yang ikut sampai selesai yang dihitung, dan bot dilewati di peringkat */
+  private reward(winner: string) {
+    const recap = this.recap?.view();
+    if (!dompet || !recap || !this.roundId) return;
+    try {
+      const why = new Map<string, string>(), seen = new Map<string, string>(), real: { seat: Seat; score: string }[] = [];
+      for (const { id, score } of recap.players) {
+        const seat = this.seats.find((s) => s.id === id), t = this.played.get(id);
+        if (!seat || seat.bot || seat.gone || !seat.device) continue;
+        const who = dompet.who(seat.device);
+        if (t && t.missed > t.did) why.set(id, "Lebih dari separuh giliranmu habis waktu, jadi ronde ini tidak dapat poin.");
+        else if (seen.has(who)) why.set(id, "Koleksi yang sama sudah ikut dari browser lain di meja ini.");
+        else { seen.set(who, id); real.push({ seat, score }); }
+      }
+      if (real.length < 2) for (const x of real) why.set(x.seat.id, "Poin cuma dibagikan kalau ada minimal dua orang yang main sampai selesai. Bot tidak dihitung.");
+      const champs = this.game!.winners ?? [winner], minutes = minutesOf(this.gameId, this.mode);
+      // Seri, atau bandar yang menang: tidak ada juaranya
+      const none = winner === "draw" || winner === "house", team = !!this.game!.winners;
+      const place = (i: number): number => champs.includes(real[i].seat.id) ? 1 : none || team ? 0 : i && real[i].score === real[i - 1].score && !champs.includes(real[i - 1].seat.id) ? place(i - 1) : i + 1;
+      const wins = real.length < 2 ? [] : real.map((x, i) => ({ device: x.seat.device!, n: pointsFor(minutes, recap.ms, real.length, place(i)) }));
+      const paid = wins.length ? dompet.pay(this.roundId, wins) : null;
+      for (const x of real) { const got = paid?.get(x.seat.device!); if (got) this.prizes.set(x.seat.id, got.n || got.why ? got : { ...got, why: "Rondenya terlalu singkat, jadi tidak dapat poin." }); }
+      for (const [id, text] of why) this.prizes.set(id, { n: 0, first: false, total: dompet.look(this.seats.find((s) => s.id === id)!.device!).points, why: text });
+    } catch (e) { console.error("Poin tidak terbagi:", e); } // hasil rondenya tetap harus tampil
   }
 
   private relay() {
@@ -572,6 +636,7 @@ export class CardRoom extends Room {
       const timer = setTimeout(() => {
         this.timers.delete(id);
         if (this.game !== g || this.phase !== "playing" || !g.actors.includes(id)) return;
+        if (!seat.bot) this.count(id, "missed");
         this.safely(() => (auto ? g.bot(id, seat.bot ? this.level : "sedang") : g.timeout(id)));
       }, Math.max(0, at - now));
       this.timers.set(id, { at, auto, timer });
@@ -632,7 +697,7 @@ export class CardRoom extends Room {
       seats: this.seats.map((s) => {
         return {
           id: s.id, name: s.name, bot: s.bot, online: s.bot || !!s.client, autopilot: !s.bot && s.gone,
-          ...(g?.seat(s.id) ?? { cards: 0, called: false, score: "" }), wins: s.wins,
+          ...(g?.seat(s.id) ?? { cards: 0, called: false, score: "" }), wins: s.wins, worn: s.worn,
         };
       }),
       game: g && this.phase !== "lobby"
@@ -643,6 +708,7 @@ export class CardRoom extends Room {
       opening: this.phase === "playing" && this.opening
         ? (({ until, ready, ...o }) => ({ ...o, ready: [...ready], leftMs: Math.max(0, until - Date.now()) }))(this.opening) : null,
       recap: this.phase === "over" ? this.recap?.view() ?? null : null,
+      prize: this.phase === "over" ? this.prizes.get(seat.id) ?? null : null,
     };
   }
 }
