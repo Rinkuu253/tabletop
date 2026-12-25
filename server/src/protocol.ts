@@ -311,7 +311,7 @@ export interface JuraganView extends BaseView {
   /** Tawaran tukar petak yang sedang dijawab `to`. cash > 0 = penawar menambah uang, < 0 = meminta uang */
   trade: Trade | null;
   /** Terisi di papan hidup. tour = kamu boleh pergi ke petak mana saja sekarang */
-  live: { cells: Cells; warn: number[]; hot: number[]; tickets: { id: string; n: number }[]; tour: boolean; boss: { hp: number; max: number } | null } | null;
+  live: { cells: Cells; warn: number[]; hot: number[]; tickets: { id: string; n: number }[]; tour: boolean; boss: { hp: number; max: number } | null; /** Bajak laut */ treasure: { tile: number; n: number } | null; /** Zombie */ sick: number[]; bitten: string[] } | null;
   /** Kejadian papan yang sedang berlaku, sampai putaran `until` selesai */
   news: { i: number; until: number } | null;
 }

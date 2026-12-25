@@ -3,7 +3,7 @@ import type { BotLevel } from "./bots.js";
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
 import {
   ACTIONS, buildCost, CARD_MS, PAY_MS, TURN_MS, builtCost, DRY, heat, JAIL, KILAT, LANDMARK, levelName, MAX_LEVEL, OPEN_TAKE, PALAK, rentOf, kilatWorth, saleOf, SIZE, stationRent, stepMs, takeoverOf, THEMES, utilRent, NEWS_EVERY, NEWS_LAST, newsBuild, newsRent,
-  gateTo, hidden0, MINI, PRIZES, SHOP_PRICE, TOUR_FEE, LAVA_FEE,
+  gateTo, hidden0, MINI, PRIZES, SHOP_PRICE, TOUR_FEE, LAVA_FEE, RAID, LOOT, LOOT_GROW, BITE_FEE,
   type ActionId, type Cells, type Effect, type Length, type PrizeId, type Theme, type ThemeId, type Tile,
 } from "./juragan-data.js";
 import { slips } from "./ponder.js";
@@ -37,8 +37,12 @@ interface Live {
   tour: boolean[];
   boss: { hp: number; max: number };
   risen: number;
+  /** Bajak laut: letak harta dan isinya */
+  treasure: number; loot: number;
+  /** Zombie: lahan yang tertular (paling lama duluan), dan siapa yang tergigit */
+  sick: number[]; bitten: boolean[];
 }
-const BOSS_HP = 20, ARCADE_EVERY = 3, GUNUNG_EVERY = 2, DUNGEON_EVERY = 4, MAX_MOLTEN = 6;
+const BOSS_HP = 20, ARCADE_EVERY = 3, GUNUNG_EVERY = 2, DUNGEON_EVERY = 4, MAX_MOLTEN = 6, ZOMBIE_EVERY = 2, MAX_SICK = 10, ORBIT_EVERY = 2, ORBIT_STEP = 3;
 /** Serangan yang bisa dibatalkan korbannya dengan kartu Tolak */
 interface Attack { kind: "takeover" | ActionId; victim: number; tile: number | null; cost: number }
 
@@ -139,7 +143,7 @@ export class Juragan implements Game {
   private hot(i: number) { const t = this.B[i]; return t.t === "prop" && t.group === this.live?.hot ? 2 : 1; }
   /** Pengali sewa saat ini */
   get heat() { return this.rounds === null ? heat(this.round) : 1; }
-  rent(i: number): number { return this.lasting(i) * newsRent(this.T, this.newsFx, i); }
+  rent(i: number): number { return this.live?.sick?.includes(i) ? 0 : this.lasting(i) * newsRent(this.T, this.newsFx, i); }
   private lasting(i: number) { return this.base(i) * this.heat * this.hot(i) * (this.own[i] && this.players[this.own[i].p].boost ? 2 : 1); }
   private get newsFx() { return this.news && this.T.news[this.news.i].fx; }
   private cost(i: number, level: number) { return buildCost(this.price(i), level) * newsBuild(this.newsFx); }
@@ -358,9 +362,79 @@ export class Juragan implements Game {
     const zero = this.players.map(() => 0);
     this.grid = this.T.board.slice();
     this.names = this.T.tiles.slice();
-    this.live = { hidden: hidden0(this.T), molten: {}, warn: [], hot: -1, tickets: zero.slice(), tour: zero.map(() => false), boss: { hp: BOSS_HP, max: BOSS_HP }, risen: 0 };
+    this.live = { hidden: hidden0(this.T), molten: {}, warn: [], hot: -1, tickets: zero.slice(), tour: zero.map(() => false), boss: { hp: BOSS_HP, max: BOSS_HP }, risen: 0, treasure: -1, loot: LOOT, sick: [], bitten: zero.map(() => false) };
+    if (this.T.live === "bajak") this.bury();
     // Di dungeon isi petak selain lahan dan stasiun diacak tiap permainan
     if (this.T.live === "dungeon") this.shuffleRooms(this.live.hidden.filter((i) => !this.price(i)));
+  }
+  // Bajak laut
+  private bury() {
+    const at = this.B.flatMap((_, i) => (i % 10 && i !== this.live!.treasure && !this.players.some((x) => x.pos === i) ? [i] : []));
+    this.live!.treasure = at[Math.floor(this.rng() * at.length)];
+  }
+  private dig(p: number) {
+    const live = this.live!, n = live.loot;
+    this.alert("Harta karun!", `Dapat ${n}. Harta berikutnya dikubur di tempat lain`, true);
+    this.ev.push(say(`{p} menggali harta karun, dapat ${n}`, this.players[p].id));
+    this.flow(null, p, n);
+    live.loot = LOOT;
+    this.bury();
+  }
+  /** Menyalip atau menyusul kapal lawan: rampas sebagian uangnya */
+  private raid(p: number, from: number, steps: number) {
+    this.players.forEach((x, q) => {
+      const ahead = (x.pos - from + SIZE) % SIZE;
+      if (q === p || x.out || x.jailed || !ahead || ahead > steps) return;
+      const n = Math.min(RAID, x.cash);
+      if (!n) return;
+      this.ev.push(say(`{p} merampok {q}, dapat ${n}`, this.players[p].id, x.id));
+      this.give(q, n, p);
+    });
+  }
+  // Zombie
+  private cure(p: number) {
+    if (!this.live!.bitten[p]) return;
+    this.live!.bitten[p] = false;
+    this.ev.push(say("{p} sembuh dari gigitan", this.players[p].id));
+  }
+  private infect(i: number) {
+    const sick = this.live!.sick;
+    if (sick.includes(i)) return;
+    sick.push(i);
+    if (sick.length > MAX_SICK) sick.shift();
+    this.ev.push(say(`Wabah menular ke ${this.N[i]}`));
+  }
+  private outbreak(p: number, i: number) {
+    const live = this.live!, me = this.players[p];
+    if (live.sick.includes(i)) {
+      if (this.own[i]?.p === p) { live.sick = live.sick.filter((x) => x !== i); this.ev.push(say(`{p} membersihkan ${this.N[i]}`, me.id)); return; }
+      live.bitten[p] = true;
+      this.ev.push(say(`{p} tergigit di ${this.N[i]}, bayar ${BITE_FEE}`, me.id));
+      this.give(p, BITE_FEE, null);
+    } else if (live.bitten[p]) { live.bitten[p] = false; this.infect(i); }
+  }
+  private spread() {
+    const live = this.live!, land = this.B.flatMap((t, i) => (t.t === "prop" ? [i] : []));
+    const from = live.sick.length ? live.sick[Math.floor(this.rng() * live.sick.length)] : land[Math.floor(this.rng() * land.length)];
+    let k = land.indexOf(from), hit = from;
+    for (let n = 0; n < land.length && live.sick.includes(hit); n++) hit = land[++k % land.length];
+    this.infect(hit);
+    this.alert("Wabah menyebar", `${this.N[hit]} tertular. Sewanya mati sampai pemiliknya singgah`, false);
+  }
+  // Luar angkasa
+  /** Semua petak selain pojok bergeser; kepemilikan dan bangunannya ikut */
+  private rotate() {
+    const ring = this.B.flatMap((_, i) => (i % 10 ? [i] : [])), to = (i: number) => (i % 10 ? ring[(ring.indexOf(i) + ORBIT_STEP) % ring.length] : i);
+    const tiles = this.B.slice(), names = this.N.slice(), own: Record<number, Own> = {}, income: Record<number, number> = {};
+    for (const i of ring) { this.grid![to(i)] = tiles[i]; this.names![to(i)] = names[i]; }
+    for (const [i, o] of Object.entries(this.own)) own[to(+i)] = o;
+    for (const [i, n] of Object.entries(this.income)) income[to(+i)] = n;
+    this.own = own;
+    this.income = income;
+    this.bought = this.bought.map(to);
+    if (this.priciest) this.priciest = { ...this.priciest, tile: to(this.priciest.tile) };
+    this.alert("Stasiun berputar", `Semua petak bergeser ${ORBIT_STEP} langkah ke depan`, true);
+    this.ev.push(say("Stasiun berputar, semua petak bergeser"));
   }
   private shuffleRooms(at: number[]) {
     const rooms = shuffle(at.map((i) => ({ t: this.B[i], name: this.N[i] })), this.rng);
@@ -433,6 +507,9 @@ export class Juragan implements Game {
   /** Kejadian yang mengubah peta, di awal putaran */
   private shift() {
     const live = this.live!;
+    if (this.T.live === "bajak") live.loot += LOOT_GROW;
+    if (this.T.live === "zombie" && this.round % ZOMBIE_EVERY === 0) this.spread();
+    if (this.T.live === "orbit" && this.round % ORBIT_EVERY === 1) this.rotate();
     if (this.T.live === "gunung" && this.round % GUNUNG_EVERY === 0) { this.erupt(); this.warnMore(); }
     if (this.T.live === "arcade" && this.round % ARCADE_EVERY === 1) {
       live.hot = (Math.max(0, live.hot) + 1 + Math.floor(this.rng() * 7)) % 8;
@@ -501,6 +578,8 @@ export class Juragan implements Game {
     me.pos = (from + steps + SIZE) % SIZE;
     this.ev.push({ t: "move", p: me.id, from, steps });
     this.lagMs += Math.abs(steps) * stepMs(steps) + 500;
+    if (this.T.live === "bajak") this.raid(p, from, steps);
+    if (this.T.live === "zombie" && steps > 0 && from + steps >= SIZE) this.cure(p);
     if (steps > 0 && from + steps >= SIZE && (this.rounds !== null || this.round < DRY)) {
       const pay = this.T.salary * (this.newsFx && "salary" in this.newsFx ? this.newsFx.salary : 1);
       this.ev.push(say(`{p} lewat ${this.N[0]}, dapat ${pay}`, me.id));
@@ -520,6 +599,8 @@ export class Juragan implements Game {
     const me = this.players[p], i = me.pos;
     if (this.live?.hidden.includes(i)) this.reveal(i);
     const tile = this.B[i], name = this.N[i];
+    if (this.T.live === "bajak" && i === this.live!.treasure) this.dig(p);
+    if (this.T.live === "zombie" && tile.t === "prop") this.outbreak(p, i);
     switch (tile.t) {
       case "mini": this.phase = "mini"; return;
       case "gate": {
@@ -625,6 +706,9 @@ export class Juragan implements Game {
       [me.pos, foe.pos] = [foe.pos, me.pos];
       this.lagMs += 800;
     }
+    else if ("treasure" in fx) this.move(p, (this.live!.treasure - me.pos + SIZE) % SIZE || SIZE);
+    else if ("bite" in fx) { this.live!.bitten[p] = true; this.ev.push(say("{p} tergigit", me.id)); }
+    else if ("vaccine" in fx) { this.cure(p); this.flow(null, p, 50); }
     else if ("tickets" in fx) { this.live!.tickets[p] += fx.tickets; this.ev.push(say(`{p} dapat ${fx.tickets} tiket`, me.id)); }
     else if ("tour" in fx) this.live!.tour[p] = true;
     else if ("erupt" in fx) this.warnMore();
@@ -1078,6 +1162,8 @@ export class Juragan implements Game {
         tickets: this.players.map((x, k) => ({ id: x.id, n: this.live!.tickets[k] })),
         tour: roll && this.live.tour[p] && !me.jailed && me.cash >= TOUR_FEE,
         boss: this.T.live === "dungeon" ? this.live.boss : null,
+        treasure: this.T.live === "bajak" ? { tile: this.live.treasure, n: this.live.loot } : null,
+        sick: this.live.sick ?? [], bitten: this.players.filter((_, k) => this.live!.bitten?.[k]).map((x) => x.id),
       } : null,
     };
   }

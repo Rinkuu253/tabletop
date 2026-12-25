@@ -15,6 +15,8 @@ export interface JuraganScene {
   theme: Theme;
   /** Petak yang akan ditelan lava, dan yang sewanya lagi 2x */
   warn: number[]; hot: number[];
+  /** Lahan yang tertular, dan letak harta karun (-1 = tidak ada) */
+  sick: number[]; treasure: number;
   own: { tile: number; level: number; /** Kosmetik rumah pemiliknya */ skin?: string; /** Tulisan sewanya */ rent: string; color: number; name: string }[];
   pot: number;
   pawns: { key: string; color: number; tile: number; letter: string; lit: boolean; skin?: string }[];
@@ -32,7 +34,7 @@ export interface JuraganStage extends Fits { draw(s: JuraganScene): void; /** Se
 /** Lebar petak di layar kalau seluruh papan terlihat, dan letak tulisan tengah papan */
 export interface JuraganFit { cell: number; x: number; y: number }
 
-const FELT: Record<Theme["id"], string> = { normal: "#1f6b57", wni: "#8c3a2b", sawit: "#47661c", it: "#1f4272", corporate: "#4a4560", kos: "#7d5a1c", jakarta: "#3b4046", arcade: "#3a1d66", gunung: "#1d5f6e", dungeon: "#2b2b38" };
+const FELT: Record<Theme["id"], string> = { normal: "#1f6b57", wni: "#8c3a2b", sawit: "#47661c", it: "#1f4272", corporate: "#4a4560", kos: "#7d5a1c", jakarta: "#3b4046", arcade: "#3a1d66", gunung: "#1d5f6e", dungeon: "#2b2b38", bajak: "#155e75", zombie: "#3f4a24", orbit: "#14163a" };
 const GROUPS = ["#8a5a34", "#2f9fb8", "#c2408f", "#e07b1a", "#d9381e", "#d9a514", "#2b8449", "#2f6fc4"];
 /** Warna tumpukan kartu kedua */
 const GRIPE = "#0f6e68";
@@ -106,6 +108,11 @@ function symbol(g: CanvasRenderingContext2D, look: { dot: string; path: string }
 }
 /** Bingkai peringatan lava (oranye putus-putus) atau petak yang lagi ramai (merah muda) */
 function edge(g: CanvasRenderingContext2D, s: JuraganScene, i: number, r: number, c: number) {
+  if (s.sick.includes(i)) { g.save(); g.fillStyle = "rgb(104 190 40 / .5)"; g.fillRect(c, r, 1, 1); g.strokeStyle = "#3d7a12"; g.lineWidth = 0.1; g.strokeRect(c + 0.05, r + 0.05, 0.9, 0.9); g.restore(); }
+  if (s.treasure === i) {
+    g.save(); g.strokeStyle = "#e9a400"; g.lineWidth = 0.1; g.strokeRect(c + 0.05, r + 0.05, 0.9, 0.9);
+    g.strokeStyle = "#c8321e"; g.lineWidth = 0.13; g.lineCap = "round"; g.beginPath(); g.moveTo(c + 0.28, r + 0.28); g.lineTo(c + 0.72, r + 0.72); g.moveTo(c + 0.72, r + 0.28); g.lineTo(c + 0.28, r + 0.72); g.stroke(); g.restore();
+  }
   const warn = s.warn.includes(i);
   if (!warn && !s.hot.includes(i)) return;
   g.save(); g.strokeStyle = warn ? "#ff5a00" : "#ff2f92"; g.lineWidth = 0.11; if (warn) g.setLineDash([0.18, 0.1]); g.strokeRect(c + 0.055, r + 0.055, 0.89, 0.89); g.restore();
@@ -286,7 +293,7 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
     return moving;
   };
   const run = loop("juragan", frame);
-  const repaint = (s: JuraganScene) => { const key = JSON.stringify([s.own, s.pot, s.warn, s.hot, s.theme.tiles, distantly]); if (key !== painted) { painted = key; paint(g, s.theme, s, distantly); map.needsUpdate = true; } };
+  const repaint = (s: JuraganScene) => { const key = JSON.stringify([s.own, s.pot, s.warn, s.hot, s.sick, s.treasure, s.theme.tiles, distantly]); if (key !== painted) { painted = key; paint(g, s.theme, s, distantly); map.needsUpdate = true; } };
   const focus = (s: JuraganScene) => {
     const [r, col] = spot(s.look), tall = !!box?.[2];
     aim = s.want ? Math.max(1, s.want / cell) : 1;

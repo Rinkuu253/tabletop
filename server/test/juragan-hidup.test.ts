@@ -64,7 +64,29 @@ describe("papan hidup", () => {
     g.strikeBoss(1, 9);
     expect([g.players[1].cash, g.live.boss.hp, g.players[1].card !== null]).toEqual([cash + 50 + 300, 30, true]);
   });
-  it.each(["arcade", "gunung", "dungeon"] as const)("%s tetap utuh setelah disimpan dan dibuka lagi", (theme) => {
+  it("bajak laut: menyalip merampok, berhenti di harta mengambilnya", () => {
+    const g = game("bajak");
+    g.live.treasure = 8; g.players[0].pos = 5; g.players[1].pos = 7; g.rng = dice(1, 2);
+    g.act("a", { t: "roll" });
+    expect([g.players[0].cash, g.players[1].cash, g.live.treasure === 8]).toEqual([1500 + 60 + 100, 1440, false]);
+  });
+  it("zombie: lahan tertular tanpa sewa, lawan tergigit lalu menularkan, pemilik membersihkan", () => {
+    const g = game("zombie");
+    g.own[3] = { p: 1, level: 0 }; g.infect(3);
+    expect(g.rent(3)).toBe(0);
+    g.players[0].pos = 0; g.rng = dice(1, 2); g.act("a", { t: "roll" });
+    expect([g.live.bitten[0], g.players[0].cash]).toEqual([true, 1450]);
+    g.phase = "roll"; g.cur = 1; g.players[1].pos = 0; g.rng = dice(1, 2); g.act("b", { t: "roll" });
+    expect(g.live.sick).toEqual([]);
+  });
+  it("luar angkasa: petak bergeser beserta pemiliknya", () => {
+    const g = game("orbit"), name = g.N[1];
+    g.own[1] = { p: 0, level: 2 };
+    g.rotate();
+    expect([g.N[4], g.own[4], g.own[1], g.B[0].t]).toEqual([name, { p: 0, level: 2 }, undefined, "start"]);
+    expect(liveTheme(THEMES.orbit, g.view("a").live.cells).tiles[4]).toBe(name);
+  });
+  it.each(["arcade", "gunung", "dungeon", "bajak", "zombie", "orbit"] as const)("%s tetap utuh setelah disimpan dan dibuka lagi", (theme) => {
     const rng = seeded(9), g = new Juragan(["a", "b", "c"], theme, 0, rng) as any;
     for (let i = 0; i < 60 && !g.winner; i++) { const a = g.actors[0]; if (a) g.bot(a); else g.step(); }
     const back = decode<any>(encode(g, rng), rng);

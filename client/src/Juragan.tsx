@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ACTIONS, buildCost, CARD_MS, DRY, LANDMARK, levelName, PAY_MS, OPEN_TAKE, NEWS_EVERY, newsBuild, newsRent, newsText, JAIL, KILAT, kilatWorth, gateTo, liveTheme, SHOP_PRICE, TOUR_FEE, MAX_LEVEL, rentOf, SIZE, stationRent, STEP, stepMs, THEMES, utilRent, type NewsFx, type Theme } from "../../server/src/juragan-data";
+import { ACTIONS, buildCost, CARD_MS, DRY, LANDMARK, levelName, PAY_MS, OPEN_TAKE, NEWS_EVERY, newsBuild, newsRent, newsText, JAIL, KILAT, kilatWorth, gateTo, liveTheme, SHOP_PRICE, TOUR_FEE, RAID, LOOT_GROW, BITE_FEE, MAX_LEVEL, rentOf, SIZE, stationRent, STEP, stepMs, THEMES, utilRent, type NewsFx, type Theme } from "../../server/src/juragan-data";
 import type { GameEvent, JuraganView, RoomView } from "../../server/src/protocol";
 import { Keliling, Loket, MiniGame } from "./Arkade";
 import { Die } from "./Die";
@@ -170,7 +170,7 @@ function useSolid(p: Shared, portrait: boolean) {
   const at = look ?? play.pos[play.who] ?? 0;
   const me = Math.max(0, p.seatNo(view.you));
   const scene = {
-    theme, warn: game.live?.warn ?? [], hot: game.live?.hot ?? [],
+    theme, warn: game.live?.warn ?? [], hot: game.live?.hot ?? [], sick: game.live?.sick ?? [], treasure: game.live?.treasure?.tile ?? -1,
     own: game.own.map((o) => ({ tile: o.tile, level: o.level, rent: theme.board[o.tile].t === "util" ? rentText(theme, o) : `sewa ${o.rent}`, color: p.seatNo(o.p), skin: wornBy(view, o.p, "rumah"), name: view.seats.find((q) => q.id === o.p)?.name ?? "" })), pot: game.pot,
     pawns: game.players.flatMap((x, color) => (x.out ? [] : [{ key: x.id, color, tile: play.pos[x.id] ?? x.pos, letter: (view.seats.find((q) => q.id === x.id)?.name[0] ?? "?").toUpperCase(), lit: x.id === play.who && !game.winner, skin: wornBy(view, x.id, "pion") }])),
     dieSkin: dieOf(view), dice: (game.dice ?? [1, 1]) as [number, number], rolling: play.rolling, offer: play.busy ? null : game.offer?.tile ?? null,
@@ -273,7 +273,7 @@ function Board({ view, game, theme, play, seatNo, nameOf, open, cell, children }
         const own = game.own.find((o) => o.tile === i);
         const price = priceOf(theme, i);
         return (
-          <button key={i} className={`sq ${t.t}${t.t === "card" && t.deck ? " deck1" : ""}${own ? ` own p${seatNo(own.p)}` : ""}${t.t === "prop" ? ` g${t.group}` : ""}${game.live?.warn.includes(i) ? " warn" : ""}${game.live?.hot.includes(i) ? " hot" : ""}`} data-mark={theme.mark} style={{ gridRow: r + 1, gridColumn: c + 1 }}
+          <button key={i} className={`sq ${t.t}${t.t === "card" && t.deck ? " deck1" : ""}${own ? ` own p${seatNo(own.p)}` : ""}${t.t === "prop" ? ` g${t.group}` : ""}${game.live?.warn.includes(i) ? " warn" : ""}${game.live?.hot.includes(i) ? " hot" : ""}${game.live?.sick.includes(i) ? " sick" : ""}${game.live?.treasure?.tile === i ? " loot" : ""}`} data-mark={theme.mark} style={{ gridRow: r + 1, gridColumn: c + 1 }}
             onClick={() => open(i)} aria-label={`${theme.tiles[i]}${own ? `, milik ${nameOf(own.p)}` : ""}`}>
             {t.t === "prop" && <span className="band">{own && Array.from({ length: own.level }, (_, k) => <i key={k} />)}</span>}
             <span className="nm">{theme.tiles[i]}</span>
@@ -344,6 +344,8 @@ function LiveLine({ game, view }: { game: JuraganView; view: RoomView }) {
     <span className="jr-live">
       {game.theme === "arcade" && mine !== undefined && <b>Tiketmu {mine}</b>}
       {live.boss && <><b>Naga {live.boss.hp}/{live.boss.max}</b><meter min={0} max={live.boss.max} value={live.boss.hp} aria-label="Nyawa naga" /></>}
+      {live.treasure && <b>Harta {live.treasure.n} di {game.live!.cells[live.treasure.tile]?.name ?? THEMES[game.theme].tiles[live.treasure.tile]}</b>}
+      {game.theme === "zombie" && <b>{live.bitten.includes(view.you) ? "Kamu tergigit!" : `${live.sick.length} lahan tertular`}</b>}
       {live.warn.length > 0 && <b>Awas lava: petak berkedip</b>}
     </span>
   );
@@ -386,7 +388,7 @@ function Rules({ view, game, theme, cards, close }: Shared & { close: () => void
       <p>Total = uang + harga petak yang dimiliki + biaya bangunan. Jadi membeli petak tidak mengurangi totalmu.</p>
       <Standing view={view} game={game} />
       <ul className="tips">
-        {game.live && <li><b>{theme.name}:</b> {theme.about}{game.theme === "arcade" && " Tiket ditukar lewat tombol Loket di giliranmu. Tiap 3 putaran mesinnya pindah dan satu warna lagi ramai (sewa 2x)."}{game.theme === "gunung" && " Tiap 2 putaran petak yang berkedip ditelan lava. Pemiliknya diganti setengah harga."}{game.theme === "dungeon" && ` ${ABOUT.boss} Tiap 4 putaran beberapa ruangan bergeser dan tertutup lagi.`} Petak bergambar dua panah adalah jalan pintas, dan petak bergambar bola dunia membolehkanmu keliling (ongkos {TOUR_FEE}).</li>}
+        {game.live && <li><b>{theme.name}:</b> {theme.about}{game.theme === "arcade" && " Tiket ditukar lewat tombol Loket di giliranmu. Tiap 3 putaran mesinnya pindah dan satu warna lagi ramai (sewa 2x)."}{game.theme === "gunung" && " Tiap 2 putaran petak yang berkedip ditelan lava. Pemiliknya diganti setengah harga."}{game.theme === "dungeon" && ` ${ABOUT.boss} Tiap 4 putaran beberapa ruangan bergeser dan tertutup lagi.`} {game.theme === "bajak" && ` Menyalip atau menyusul kapal lawan merampas ${RAID} darinya. Berhenti tepat di tanda X mengambil harta, yang bertambah ${LOOT_GROW} tiap putaran.`}{game.theme === "zombie" && ` Lahan tertular tidak menagih sewa. Berhenti di sana membuatmu tergigit dan bayar ${BITE_FEE}, kecuali pemiliknya, yang malah membersihkannya. Selagi tergigit, lahan berikutnya yang kamu injak tertular. Lewat Pos Vaksin menyembuhkan.`}{game.theme === "orbit" && " Petak, pemilik, dan bangunannya bergeser bersama. Pionmu diam di tempat."}{["arcade", "gunung", "dungeon"].includes(game.theme) && ` Petak bergambar dua panah adalah jalan pintas, dan petak bergambar bola dunia membolehkanmu keliling (ongkos ${TOUR_FEE}).`}</li>}
         <li>Petak kosong bisa dibeli. Lawan yang berhenti di sana bayar sewa ke kamu.</li>
         <li><b>Membangun:</b> setiap kali berhenti di lahanmu sendiri, kamu boleh naik satu tingkat di petak itu: tanah, 1 sampai 3 {theme.house}, lalu {theme.landmark}. Satu giliran cuma satu tingkat.</li>
         <li>Berhenti <b>pas</b> di {theme.tiles[0]}: boleh bangun satu tingkat di petakmu yang mana saja.</li>
@@ -524,6 +526,8 @@ function TileSheet({ view, game, theme, nameOf, cards, i, close }: Shared & { i:
       {news !== 1 && <p><b>{theme.news[game.news!.i].text}:</b> {news ? `sewanya sedang ${news}x` : "sedang gratis sewa"}.</p>}
       {lively > 1 && <p><b>Lagi ramai:</b> sewanya 2x.</p>}
       {game.live?.warn.includes(i) && <p><b>Awas lava!</b> Petak ini akan ditelan di kejadian berikutnya.</p>}
+      {game.live?.sick.includes(i) && <p><b>Tertular wabah:</b> tidak ada sewa sampai pemiliknya singgah.</p>}
+      {game.live?.treasure?.tile === i && <p><b>Harta karun {game.live.treasure.n}</b> dikubur di sini.</p>}
       {t.t === "gate" && <p>Tujuan: <b>{theme.tiles[gateTo(theme.board, i)]}</b>.</p>}
       {t.t === "shop" && <p>Harga {SHOP_PRICE}.</p>}
       {game.live?.tour && game.players.find((x) => x.id === view.you)?.pos !== i && <button className="btn primary" onClick={() => { act({ t: "tour", tile: i }); close(); }}>Pergi ke sini · {TOUR_FEE}</button>}

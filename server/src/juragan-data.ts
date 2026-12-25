@@ -1,8 +1,8 @@
 // Data papan dan tema. Tanpa import runtime karena client juga memakainya.
 // Tema baru = satu entri di THEMES; aturan main tidak perlu disentuh.
-export type ThemeId = "normal" | "wni" | "sawit" | "it" | "corporate" | "kos" | "jakarta" | "arcade" | "gunung" | "dungeon";
+export type ThemeId = "normal" | "wni" | "sawit" | "it" | "corporate" | "kos" | "jakarta" | "arcade" | "gunung" | "dungeon" | "bajak" | "zombie" | "orbit";
 /** Papan yang berubah selama permainan */
-export type LiveId = "arcade" | "gunung" | "dungeon";
+export type LiveId = "arcade" | "gunung" | "dungeon" | "bajak" | "zombie" | "orbit";
 
 export type Tile =
   | { t: "start" | "jail" | "free" | "gotojail" | "tax" }
@@ -98,6 +98,7 @@ export type Effect =
   /** Semua lawan lewat satu giliran; semua yang tidak tertahan pindah ke petak acak; uang tunaimu dan satu pemain acak dibagi rata; petak kosongmu yang termurah diambil negara, diganti setengah harga */
   | { freeze: true } | { scatter: true } | { even: true } | { seize: true }
   /** Papan hidup: dapat tiket, dapat tiket keliling, gunung bergolak, bos terluka, petak dibuka */
+  | { treasure: true } | { bite: true } | { vaccine: true }
   | { tickets: number } | { tour: true } | { erupt: true } | { strike: number } | { reveal: number };
 export interface Theme {
   id: ThemeId; name: string; about: string; unit: string;
@@ -366,6 +367,57 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Musim panen jamur", { rent: 2, on: [0] }], ["Demam kristal", { rent: 2, on: [2, 3] }], ["Kurcaci banting harga", { build: 0.5 }],
       ["Lift macet semua", { rent: 0, on: "station" }], ["Raja membagi upeti", { pay: 100 }], ["Pajak penjaga gerbang", { pay: -75 }],
     ]),
+  bajak: theme({ id: "bajak", name: "Bajak Laut", family: "Map Hidup", mode: "Bajak Laut: rampok dan harta karun", live: "bajak", about: "Menyalip kapal lawan berarti merampoknya. Ada harta karun yang makin gemuk sampai ada yang berhenti tepat di tanda X.", unit: "koin", house: "meriam", landmark: "Benteng Bajak" },
+    lay(["Kapal Induk", "Sel Angkatan Laut", "Pulau Rum", "Dikejar Armada"], "Botol Pesan", [
+      "0 Gubuk Pancing, S Dermaga Utara, C, 0 Pos Lentera, 1 Pasar Gelap, X Upeti Gubernur, 1 Kedai Rum, U Sumur Tawar, 1 Bengkel Layar",
+      "2 Teluk Hiu, C, 2 Karang Tajam, S Dermaga Timur, 2 Laguna Biru, 3 Gua Tengkorak, C, 3 Rawa Buaya, 3 Bangkai Kapal",
+      "4 Pulau Kelapa, 4 Selat Kabut, S Dermaga Selatan, C, 4 Tanjung Badai, 5 Kota Pelabuhan, U Gudang Mesiu, 5 Benteng Lama, 5 Rumah Lelang",
+      "C, 6 Pulau Emas, 6 Pulau Mutiara, X Sogokan Kapten, 6 Pulau Rempah, S Dermaga Barat, 7 Istana Gubernur, C, 7 Takhta Raja Laut",
+    ]), [
+      ["Temukan dompet pelaut mabuk", { money: 100 }], ["Jual peta palsu ke turis", { money: 150 }], ["Burung beomu jago menagih utang", { money: 75 }],
+      ["Lambung kapal bocor", { money: -100 }], ["Awak minta naik gaji", { money: -75 }], ["Semua setor ke sang kapten", { each: 40 }],
+      ["Kalah main dadu di geladak", { each: -30 }], ["Peta harta di tanganmu ternyata asli", { treasure: true }], ["Angin buritan kencang", { again: true }],
+      ["Mabuk laut seharian", { skip: true }], ["Tertangkap patroli", { jail: true }], ["Terseret ke dermaga terdekat", { station: true }],
+      ["Rompi pelampungmu hanyut", { drop: true }], ["Ombak memutar haluan", { back: 5 }], ["Rampok orang paling kaya di laut", { rob: 150 }],
+      ["Meriam macet, meledak sendiri", { quake: true }], ["Namamu ditakuti tujuh lautan", { boost: true }], ["Bertukar kapal di tengah kabut", { swap: true }],
+    ], [
+      ["Musim badai, dermaga tutup", { rent: 0, on: "station" }], ["Demam rum di kota", { rent: 2, on: [0, 1] }], ["Armada dagang lewat", { pay: 100 }],
+      ["Pajak gubernur baru", { pay: -75 }], ["Kayu kapal murah", { build: 0.5 }], ["Perburuan mutiara", { rent: 2, on: [6] }],
+    ]),
+  zombie: theme({ id: "zombie", name: "Kota Zombie", family: "Map Hidup", mode: "Kota Zombie: wabah menular", live: "zombie", about: "Wabah menyebar antar lahan dan mematikan sewanya. Kalau tergigit, lahan berikutnya yang kamu injak ikut tertular.", unit: "kaleng", house: "barikade", landmark: "Bunker" },
+    lay(["Pos Vaksin", "Ruang Isolasi", "Atap Aman", "Diseret Petugas"], "Siaran Darurat", [
+      "0 Warung Jebol, C, 0 Halte Sepi, 1 Toko Obat, S Ambulans Satu, 1 Apotek Tua, C, 1 Klinik Gelap, X Jatah Ronda",
+      "2 Sekolah Kosong, U Genset Warga, 2 Perpus Berdebu, 2 Kantor Pos, S Ambulans Dua, C, 3 Mal Terkunci, 3 Bioskop Mati, 3 Food Court Busuk",
+      "4 Pabrik Kaleng, 4 Gudang Beras, C, 4 Pasar Induk, S Ambulans Tiga, 5 Kantor Polisi, 5 Pemadam, U Tandon Air, 5 Balai Kota",
+      "6 Rumah Sakit, 6 Laboratorium, X Iuran Peluru, 6 Stasiun TV, C, S Ambulans Empat, 7 Bandara Darurat, C, 7 Kapal Evakuasi",
+    ]), [
+      ["Nemu gudang mi instan", { money: 150 }], ["Barter baterai untung besar", { money: 100 }], ["Upah ronda malam", { money: 75 }],
+      ["Persediaan dimakan tikus", { money: -75 }], ["Beli perban harga gila", { money: -100 }], ["Tetangga patungan minta dijaga", { each: 25 }],
+      ["Kamu yang masak untuk semua", { each: -25 }], ["Digigit kucing yang mencurigakan", { bite: true }], ["Dapat suntikan vaksin gratis", { vaccine: true }],
+      ["Lari ke pos vaksin", { go: "Pos Vaksin" }], ["Sirene karantina", { jail: true }], ["Numpang ambulans lewat", { station: true }],
+      ["Jalan buntu, putar balik", { back: 4 }], ["Adrenalin memuncak", { again: true }], ["Pingsan kelelahan", { skip: true }],
+      ["Gerombolan merobohkan pagar", { quakeAll: true }], ["Radio rahasia memberi info", { action: true }], ["Gudangmu jadi rebutan", { boost: true }],
+    ], [
+      ["Bantuan udara turun", { pay: 100 }], ["Listrik padam total", { rent: 0, on: "util" }], ["Pengungsi butuh tempat", { rent: 2, on: [4, 5] }],
+      ["Semen sisa proyek", { build: 0.5 }], ["Pungutan milisi", { pay: -75 }], ["Antrean obat", { rent: 2, on: [1] }],
+    ]),
+  orbit: theme({ id: "orbit", name: "Stasiun Luar Angkasa", family: "Map Hidup", mode: "Luar Angkasa: papan berputar", live: "orbit", about: "Tiap 2 putaran semua petak bergeser 3 langkah di bawah kaki pion. Yang tadi di belakangmu bisa pindah ke depan.", unit: "kredit", house: "modul", landmark: "Koloni" },
+    lay(["Dok Utama", "Ruang Karantina", "Kubah Taman", "Alarm Merah"], "Transmisi", [
+      "0 Gudang Kargo, C, 0 Ruang Loker, U Panel Surya, 1 Kantin Hampa, S Pesawat Alfa, 1 Ruang Tidur, 1 Gym Magnetik, X Sewa Oksigen",
+      "C, 2 Kebun Hidroponik, 2 Lab Mikroba, S Pesawat Beta, 2 Klinik Orbit, 3 Anjungan Kaca, 3 Ruang Server, C, 3 Bengkel Robot",
+      "4 Tambang Asteroid, C, 4 Kilang Es, 4 Pabrik Alloy, S Pesawat Gama, U Daur Air, 5 Kasino Nol-G, 5 Hotel Bulan, 5 Museum Bumi",
+      "6 Reaktor Fusi, 6 Radar Jauh, C, 6 Hanggar Induk, X Denda Puing, S Pesawat Delta, 7 Menara Komando, C, 7 Suite Laksamana",
+    ]), [
+      ["Kontrak satelit cair", { money: 150 }], ["Jual batu bulan", { money: 100 }], ["Tunjangan gravitasi nol", { money: 75 }],
+      ["Helm retak, beli baru", { money: -75 }], ["Tagihan oksigen membengkak", { money: -150 }], ["Kru iuran buat ulang tahunmu", { each: 35 }],
+      ["Traktir kru makan tabung", { each: -20 }], ["Gaji transfer antar planet", { salary: true }], ["Pendorong roket menyala", { again: true }],
+      ["Mabuk antariksa", { skip: true }], ["Dikira alien, diamankan", { jail: true }], ["Ditarik sinar ke pesawat terdekat", { station: true }],
+      ["Salah tekan tombol mundur", { back: 2 }], ["Kapsulmu nyasar ke dok", { go: "Dok Utama" }], ["Sinyal dari peradaban lain", { action: true }],
+      ["Hujan meteor kecil", { quake: true }], ["Sektormu jadi pusat riset", { boost: true }], ["Teleportasi error, tukar badan", { swap: true }],
+    ], [
+      ["Badai matahari", { rent: 0, on: "station" }], ["Demam tambang asteroid", { rent: 2, on: [4] }], ["Printer 3D diskon", { build: 0.5 }],
+      ["Dana riset turun", { pay: 100 }], ["Perbaikan lambung bersama", { pay: -75 }], ["Turis bulan datang", { rent: 2, on: [5] }],
+    ]),
 };
 
 /** Tujuan jalan pintas di petak i: kira-kira sepertiga papan di depannya, bukan jalan pintas lain dan bukan petak masuk penjara */
@@ -391,6 +443,8 @@ export const PRIZES: Record<PrizeId, { name: string; cost: number; about: string
   bangun: { name: "Bangun gratis", cost: 5, about: "Naikkan satu tingkat di petakmu yang mana saja." },
   lahan: { name: "Lahan gratis", cost: 8, about: "Ambil satu lahan yang belum ada pemiliknya." },
 };
+/** Rampasan saat menyalip di Bajak Laut, isi awal dan pertambahan harta karun, dan denda tergigit */
+export const RAID = 60, LOOT = 100, LOOT_GROW = 50, BITE_FEE = 50;
 /** Harga barang di toko dungeon, dan ongkos pergi dari petak keliling */
 export const SHOP_PRICE = 150, TOUR_FEE = 100, LAVA_FEE = 75;
 
@@ -428,6 +482,9 @@ export function effectText(fx: Effect, t: Theme): string {
   if ("scatter" in fx) return "Semua pemain yang tidak tertahan pindah ke petak acak, tanpa bayar apa-apa";
   if ("even" in fx) return "Uang tunaimu dan uang satu pemain acak digabung, lalu dibagi rata";
   if ("seize" in fx) return "Petakmu yang termurah dan belum dibangun jadi kosong lagi, diganti setengah harganya";
+  if ("treasure" in fx) return "Langsung berlayar ke harta karun";
+  if ("bite" in fx) return "Kamu tergigit: lahan berikutnya yang kamu injak tertular";
+  if ("vaccine" in fx) return "Gigitanmu sembuh, dan dapat 50";
   if ("tickets" in fx) return `Dapat ${fx.tickets} tiket`;
   if ("tour" in fx) return "Giliran berikutnya boleh pergi ke petak mana saja";
   if ("erupt" in fx) return "Dua petak lagi diberi tanda lava";
@@ -439,7 +496,7 @@ export function effectText(fx: Effect, t: Theme): string {
 export function moodOf(fx: Effect): "good" | "bad" | "maybe" {
   if ("money" in fx) return fx.money > 0 ? "good" : "bad";
   if ("each" in fx) return fx.each > 0 ? "good" : "bad";
-  if ("salary" in fx || "rob" in fx || "tickets" in fx || "tour" in fx || "strike" in fx || "reveal" in fx || "again" in fx || "boost" in fx || "action" in fx || "vacant" in fx || "freeze" in fx) return "good";
+  if ("salary" in fx || "rob" in fx || "treasure" in fx || "vaccine" in fx || "tickets" in fx || "tour" in fx || "strike" in fx || "reveal" in fx || "again" in fx || "boost" in fx || "action" in fx || "vacant" in fx || "freeze" in fx) return "good";
   if ("to" in fx) return fx.to === 0 || fx.to === FREE ? "good" : "maybe";
   return "gamble" in fx || "swap" in fx || "station" in fx || "back" in fx || "scatter" in fx || "even" in fx ? "maybe" : "bad";
 }

@@ -1027,3 +1027,6 @@ html:has(dialog[open]), .sheet:has(.sheet[open]) { overflow: hidden; }
 .jr-live { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; font-size: 14px; font-weight: 700; }
 .jr-live meter { width: 90px; height: 12px; }
 .jr-center .jr-live { color: #fff; pointer-events: auto; }
+.sq.sick { background: #b9e08a; color: #172033; box-shadow: inset 0 0 0 calc(var(--cell) * .07) #3d7a12; }
+.sq.loot { box-shadow: inset 0 0 0 calc(var(--cell) * .08) #e9a400; }
+.sq.loot::before { content: "\2715"; position: absolute; right: 4px; bottom: 2px; color: #c8321e; font-size: calc(var(--cell) * .34); font-weight: 900; }

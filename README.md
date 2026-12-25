@@ -210,11 +210,14 @@ Game orisinal: adu jurus satu lawan satu, dek disusun sendiri. Kartu dan aturann
 ## Aturan Monopoly
 
 - 40 petak: 22 lahan dalam 8 warna, sisanya stasiun, utilitas (sewanya kelipatan dadu), pajak, dan kartu. Tiap tema punya letak, jumlah, dan 18 kartu pasif sendiri (WNI Simulator 40, dibagi dua tumpukan); empat pojoknya sama. Modal 1500, gaji 200 tiap lewat start, kecuali tema yang punya angka sendiri.
-- Tema: Normal, WNI Simulator (Easy dan Hardcore), IT Daily, Corporate, Anak Kos, Jalanan Jakarta, dan Map Hidup (Arcade, Gunung Api, Dungeon).
-- Map Hidup: papannya berubah selama main. Ketiganya punya jalan pintas (maju jauh) dan petak keliling (giliran berikutnya boleh ke petak mana saja, ongkos 100). Aturannya di `server/src/juragan.ts` bagian "papan hidup", datanya di `juragan-data.ts`.
+- Tema: Normal, WNI Simulator (Easy dan Hardcore), IT Daily, Corporate, Anak Kos, Jalanan Jakarta, dan Map Hidup (Arcade, Gunung Api, Dungeon, Bajak Laut, Kota Zombie, Stasiun Luar Angkasa).
+- Map Hidup: papannya berubah selama main. Tiga yang pertama punya jalan pintas (maju jauh) dan petak keliling (giliran berikutnya boleh ke petak mana saja, ongkos 100). Aturannya di `server/src/juragan.ts` bagian "papan hidup", datanya di `juragan-data.ts`.
   - **Arcade**: kotak mesin memulai mini game (Stop Jarum, Refleks, Ingat Lampu). Nilainya jadi uang dan tiket; tiket ditukar kartu aksi (3), bangun gratis (5), atau lahan gratis (8). Tiap 3 putaran mesin pindah dan satu warna sewanya 2x. Nilai mini game dihitung di HP pemain, jadi tidak tahan curang.
   - **Gunung Api**: tiap 2 putaran dua petak diberi tanda, lalu ditelan lava (pemilik diganti setengah harga). Lava mendingin jadi Tanah Baru yang harganya 1,4x.
   - **Dungeon**: petak tertutup sampai diinjak (monster, jebakan, peti, toko, lahan). Naga dilukai dengan berhenti di sarangnya atau dapat angka kembar. Tiap 4 putaran beberapa ruangan tertutup dan teracak lagi.
+  - **Bajak Laut**: menyalip atau menyusul lawan merampas 60. Harta karun bertambah 50 tiap putaran, diambil dengan berhenti tepat di tandanya.
+  - **Kota Zombie**: tiap 2 putaran wabah menular ke satu lahan lagi (paling banyak 10) dan mematikan sewanya. Pemilik yang singgah membersihkannya; lawan yang singgah tergigit dan menularkan lahan berikutnya.
+  - **Stasiun Luar Angkasa**: tiap 2 putaran semua petak selain pojok bergeser 3 langkah, beserta pemilik dan bangunannya.
 - Host memilih akhirnya: **Kilat** (10 putaran), **20 putaran**, **30 putaran** (bawaan), atau **Sampai bangkrut**. Yang berbatas putaran dimenangkan total kekayaan terbesar: uang + harga petak + biaya bangunan. Kalau tinggal satu pemain, dia langsung menang.
 - Kilat: semua mulai dengan kekayaan 2200 (ikut naik turun dengan modal temanya), terdiri dari satu petak acak di tiap kelas harga (murah, sedang, mahal) dan sisanya uang. Angkanya ada di `KILAT` (`server/src/juragan-data.ts`). Di simulasi bot satu permainan kira-kira separuh lama 20 putaran.
 - Sampai bangkrut: mulai putaran 12 gaji berhenti dan sewa jadi 2x, lalu naik lagi tiap 5 putaran. Di simulasi bot rata-rata selesai di putaran 30-45.
