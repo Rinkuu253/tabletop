@@ -66,7 +66,8 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
   { id: "remi", name: "Remi", about: "Susun 7 kartu jadi seri atau kembar, lalu tutup." },
   { id: "cangkul", name: "Cangkulan", about: "Ikuti lambangnya; tidak punya, cangkul sampai dapat. Kartu habis duluan menang." },
   { id: "bom", name: "Kartu Bom", about: "Buka paket bergiliran. Kena bom tanpa gunting, kamu keluar. Yang tersisa terakhir menang.", modeLabel: "Tumpukan", modes: [
-    { id: "normal", name: "Normal", about: "Tumpukan penuh, cukup waktu untuk mengumpulkan kartu." }, { id: "kilat", name: "Kilat", about: "Tumpukan tipis dan bomnya lebih banyak. Kira-kira separuh lebih cepat." }] },
+    { id: "normal", name: "Normal", about: "Tumpukan penuh, cukup waktu untuk mengumpulkan kartu." }, { id: "kilat", name: "Kilat", about: "Tumpukan tipis dan bomnya lebih banyak. Kira-kira separuh lebih cepat." },
+    { id: "normal-polos", name: "Normal tanpa kejadian", about: "Tumpukan penuh, tanpa kejadian acak." }, { id: "kilat-polos", name: "Kilat tanpa kejadian", about: "Tumpukan tipis, tanpa kejadian acak." }] },
   { id: "truf", name: "Truf", about: "Dua lawan dua. Tebak berapa trik yang bisa timmu ambil, lalu buktikan persis segitu.", modeLabel: "Lama main", modes: [
     { id: "4", name: "4 ronde", about: "Kira-kira 10 menit." }, { id: "8", name: "8 ronde", about: "Kira-kira 20 menit. Masih sempat mengejar ketinggalan." }, { id: "13", name: "13 ronde", about: "Permainan penuh, kira-kira setengah jam lebih." }] },
   { id: "empatsatu", name: "Empat Satu", about: "Ambil satu, buang satu. Kumpulkan empat kartu selambang sampai mendekati 41.", modeLabel: "Lama main", modes: [

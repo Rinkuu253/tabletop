@@ -103,17 +103,19 @@ describe("kartu bom", () => {
     g.deck.reverse(); g.players[1].hand.forEach((c) => (c.kind = "kipas")); expect(JSON.stringify(g.view("a"))).toBe(seen);
   });
   it("bot dan timeout selalu menyelesaikan ronde, dan tidak ada kartu yang hilang", () => {
-    const total = (n: number, mode: string) => { const p = pileOf(n, mode), all = Object.values(BOM_CARDS).reduce((a, c) => a + c.n, 0); return n * 6 + Math.min(all - n * 5, p.cards) + p.bombs + p.spare; };
+    const count = (g: Bom) => g.deck.length + g.pile.length + g.reserve.length + g.players.reduce((a, p) => a + p.hand.length, 0);
     const stats: Record<string, number[]> = {}, wins = [0, 0, 0, 0];
     for (let s = 1; s <= 450; s++) {
-      const n = 2 + (s % 5), mode = s % 2 ? "normal" : "kilat", ids = "abcdef".slice(0, n).split(""), rng = seeded(s), g = new Bom(ids, mode, s, rng);
-      let k = 0, opens = 0;
+      const n = 2 + (s % 5), mode = ["normal", "kilat", "normal-polos", "kilat-polos"][s % 4], ids = "abcdef".slice(0, n).split(""), rng = seeded(s), g = new Bom(ids, mode, s, rng);
+      let k = 0, opens = 0, total = count(g), seen = 0;
       for (; k < 600 && !g.winner; k++) {
         const re = g.react(ids)?.() ?? [];
         const ev = re.length ? re : g.actors.length ? (s % 7 ? g.bot(g.actors[0]) : g.timeout(g.actors[0])) : g.step();
         opens += ev.filter((e) => e.t === "bom" && e.do === "open").length;
         const held = g.phase === "bom" || g.phase === "hide" || g.phase === "boom" ? (g.winner ? 0 : 1) : 0;
-        expect(g.deck.length + g.pile.length + held + g.players.reduce((a, p) => a + p.hand.length, 0)).toBe(total(n, mode));
+        const h = g.view("a").happened;
+        if (h && h.n > seen) { seen = h.n; if (h.id === "susulan") total++; }
+        expect(count(g) + held).toBe(total);
         for (const p of g.players) if (!p.out) { expect(p.known).toHaveLength(g.deck.length); p.known.forEach((x, i) => { if (x) expect(x).toBe(g.deck[i]); }); }
       }
       expect(g.winner).toBeTruthy();
@@ -122,5 +124,55 @@ describe("kartu bom", () => {
       (stats[`${mode}${n} buka`] ??= []).push(opens);
     }
     if (process.env.STAT) console.log(Object.fromEntries(Object.entries(stats).sort().map(([k, v]) => [k, Math.round(v.reduce((a, b) => a + b) / v.length)])), wins);
+  });
+});
+
+describe("kartu bom: kartu baru dan kejadian", () => {
+  it("tunjuk hidung memilih korban dan menumpuk; putar balik membalik arah", () => {
+    const g = make([["hidung"], ["balik"], ["hidung"]], ["panci", "panci", "panci", "panci", "bom"]);
+    expect(() => g.act("a", { t: "play", id: "a0" })).toThrow("lawan");
+    g.act("a", { t: "play", id: "a0", target: "c" }); g.step(); expect([g.turn, g.left]).toEqual(["c", 2]);
+    g.act("c", { t: "play", id: "c0", target: "b" }); g.step(); expect([g.turn, g.left]).toEqual(["b", 4]);
+    g.act("b", { t: "play", id: "b0" }); g.step(); expect([g.turn, g.left, g.dir]).toEqual(["b", 3, -1]);
+    for (let i = 0; i < 3; i++) g.act("b", { t: "draw" });
+    expect(g.turn).toBe("a");
+  });
+  it("rapikan rak: susunan baru cuma diketahui yang menyusun", () => {
+    const g = make([["rapi"], []], ["bom", "panci", "sandal", "kipas"]);
+    g.players[1].known = ["bom", null, null, "kipas"];
+    g.act("a", { t: "play", id: "a0" }); g.step();
+    expect(g.phase).toBe("sort"); expect(g.view("a").known.map((k) => k.kind)).toEqual(["bom", "panci", "sandal"]);
+    for (const order of [[0, 1], [0, 0, 1], [0, 1, 3], "012"]) expect(() => g.act("a", { t: "sort", order })).toThrow();
+    g.act("a", { t: "sort", order: [1, 0, 2] });
+    expect(g.deck).toEqual(["panci", "bom", "sandal", "kipas"]); expect(g.turn).toBe("a"); expect(g.phase).toBe("turn");
+    expect(g.view("a").known.map((k) => k.kind)).toEqual(["panci", "bom", "sandal"]);
+    expect(g.view("b").known).toEqual([{ at: 3, kind: "kipas" }]);
+  });
+  it("tukar loker menukar seluruh tangan, juga dengan tangan kosong", () => {
+    const g = make([["tukar", "panci"], []], ["bom"]);
+    g.act("a", { t: "play", id: "a0", target: "b" }); g.step();
+    expect(kinds(g, 0)).toEqual([]); expect(kinds(g, 1)).toEqual(["panci"]); expect(g.view("a").news).toMatchObject({ how: "swap", who: "b" });
+  });
+  it("kejadian datang setelah beberapa paket, dan bisa dimatikan", () => {
+    for (const mode of ["normal", "normal-polos"]) {
+      const g = new Bom(["a", "b", "c"], mode, 0, seeded(5));
+      g.deck = Array<BomKind>(30).fill("panci"); for (const p of g.players) p.known = g.deck.map(() => null);
+      expect(g.view("a").soon).toBe(mode === "normal" ? 4 : null);
+      const seen: string[] = [];
+      for (let i = 0; i < 20; i++) { g.act(g.turn, { t: "draw" }); const h = g.view("a").happened; if (h && seen.at(-1) !== `${h.n}`) seen.push(`${h.n}`); }
+      expect(seen.length).toBe(mode === "normal" ? 4 : 0);
+    }
+  });
+  it("tiap kejadian melakukan yang dijanjikan", () => {
+    const fresh = () => { const g = make([["gunting", "panci"], ["panci"], ["kipas"]], ["panci", "bom", "sandal"]); g.reserve = ["cuti", "sinar", "balik"]; return g; };
+    const run = (g: Bom, id: string) => (g as any).apply(id) as boolean;
+    let g = fresh(); g.players[0].known = ["panci", null, null]; run(g, "gempa"); expect(g.view("a").known).toEqual([]);
+    g = fresh(); run(g, "susulan"); expect(g.view("a").bombs).toBe(2); expect(g.players[0].known).toHaveLength(4);
+    g = fresh(); run(g, "thr"); expect(g.players.map((p) => p.hand.length)).toEqual([3, 2, 2]); expect(g.reserve).toEqual([]);
+    g = fresh(); run(g, "razia"); expect(kinds(g, 0)).toEqual(["gunting"]); expect(g.players[1].hand).toEqual([]);
+    g = fresh(); run(g, "lampu"); expect(g.view("a")).toMatchObject({ dark: true, risk: null });
+    g = fresh(); g.players[1].hand.push({ id: "r", kind: "retur" }); g.players[0].hand.push({ id: "s", kind: "cuti" }); run(g, "kunci");
+    g.act("a", { t: "play", id: "s" }); expect(g.view("b").canRetur).toBe(false); expect(() => g.act("b", { t: "retur" })).toThrow("tidak bisa");
+    g = fresh(); run(g, "arus"); expect(g.view("a").next).toBe("c");
   });
 });

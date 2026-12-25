@@ -7,7 +7,7 @@ import type { Role } from "./werewolf-data.js";
 import type { Terrain, Units } from "./front-map.js";
 import type { Ship } from "./kapal-map.js";
 import type { Fence } from "./labirin-board.js";
-import type { BomKind } from "./bom-cards.js";
+import type { BomEventId, BomKind } from "./bom-cards.js";
 import type { Man, Part } from "./kampung-tiles.js";
 import type { Bill, Dish, DishCard } from "./padang-cards.js";
 import type { GoodsId, PasarAct, PasarCard, Stall } from "./pasar-cards.js";
@@ -123,7 +123,7 @@ export type GameEvent =
   | { t: "panen"; p: string; n: number }
   | { t: "discard"; p: string; tile: MjTile }
   /** Kartu Bom. take = p menerima satu kartu dari q, tanpa menyebut kartunya */
-  | { t: "bom"; do: "play" | "retur" | "open" | "tick" | "safe" | "hide" | "boom" | "take" | "mix"; p: string; q: string }
+  | { t: "bom"; do: "play" | "retur" | "open" | "tick" | "safe" | "hide" | "boom" | "take" | "mix" | "event"; p: string; q: string }
   /** Kereta Nusantara. cards = yang diambil dari peron atau dibayarkan, menurut muatan; yang tertutup tidak diisi */
   | { t: "kereta"; do: "take" | "deck" | "rute" | "build" | "order"; p: string; line: number; cards: number[] }
   /** Juragan Pasar. kinds = kartu yang terlihat semua orang; pay = p menyerahkan ke q */
@@ -496,7 +496,7 @@ export interface BomCard { id: string; kind: BomKind }
 export interface BomView extends BaseView {
   kind: "bom";
   /** window = kartu yang baru dimainkan masih bisa diretur; boom = bom terbuka tanpa gunting, sebentar lagi meledak */
-  phase: "turn" | "window" | "give" | "bom" | "hide" | "boom";
+  phase: "turn" | "window" | "give" | "bom" | "hide" | "boom" | "sort";
   /** Pemilik giliran; turn bisa orang lain yang sedang ditunggu */
   cur: string;
   left: number;
@@ -504,7 +504,16 @@ export interface BomView extends BaseView {
   deck: number;
   bombs: number;
   /** Peluang paket teratas berisi bom menurut yang kamu tahu, 0 sampai 1 */
-  risk: number;
+  /** null = tidak kelihatan, lampu mati */
+  risk: number | null;
+  dir: 1 | -1;
+  /** Mati Lampu dan Gerbang Retur Ditutup yang sedang berlaku */
+  dark: boolean;
+  locked: boolean;
+  /** Kejadian terakhir; n naik tiap ada yang baru */
+  happened: { n: number; id: BomEventId } | null;
+  /** Sekian paket lagi sampai kejadian berikutnya; null = meja tanpa kejadian */
+  soon: number | null;
   hand: BomCard[];
   /** Kartu buangan terakhir, yang teratas paling belakang */
   pile: { kind: BomKind; p: string }[];
@@ -516,7 +525,7 @@ export interface BomView extends BaseView {
   /** Yang sudah meledak, berurutan */
   out: string[];
   /** Kartu yang baru kamu dapat atau hilang; cuma dikirim ke kamu */
-  news: { n: number; how: "open" | "got" | "lost"; kind: BomKind; who: string; id: string | null } | null;
+  news: { n: number; how: "open" | "got" | "lost" | "swap" | "bonus" | "seized"; kind: BomKind | null; who: string; id: string | null } | null;
 }
 
 export interface CangkulView extends BaseView {

@@ -354,6 +354,8 @@ Game orisinal bertema shift malam di gudang paket; nama kartu, teks, dan gambarn
 - Bom di tumpukan selalu paling sedikit sejumlah pemain dikurangi satu, jadi ronde pasti selesai. **Kilat**: tumpukan lebih tipis dan bom tambah satu. Di simulasi bot berempat sekitar 18 paket dibuka, Normal sekitar 34.
 - Oper Shift menumpuk: yang kena 2 giliran lalu mengoper lagi membuat pemain berikutnya kena 4.
 - Barang nyasar: 2 kembar mencuri kartu acak, 3 kembar meminta kartu yang disebut.
+- Kartu aksi lain: Tunjuk Hidung (pilih korban 2 giliran), Putar Balik (arah berbalik), Rapikan Rak (susun 3 paket teratas, fase `sort`), Tukar Loker (tukar seluruh tangan).
+- Kejadian acak (`BOM_EVENTS`): pertama setelah pemain + 1 paket dibuka, lalu tiap pemain tersisa + 2 paket. Gempa, bom susulan, THR, razia, mati lampu, Retur ditutup, arah mundur. Mode berakhiran `-polos` tanpa kejadian.
 - Tiap kartu menunggu 3,4 detik sebelum jalan supaya bisa diretur. Jedanya sengaja sama walau tidak ada yang memegang Retur, supaya itu tidak ketahuan.
 - Urutan tumpukan tidak pernah dikirim ke client. Hasil Sinar X dan letak bom yang kamu selipkan sendiri hanya dikirim ke kamu (`known`), dan bot memakai catatan yang sama, bukan mengintip.
 

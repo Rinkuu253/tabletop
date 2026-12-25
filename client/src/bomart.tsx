@@ -1,6 +1,6 @@
 // Gambar Kartu Bom: isi tiap kartu, paket di ban berjalan, dan kotaknya di halaman depan. Semua digambar sendiri.
 import type { CSSProperties, ReactNode } from "react";
-import { BOM_CARDS, type BomKind } from "../../server/src/bom-cards";
+import { BOM_CARDS, type BomEventId, type BomKind } from "../../server/src/bom-cards";
 
 const INK = "#10141c", PAPER = "#fffdf7", RED = "#d9381e", YELLOW = "#f2b01e", KRAFT = "#cf9a5f", KRAFT2 = "#e2b67f", KRAFT3 = "#9c6a36", STEEL = "#c9d2de";
 const line = { stroke: INK, strokeWidth: 4, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -58,6 +58,23 @@ const ART: Record<BomKind, { c: string; draw: ReactNode }> = {
     <rect x="24" y="8" width="54" height="80" rx="3" fill="#1b2230" {...line} /><path d="M30 14H60L52 22V88H30z" fill="#ffe08a" /><path d="M52 22L72 14V88L52 94z" fill="#8a5a2c" {...line} /><circle cx="58" cy="56" r="3" fill={YELLOW} /><Box x={36} y={76} s={.75} /><path d="M6 88H94" {...line} />
     <rect x="34" y="-1" width="32" height="11" rx="3" fill="#2b8449" {...line} strokeWidth="3" />
   </> },
+  hidung: { c: "#d9381e", draw: <>
+    <circle cx="72" cy="42" r="21" fill={PAPER} {...line} /><circle cx="72" cy="42" r="12" fill="none" stroke={RED} strokeWidth="6" />{eyes(66, 40, 12)}<path d="M66 52Q72 46 78 52" fill="none" stroke={INK} strokeWidth="3" />
+    <path d="M4 56H26V88H4z" fill="#2b5c9e" {...line} /><path d="M26 58H38Q44 56 44 58L66 60Q74 64 66 70L46 70Q52 76 46 80 48 88 38 88H26z" fill="#e8b48a" {...line} /><path d="M38 70H46M36 80H46" {...line} strokeWidth="3" />
+  </> },
+  balik: { c: "#1f6e3b", draw: <>
+    <path d="M22 46C24 20 60 10 78 30" fill="none" stroke={INK} strokeWidth="17" strokeLinecap="round" /><path d="M22 46C24 20 60 10 78 30" fill="none" stroke={PAPER} strokeWidth="9" strokeLinecap="round" /><path d="M90 14L90 46 60 40z" fill={PAPER} {...line} />
+    <path d="M78 56C76 82 40 92 22 72" fill="none" stroke={INK} strokeWidth="17" strokeLinecap="round" /><path d="M78 56C76 82 40 92 22 72" fill="none" stroke={YELLOW} strokeWidth="9" strokeLinecap="round" /><path d="M10 88L10 56 40 62z" fill={YELLOW} {...line} />
+  </> },
+  rapi: { c: "#3d5a80", draw: <>
+    <path d="M14 6V94M86 6V94" stroke={INK} strokeWidth="8" strokeLinecap="round" /><path d="M14 34H86M14 62H86M14 90H86" stroke="#dfe6ee" strokeWidth="6" />
+    <Box x={38} y={20} s={.7} /><Box x={66} y={50} s={.62} r={-8} /><Box x={34} y={77} s={.75} />
+    <path d="M62 30V8M54 17l8-9 8 9M38 40V56M32 50l6 7 6-7" fill="none" stroke={YELLOW} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+  </> },
+  tukar: { c: "#5f3dc4", draw: <>
+    <g {...line}><path d="M8 14H42V76H8z" fill="#93a1b5" /><path d="M58 14H92V76H58z" fill={YELLOW} /><path d="M16 24H34M16 32H34M66 24H84M66 32H84" strokeWidth="3" /></g><circle cx="34" cy="50" r="3.500" fill={INK} /><circle cx="66" cy="50" r="3.500" fill={INK} />
+    <path d="M26 86H72M64 79l9 7-9 7M36 79l-9 7 9 7" fill="none" stroke={PAPER} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+  </> },
   sandal: { c: "#e9cfa6", draw: <g transform="rotate(20 50 50)"><path d="M50 6C70 6 72 28 67 48 64 62 74 94 50 94 26 94 36 62 33 48 28 28 30 6 50 6z" fill="#2b5c9e" {...line} /><path d="M50 14C62 14 64 30 60 47 57 62 64 86 50 86 36 86 43 62 40 47 36 30 38 14 50 14z" fill="#7fb0ea" /><path d="M32 54Q38 34 50 26 62 34 68 54" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" /><path d="M32 54Q38 34 50 26 62 34 68 54" fill="none" stroke={RED} strokeWidth="7" strokeLinecap="round" /></g> },
   panci: { c: "#e9cfa6", draw: <><path d="M8 48H92" stroke={INK} strokeWidth="12" strokeLinecap="round" /><path d="M8 48H92" stroke={STEEL} strokeWidth="5" strokeLinecap="round" /><path d="M20 40H80V74Q80 86 68 86H32Q20 86 20 74V66L30 60 20 54z" fill="#93a1b5" {...line} /><path d="M68 48V74" stroke="#dfe6ee" strokeWidth="6" strokeLinecap="round" /><path d="M16 40Q50 18 84 40z" fill={STEEL} {...line} transform="rotate(-7 50 40)" /><circle cx="48" cy="21" r="6" fill={RED} {...line} /></> },
   bebek: { c: "#e9cfa6", draw: <><path d="M8 84Q18 76 28 84T50 84 72 84 94 84" fill="none" stroke="#2b8ab0" strokeWidth="7" strokeLinecap="round" /><path d="M16 48Q24 62 42 54 34 40 42 26 52 10 68 18 82 26 76 42 92 58 80 74 70 82 46 82 14 80 16 48z" fill={YELLOW} {...line} /><path d="M76 28L95 32 78 41z" fill="#e2701c" {...line} /><circle cx="64" cy="29" r="4.500" fill={INK} /><path d="M40 62Q52 74 64 60" fill="none" {...line} /></> },
@@ -69,6 +86,17 @@ export const BomIcon = ({ kind }: { kind: BomKind }) => <svg className="kb-icon"
 export const BomFace = ({ kind, n = 1 }: { kind: BomKind; n?: number }) => (
   <span className="kb-face" style={{ "--c": ART[kind].c } as CSSProperties}><BomIcon kind={kind} /><b>{BOM_CARDS[kind].name}</b>{n > 1 && <em>×{n}</em>}</span>
 );
+
+const EVENT_ART: Record<BomEventId, ReactNode> = {
+  gempa: <><Box x={34} y={34} s={1} r={-22} /><Box x={68} y={52} s={.9} r={18} /><Box x={36} y={70} s={.8} r={10} /><path d="M2 90l12-8 10 10 14-12 12 12 14-10 12 10 10-8 12 6" fill="none" stroke={YELLOW} strokeWidth="5" strokeLinejoin="round" /></>,
+  susulan: <><g transform="translate(50 58) scale(.9)"><Bomb /></g><path d="M8 16H28M4 28H20M10 40H18" stroke={PAPER} strokeWidth="5" strokeLinecap="round" /></>,
+  thr: <><g {...line}><path d="M14 24H86V78H14z" fill="#2b8449" /><path d="M14 24L50 54 86 24" fill="none" /></g><circle cx="50" cy="58" r="14" fill={YELLOW} {...line} /><path d="M50 50V66M45 54h8M45 62h8" stroke={INK} strokeWidth="3" /><path d="M12 10l6 8M50 6v10M88 10l-6 8" stroke={YELLOW} strokeWidth="5" strokeLinecap="round" /></>,
+  razia: <><circle cx="42" cy="42" r="27" fill="#bdefff" {...line} strokeWidth="7" /><path d="M62 62L86 86" stroke={INK} strokeWidth="13" strokeLinecap="round" /><path d="M30 42H54" stroke={RED} strokeWidth="8" strokeLinecap="round" /></>,
+  lampu: <><path d="M50 8V22" {...line} stroke={STEEL} /><path d="M50 22C30 22 24 46 38 58V70H62V58C76 46 70 22 50 22z" fill="#46536b" {...line} /><path d="M40 76H60M42 84H58" {...line} stroke={STEEL} /><path d="M14 82L86 18" stroke={RED} strokeWidth="8" strokeLinecap="round" /></>,
+  kunci: <><path d="M30 46V32C30 6 70 6 70 32V46" fill="none" stroke={STEEL} strokeWidth="11" /><rect x="18" y="44" width="64" height="46" rx="8" fill={YELLOW} {...line} /><circle cx="50" cy="62" r="7" fill={INK} /><path d="M50 62V76" {...line} strokeWidth="6" /></>,
+  arus: <><path d="M6 72H94" {...line} stroke="#64748f" strokeWidth="10" />{[18, 40, 62, 84].map((x) => <circle key={x} cx={x} cy="86" r="7" fill={INK} stroke="#64748f" strokeWidth="3" />)}<Box x={60} y={50} s={1} /><path d="M52 18H12M26 6L10 18 26 30" fill="none" stroke={YELLOW} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /></>,
+};
+export const EventIcon = ({ id }: { id: BomEventId }) => <svg className="kb-icon" viewBox="0 0 100 100" aria-hidden="true">{EVENT_ART[id]}</svg>;
 
 /** Paket di ban berjalan. `seen`: isinya kamu tahu, jadi tampak tembus pandang */
 export function Parcel({ look, seen }: { look: number; seen?: BomKind }) {

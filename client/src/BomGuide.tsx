@@ -1,7 +1,7 @@
 // Panduan Kartu Bom. Isi dan jumlah kartunya diambil dari server/src/bom-cards.ts supaya tidak pernah beda dengan aturannya.
 import { useState, type ReactNode } from "react";
-import { BOM_CARDS, BOM_KINDS, DEAL, isItem, ITEMS, pileOf } from "../../server/src/bom-cards";
-import { BomFace } from "./bomart";
+import { BOM_CARDS, BOM_EVENTS, BOM_KINDS, DEAL, EVENT_IDS, isItem, ITEMS, pileOf } from "../../server/src/bom-cards";
+import { BomFace, EventIcon } from "./bomart";
 import { Modal } from "./Modal";
 import "./bom.css";
 
@@ -38,8 +38,14 @@ const TABS: { id: string; name: string; body: ReactNode }[] = [
     <p>Setiap kartu yang dimainkan menunggu sekitar 3 detik. Selama itu siapa pun boleh membatalkannya dengan <b>Retur</b>, termasuk di luar gilirannya. Retur bisa dibalas Retur lagi, jadi kartu pertamanya hidup kembali.</p>
     <p>Bom dan Gunting Kabel tidak bisa diretur.</p>
   </> },
+  { id: "kejadian", name: "Kejadian", body: <>
+    <p>Tiap beberapa paket dibuka, ada kejadian acak yang menimpa semua orang. Hitung mundurnya ada di dekat ban berjalan. Host bisa memilih meja tanpa kejadian.</p>
+    <ul className="kb-list events">{EVENT_IDS.map((k) => <li key={k}><EventIcon id={k} /><div><b>{BOM_EVENTS[k].name}</b><span>{BOM_EVENTS[k].about}</span></div></li>)}</ul>
+  </> },
   { id: "tips", name: "Tips", body: <ul>
     <li>Angka <b>Peluang bom</b> di ujung ban berjalan sudah memperhitungkan yang kamu tahu dari Sinar X.</li>
+    <li>Tukar Loker paling enak saat tanganmu kosong dan lawan masih menimbun gunting.</li>
+    <li>Rapikan Rak bisa menaruh bom tepat di giliran lawan.</li>
     <li>Simpan Cuti Mendadak dan Oper Shift untuk saat peluangnya tinggi, bukan di awal ronde.</li>
     <li>Selipkan bom di paling atas kalau pemain berikutnya sudah tidak punya gunting. Tapi awas, dia bisa mengoper giliran sampai balik ke kamu.</li>
     <li>Tahu paket teratas itu bom? Forklift Oleng dan Pintu Belakang sama-sama menyelamatkanmu.</li>

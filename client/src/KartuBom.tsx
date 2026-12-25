@@ -1,8 +1,8 @@
 // Layar Kartu Bom: gudang paket di malam hari. Lawan di atas, kartu yang dimainkan di tengah, paket berjejer di ban berjalan.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { BOM_CARDS, BOM_KINDS, isItem, type BomKind } from "../../server/src/bom-cards";
+import { AIMED, BOM_CARDS, BOM_EVENTS, BOM_KINDS, isItem, type BomEventId, type BomKind } from "../../server/src/bom-cards";
 import type { BomCard, BomView, GameEvent, RoomView, SeatView } from "../../server/src/protocol";
-import { BomFace, Bomb, Parcel } from "./bomart";
+import { BomFace, Bomb, EventIcon, Parcel } from "./bomart";
 import { BomGuide } from "./BomGuide";
 import { Modal } from "./Modal";
 import { act, oops } from "./net";
@@ -22,19 +22,22 @@ export function KartuBom({ view, game }: { view: RoomView; game: BomView }) {
   const mine = game.turn === view.you && !game.winner, out = game.out.includes(view.you), you = game.cur === view.you;
   const groups = BOM_KINDS.flatMap((kind) => { const cards = game.hand.filter((c) => c.kind === kind); return cards.length ? [{ kind, cards }] : []; });
   const held = groups.find((g) => g.kind === picked);
-  const foes = others.filter((s) => !game.out.includes(s.id) && s.cards > 0);
+  const alive = others.filter((s) => !game.out.includes(s.id)), foes = alive.filter((s) => s.cards > 0);
+  /** Hidung dan loker boleh ke yang tangannya kosong; yang mengambil kartu tidak */
+  const aims = (k: BomKind) => (k === "hidung" || k === "tukar" ? alive : foes);
   useNewEvents(view, effect);
   useEffect(() => { if (picked && !held) setPicked(null); }, [held]);
   useEffect(() => { setAsk(null); if (game.phase !== "turn") setPicked(null); }, [game.phase, game.cur]);
 
-  const send = (a: Ask) => { act(a.kind === "jatah" ? { t: "play", id: a.ids[0], target: a.target } : { t: "combo", ids: a.ids, target: a.target }); setAsk(null); setPicked(null); };
+  const send = (a: Ask) => { act(AIMED.includes(a.kind) ? { t: "play", id: a.ids[0], target: a.target } : { t: "combo", ids: a.ids, target: a.target }); setAsk(null); setPicked(null); };
   const start = (kind: BomKind, ids: string[]) => {
-    if (!foes.length) return oops("Tidak ada lawan yang punya kartu");
-    const a = { kind, ids, trio: ids.length === 3, target: foes.length === 1 ? foes[0].id : null };
+    const who = aims(kind);
+    if (!who.length) return oops("Tidak ada lawan yang punya kartu");
+    const a = { kind, ids, trio: ids.length === 3, target: who.length === 1 ? who[0].id : null };
     if (a.target && !a.trio) send(a); else setAsk(a);
   };
   const play = (kind: BomKind, cards: BomCard[], n: number) => {
-    if (isItem(kind) || kind === "jatah") return start(kind, cards.slice(0, n).map((c) => c.id));
+    if (isItem(kind) || AIMED.includes(kind)) return start(kind, cards.slice(0, n).map((c) => c.id));
     act({ t: "play", id: cards[0].id }); setPicked(null);
   };
   const open = () => { if (mine && game.phase === "turn") act({ t: "draw" }); else oops(game.phase === "window" && you ? "Tunggu kartunya jalan dulu" : "Belum giliran kamu"); };
@@ -43,7 +46,7 @@ export function KartuBom({ view, game }: { view: RoomView; game: BomView }) {
   const alarm = game.phase === "bom" || game.phase === "boom" || game.phase === "hide";
   return (
     <Frame portrait={portrait} short={short} cardW={cardW}>
-      <div className={`kb${alarm ? " alarm" : ""}`}>
+      <div className={`kb${alarm ? " alarm" : ""}${game.dark ? " dark" : ""}`}>
         <TopBar view={view} />
         <ul className={`kb-seats n${others.length}`} aria-label="Lawan">{others.map((s) => <Seat key={s.id} seat={s} no={view.seats.indexOf(s)} game={game} />)}</ul>
         <Stage view={view} game={game} out={out} guide={() => setGuide(true)} />
@@ -53,9 +56,9 @@ export function KartuBom({ view, game }: { view: RoomView; game: BomView }) {
             <div className={`kb-me${mine ? " active" : ""}${out ? " out" : ""}`}><i className={`p${view.seats.indexOf(me)}`}>{me.name[0].toUpperCase()}</i><span>{me.name}</span><b>{me.cards}</b>{mine && <Timer game={game} />}</div>
             {mine && game.phase === "bom" ? <button className="btn danger hot" onClick={() => act({ t: "cut" })}>Gunting kabelnya!</button>
               : mine && game.phase === "give" ? <button className="btn primary" disabled={!held} onClick={() => act({ t: "give", id: held!.cards[0].id })}>Kasih kartu ini</button>
-              : !out && game.phase !== "hide" && <button className="btn primary" disabled={!mine || game.phase !== "turn"} onClick={open}>Buka paket</button>}
+              : !out && game.phase !== "hide" && !(mine && game.phase === "sort") && <button className="btn primary" disabled={!mine || game.phase !== "turn"} onClick={open}>Buka paket</button>}
           </div>
-          {mine && game.phase === "hide" ? <Hide view={view} game={game} /> : <>
+          {mine && game.phase === "hide" ? <Hide view={view} game={game} /> : mine && game.phase === "sort" ? <Sort game={game} /> : <>
             <Info view={view} game={game} held={held} mine={mine} out={out} play={play} />
             <div className="kb-hand" data-seat={view.you} role="group" aria-label="Kartu kamu"><div>
               {groups.map(({ kind, cards }) => (
@@ -70,7 +73,8 @@ export function KartuBom({ view, game }: { view: RoomView; game: BomView }) {
           </>}
         </div>
       </div>
-      {ask && <Target view={view} ask={ask} foes={foes} pick={(target) => (ask.trio ? setAsk({ ...ask, target }) : send({ ...ask, target }))}
+      <Happening game={game} />
+      {ask && <Target view={view} ask={ask} foes={aims(ask.kind)} pick={(target) => (ask.trio ? setAsk({ ...ask, target }) : send({ ...ask, target }))}
         want={(want) => { act({ t: "combo", ids: ask.ids, target: ask.target, want }); setAsk(null); setPicked(null); }} onClose={() => setAsk(null)} />}
       {guide && <BomGuide onClose={() => setGuide(false)} alert={mine ? "Giliran kamu." : game.canRetur ? "Ada kartu yang bisa diretur." : ""} />}
     </Frame>
@@ -100,12 +104,19 @@ function Stage({ view, game, out, guide }: { view: RoomView; game: BomView; out:
     : game.phase === "boom" ? `${who(game.cur)} tidak punya gunting…`
     : game.phase === "bom" ? (you ? "Paket ini berdetak!" : `${who(game.cur)} membuka bom!`)
     : game.phase === "hide" ? (you ? "Jinak. Sekarang selipkan lagi" : `${who(game.cur)} menyelipkan bomnya`)
+    : game.phase === "sort" ? (you ? "Susun tiga paket teratas" : `${who(game.cur)} merapikan rak`)
     : game.phase === "give" ? (wait ? `Kasih satu kartu ke ${low(x!.p)}` : `${who(game.turn)} memilih kartu`)
     : x ? (x.off ? "Diretur!" : x.what === "card" ? nameOf(x.kind) : `${x.what === "pair" ? 2 : 3} kembar`)
     : you ? (game.left > 1 ? `Giliran kamu, ${game.left} kali` : "Giliran kamu") : `Giliran ${who(game.cur)}${game.left > 1 ? `, ${game.left} kali` : ""}`;
   return (
     <div className="kb-stage">
       <button className="kb-help" onClick={guide}>Panduan</button>
+      <div className="kb-tags">
+        {game.soon !== null && !game.winner && <span>Kejadian {game.soon} paket lagi</span>}
+        {game.dark && <b>Lampu mati</b>}
+        {game.locked && <b>Retur ditutup</b>}
+        {game.dir === -1 && <b>Giliran mundur</b>}
+      </div>
       <div className="kb-spot">
         {bomb ? <svg key="bom" className={`kb-bomb ${game.phase}`} viewBox="-60 -62 120 104" role="img" aria-label="Bom"><Bomb /></svg> : (
           <div className="kb-pile" aria-label={top ? `Kartu terakhir ${nameOf(game.pile[top - 1].kind)}` : "Belum ada kartu yang dimainkan"}>
@@ -126,15 +137,15 @@ function Stage({ view, game, out, guide }: { view: RoomView; game: BomView; out:
 }
 
 function Belt({ view, game, out, can, open }: { view: RoomView; game: BomView; out: boolean; can: boolean; open: () => void }) {
-  const at = new Map(game.known.map((k) => [k.at, k.kind])), pct = Math.round(game.risk * 100), sure = at.has(0);
+  const at = new Map(game.known.map((k) => [k.at, k.kind])), pct = game.risk === null ? "??" : `${Math.round(game.risk * 100)}%`, sure = at.has(0);
   const far = game.known.filter((k) => k.kind === "bom" && k.at > 0)[0];
-  const level = game.risk >= 0.3 ? "high" : game.risk >= 0.15 ? "mid" : "low";
+  const level = game.risk === null || game.risk >= 0.15 && game.risk < 0.3 ? "mid" : game.risk >= 0.3 ? "high" : "low";
   return (
     <div className="kb-belt">
       <ol aria-hidden="true">{Array.from({ length: Math.min(game.deck, 18) }, (_, i) => i).filter((i) => i > 0).map((i) => <li key={game.deck - i} style={{ "--i": i } as CSSProperties}><Parcel look={game.deck - i} seen={at.get(i)} /></li>)}</ol>
       {game.deck > 0 && <button key={game.deck} className={`kb-front${can ? " can" : ""}`} aria-disabled={!can} aria-label={`Buka paket teratas, sisa ${game.deck} paket`} onClick={open}><Parcel look={game.deck} seen={at.get(0)} /></button>}
       <div className={`kb-risk ${out ? "low" : level}`}>
-        {out ? <><small>Sisa paket</small><strong>{game.deck}</strong></> : <><small>{sure ? "Paket teratas" : "Peluang bom"}</small><strong>{sure ? (at.get(0) === "bom" ? "BOM!" : "Aman") : `${pct}%`}</strong></>}
+        {out ? <><small>Sisa paket</small><strong>{game.deck}</strong></> : <><small>{sure ? "Paket teratas" : "Peluang bom"}</small><strong>{sure ? (at.get(0) === "bom" ? "BOM!" : "Aman") : pct}</strong></>}
         <span>{game.bombs} bom di {game.deck} paket</span>
         {far && <span>Bom di urutan ke-{far.at + 1}</span>}
       </div>
@@ -147,7 +158,7 @@ function Info({ view, game, held, mine, out, play }: { view: RoomView; game: Bom
   if (out) return null;
   if (!held) {
     const x = game.news, who = x?.who ? nameIn(view, x.who) : "";
-    const text = game.phase === "give" && mine ? "Ketuk kartu yang paling tidak kamu butuhkan." : !x ? "Ketuk kartu untuk melihat gunanya." : x.how === "open" ? `Isi paketmu: ${nameOf(x.kind)}.` : x.how === "got" ? `Kamu dapat ${nameOf(x.kind)} dari ${who}.` : `${nameOf(x.kind)} pindah ke ${who}.`;
+    const text = game.phase === "give" && mine ? "Ketuk kartu yang paling tidak kamu butuhkan." : !x ? "Ketuk kartu untuk melihat gunanya." : x.how === "swap" ? `Lokermu ditukar dengan ${who}.` : x.how === "open" ? `Isi paketmu: ${nameOf(x.kind!)}.` : x.how === "bonus" ? `THR cair: ${nameOf(x.kind!)}.` : x.how === "seized" ? `Disita mandor: ${nameOf(x.kind!)}.` : x.how === "got" ? `Kamu dapat ${nameOf(x.kind!)} dari ${who}.` : `${nameOf(x.kind!)} pindah ke ${who}.`;
     return <div className="kb-info"><p>{text}</p></div>;
   }
   const { kind, cards } = held, item = isItem(kind), can = mine && game.phase === "turn", n = cards.length;
@@ -177,6 +188,49 @@ function Hide({ view, game }: { view: RoomView; game: BomView }) {
   );
 }
 
+/** Rapikan Rak: urutan baru tiga paket teratas, yang paling kiri dibuka duluan */
+function Sort({ game }: { game: BomView }) {
+  const k = Math.min(3, game.deck);
+  const [order, setOrder] = useState(() => [...Array(k).keys()]);
+  const kind = (i: number) => game.known.find((x) => x.at === i)?.kind ?? "bom";
+  const up = (i: number) => setOrder(order.map((x, j) => (j === i - 1 ? order[i] : j === i ? order[i - 1] : x)));
+  return (
+    <div className="kb-sort">
+      <ol>{order.map((from, i) => (
+        <li key={from}>
+          <small>{i === 0 ? "Paling atas" : `Ke-${i + 1}`}</small>
+          <BomFace kind={kind(from)} />
+          {i > 0 && <button className="btn small" aria-label={`Majukan ${nameOf(kind(from))}`} onClick={() => up(i)}>◀ Majukan</button>}
+        </li>
+      ))}</ol>
+      <button className="btn primary" onClick={() => act({ t: "sort", order })}>Simpan urutan</button>
+    </div>
+  );
+}
+
+/** Pengumuman kejadian, lewat sendiri */
+function Happening({ game }: { game: BomView }) {
+  // Yang baru masuk atau refresh tidak diputarkan kejadian lama
+  const seen = useRef(game.happened?.n ?? 0);
+  const [show, setShow] = useState<BomEventId | null>(null);
+  useEffect(() => {
+    const h = game.happened;
+    if (!h || h.n === seen.current) return;
+    seen.current = h.n;
+    setShow(h.id);
+  }, [game.happened?.n]);
+  useEffect(() => {
+    if (!show) return;
+    const t = setTimeout(() => setShow(null), 2800);
+    return () => clearTimeout(t);
+  }, [show]);
+  return show && (
+    <div className="kb-event" role="status" onClick={() => setShow(null)}>
+      <div><small>Kejadian!</small><EventIcon id={show} /><strong>{BOM_EVENTS[show].name}</strong><p>{BOM_EVENTS[show].about}</p></div>
+    </div>
+  );
+}
+
 function Target({ view, ask, foes, pick, want, onClose }: { view: RoomView; ask: Ask; foes: SeatView[]; pick: (id: string) => void; want: (k: BomKind) => void; onClose: () => void }) {
   if (ask.target) return (
     <Modal label="Minta kartu apa?" onClose={onClose} className="info kb-want">
@@ -188,7 +242,7 @@ function Target({ view, ask, foes, pick, want, onClose }: { view: RoomView; ask:
   );
   return (
     <Modal label="Pilih lawan" onClose={onClose}>
-      <h2>{ask.kind === "jatah" ? "Minta jatah ke siapa?" : ask.trio ? "Minta ke siapa?" : "Curi dari siapa?"}</h2>
+      <h2>{ask.kind === "jatah" ? "Minta jatah ke siapa?" : ask.kind === "hidung" ? "Tunjuk siapa?" : ask.kind === "tukar" ? "Tukar loker dengan siapa?" : ask.trio ? "Minta ke siapa?" : "Curi dari siapa?"}</h2>
       <div className="uno-targets">{foes.map((s) => <button key={s.id} className="btn" onClick={() => pick(s.id)}><b>{s.name}</b><small>{s.cards} kartu</small></button>)}<button className="link" onClick={onClose}>Batal</button></div>
     </Modal>
   );
