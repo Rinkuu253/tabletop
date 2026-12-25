@@ -32,7 +32,7 @@ const ROWS: Record<GameId, [string, Count][]> = {
   bola: [["Tendangan", on("kick")], ["Gol", log(/ GOL,/)], ["Gol bunuh diri", log(/ bunuh diri/)]],
   catur: [], macanan: [], surakarta: [], kapal: [], halma: [], kampung: [],
   gundu: [["Sentilan", on("flick")], ["Gundu dikeluarkan", log(/ keluarkan (\d+) gundu/)], ["Rampasan", log(/ rampas (\d+)/)]],
-  pasar: [], receh: [], padang: [], permata: [], kereta: [], front: [], labirin: [], balik: [],
+  pasar: [], receh: [], padang: [], permata: [], kereta: [], front: [], duel: [], labirin: [], balik: [],
   bohong: [["Ketahuan bohong", log(/ ketahuan bohong/)], ["Tuduhan benar", log(/ ketahuan bohong/, "q")], ["Salah tuduh", log(/ salah tuduh/)], ["Kartu diangkut", (e) => (e.t === "bohong" && e.do === "take" ? [e.p, e.n] : null)]],
 };
 /** Skor yang menarik dilihat naik turunnya. low = makin kecil makin bagus */

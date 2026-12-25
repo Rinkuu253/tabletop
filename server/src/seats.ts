@@ -12,6 +12,7 @@ export const SEATS: Record<GameId, [number, number]> = {
   pasar: [2, 5], bohong: [3, 6], receh: [3, 10],
   padang: [2, 6],
   permata: [2, 4],
+  duel: [2, 2],
   kereta: [2, 5],
   front: [6, 6],
   gundu: [2, 2],

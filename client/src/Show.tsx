@@ -27,6 +27,7 @@ const LOUD: [RegExp, string, string][] = [
   [/ membuka bom/, "Bom!", "red"], [/ menjinakkan bom/, "Jinak!", "green"], [/ meledak!/, "Duar!", "red"], [/ meretur kartu/, "Retur!", "violet"], [/ oper shift,/, "Oper shift!", "gold"],
   [/ bilang OGAH /, "Ogah!", "violet"], [/ melengkapi lapak/, "Lengkap!", "gold"], [/ memborong lapak /, "Diborong!", "red"], [/ bikin pasar ramai/, "Pasar ramai!", "gold"],
   [/ memenuhi pesanan/, "Pesanan!", "gold"],
+  [/ memotong siasat /, "Potong!", "red"], [/ menahan serangan /, "Tahan!", "blue"], [/ menembus tangkisan /, "Tembus!", "violet"],
   [/ merebut pesanan kilat/, "Kilat!", "gold"], [/^Peluit terakhir/, "Peluit terakhir!", "red"],
   [/ menuduh .* bohong!/, "Bohong!", "red"], [/ ketahuan bohong/, "Ketahuan!", "red"], [/ salah tuduh/, "Salah tuduh!", "violet"],
   [/ jalan lagi/, "Jalan lagi!", "blue"], [/ dapat 6 tiga kali/, "Hangus!", "red"],
@@ -59,6 +60,7 @@ const soundOf = (e: GameEvent, view: RoomView): SoundId | undefined => {
   if (e.t === "win" && (view.game?.kind === "truf" || view.game?.kind === "rempah")) return view.game.winners.includes(view.you) ? "win" : "lose";
   if (e.t === "win") return e.p === view.you ? "win" : "lose";
   if (e.t === "pasar") return PASAR_NOISE[e.do];
+  if (e.t === "duel") return e.do === "reveal" ? "hit" : "flip";
   if (e.t === "permata") return PERMATA_NOISE[e.do];
   if (e.t === "kereta") return KERETA_NOISE[e.do];
   if (e.t === "bohong") return BOHONG_NOISE[e.do];

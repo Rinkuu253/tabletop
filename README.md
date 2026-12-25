@@ -1,6 +1,6 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Gundu** (kelereng), **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Pagar Labirin** (balapan sambil memasang pagar), **Balik Warna** (jepit keping lawan), **Macanan** (satu macan lawan orang-orang yang mengepung), **Surakarta** (makan lewat lingkaran sudut), **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, **Nasi Padang** (pilih hidangan, geser bakinya), **Juragan Permata** (kumpulkan permata, buat perhiasan), **Kereta Nusantara** (bangun jalur antar kota), dan **Garis Depan** (perang wilayah enam negara, 2-4 jam). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Gundu** (kelereng), **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Pagar Labirin** (balapan sambil memasang pagar), **Balik Warna** (jepit keping lawan), **Macanan** (satu macan lawan orang-orang yang mengepung), **Surakarta** (makan lewat lingkaran sudut), **Duel Pendekar** (adu jurus dengan dek sendiri), **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, **Nasi Padang** (pilih hidangan, geser bakinya), **Juragan Permata** (kumpulkan permata, buat perhiasan), **Kereta Nusantara** (bangun jalur antar kota), dan **Garis Depan** (perang wilayah enam negara, 2-4 jam). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - **Main sendiri** (`/sendiri`), dibuat untuk HP dan satu tangan: **2048**, **Susun Balok**, **Tebak Kata**, **Ular**, **Solitaire**, **Sudoku**, **Penyapu Ranjau**, **Sortir Warna**, **Menara Kartu**, dan **Turun Gua**. Langsung main tanpa meja, progres dan rekornya disimpan di perangkat, dan tetap bisa dibuka tanpa internet setelah sekali berkunjung
 - Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Kartu Receh 10, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
@@ -182,6 +182,16 @@ Garis Depan bisa makan berjam-jam, jadi beberapa hal berbeda dari game lain (`pa
 - Meleset dan gacomu berhenti di dalam lingkaran (nyangkut): gaco kembali ke garis, dan 1 gundumu balik ke lingkaran.
 - Duluan dapat lebih dari separuh menang. Setelah 80 sentilan, yang terbanyak menang.
 - Aturan dan bot di `server/src/gundu.ts`, gerak gundunya di `gundu-rules.ts` (dipakai server dan client, tanpa sin/cos di `simulate()`), layarnya `client/src/Gundu.tsx`.
+
+## Aturan Duel Pendekar
+
+Game orisinal: adu jurus satu lawan satu, dek disusun sendiri. Kartu dan aturannya di `server/src/duel-cards.ts` (dipakai server, bot, dan layar, jadi teks kartu selalu cocok), layarnya `client/src/Duel.tsx`.
+
+- Tiap pendekar memilih satu dari empat perguruan (Macan, Penyu, Welang, Elang), lalu menyusun 20 kartu dari jurus perguruan itu dan jurus umum, paling banyak 2 yang sama. Dek terakhir diingat di HP (`meja.dek`).
+- Tiap babak keduanya memilih satu kartu diam-diam dan dibuka bersamaan. **Serang** memotong **Siasat**, **Siasat** menembus **Tangkis**, **Tangkis** menahan **Serang**. Atau **tarik napas** untuk tenaga dan kartu tambahan.
+- Nyawa 32 (Kilat 20). Di simulasi bot selesai di sekitar 7-12 babak.
+- Bot tidak membaca tangan atau pilihan lawan: ia menebak dari kartu yang belum keluar. Sulit mencampur pilihannya supaya tidak bisa ditebak.
+- Mengubah angka kartu: cek lagi keseimbangan antar perguruan dengan `duel()` di `server/test/duel.ts`, dan naikkan `rev` di `GAMES`.
 
 ## Aturan Capsa
 

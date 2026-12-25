@@ -35,6 +35,7 @@ function why(view: RoomView, game: GameView): string {
   const last = view.events.findLast((x) => x.e.t === "log" && /TSUMO|RON|TUTUP|Tumpukan habis|Terlalu lama|Macannya terkepung|Orangnya tinggal|bola [89]/.test(x.e.text))?.e;
   if (last?.t === "log") return `${last.text.replace("{p}", nameIn(view, last.p)).replace("{q}", nameIn(view, last.q)).replace(/!$/, "")}.`;
   if (game.kind === "pasar") return `${game.goal} lapak lengkap duluan, di putaran ke-${game.round}.`;
+  if (game.kind === "duel") return game.winner === "draw" ? "Keduanya tumbang bersamaan." : `Selesai di babak ke-${game.round}.`;
   if (game.kind === "permata") return `Poin terbanyak setelah ${game.round} putaran.`;
   if (game.kind === "front") return `Poin wilayahnya paling banyak di giliran ke-${game.round}.`;
   if (game.kind === "kereta") return `Poinnya paling banyak setelah ${game.round} putaran.`;

@@ -16,6 +16,7 @@ import { ISENG_ART, IsengGuide } from "./ularkartu";
 import { BomGuide } from "./BomGuide";
 import { BohongGuide, PasarGuide, RecehGuide } from "./PasarGuides";
 import { PermataGuide } from "./PermataGuide";
+import { DuelGuide } from "./DuelGuide";
 import { KeretaGuide } from "./KeretaGuide";
 import { FrontGuide } from "./FrontGuide";
 import { MahjongGuide } from "./Guide";
@@ -84,6 +85,8 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
     { id: "normal", name: "Normal", about: "Rel penuh, kira-kira 30 menit." }, { id: "kilat", name: "Kilat", about: "Rel dan pesanan lebih sedikit, kira-kira 20 menit." }] },
   { id: "front", name: "Garis Depan", about: "Perang besar enam negara di peta raksasa. Semua menyusun perintah bersamaan, lalu dibuka serentak. 2-4 jam, kursi kosong diisi bot.", modeLabel: "Lama main", modes: [
     { id: "3jam", name: "Sekitar 3 jam", about: "Paling lama 30 giliran." }, { id: "2jam", name: "Sekitar 2 jam", about: "Paling lama 20 giliran." }, { id: "4jam", name: "Sekitar 4 jam", about: "Paling lama 40 giliran." }] },
+  { id: "duel", name: "Duel Pendekar", about: "Susun dek jurusmu, lalu adu satu lawan satu sampai nyawa lawan habis.", modeLabel: "Nyawa", modes: [
+    { id: "normal", name: "Normal", about: "32 nyawa, sekitar 10 menit." }, { id: "kilat", name: "Kilat", about: "20 nyawa, sekitar 5 menit." }] },
   { id: "poker", name: "Poker", about: "Texas Hold'em, 12 tangan, chip virtual." },
   { id: "werewolf", name: "Werewolf", about: "Ada serigala menyamar jadi warga. Ngobrol, saling tuduh, lalu usir. Moderatornya otomatis." },
   { id: "gambar", name: "Tebak Gambar", about: "Satu orang menggambar, yang lain rebutan menebak." },
@@ -365,6 +368,8 @@ export function GamePicker({ view: real, art = true }: { view: RoomView; art?: b
       {guide && g.id === "receh" && <RecehGuide onClose={() => setGuide(false)} />}
       {g.id === "receh" && <p className="muted bot-note">Paling seru dengan sesama orang. Bot memilih kartunya asal, dan juri bot ikut yang paling banyak ditertawakan.</p>}
       {guide && g.id === "bom" && <BomGuide onClose={() => setGuide(false)} />}
+      {g.id === "duel" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {guide && g.id === "duel" && <DuelGuide onClose={() => setGuide(false)} />}
       {g.id === "permata" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {guide && g.id === "permata" && <PermataGuide onClose={() => setGuide(false)} />}
       {g.id === "rempah" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
