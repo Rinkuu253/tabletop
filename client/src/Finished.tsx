@@ -26,7 +26,7 @@ function why(view: RoomView, game: GameView): string {
   if (game.kind === "satu" && game.out.length && game.out.length === (view.recap?.players.length ?? 0) - 1) return "Semua lawan tersingkir.";
   if (game.kind === "gaple" && game.blocked) return "Permainan buntu, dan isi tangannya paling ringan.";
   // Kalimat terakhir dari game yang menutup rondenya dengan cara tertentu, misalnya menang karena waktu habis
-  const last = view.events.findLast((x) => x.e.t === "log" && /TSUMO|RON|TUTUP|Tumpukan habis|Terlalu lama|bola 8/.test(x.e.text))?.e;
+  const last = view.events.findLast((x) => x.e.t === "log" && /TSUMO|RON|TUTUP|Tumpukan habis|Terlalu lama|bola [89]/.test(x.e.text))?.e;
   if (last?.t === "log") return `${last.text.replace("{p}", nameIn(view, last.p)).replace("{q}", nameIn(view, last.q)).replace(/!$/, "")}.`;
   if (game.kind === "pasar") return `${game.goal} lapak lengkap duluan, di putaran ke-${game.round}.`;
   if (game.kind === "bola") return game.bestOf > 1 ? `Menang ${Math.max(...game.sets)} babak.` : `Skor akhir ${[...game.score].sort((a, b) => b - a).join("-")}.`;

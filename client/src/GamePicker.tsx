@@ -8,6 +8,9 @@ import { KILAT, THEMES, type ThemeId } from "../../server/src/juragan-data";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { CLASH, GOALS, goalOf, HOUSE, modeName, modeOf, presetOf, PRESETS, rulesOf, type RuleId, type Rules } from "../../server/src/uno-rules";
 import { GambarGuide } from "./GambarGuide";
+import { BEST, poolMode, poolName, readPool } from "../../server/src/pool-modes";
+import { MagicGuide, POOL_ART } from "./PoolBar";
+import { ISENG_ART, IsengGuide } from "./ularkartu";
 import { BomGuide } from "./BomGuide";
 import { BohongGuide, PasarGuide, RecehGuide } from "./PasarGuides";
 import { MahjongGuide } from "./Guide";
@@ -72,8 +75,7 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
     { id: "hilang", name: "Tanda hilang", about: "Papan 3x3, maksimal 3 tanda per orang. Begitu menaruh yang ke-4, tandamu yang paling lama hilang. Duluan 3 poin menang." },
     { id: "luas", name: "Unlimited 5 row", about: "Papan tumbuh terus tanpa batas. 5 berjajar menang." }] },
   { id: "ular", name: "Ular Tangga", about: "Jumlah, letak, dan arah ular serta tangga diacak tiap ronde." },
-  { id: "pool", name: "Billiard 8-Ball", about: "Bisa sendirian lawan bot. Habiskan bolamu, lalu masukkan bola 8.", modeLabel: "Babak", modes: [
-    { id: "bo1", name: "Satu babak", about: "Sekali main, langsung ketahuan pemenangnya." }, { id: "bo3", name: "Best of 3", about: "Duluan menang 2 babak." }, { id: "bo5", name: "Best of 5", about: "Duluan menang 3 babak." }] },
+  { id: "pool", name: "Billiard", about: "8-Ball atau 9-Ball, bisa sendirian lawan bot. Mau lebih seru, nyalakan bola kacau." },
   { id: "bola", name: "Mini Soccer", about: "Bisa sendirian lawan bot. Tarik pion, lepas, dan bidik bola ke gawang." },
   { id: "catur", name: "Catur", about: "Bisa sendirian lawan bot, dari yang masih belajar sampai yang susah dikalahkan." },
   { id: "kapal", name: "Perang Kapal", about: "Bisa sendirian lawan bot. Sembunyikan armadamu, lalu tebak letak kapal lawan.", modeLabel: "Mode", modes: [
@@ -96,7 +98,12 @@ export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
     const { bestOf, firstTo } = v.game?.kind === "bola" ? { bestOf: v.game.bestOf, firstTo: v.game.target } : readMode(v.mode);
     return `${g.name} · ${bestOf > 1 ? `Bo${bestOf} Ft${firstTo}` : `First to ${firstTo}`}`;
   }
-  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : v.game?.kind === "pool" ? (v.game.bestOf > 1 ? `bo${v.game.bestOf}` : "") : g.id === v.gameId ? v.mode : "";
+  if (g.id === "pool") {
+    const m = v.game?.kind === "pool" ? { nine: v.game.nine, magic: !!v.game.magic, bestOf: v.game.bestOf } : readPool(v.mode);
+    return `${g.name} · ${poolName(m)}${m.bestOf > 1 ? ` · Best of ${m.bestOf}` : ""}`;
+  }
+  if (g.id === "ular") return `${g.name}${(v.game?.kind === "ular" ? v.game.iseng : v.mode === "kartu") ? " · Kartu iseng" : ""}`;
+  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : g.id === v.gameId ? v.mode : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
 
@@ -131,7 +138,7 @@ function Choice({ legend, name, options, value, onPick, disabled }: {
 
 /** Satu tingkat untuk semua bot di meja */
 function BotPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
-  const all = levelsOf(view.gameId);
+  const all = levelsOf(view.gameId, view.mode);
   // Yang bukan host cukup melihat tingkatnya kalau memang ada botnya
   if (disabled && !view.seats.some((s) => s.bot)) return null;
   if (!all.length) return <p className="muted bot-note">{NO_LEVEL[view.gameId]}</p>;
@@ -227,6 +234,30 @@ function MapPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
   </>;
 }
 
+const RACKS: Option[] = [
+  { id: "8", name: "8-Ball", about: "Habiskan tujuh bola kelompokmu, lalu masukkan bola 8." },
+  { id: "9", name: "9-Ball", about: "Lebih cepat. Selalu kena angka terkecil duluan, dan siapa pun yang memasukkan bola 9 menang." },
+];
+const SETS: Option[] = BEST.map((n) => ({ id: `${n}`, name: n === 1 ? "Satu babak" : `Best of ${n}`, about: n === 1 ? "Sekali main, langsung ketahuan pemenangnya." : `Duluan menang ${(n + 1) / 2} babak.` }));
+function PoolPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
+  const now = readPool(mode), pick = (x: Partial<typeof now>) => send("mode", poolMode({ ...now, ...x })), [guide, setGuide] = useState(false);
+  return <>
+    <Choice legend="Permainan" name="rack" options={RACKS} value={now.nine ? "9" : "8"} disabled={disabled} onPick={(x) => pick({ nine: x === "9" })} />
+    <Choice legend="Babak" name="sets" options={SETS} value={`${now.bestOf}`} disabled={disabled} onPick={(x) => pick({ bestOf: Number(x) })} />
+    <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={() => pick({ magic: !now.magic })} rules={[{ id: "magic", name: "Bola kacau", on: now.magic, ...POOL_ART, about: "Beberapa bola punya efek sendiri: ada yang meledak, berat, licin, memantul, pindah sendiri, dan ada yang memberi hadiah." }]} />
+    <button type="button" className="link guide-link" onClick={() => setGuide(true)}>Lihat semua bola kacau</button>
+    {guide && <MagicGuide onClose={() => setGuide(false)} />}
+  </>;
+}
+function UlarPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
+  const on = mode === "kartu", [guide, setGuide] = useState(false);
+  return <>
+    <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={() => send("mode", on ? "biasa" : "kartu")} rules={[{ id: "kartu", name: "Kartu iseng", on, ...ISENG_ART.tukar, about: "Tiap pemain pegang kartu untuk menolong diri atau mengerjai lawan, seperti tukar posisi dan pasang ular kecil. Petak kado memberi kartu baru." }]} />
+    <button type="button" className="link guide-link" onClick={() => setGuide(true)}>Lihat semua kartu iseng</button>
+    {guide && <IsengGuide onClose={() => setGuide(false)} />}
+  </>;
+}
+
 /** Game yang sedang dipilih, dan rak untuk menggantinya */
 function Picked({ view, disabled, art }: { view: RoomView; disabled: boolean; art: boolean }) {
   const [open, setOpen] = useState(false);
@@ -307,6 +338,8 @@ export function GamePicker({ view, art = true }: { view: RoomView; art?: boolean
         <p className="muted bot-note">Paling seru dengan sesama orang. Bot menggambar dari koleksi yang sudah jadi, dan menebak dari jumlah huruf.</p>
       </>)(view.mode.split("-"))}
       {g.id === "satu" && <UnoPicker mode={view.mode} disabled={disabled} />}
+      {g.id === "pool" && <PoolPicker mode={view.mode} disabled={disabled} />}
+      {g.id === "ular" && <UlarPicker mode={view.mode} disabled={disabled} />}
       {g.id === "bola" && <MatchPicker mode={view.mode} disabled={disabled} />}
       {g.modes && <Choice legend={g.modeLabel!} name="mode" options={g.modes} value={view.mode} disabled={disabled} onPick={(x) => send("mode", x)} />}
     </>
