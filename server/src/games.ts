@@ -17,6 +17,7 @@ import { MODES as FRONT_MODES } from "./front-map.js";
 import { Gambar } from "./gambar.js";
 import { GAMBAR_MODES } from "./gambar-data.js";
 import { Gaple } from "./gaple.js";
+import { Gundu, GUNDU_MODES } from "./gundu.js";
 import { Halma } from "./halma.js";
 import { Holdem } from "./holdem.js";
 import { LENGTHS, THEMES, type Length, type ThemeId } from "./juragan-data.js";
@@ -101,6 +102,7 @@ export const GAMES: Record<GameId, Entry> = {
   // Kalau perannya sudah dipilih, tidak ada yang perlu diundi
   macanan: { modes: MACANAN_MODES, opener: (mode) => (readMacanan(mode).role === "acak" ? "jadi macan" : undefined), create: (ids, mode, first, rng) => new Macanan(ids, mode, first, rng) },
   surakarta: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Surakarta(ids, first, rng) },
+  gundu: { modes: GUNDU_MODES, opener: "nyentil duluan", create: (ids, mode, first, rng) => new Gundu(ids, mode, first, rng) },
   halma: { modes: ["6", "10"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Halma(ids, Number(mode) || 6, first, rng) },
 };
 
@@ -277,4 +279,4 @@ class Capsa implements Game {
 }
 
 /** Semua class game, supaya ronde yang disimpan bisa dibaca lagi (snapshot.ts) */
-export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Kampung, Truf, EmpatSatu, Pasar, Bohong, Receh, Padang, Permata, Kereta, Front, Macanan, Surakarta];
+export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Kampung, Truf, EmpatSatu, Pasar, Bohong, Receh, Padang, Permata, Kereta, Front, Macanan, Surakarta, Gundu];

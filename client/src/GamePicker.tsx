@@ -107,6 +107,8 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
     { id: "1", name: "1 macan", about: "Satu macan lawan 21 orang. Macan menerkam deretan ganjil." },
     { id: "2", name: "2 macan", about: "Dua macan lawan 8 orang, lebih singkat. Macan menerkam deretan genap." }] },
   { id: "surakarta", name: "Surakarta", about: "Permainan Jawa: makan bidak lawan cuma bisa dengan meluncur lewat lingkaran di sudut. Bisa lawan bot." },
+  { id: "gundu", name: "Gundu", about: "Main kelereng. Sentil gacomu, gundu yang terpental keluar lingkaran jadi milikmu. Bisa sendirian lawan bot.", modeLabel: "Taruhan", modes: [
+    { id: "13", name: "13 gundu", about: "Sekitar 5 menit." }, { id: "7", name: "7 gundu", about: "Cepat, sekitar 3 menit." }, { id: "21", name: "21 gundu", about: "Lebih ramai, sekitar 8 menit." }] },
   { id: "halma", name: "Halma", about: "Lompat beruntun sampai semua pionmu pindah ke sudut seberang.", modeLabel: "Pion", modes: [
     { id: "6", name: "6 pion", about: "Lebih singkat, kira-kira 25-35 putaran." }, { id: "10", name: "10 pion", about: "Papan penuh, kira-kira 30-45 putaran." }] },
 ];

@@ -31,6 +31,7 @@ import { calm, useNewEvents, useTurnSound } from "./parts";
 import { Permata } from "./Permata";
 import { Poker } from "./Poker";
 import { Pool } from "./Pool";
+import { Gundu } from "./Gundu";
 import { Remi, Reveal } from "./Remi";
 import { Rempah } from "./Rempah";
 import { Uno } from "./Uno";
@@ -70,6 +71,7 @@ function Screen({ view }: { view: RoomView }) {
     case "xox": return <Xox view={view} game={game} />;
     case "ular": return <Ular view={view} game={game} />;
     case "pool": return <Pool view={view} game={game} />;
+    case "gundu": return <Gundu view={view} game={game} />;
     case "bola": return <Bola view={view} game={game} />;
     case "catur": return <Catur view={view} game={game} />;
     case "kapal": return <Kapal view={view} game={game} />;
@@ -86,7 +88,7 @@ export function Table({ view }: { view: RoomView }) {
   const round = useRef(0);
   round.current = view.events.findLast((x) => x.e.t === "start")?.n ?? round.current;
   // Game dengan antrean animasi (useQueue) berteriak sendiri tepat saat animasinya sampai
-  const queued = ["juragan", "ludo", "congklak", "ular", "bola", "pool", "rempah", "kapal"].includes(game.kind);
+  const queued = ["juragan", "ludo", "congklak", "ular", "bola", "pool", "rempah", "kapal", "gundu"].includes(game.kind);
   useNewEvents(view, (e) => { if (!queued) announce(e, view); });
   useTurnSound(view, queued);
   // Langkah terakhir dan teriakannya sempat terlihat dulu, baru pindah ke halaman hasil

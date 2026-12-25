@@ -297,6 +297,20 @@ const Ular = () => <>
   </Mv>
 </>;
 
+/* ---------- Gundu ---------- */
+const Kelereng = ({ x, y, r, c }: { x: number; y: number; r: number; c: string }) => <g transform={`translate(${x} ${y})`}>
+  <ellipse cx={r * 0.25} cy={r * 0.4} rx={r} ry={r * 0.95} fill={SHADE} /><circle r={r} fill={c} />
+  <path d={`M${-r * 0.7} ${r * 0.15}Q0 ${-r * 0.55} ${r * 0.7} ${-r * 0.05}Q0 ${r * 0.1} ${-r * 0.7} ${r * 0.15}z`} fill="#fff" opacity=".75" /><circle cx={-r * 0.35} cy={-r * 0.45} r={r * 0.2} fill="#fff" />
+</g>;
+const GunduTile = () => <>
+  <circle cx="112" cy="84" r="72" stroke={PAPER} strokeWidth="7" strokeDasharray="42 8 18 6" strokeLinecap="round" fill="none" />
+  <Mv to="translate(14px, -10px)" d={120}><Kelereng x={106} y={60} r={17} c={YELLOW} /></Mv>
+  <Mv to="translate(20px, 8px)" d={140}><Kelereng x={140} y={92} r={16} c={GREEN} /></Mv>
+  <Mv to="translate(-12px, -4px)" d={130}><Kelereng x={86} y={94} r={16} c="#6c3483" /></Mv>
+  <Kelereng x={122} y={122} r={15} c={BLUE} />
+  <Mv to="translate(46px, -46px)"><Kelereng x={50} y={160} r={28} c={RED} /></Mv>
+</>;
+
 /* ---------- Billiard ---------- */
 const Bola8 = ({ c, n, band }: { c: string; n: string; band?: boolean }) => <>
   <ellipse cx="6" cy="9" rx="29" ry="28" fill={SHADE} /><circle r="28" fill={band ? PAPER : c} />{band && <path d="M-25-13H25A28 28 0 0 1 25 13H-25A28 28 0 0 1-25-13z" fill={c} />}
@@ -462,6 +476,7 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   xox: { g: "#f2b01e", room: "#2b5c9e", b: "#1f4679", t: "#fff", Draw: Xox },
   ular: { g: "#c5da82", room: "#6c3483", b: "#6c3483", t: "#fff", Draw: Ular },
   pool: { g: "#1d6fa8", b: "#0f3f63", t: "#fff", Draw: Pool },
+  gundu: { g: "#c58f55", b: "#6b3f1d", t: "#fff", Draw: GunduTile },
   bola: { g: "#4b9b3e", b: "#fffdf7", t: INK, Draw: Bola },
   catur: { g: "#353d4d", b: "#efe3cb", t: INK, Draw: Catur },
   kapal: { g: "#f0896a", room: "#1b5f86", b: "#0f2f47", t: "#fff", Draw: Kapal },
