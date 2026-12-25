@@ -1,6 +1,7 @@
 // Halaman koleksi: buka peti, lihat dan pakai item, tukar serpihan, dan pindah browser.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CASE_PRICE, DAY_CAP, EPIC_BY, ITEMS, itemOf, LEGENDARY_BY, SLOTS, TIER, TIERS, type Item, type Koleksi as Data, type Prize, type Slot } from "../../server/src/kosmetik-data";
+import { AkunNudge } from "./Akun";
 import { FORGE, forge, points, reveal, shatter, stop, tick, unlock, worn } from "./casesound";
 import { connect, craft, openCase, refresh, secret, useKoleksi, wear } from "./koleksi";
 import { ART, uri } from "./kosmetikart";
@@ -145,6 +146,7 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
               <p>{short > 0 ? `Kurang ${short} poin lagi. ` : ""}Poin didapat dari main bareng minimal satu orang lain. Bot tidak dihitung. Hari ini {num(k.today)} dari maksimal {num(DAY_CAP)} poin.</p>
             </div>
           </section>
+          {!k.akun && <AkunNudge />}
           <details className="ks-more"><summary>Peluang tiap peti</summary>
             <ul className="ks-odds">{TIERS.map((t) => <li key={t} className={`t-${t}`}><b>{TIER[t].name}</b><span>{pct(TIER[t].odds)}</span></li>)}</ul>
             <p>Epic atau Legendary pasti keluar paling lambat {EPIC_BY - k.pity.epic} peti lagi, dan Legendary paling lambat {LEGENDARY_BY - k.pity.legendary} peti lagi. Item yang dobel jadi serpihan untuk ditukar dengan item pilihanmu.</p>
@@ -161,7 +163,7 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
               </section>
             );
           })}
-          <Pindah busy={busy} run={run} />
+          {!k.akun && <Pindah busy={busy} run={run} />}
           {look && <Detail item={look} k={k} busy={busy} run={run} onClose={() => setLook(null)} />}
           {got && <Opening key={got.n} got={got} onDone={(again) => (again ? spin() : setGot(null))} />}
         </>
@@ -174,7 +176,7 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
 export function KoleksiDoor() {
   const k = useKoleksi();
   useEffect(() => { refresh().catch(() => { /* tanpa internet, atau koleksinya belum dinyalakan */ }); }, []);
-  return k && <KoleksiButton>{k.points >= CASE_PRICE ? "Koleksi, ada peti yang bisa dibuka" : "Koleksi dan peti"}</KoleksiButton>;
+  return k && <KoleksiButton>{k.points >= CASE_PRICE ? "Koleksi, bisa buka peti" : "Koleksi dan peti"}</KoleksiButton>;
 }
 
 /** Tombol pembuka koleksi */

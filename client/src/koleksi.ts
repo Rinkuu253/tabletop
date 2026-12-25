@@ -23,3 +23,11 @@ export const craft = (item: string) => ask("tukar", { item });
 export const wear = (slot: string, item: string | null) => ask("pakai", { slot, item }).then(() => send("dress"));
 export const secret = () => ask<{ kode: string }>("kode").then((x) => x.kode);
 export const connect = (kode: string) => ask("sambung", { kode }).then(() => send("dress"));
+
+// Akun. Yang baru masuk atau keluar di tengah permainan langsung berganti kosmetiknya di meja
+const dress = <T,>(x: T) => { send("dress"); return x; };
+export const register = (nama: string, sandi: string) => ask<{ kode: string }>("daftar", { nama, sandi }).then(dress);
+export const login = (nama: string, sandi: string, gabung: boolean) => ask("masuk", { nama, sandi, gabung }).then(dress);
+export const logout = () => ask("keluar").then(dress);
+export const changePass = (sandi: string, baru: string) => ask<{ kode: string }>("ganti", { sandi, baru });
+export const rescue = (kode: string, baru: string, gabung: boolean) => ask<{ kode: string }>("lupa", { kode, baru, gabung }).then(dress);

@@ -76,6 +76,6 @@ export function pointsFor(minutes: number, ms: number, people: number, place: nu
 }
 
 /** Koleksi seperti yang dilihat pemiliknya */
-export interface Koleksi { points: number; dust: number; items: string[]; worn: Outfit; pity: Pity; today: number }
+export interface Koleksi { points: number; dust: number; items: string[]; worn: Outfit; pity: Pity; today: number; /** Nama akunnya; null = tamu */ akun: string | null }
 /** Kabar poin di halaman hasil. `why` terisi kalau tidak dapat apa-apa */
 export interface Prize { n: number; first: boolean; total: number; why?: string }

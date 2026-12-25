@@ -5,6 +5,8 @@ import { GamePicker, GAMES } from "./GamePicker";
 import { Invite, usePeek } from "./Invite";
 import { Dress } from "./Dress";
 import { Kick, Kicked } from "./Kick";
+import { AkunDoor } from "./Akun";
+import { useKoleksi } from "./koleksi";
 import { KoleksiDoor } from "./Koleksi";
 import { Modal } from "./Modal";
 import { codeFromUrl, create, join, lastTable, leave, oops, saveName, savedName, send, useNet } from "./net";
@@ -67,6 +69,9 @@ function Home({ gone }: { gone: string }) {
   const [code, setCode] = useState("");
   const busy = net.status === "connecting";
   const [back, setBack] = useState<string | null>(null);
+  // Baru masuk akun di HP yang belum pernah diberi nama: pakai nama akunnya
+  const akun = useKoleksi()?.akun;
+  useEffect(() => { if (akun && !savedName()) { saveName(akun); setName((n) => n || akun); } }, [akun]);
   /** Kotak yang ditekan */
   const [game, setGame] = useState<GameId | null>(null);
   /** Popup nama, dan yang dilakukan setelah namanya ada */
@@ -103,7 +108,7 @@ function Home({ gone }: { gone: string }) {
         </div>
         {(net.error || gone) && <p className="error" role="alert">{net.error ?? `Meja ${gone} sudah bubar. Minta link baru, atau buka meja sendiri di sini.`}</p>}
         {back && <button className="btn primary" disabled={busy} onClick={() => enter(back)}>Kembali ke meja {back}</button>}
-        {!solo && <KoleksiDoor />}
+        {!solo && <div className="doors"><KoleksiDoor /><AkunDoor /></div>}
         {!solo && <form onSubmit={(e) => { e.preventDefault(); if (joining) enter(code); }}>
           <label htmlFor="name" className="wide-only">Nama kamu</label>
           <input id="name" className="wide-only" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
