@@ -5,7 +5,7 @@ import { GamePicker, GAMES } from "./GamePicker";
 import { Invite, usePeek } from "./Invite";
 import { Dress } from "./Dress";
 import { Kick, Kicked } from "./Kick";
-import { AkunDoor } from "./Akun";
+import { AkunDoor, ProfilDoor } from "./Akun";
 import { useKoleksi } from "./koleksi";
 import { KoleksiDoor } from "./Koleksi";
 import { Modal } from "./Modal";
@@ -97,7 +97,7 @@ function Home({ gone }: { gone: string }) {
 
   return (
     <main className="home">
-      <div className="corner-end"><ThemeToggle /></div>
+      <div className="corner-end"><ProfilDoor name={name} onName={(n) => { saveName(n); setName(n); }} /><ThemeToggle /></div>
       <div className="door">
         <a className="lockup" href="https://satuinti.my.id" target="_blank" rel="noopener"><img src="/logo.png" alt="" width="52" height="52" /><span>SATU <b>INTI</b></span></a>
         <h1>Meja</h1>
@@ -108,18 +108,22 @@ function Home({ gone }: { gone: string }) {
         </div>
         {(net.error || gone) && <p className="error" role="alert">{net.error ?? `Meja ${gone} sudah bubar. Minta link baru, atau buka meja sendiri di sini.`}</p>}
         {back && <button className="btn primary" disabled={busy} onClick={() => enter(back)}>Kembali ke meja {back}</button>}
-        {!solo && <div className="doors"><KoleksiDoor /><AkunDoor /></div>}
-        {!solo && <form onSubmit={(e) => { e.preventDefault(); if (joining) enter(code); }}>
-          <label htmlFor="name" className="wide-only">Nama kamu</label>
-          <input id="name" className="wide-only" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
-          <label htmlFor="code" className="wide-only">Punya kode meja?</label>
-          <div className="code-row">
-            <input id="code" className="code-input" value={code} maxLength={4} placeholder="Kode meja" aria-label="Kode meja" autoCapitalize="characters" autoComplete="off" spellCheck={false}
-              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
-            <button className={back ? "btn" : "btn primary"} disabled={busy || !joining}>{busy && !game ? "Menyambung…" : "Masuk"}</button>
-          </div>
-          {savedName() && <p className="as">Main sebagai <b>{savedName()}</b> <button type="button" className="link" onClick={() => setAsk({ title: "Ganti nama", yes: "Simpan", then: () => {} })}>Ganti</button></p>}
-        </form>}
+        {!solo && <div className="gate">
+          <form onSubmit={(e) => { e.preventDefault(); if (joining) enter(code); }}>
+            <label htmlFor="name" className="wide-only">Nama kamu</label>
+            <input id="name" className="wide-only" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
+            <label htmlFor="code">Punya kode meja?</label>
+            <div className="code-row">
+              <input id="code" className="code-input" value={code} maxLength={4} placeholder="Kode" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
+              <button className={back ? "btn" : "btn primary"} disabled={busy || !joining} aria-label={busy && !game ? "Menyambung" : "Masuk ke meja"}>
+                <span className="wide-only">{busy && !game ? "Menyambung…" : "Masuk"}</span>
+                <svg className="phone-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </button>
+            </div>
+          </form>
+          <div className="doors"><KoleksiDoor /><AkunDoor /></div>
+        </div>}
       </div>
       <section className="shelf" aria-labelledby="shelf">
         <h2 id="shelf">Mau main apa?</h2>

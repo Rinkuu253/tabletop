@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { BlackjackView, RoomView } from "../../server/src/protocol";
 import { act } from "./net";
 import { around, away, Chips, clamp, Frame, lastLine, Timer, TopBar, useViewport } from "./parts";
@@ -8,11 +8,30 @@ type P = BlackjackView["players"][number];
 interface Shared { view: RoomView; game: BlackjackView; me: P | undefined; others: P[]; status: string }
 const RESULT = { menang: "Menang", kalah: "Kalah", seri: "Seri", bust: "Bust", blackjack: "Blackjack!" };
 
+/** Isi meja berubah-ubah: jumlah pemain, kartu yang bertambah, tangan yang di-split. Ukuran kartu dari layar saja bisa membuat tombolnya terdorong keluar,
+    jadi setelah digambar isinya diukur, dan kartunya dikecilkan sampai semuanya muat */
+function useFit(cardW: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const over = () => {
+      const last = el.lastElementChild as HTMLElement, tall = last.offsetTop + last.offsetHeight > el.clientHeight + 2;
+      const hands = [...el.querySelectorAll<HTMLElement>(".bj-player:not(.mini-cards) .bj-hand")];
+      const room = el.clientWidth - 16 - (el.closest(".landscape") ? el.clientWidth * 0.4 : 0);
+      return tall || (hands.length > 1 && hands.reduce((n, x) => n + x.offsetWidth + 8, 0) > room);
+    };
+    let cw = cardW;
+    const put = () => { for (const k of ["--cw", "--cwp"]) el.style.setProperty(k, `${cw}px`); };
+    for (put(); cw > 30 && over(); put()) cw = Math.max(30, cw - 2);
+  });
+  return ref;
+}
+
 export function Blackjack({ view, game }: { view: RoomView; game: BlackjackView }) {
   const { w, h } = useViewport();
   const portrait = h > w;
   const cardW = portrait ? clamp(54, Math.min(w * 0.19, h * 0.105), 100) : clamp(48, Math.min(h * 0.155, w * 0.09), 124);
-  const seats = around(view);
+  const seats = around(view), fit = useFit(cardW);
   const find = (id: string) => game.players.find((p) => p.id === id);
   const me = find(view.you);
   const turnName = view.seats.find((s) => s.id === game.turn)?.name;
@@ -24,7 +43,7 @@ export function Blackjack({ view, game }: { view: RoomView; game: BlackjackView 
   const p: Shared = { view, game, me, others: seats.others.flatMap((s) => find(s.id) ?? []), status };
   return (
     <Frame portrait={portrait} short={h < 480} cardW={cardW} room="green">
-      <div className="bj">{portrait ? <Portrait {...p} /> : <Landscape {...p} />}</div>
+      <div className="bj" ref={fit}>{portrait ? <Portrait {...p} /> : <Landscape {...p} />}</div>
     </Frame>
   );
 }
@@ -80,7 +99,7 @@ function Player({ p, view, game, small = false }: Shared & { p: P; small?: boole
   const active = game.turn === p.id || (game.phase === "bet" && !p.bet && !p.out);
   return (
     <section className={`bj-player${small ? " mini-cards" : ""}${game.turn === p.id ? " active" : ""}`} data-seat={p.id}>
-      <div className="bj-hands">
+      <div className={`bj-hands${p.hands.length > 1 ? " multi" : ""}`}>
         {p.hands.map((h, i) => (
           <div key={i} className={`bj-hand${h.active ? " now-hand" : ""}`}>
             <div className="bj-cards">{h.cards.map((c) => <div key={c.id} className="card" role="img" aria-label={name(c)}><Face card={c} /></div>)}</div>

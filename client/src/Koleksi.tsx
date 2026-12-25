@@ -1,5 +1,5 @@
 // Halaman koleksi: buka peti, lihat dan pakai item, tukar serpihan, dan pindah browser.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CASE_PRICE, DAY_CAP, EPIC_BY, ITEMS, itemOf, LEGENDARY_BY, SLOTS, TIER, TIERS, type Item, type Koleksi as Data, type Prize, type Slot } from "../../server/src/kosmetik-data";
 import { AkunNudge } from "./Akun";
 import { FORGE, forge, points, reveal, shatter, stop, tick, unlock, worn } from "./casesound";
@@ -176,11 +176,22 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
 export function KoleksiDoor() {
   const k = useKoleksi();
   useEffect(() => { refresh().catch(() => { /* tanpa internet, atau koleksinya belum dinyalakan */ }); }, []);
-  return k && <KoleksiButton>{k.points >= CASE_PRICE ? "Koleksi, bisa buka peti" : "Koleksi dan peti"}</KoleksiButton>;
+  if (!k) return null;
+  const cases = Math.floor(k.points / CASE_PRICE);
+  return (
+    <KoleksiButton>
+      <span className="wide-only">{cases ? "Koleksi, bisa buka peti" : "Koleksi dan peti"}</span>
+      <span className={`phone-only peti${cases ? " ready" : ""}`}>
+        <b>Koleksi</b><Case />
+        <small>{cases ? `Buka ${cases} peti` : `${CASE_PRICE - k.points} poin lagi`}</small>
+        <i aria-hidden="true"><i style={{ width: `${cases ? 100 : (k.points / CASE_PRICE) * 100}%` }} /></i>
+      </span>
+    </KoleksiButton>
+  );
 }
 
 /** Tombol pembuka koleksi */
-export function KoleksiButton({ children = "Koleksi", className = "btn" }: { children?: string; className?: string }) {
+export function KoleksiButton({ children = "Koleksi", className = "btn" }: { children?: ReactNode; className?: string }) {
   const [open, setOpen] = useState(false);
   return <><button type="button" className={className} onClick={() => setOpen(true)}>{children}</button>{open && <Koleksi onClose={() => setOpen(false)} />}</>;
 }

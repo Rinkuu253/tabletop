@@ -117,3 +117,31 @@ export function AkunNudge() {
     </section>
   );
 }
+
+/** Di HP: siapa kamu, di pojok kanan atas. Nama di meja dan akunnya diatur dari sini */
+export function ProfilDoor({ name, onName }: { name: string; onName: (name: string) => void }) {
+  const k = useKoleksi(), [open, setOpen] = useState<"profil" | "masuk" | "daftar" | null>(null), [draft, setDraft] = useState("");
+  const shown = name.trim(), akun = k?.akun;
+  return <>
+    <button type="button" className="me phone-only" aria-label={`Profil ${shown || "tamu"}`} onClick={() => { setDraft(shown); setOpen("profil"); }}>
+      <span className="me-face" aria-hidden="true">{shown ? [...shown][0].toUpperCase() : "?"}</span>
+      <span className="me-text"><b>{shown || "Isi nama"}</b>{k && <small>{akun ? "Akun" : "Tamu"}</small>}</span>
+    </button>
+    {open === "profil" && (
+      <Modal label="Profil" className="ask" onClose={() => setOpen(null)}>
+        <form className="akun" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) { onName(draft.trim()); setOpen(null); } }}>
+          <h2>Profil</h2>
+          <label htmlFor="me-nama">Nama kamu di meja</label>
+          <input id="me-nama" value={draft} maxLength={14} autoComplete="nickname" onChange={(e) => setDraft(e.target.value)} />
+          <div className="choices"><button type="button" className="btn" onClick={() => setOpen(null)}>Batal</button><button className="btn primary" disabled={!draft.trim()}>Simpan</button></div>
+        </form>
+        {k && <div className="me-akun">
+          <p>{akun ? <>Masuk sebagai <b>{akun}</b>. Poin dan koleksimu tersimpan di akun ini.</> : <><b>Kamu masih tamu.</b> Buat akun supaya poin dan koleksimu tidak hilang.</>}</p>
+          <div className="choices">{akun ? <button type="button" className="btn" onClick={() => setOpen("masuk")}>Atur akun</button> : <>
+            <button type="button" className="btn" onClick={() => setOpen("masuk")}>Masuk</button><button type="button" className="btn" onClick={() => setOpen("daftar")}>Buat akun</button></>}</div>
+        </div>}
+      </Modal>
+    )}
+    {(open === "masuk" || open === "daftar") && <Akun start={open} onClose={() => setOpen(null)} />}
+  </>;
+}

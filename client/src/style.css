@@ -150,16 +150,31 @@ button { cursor: pointer; }
 .gboxes.glide { display: flex; gap: 10px; margin: 0 -20px; padding: 2px 20px 6px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 20px; scrollbar-width: none; } .gboxes.glide::-webkit-scrollbar { display: none; }
 .glide > li { flex: 0 0 clamp(104px, 30vw, 150px); scroll-snap-align: start; }
 :is(.dense, .glide) .gbox { border-radius: 11px; } :is(.dense, .glide) .gbox small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rack .seek { margin-bottom: 14px; } .as { display: none; }
+.rack .seek { margin-bottom: 14px; } .phone-only { display: none; } .gate { display: contents; }
 /* HP: pintu masuknya diringkas supaya gamenya langsung kelihatan */
 @media (max-width: 899px) {
   .home { max-width: 720px; gap: 10px; padding: calc(12px + var(--safe-t)) 20px calc(24px + var(--safe-b)); }
   .home .door { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 10px; } .home .door > * { grid-column: 1 / -1; }
   .home .door > .lockup { grid-column: 1; } .lockup img { width: 40px; height: 40px; } .home .lockup span { display: none; } .home .door > h1 { grid-column: 2; font-size: 40px; line-height: 1; } .home .corner-end { top: calc(10px + var(--safe-t)); }
   .home .lead, .home .wide-only, .shelf > h2, .shelf > p { display: none; }
-  .home .code-row { grid-template-columns: minmax(0, 1fr) auto; } .home .code-row :is(input, .btn) { min-height: 48px; } .home .btn.primary { margin-top: 0; }
-  .as { display: block; font-size: 15px; color: var(--muted); } .as b { color: var(--ink); } .as .link { padding: 4px 6px; }
+  .home .btn.primary { margin-top: 0; } .home .corner-end { display: flex; align-items: center; gap: 6px; }
+  .home .corner-end { top: calc(14px + var(--safe-t)); } .me { display: flex; align-items: center; gap: 8px; min-height: 44px; max-width: min(44vw, 200px); padding: 4px 12px 4px 4px; border: 1.5px solid var(--edge); border-radius: 99px; background: var(--paper); text-align: left; }
+  .me-face { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #2b5c9e, #6c3483); color: #fff; font-size: 17px; font-weight: 800; }
+  .me-text { min-width: 0; display: grid; } .me-text :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15; } .me-text b { font-size: 15px; } .me-text small { font-size: 12px; color: var(--muted); }
+  /* Dua kartu: masuk ke meja teman, dan peti */
+  .gate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; } .gate:not(:has(.peti)) { grid-template-columns: minmax(0, 1fr); }
+  .home .gate > form { align-content: space-between; gap: 8px; min-height: 112px; padding: 12px; border-radius: 16px; background: linear-gradient(150deg, #3569b0, #234c86); color: #fff; } .home .gate label { margin: 0; font-size: 16px; line-height: 1.2; }
+  .gate .code-row { grid-template-columns: minmax(0, 1fr) 48px; gap: 6px; } .home .gate .code-input { min-height: 48px; padding: 0 0 0 10px; border: 0; color: var(--ink); letter-spacing: .12em; } .home .gate .code-input::placeholder { letter-spacing: 0; }
+  .gate .code-row .btn { display: grid; place-items: center; min-height: 48px; padding: 0; border: 0; background: #f2b01e; color: #2a1d00; } .gate .code-row .btn:disabled { background: rgb(255 255 255 / .18); color: #fff; opacity: 1; }
+  .gate .code-row svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .gate .doors, .gate .doors > .btn:has(.peti) { display: grid; } .gate .doors > .btn:not(:has(.peti)) { display: none; } .gate:not(:has(.peti)) .doors { display: none; }
+  .gate .doors > .btn { min-height: 112px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: linear-gradient(150deg, #7c3f98, #4a2160); color: #fff; }
+  .peti { position: relative; display: grid; grid-template-rows: auto 1fr auto; justify-items: start; align-items: end; gap: 6px; padding: 12px; text-align: left; } .peti > b { font-size: 16px; line-height: 1.2; } .peti > small { font-size: 14px; font-weight: 600; line-height: 1.2; }
+  .peti .ks-case { position: absolute; right: 6px; top: 8px; width: 74px; } .peti > i { display: block; width: 100%; height: 8px; border-radius: 9px; overflow: hidden; background: rgb(255 255 255 / .22); } .peti > i > i { display: block; height: 100%; border-radius: 9px; background: #f2b01e; }
+  .peti.ready > small { padding: 3px 9px; border-radius: 99px; background: #f2b01e; color: #2a1d00; font-weight: 800; }
 }
+
+@media (max-width: 359px) { .me-text { display: none; } .me { padding: 4px; } .peti .ks-case { width: 58px; } .gate .code-row { grid-template-columns: minmax(0, 1fr) 40px; } .home .gate .code-input { padding-left: 6px; font-size: 16px; letter-spacing: 0; } }
 
 /* Game yang dipilih di lobby dan halaman hasil */
 .picked { display: grid !important; grid-template-columns: min(40%, 220px) minmax(0, 1fr); gap: 0 !important; overflow: hidden; border: 1.5px solid var(--edge); border-radius: 16px; background: var(--paper); text-align: left; }
@@ -441,6 +456,12 @@ button.face2 { position: relative; touch-action: manipulation; } button.face2::a
 .portrait .mini-cards .plate { flex-direction: column; gap: 1px; padding: 3px 6px 7px; font-size: 13px; max-width: 100%; }
 .portrait .mini-cards .who { max-width: 100%; }
 .portrait .mini-cards .bj-hands { flex-direction: column; }
+/* Lawan di HP: total dan taruhannya sebaris; kalau split, cuma kartu tangan yang sedang main (atau yang pertama) yang digambar */
+.portrait .bj:not(.pk) .mini-cards .bj-hand { padding: 0; } .portrait .bj:not(.pk) .mini-cards .bj-total { flex-wrap: nowrap; gap: 3px; min-height: 24px; margin-top: 3px; font-size: 12.5px; } .portrait .bj:not(.pk) .mini-cards .chips { display: none; } .portrait .bj:not(.pk) .mini-cards .bj-total > :is(b, .coin) { min-width: 0; padding: 0 6px; }
+.portrait .mini-cards .multi { gap: 2px; } .portrait .mini-cards .multi > .bj-hand:not(.now-hand) .bj-cards { display: none; } .portrait .mini-cards .multi:not(:has(.now-hand)) > .bj-hand:first-child .bj-cards { display: flex; }
+.multi { gap: 8px; } .portrait .bj-player:not(.mini-cards) .multi { gap: 6px; } .portrait .bj-player:not(.mini-cards) .multi .chips { display: none; } .portrait .bj-player:not(.mini-cards) .multi .bj-total { gap: 4px; flex-wrap: wrap; }
+.portrait .bj:not(.pk) .mini-cards { flex: 1 1 0; } .portrait .bj:not(.pk) .mini-cards .bj-total:has(.res) { flex-direction: column; gap: 1px; } .portrait .bj:not(.pk) .mini-cards .bj-total > .res { padding: 0 5px; border-radius: 6px; font-size: 12px; line-height: 1.2; text-align: center; }
+.short .bj:not(.pk) .bj-side { gap: 6px; } .short .bj:not(.pk) .mini-cards { flex: 1 1 0; min-width: 0; } .short .bj:not(.pk) .mini-cards .plate { max-width: 100%; gap: 4px; padding-inline: 7px; font-size: 13px; } .short .bj:not(.pk) .mini-cards .bj-total { flex-wrap: nowrap; line-height: 1.15; } .short .bj:not(.pk) .mini-cards .chips { display: none; }
 .portrait .bj-actions { padding: 12px 14px calc(16px + var(--safe-b)); min-height: 142px; align-content: end; }
 .short .dealer .say { align-content: center; }
 .short .dealer { grid-template-columns: auto 200px; justify-content: center; column-gap: 24px; } .short .dealer .bj-total { grid-column: 1; margin: 0; } .short .dealer .say { position: static; grid-row: 1 / 3; grid-column: 2; max-width: 220px; }
