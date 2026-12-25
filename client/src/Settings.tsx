@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
+import { buzzer } from "./awake";
 import { Modal } from "./Modal";
 import { CHOICES, fpsChoice } from "./pace";
 import { autoRoll } from "./RollButton";
@@ -18,7 +19,7 @@ function Volume({ label, dial, onMove }: { label: string; dial: (typeof volume)[
 /** Tombol roda gigi: pengaturan tampilan untuk perangkat ini */
 export function Settings() {
   const [open, setOpen] = useState(false);
-  const fps = useSyncExternalStore(fpsChoice.watch, fpsChoice.get), loud = useSyncExternalStore(sound.watch, sound.get), theme = useTheme(), rolls = useSyncExternalStore(autoRoll.watch, autoRoll.get);
+  const fps = useSyncExternalStore(fpsChoice.watch, fpsChoice.get), loud = useSyncExternalStore(sound.watch, sound.get), theme = useTheme(), rolls = useSyncExternalStore(autoRoll.watch, autoRoll.get), buzz = useSyncExternalStore(buzzer.watch, buzzer.get);
   const [reset, setReset] = useState(false);
   return (
     <>
@@ -30,6 +31,7 @@ export function Settings() {
           <h2>Pengaturan</h2>
           <fieldset className="modes"><legend>Suara</legend><div className="chips">{[true, false].map((x) => <label key={String(x)} className={loud === x ? "on" : ""}><input type="radio" name="sound" checked={loud === x} onChange={() => sound.set(x)} />{x ? "Nyala" : "Mati"}</label>)}</div></fieldset>
           <fieldset className="volumes" disabled={!loud}><legend>Volume</legend><Volume label="Musik" dial={volume.music} /><Volume label="Efek suara" dial={volume.effects} onMove={() => play("step")} /></fieldset>
+          {buzzer.can() && <fieldset className="modes"><legend>Getar saat giliranmu</legend><div className="chips">{[true, false].map((x) => <label key={String(x)} className={buzz === x ? "on" : ""}><input type="radio" name="buzz" checked={buzz === x} onChange={() => buzzer.set(x)} />{x ? "Nyala" : "Mati"}</label>)}</div></fieldset>}
           <fieldset className="modes"><legend>Tema</legend><div className="chips">{(["light", "dark"] as const).map((x) => <label key={x} className={theme === x ? "on" : ""}><input type="radio" name="look" checked={theme === x} onChange={() => setTheme(x)} />{x === "light" ? "Terang" : "Gelap"}</label>)}</div></fieldset>
           <fieldset className="modes">
             <legend>Lempar dadu</legend>

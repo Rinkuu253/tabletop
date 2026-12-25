@@ -93,6 +93,7 @@ export class CardRoom extends Room {
   private recap: Recap | null = null;
   /** Jeda giliran pertama selama dadu pembuka diputar di layar */
   private openMs = 0;
+  private again = new Set<string>();
   private opening: (Omit<OpeningView, "leftMs" | "ready"> & { until: number; ready: Set<string> }) | null = null;
   private openTimer?: NodeJS.Timeout;
   /** Sampai kapan meja kosong ditunggu, dan timer untuk membubarkannya */
@@ -184,6 +185,11 @@ export class CardRoom extends Room {
     this.onMessage("ready", (c) => this.guard(c, (seat) => {
       if (!this.opening) return;
       this.opening.ready.add(seat.id);
+      this.changed();
+    }));
+    this.onMessage("again", (c) => this.guard(c, (seat) => {
+      if (this.phase !== "over") return;
+      if (!this.again.delete(seat.id)) this.again.add(seat.id);
       this.changed();
     }));
     this.onMessage("mode", (c, m) => this.asHost(c, () => {
@@ -505,7 +511,7 @@ export class CardRoom extends Room {
     this.game = create(this.seats.map((s) => s.id), this.mode, first, rng);
     this.recap = new Recap(this.gameId, this.game, this.seats.map((s) => s.id));
     this.phase = "playing";
-    this.roundId = randomUUID(); this.played.clear(); this.prizes.clear();
+    this.roundId = randomUUID(); this.played.clear(); this.prizes.clear(); this.again.clear();
     this.events = [];
     this.stopTimers();
     this.log([{ t: "start" }, ...(opener ? [{ t: "opener" as const, p: this.seats[first].id, dice, role: opener }] : [])]);
@@ -715,6 +721,7 @@ export class CardRoom extends Room {
       opening: this.phase === "playing" && this.opening
         ? (({ until, ready, ...o }) => ({ ...o, ready: [...ready], leftMs: Math.max(0, until - Date.now()) }))(this.opening) : null,
       recap: this.phase === "over" ? this.recap?.view() ?? null : null,
+      again: this.phase === "over" ? this.seats.filter((s) => this.again.has(s.id)).map((s) => s.id) : [],
       prize: this.phase === "over" ? this.prizes.get(seat.id) ?? null : null,
     };
   }

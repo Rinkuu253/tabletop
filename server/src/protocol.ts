@@ -866,6 +866,8 @@ export interface RoomView {
   resuming: boolean;
   /** Terisi begitu ronde selesai */
   recap: RecapView | null;
+  /** Yang menekan "Siap lagi" di halaman hasil */
+  again: string[];
   /** Poin kosmetik dari ronde ini; null = tidak ikut, atau server tidak menyimpan apa-apa */
   prize: Prize | null;
 }

@@ -40,6 +40,14 @@ export function Invite({ code, table }: { code: string; table?: Peek }) {
   // Kursi yang menunggu tamu ini, dengan nama yang sedang diketik
   if (room && !playing && !back) seats.push({ id: "aku", name: name.trim() || "Kamu", note: name.trim() ? "Kamu" : "Kursimu" });
 
+  /** Sudah menekan tombolnya selagi ronde jalan: langsung duduk begitu ada tempat */
+  const [queued, setQueued] = useState(false);
+  const blocked = playing || full;
+  useEffect(() => {
+    if (!queued || blocked || busy || !table) return;
+    if (/dikeluarkan/.test(net.error ?? "")) return setQueued(false);
+    void join(name.trim(), code);
+  }, [queued, table]); // kalau keduluan, dicoba lagi tiap kabar meja yang baru
   return (
     <main className="room2 guest">
       <Stage id={table?.gameId}>{table && <RoundTable id={table.gameId} seats={seats} max={table.maxSeats} me={room && !playing && !back ? seats.length - 1 : 0} />}</Stage>
@@ -52,15 +60,15 @@ export function Invite({ code, table }: { code: string; table?: Peek }) {
           {net.error && <p className="error" role="alert">{net.error}</p>}
           <form onSubmit={(e) => {
             e.preventDefault();
-            if (busy || playing || full) return;
+            if (busy) return;
             if (!name.trim()) { oops("Isi nama dulu"); document.getElementById("name")?.focus(); return; }
             saveName(name.trim());
-            void join(name.trim(), code);
+            if (blocked) setQueued(!queued); else void join(name.trim(), code);
           }}>
             <label htmlFor="name">Nama kamu</label>
             <input id="name" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
-            <button className="btn primary" disabled={busy || playing || full}>{busy ? "Menyambung…" : playing ? "Ronde sedang jalan" : full ? "Meja penuh" : back ? "Kembali ke kursimu" : "Gabung ke meja"}</button>
-            {(playing || full) && <p className="muted" role="status">{playing ? "Tunggu di sini, tombolnya aktif begitu rondenya selesai." : "Minta host mengeluarkan bot atau pemain. Tombolnya aktif begitu ada kursi kosong."}</p>}
+            <button className="btn primary" disabled={busy}>{busy ? "Menyambung…" : queued ? "Batal menunggu" : blocked ? "Masukkan aku nanti" : back ? "Kembali ke kursimu" : "Gabung ke meja"}</button>
+            {(playing || full) && <p className="muted" role="status">{queued ? `Kamu masuk otomatis begitu ${playing ? "rondenya selesai" : "ada kursi kosong"}. Biarkan halaman ini terbuka.` : playing ? "Rondenya sedang jalan. Tekan tombolnya untuk masuk otomatis setelah selesai." : "Mejanya penuh. Tekan tombolnya untuk masuk otomatis begitu ada kursi kosong."}</p>}
           </form>
           <a className="link" href="/">Buka meja sendiri</a>
         </div>

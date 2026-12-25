@@ -130,9 +130,21 @@ function attach(r: Room) {
   r.send("sync");
   write(session, "meja.room", r.roomId);
   remember(r.roomId);
-  history.replaceState(null, "", `/r/${r.roomId}`);
+  // Satu lapis riwayat di bawah meja, supaya tombol kembali di HP tidak langsung menutup situsnya
+  const here = `/r/${r.roomId}`;
+  if (history.state?.meja) history.replaceState({ meja: true }, "", here);
+  else { history.replaceState(null, "", "/"); history.pushState({ meja: true }, "", here); }
   set({ error: null });
 }
+
+const backSubs = new Set<() => void>();
+/** Tombol kembali ditekan selagi duduk di meja */
+export const onBack = (f: () => void) => { backSubs.add(f); return () => { backSubs.delete(f); }; };
+addEventListener("popstate", () => {
+  if (!room && net.status !== "reconnecting" || !net.view || history.state?.meja) return;
+  history.pushState({ meja: true }, "", `/r/${net.view.code}`);
+  backSubs.forEach((f) => f());
+});
 
 /** Kode tutup dari server yang akan mati; mejanya muncul lagi di server penggantinya */
 const MOVING = 4100;

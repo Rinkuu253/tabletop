@@ -191,7 +191,7 @@ button { cursor: pointer; }
 .stage2 > header { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
 .stage2 > header p { font-size: 14px; opacity: .8; } .stage2 .code { font-size: 46px; line-height: .95; font-weight: 800; letter-spacing: .02em; }
 .stage2 .theme:hover { background: rgb(255 255 255 / .16); }
-.invite-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; font-size: 15px; } .invite-row .btn { min-height: 44px; border-color: #fff; background: #fff; color: #10141c; } .invite-row .btn:hover { background: #e6eaf0; border-color: #e6eaf0; }
+.invite-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; font-size: 15px; } .invite-row > .btn { min-height: 44px; border-color: #fff; background: #fff; color: #10141c; } .invite-row > .btn:hover { background: #e6eaf0; border-color: #e6eaf0; }
 /* Ukurannya mengikuti kotaknya: 1u = 1px di kotak 358x400 */
 .round-box { flex: none; height: 344px; margin-top: 2px; container-type: size; }
 .round { --u: min(100cqw / 358, 100cqh / 400); position: relative; width: 100%; height: 100%; list-style: none; padding: 0; }
@@ -993,3 +993,9 @@ button.face2 { position: relative; touch-action: manipulation; } button.face2::a
 .rules i { width: 100%; height: 58px; display: grid; place-items: center; border-radius: 9px; } .rules button:not(.on) i { filter: grayscale(1); opacity: .5; } .rules svg { width: 50px; height: 50px; overflow: visible; }
 .rules button.on::after { content: ""; position: absolute; right: -7px; top: -7px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--paper); background: var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.500l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 18px no-repeat; }
 .rules > p { margin-top: 10px; padding: 10px 14px; min-height: 5.2em; border-radius: 12px; background: var(--hover); font-size: 15px; line-height: 1.35; }
+
+/* Mengajak teman */
+.code-tag { min-height: 40px; padding: 0 4px; margin-left: -4px; border: 0; background: none; color: inherit; font-weight: 800; text-decoration: underline dotted; text-underline-offset: 4px; }
+.sheet.share { white-space: normal; } .share .qr { display: block; justify-self: center; width: min(230px, 62vw, 40dvh); border-radius: 12px; } .share-code { font-size: 1.25em; letter-spacing: .08em; } .share .choices .btn { white-space: nowrap; }
+.invite-row > .qr-open { width: 44px; padding: 0; display: grid; place-items: center; } .qr-open svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.set { color: var(--good); }

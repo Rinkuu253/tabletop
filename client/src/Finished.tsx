@@ -52,6 +52,8 @@ export function Finished({ view, onTable, children }: { view: RoomView; onTable:
   const place = (i: number): number => team ? (team.includes(ranks[i].id) ? 1 : 2) : (i && ranks[i].score === ranks[i - 1].score && ranks[i - 1].id !== w ? place(i - 1) : i + 1);
   const short = view.seats.length < view.minSeats && view.minSeats < view.maxSeats;
   const fresh = view.seats.filter((s) => !ranks.some((p) => p.id === s.id));
+  // Host tidak perlu menunggu semuanya siap; ini cuma supaya kelihatan siapa yang masih di depan layar
+  const others = view.seats.filter((s) => !s.bot && s.id !== view.host), set = others.filter((s) => view.again.includes(s.id)), ready = view.again.includes(view.you);
   return (
     <div className={`finished${won ? " won" : ""}`}>
       <TopBar view={view} />
@@ -69,7 +71,7 @@ export function Finished({ view, onTable, children }: { view: RoomView; onTable:
           <h2>Peringkat</h2>
           <ol>{ranks.map((p, i) => {
             const s = view.seats.find((x) => x.id === p.id);
-            return <li key={p.id} data-seat={p.id} className={(team ? team.includes(p.id) : p.id === w) ? "first" : ""}><b className="no">{place(i)}</b><i style={{ background: `var(--s${p.seat})` }} /><span>{called(p.id)}</span><em>{p.score}</em>{s ? <small>{s.wins} kali menang di meja ini</small> : <small>Sudah keluar</small>}{host && s && !s.bot && s.id !== view.you && <Kick seat={s} />}</li>;
+            return <li key={p.id} data-seat={p.id} className={(team ? team.includes(p.id) : p.id === w) ? "first" : ""}><b className="no">{place(i)}</b><i style={{ background: `var(--s${p.seat})` }} /><span>{called(p.id)}</span><em>{p.score}</em>{s ? <small>{s.wins} kali menang di meja ini{view.again.includes(s.id) && <b className="set">, siap lagi</b>}</small> : <small>Sudah keluar</small>}{host && s && !s.bot && s.id !== view.you && <Kick seat={s} />}</li>;
           })}</ol>
           {fresh.length > 0 && <p className="muted">Baru bergabung: {fresh.map((s) => s.name).join(", ")}</p>}
           {host && <Kicked view={view} />}
@@ -89,8 +91,8 @@ export function Finished({ view, onTable, children }: { view: RoomView; onTable:
       </main>
       <footer>
         <button className="btn" onClick={onTable}>Lihat meja</button>
-        {host ? <button className="btn primary" disabled={short} onClick={() => send("start")}>{short ? `Tunggu ${view.minSeats - view.seats.length} pemain lagi` : "Main lagi"}</button>
-          : <p>Menunggu {view.seats.find((s) => s.id === view.host)?.name ?? "host"} memulai ronde baru.</p>}
+        {host ? <button className="btn primary" disabled={short} onClick={() => send("start")}>{short ? `Tunggu ${view.minSeats - view.seats.length} pemain lagi` : others.length ? `Main lagi, ${set.length} dari ${others.length} siap` : "Main lagi"}</button>
+          : <button className={`btn${ready ? "" : " primary"}`} aria-pressed={ready} onClick={() => send("again")}>{ready ? `Siap, menunggu ${view.seats.find((s) => s.id === view.host)?.name ?? "host"}` : "Siap lagi"}</button>}
         <button className="link" onClick={leave}>Keluar dari meja</button>
       </footer>
     </div>

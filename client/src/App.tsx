@@ -18,6 +18,9 @@ import { played } from "./cari";
 import { Rak } from "./Rak";
 import { Table } from "./Table";
 import { Settings } from "./Settings";
+import { QrButton, share, ShareModal } from "./Share";
+import { useAwake, useTitle } from "./awake";
+import { BackGuard } from "./parts";
 import { ThemeToggle } from "./theme";
 import { Tiles } from "./Tiles";
 import { showTab, soloOf, usePath } from "./sendiri/route";
@@ -27,6 +30,7 @@ export function App() {
   const net = useNet();
   const notice = useNotices(net.view);
   const solo = soloOf(usePath());
+  useAwake(!!net.view); useTitle(net.view);
   const song = songOf(net.view);
   // Di game sendirian, lagunya diatur halamannya sendiri
   useEffect(() => { if (net.view || !solo) setSong(song); }, [song, net.view, solo]);
@@ -47,6 +51,7 @@ export function App() {
       {!net.view ? (solo ? <Solo id={solo} /> : <Front />) : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
       {net.view && <Dress view={net.view} />}
       {net.view && <Stickers view={net.view} />}
+      {net.view && <BackGuard view={net.view} />}
       {net.status === "reconnecting" && <div className={net.updating ? "banner calm" : "banner"} role="status">{net.updating ? "Server lagi diperbarui, mejamu sebentar lagi lanjut…" : "Koneksi putus, menyambung lagi…"}</div>}
       {net.status === "on" && net.view?.resuming && <div className="banner calm" role="status">Meja dilanjutkan, menunggu yang lain kembali…</div>}
       <div className="notices" role="status">{notice && !toast && <div className="toast">{notice}</div>}</div>
@@ -61,6 +66,9 @@ function Front() {
   const table = usePeek(code);
   return code && table !== null ? <Invite code={code} table={table} /> : <Home gone={code} />;
 }
+
+/** Kode dari teks yang ditempel: link undangan, "Kode meja ABCD", atau kodenya saja */
+export const codeIn = (text: string) => (/\/r\/([a-z0-9]{4})\b/i.exec(text) ?? /kode meja:?\s+([a-z0-9]{4})\b/i.exec(text) ?? /^\s*([a-z0-9]{4})\s*$/i.exec(text))?.[1].toUpperCase() ?? null;
 
 /** `gone`: kode meja dari link yang ternyata sudah bubar */
 function Home({ gone }: { gone: string }) {
@@ -81,6 +89,9 @@ function Home({ gone }: { gone: string }) {
     void lastTable().then((c) => { if (on) setBack(c); });
     return () => { on = false; };
   }, [net.error]);
+  // Rondenya sedang jalan: halaman undangannya bisa menunggu sampai selesai
+  const tried = useRef("");
+  useEffect(() => { if (tried.current && /sedang berjalan/.test(net.error ?? "")) location.assign(`/r/${tried.current}`); }, [net.error]);
   // Kotaknya bisa jauh di bawah, sedangkan pesan salahnya di atas
   useEffect(() => { if (net.error) scrollTo(0, 0); }, [net.error]);
 
@@ -91,7 +102,7 @@ function Home({ gone }: { gone: string }) {
     then(n);
   };
   const play = (id: GameId) => go(`Main ${GAMES.find((g) => g.id === id)!.name}`, "Buat meja", (n) => { setGame(id); void create(n, id); });
-  const enter = (c: string) => go(`Masuk ke meja ${c}`, "Masuk", (n) => { setGame(null); void join(n, c); });
+  const enter = (c: string) => go(`Masuk ke meja ${c}`, "Masuk", (n) => { setGame(null); tried.current = c; void join(n, c); });
   const joining = code.length === 4;
   const solo = soloOf(usePath()) !== undefined;
 
@@ -115,6 +126,7 @@ function Home({ gone }: { gone: string }) {
             <label htmlFor="code">Punya kode meja?</label>
             <div className="code-row">
               <input id="code" className="code-input" value={code} maxLength={4} placeholder="Kode" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+                onPaste={(e) => { const c = codeIn(e.clipboardData.getData("text")); if (c) { e.preventDefault(); setCode(c); } }}
                 onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
               <button className={back ? "btn" : "btn primary"} disabled={busy || !joining} aria-label={busy && !game ? "Menyambung" : "Masuk ke meja"}>
                 <span className="wide-only">{busy && !game ? "Menyambung…" : "Masuk"}</span>
@@ -147,41 +159,6 @@ function Home({ gone }: { gone: string }) {
   );
 }
 
-const linkOf = (code: string) => `${location.origin}/r/${code}`;
-
-/** false = clipboard tidak bisa dipakai, tampilkan link untuk disalin sendiri */
-async function share(code: string): Promise<boolean> {
-  const url = linkOf(code);
-  try {
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: "Main yuk", url });
-    else { await navigator.clipboard.writeText(url); oops("Link meja disalin"); }
-    return true;
-  } catch (e) {
-    return (e as Error).name === "AbortError"; // batal berbagi bukan kegagalan
-  }
-}
-
-function LinkModal({ code, onClose }: { code: string; onClose: () => void }) {
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => { input.current?.select(); }, []);
-  const copy = () => {
-    input.current?.select();
-    // Cara lama ini masih jalan saat clipboard API diblokir, misalnya di browser dalam aplikasi chat
-    if (document.execCommand("copy")) { onClose(); oops("Link meja disalin"); }
-  };
-  return (
-    <Modal label="Bagikan link" onClose={onClose} className="ask">
-      <h2>Bagikan link</h2>
-      <p>Kirim link ini ke teman, atau sebutkan kode <b>{code}</b>.</p>
-      <input ref={input} readOnly aria-label="Link meja" value={linkOf(code)} onFocus={(e) => e.target.select()} />
-      <div className="choices">
-        <button className="btn" onClick={onClose}>Tutup</button>
-        <button className="btn primary" onClick={copy}>Salin</button>
-      </div>
-    </Modal>
-  );
-}
-
 function Lobby({ view }: { view: RoomView }) {
   const [linking, setLinking] = useState(false);
   useEffect(() => { scrollTo(0, 0); }, []); // halaman depan bisa sedang tergulung jauh ke bawah
@@ -198,10 +175,11 @@ function Lobby({ view }: { view: RoomView }) {
           <span className="top-end"><StickerButton /><SoundButton /><Settings /><ThemeToggle /></span>
         </header>
         <div className="invite-row">
-          <button className="btn" onClick={async () => { if (!(await share(view.code))) setLinking(true); }}>Bagikan link</button>
+          <button className="btn" onClick={async () => { if (!(await share(view))) setLinking(true); }}>Bagikan link</button>
+          <QrButton view={view} />
           <span>{view.seats.length} dari {view.maxSeats} kursi terisi</span>
         </div>
-        {linking && <LinkModal code={view.code} onClose={() => setLinking(false)} />}
+        {linking && <ShareModal view={view} onClose={() => setLinking(false)} />}
         <RoundTable id={view.gameId} max={view.maxSeats} me={view.seats.findIndex((s) => s.id === view.you)}
           seats={view.seats.map((s) => ({
             id: s.id, name: s.name, bot: s.bot, off: !s.online,

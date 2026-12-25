@@ -4,8 +4,10 @@ import type { GameEvent, GameView, RoomView, SeatView } from "../../server/src/p
 import { gameTitle } from "./GamePicker";
 import { Confirm } from "./Modal";
 import { PlayersMenu } from "./Kick";
-import { leave } from "./net";
+import { turnBuzz } from "./awake";
+import { leave, onBack } from "./net";
 import { Settings } from "./Settings";
+import { CodeButton } from "./Share";
 import { announce } from "./Show";
 import { play as sound } from "./sound";
 import { SoundButton, StickerButton } from "./Stickers";
@@ -91,7 +93,7 @@ export function useQueue(view: RoomView, play: (e: GameEvent) => Promise<void> |
 /** Bunyi pelan begitu giliranmu mulai dan animasi sebelumnya sudah selesai */
 export function useTurnSound(view: RoomView, busy: boolean) {
   const mine = view.phase === "playing" && view.game?.turn === view.you && !busy;
-  useEffect(() => { if (mine) sound("turn"); }, [mine]);
+  useEffect(() => { if (mine) { sound("turn"); turnBuzz(); } }, [mine]);
 }
 export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** Seperti wait(), tapi tiap langkah punya jadwal: perangkat lambat mengejar, tidak menumpuk telat sampai memakan waktu giliran */
@@ -161,16 +163,28 @@ export function Me({ seat, game }: { seat: SeatView; game: GameView }) {
   );
 }
 
+/** Menanyakan dulu sebelum meninggalkan meja */
+function LeaveAsk({ view, onClose }: { view: RoomView; onClose: () => void }) {
+  const playing = view.phase === "playing", alone = !view.seats.some((s) => s.id !== view.you && !s.bot && s.online);
+  return <Confirm title="Keluar dari meja?" no={playing ? "Lanjut main" : "Batal"} yes="Keluar" onYes={leave} onClose={onClose}
+    text={alone ? `Tidak ada pemain lain selain bot, jadi meja ini akan bubar${playing ? " dan rondenya hilang" : ""}.` : playing ? "Ronde masih jalan. Kursimu akan dimainkan otomatis sampai ronde selesai." : "Kamu bisa masuk lagi lewat link yang sama."} />;
+}
+/** Tombol kembali di HP: bertanya, bukan langsung menutup situsnya. Dipasang sekali di App */
+export function BackGuard({ view }: { view: RoomView }) {
+  const [asking, setAsking] = useState(false);
+  useEffect(() => onBack(() => setAsking(true)), []);
+  return asking ? <LeaveAsk view={view} onClose={() => setAsking(false)} /> : null;
+}
+
 export function TopBar({ view, children }: { view: RoomView; children?: ReactNode }) {
   const [asking, setAsking] = useState(false);
   const playing = view.phase === "playing";
-  const alone = !view.seats.some((s) => s.id !== view.you && !s.bot && s.online);
   useEffect(() => { if (!playing) setAsking(false); }, [playing]);
   return (
     <header className="topbar">
-      <span><b>{view.code}</b> {gameTitle(view)}</span>
+      <span><CodeButton view={view} /> {gameTitle(view)}</span>
       <span className="top-end">{children}{view.host === view.you && playing && <PlayersMenu view={view} />}<StickerButton /><SoundButton /><Settings /><button className="link" onClick={() => (playing ? setAsking(true) : leave())}>Keluar</button></span>
-      {asking && <Confirm title="Keluar dari meja?" text={alone ? "Tidak ada pemain lain selain bot, jadi meja ini akan bubar dan rondenya hilang." : "Ronde masih jalan. Kursimu akan dimainkan otomatis sampai ronde selesai."} no="Lanjut main" yes="Keluar" onYes={leave} onClose={() => setAsking(false)} />}
+      {asking && <LeaveAsk view={view} onClose={() => setAsking(false)} />}
     </header>
   );
 }

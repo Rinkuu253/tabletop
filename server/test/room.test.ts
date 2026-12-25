@@ -458,3 +458,26 @@ it("Jalur Rempah tim: acak tim, jumlah pemain harus pas, dan kemenangan dihitung
   expect((a.view!.game as { players: unknown[] }).players).toHaveLength(6);
   await a.room.leave();
 });
+
+it("siap lagi: cuma setelah ronde selesai, bisa dibatalkan, dan kosong lagi di ronde baru", async () => {
+  const a = track(await client().create("kartu", { pid: pid("ga"), name: "Ani", game: "catur" }));
+  await until(() => a.view);
+  const b = track(await client().joinById(a.view!.code, { pid: pid("gb"), name: "Budi" }));
+  await until(() => a.view!.seats.length === 2 && b.view);
+  b.room.send("again");
+  a.room.send("start");
+  await until(() => a.view!.phase === "playing" && !a.view!.opening);
+  expect(a.view!.again).toEqual([]);
+  a.room.send("action", { t: "resign" });
+  await until(() => a.view!.phase === "over");
+  b.room.send("again");
+  await until(() => a.view!.again.length);
+  expect(a.view!.again).toEqual([b.view!.you]);
+  b.room.send("again");
+  await until(() => !a.view!.again.length);
+  b.room.send("again");
+  a.room.send("start");
+  await until(() => a.view!.phase === "playing");
+  expect(a.view!.again).toEqual([]);
+  await a.room.leave(); await b.room.leave();
+}, 20_000);

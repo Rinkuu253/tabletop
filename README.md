@@ -15,6 +15,8 @@ Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly*
 - Halaman hasil penuh setelah tiap ronde: peringkat, grafik jalannya ronde, rincian per pemain, dan pilihan ronde berikutnya. "Lihat meja" membuka lagi posisi terakhirnya
 - Lempar dadu otomatis (opsional, di Pengaturan, per perangkat) untuk Monopoly, Jalur Rempah, Ludo, dan Ular Tangga. Ada jeda 1,2 detik, dan popup yang terbuka menundanya. Game berdadu baru cukup memakai `RollButton.tsx`
 - Efek suara (dibuat di browser, tanpa file audio), musik latar per game dan per tema Monopoly (yang belum punya file lagu tetap hening), volume musik dan efek yang terpisah, tombol mute untuk semuanya, dan 6 stiker reaksi
+- Selama duduk di meja: layar HP tidak mati, HP bergetar dan judul tab berubah saat giliranmu (`awake.ts`), dan tombol kembali bertanya dulu sebelum keluar (`onBack` di `net.ts`)
+- Kode meja di bar atas bisa ditekan kapan saja untuk mengajak teman lewat link atau kode QR (`Share.tsx`). Yang datang di tengah ronde atau saat meja penuh bisa antre, lalu duduk otomatis. Di halaman hasil, yang bukan host bisa menekan "Siap lagi"
 - Refresh, koneksi putus, atau tab ditutup: buka lagi link meja dari browser yang sama untuk kembali ke kursi dan kartu yang sama. Membuka halaman depan juga menawarkan "Kembali ke meja". Kalau semua orang hilang, ronde dijeda dan mejanya ditunggu sekitar 10 menit
 
 ## Jalankan lokal
