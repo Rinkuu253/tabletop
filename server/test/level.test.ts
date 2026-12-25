@@ -4,14 +4,14 @@ import { botName, levelFor, levelsOf, NO_LEVEL } from "../src/bots.js";
 import { GAMES } from "../src/games.js";
 import { duplicate, type Ponderable } from "../src/ponder.js";
 import type { GameId } from "../src/protocol.js";
-import { SEATS } from "../src/seats.js";
+import { maxFor, SEATS } from "../src/seats.js";
 import { decode, encode } from "../src/snapshot.js";
 import { seeded } from "./rng.js";
 
 const ids = Object.keys(GAMES) as GameId[];
 const solo = ids.filter((id) => !NO_LEVEL[id] && id !== "catur" && id !== "werewolf");
 describe("bot yang membayangkan permainan tidak mengintip", () => {
-  const games = solo.filter((id) => "blur" in GAMES[id].create(Array.from({ length: SEATS[id][1] }, (_, i) => `p${i}`), GAMES[id].modes[0] ?? "", 0, seeded(1)));
+  const games = solo.filter((id) => "blur" in GAMES[id].create(Array.from({ length: maxFor(id, GAMES[id].modes[0] ?? "") }, (_, i) => `p${i}`), GAMES[id].modes[0] ?? "", 0, seeded(1)));
   it("ada yang diuji", () => expect(games.length).toBeGreaterThanOrEqual(8));
   it.each(games)("%s: yang ditebak acak hanya yang tidak terlihat olehnya", (id) => {
     const who = Array.from({ length: Math.min(4, SEATS[id][1]) }, (_, i) => `p${i}`), rng = seeded(5), g = GAMES[id].create(who, GAMES[id].modes[0] ?? "", 0, rng) as Ponderable;

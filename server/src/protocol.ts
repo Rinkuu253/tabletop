@@ -7,7 +7,7 @@ import type { Ship } from "./kapal-map.js";
 import type { BomKind } from "./bom-cards.js";
 import type { GoodsId, PasarAct, PasarCard, Stall } from "./pasar-cards.js";
 import type { Bekal } from "./bohong-cards.js";
-import type { CardId, Goods, RempahMap } from "./rempah-map.js";
+import type { CardId, Extra, Goods, Hap, QuestId, RempahMap } from "./rempah-map.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang"
   /* sisi gelap UNO Flip */ | "mawar" | "toska" | "jingga" | "lembayung";
@@ -539,7 +539,7 @@ export interface RempahView extends BaseView {
   towns: { v: number; p: string; big: boolean }[];
   routes: { e: number; p: string }[];
   /** points tanpa kartu pusaka, kecuali permainannya sudah selesai */
-  players: { id: string; goods: number; coins: number; cards: number; guards: number; points: number; bonus: number; length: number; longest: boolean; admiral: boolean; /** Banyaknya barang yang masih harus dibuang */ owes: number }[];
+  players: { id: string; goods: number; coins: number; cards: number; guards: number; points: number; bonus: number; length: number; longest: boolean; admiral: boolean; /** Misinya, terbuka begitu tuntas atau permainan selesai */ quest: { id: QuestId; done: boolean } | null; /** Banyaknya barang yang masih harus dibuang */ owes: number }[];
   hand: Goods;
   cards: { id: CardId; ready: boolean }[];
   /** Poin dari kartu pusakamu */
@@ -549,6 +549,12 @@ export interface RempahView extends BaseView {
   /** Tempat yang sah, walau barangnya belum cukup */
   spots: { town: number[]; city: number[]; route: number[] };
   can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean };
+  /** Aturan tambahan di ronde ini */
+  extra: Extra;
+  /** Peristiwa yang sedang berlaku, dan yang sudah diumumkan untuk putaran depan */
+  now: Hap | null; next: Hap | null;
+  /** Misi rahasiamu */
+  quest: { id: QuestId; have: number; n: number; done: boolean } | null;
   /** Angin Muson berlaku di giliranmu ini */
   wind: boolean;
   /** wait = yang belum menjawab. Kalau kosong, penawar memilih salah satu dari yes */

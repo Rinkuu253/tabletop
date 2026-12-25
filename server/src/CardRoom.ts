@@ -4,7 +4,7 @@ import { botName, LEVEL_NAME, levelFor, type BotLevel, type Levels } from "./bot
 import { RuleError, type Game } from "./game.js";
 import { GAMES } from "./games.js";
 import { Recap } from "./recap.js";
-import { SEATS } from "./seats.js";
+import { maxFor, SEATS } from "./seats.js";
 import { decode, encode, stale, type Round } from "./snapshot.js";
 import type { Saved, Store } from "./store.js";
 import type { GameEvent, GameId, OpeningView, Peek, RoomView } from "./protocol.js";
@@ -166,18 +166,21 @@ export class CardRoom extends Room {
       this.changed();
     }));
     this.onMessage("mode", (c, m) => this.asHost(c, () => {
-      if (this.phase !== "playing" && GAMES[this.gameId].modes.includes(m)) this.modes[this.gameId] = m;
+      if (this.phase === "playing" || !GAMES[this.gameId].modes.includes(m)) return;
+      this.fit(maxFor(this.gameId, m));
+      this.modes[this.gameId] = m;
     }));
     this.onMessage("level", (c, m) => this.asHost(c, () => {
       if (this.phase !== "playing" && typeof m === "string" && Object.hasOwn(LEVEL_NAME, m)) this.botLevel = m as BotLevel;
     }));
     this.onMessage("game", (c, m) => this.asHost(c, () => {
       if (this.phase === "playing" || typeof m !== "string" || !Object.hasOwn(GAMES, m)) return;
-      const [, max] = SEATS[m as GameId];
-      if (this.seats.filter((s) => !s.bot).length > max) throw new RuleError(`Game ini maksimal ${max} pemain`);
-      // Bot yang kelebihan mengalah, dari yang terakhir masuk
-      while (this.seats.length > max) this.seats.splice(this.seats.findLastIndex((s) => s.bot), 1);
-      this.gameId = m as GameId;
+      const id = m as GameId, people = this.seats.filter((s) => !s.bot).length, usual = this.modes[id] ?? GAMES[id].modes[0] ?? "";
+      // Kalau mode biasanya tidak muat, pakai mode pertama yang muat
+      const mode = maxFor(id, usual) >= people ? usual : GAMES[id].modes.find((x) => maxFor(id, x) >= people) ?? usual;
+      this.fit(maxFor(id, mode));
+      if (mode !== usual) this.modes[id] = mode;
+      this.gameId = id;
     }));
     // Truf: yang duduk berhadapan satu tim, jadi menukar pasangan = memutar tiga kursi selain host
     this.onMessage("pairs", (c) => this.asHost(c, () => {
@@ -408,8 +411,13 @@ export class CardRoom extends Room {
     return this.seats.find((s) => s.client?.sessionId === client.sessionId);
   }
 
+  /** Bot yang kelebihan mengalah, dari yang terakhir masuk; orang tidak pernah dikeluarkan */
+  private fit(max: number) {
+    if (this.seats.filter((s) => !s.bot).length > max) throw new RuleError(`Pilihan ini maksimal ${max} pemain`);
+    while (this.seats.length > max) this.seats.splice(this.seats.findLastIndex((s) => s.bot), 1);
+  }
   private get maxSeats() {
-    return SEATS[this.gameId][1];
+    return maxFor(this.gameId, this.mode);
   }
 
   private get mode() {

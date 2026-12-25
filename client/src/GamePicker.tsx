@@ -22,7 +22,9 @@ import { deckOf } from "../../server/src/werewolf-data";
 import { WerewolfGuide } from "./WerewolfGuide";
 import { EmpatSatuGuide, TrufGuide } from "./KartuGuides";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
-import { readRempah, SIZE_IDS, SIZES, type SizeId } from "../../server/src/rempah-map";
+import { HAP_EVERY, QUEST_POINTS, readRempah, rempahMode, SIZE_IDS, SIZES, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { EXTRA_ART } from "./RempahKabar";
+import { RuleTiles, UNO_ART } from "./RuleTiles";
 import { RempahGuide } from "./RempahGuide";
 
 interface Option { id: string; name: string; about: string }
@@ -181,11 +183,10 @@ function UnoPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
         </div>
       </fieldset>
       <Choice legend="Lama main" name="goal" options={LENGTHS} value={`${goal}`} disabled={disabled} onPick={(x) => pick(on, Number(x))} />
-      <fieldset className="modes house" disabled={disabled}>
-        <legend>Aturan rumah</legend>
-        {HOUSE.filter((h) => !disabled || on[h.id]).map((h) => <label key={h.id} className={on[h.id] ? "on" : ""}><input type="checkbox" checked={on[h.id]} onChange={() => flip(h.id)} /><span><b>{h.name}</b><small>{h.about}{!disabled && CLASH[h.id] && on[CLASH[h.id]!] ? ` Menggantikan ${HOUSE.find((x) => x.id === CLASH[h.id])!.name}.` : ""}</small></span></label>)}
-        {disabled && !HOUSE.some((h) => on[h.id]) && <p>Tidak ada, cuma aturan dasar.</p>}
-      </fieldset>
+      <RuleTiles legend="Aturan rumah" disabled={disabled} onFlip={(id) => flip(id as RuleId)} rules={HOUSE.map((h) => {
+        const foe = CLASH[h.id];
+        return { id: h.id, name: h.name, on: on[h.id], ...UNO_ART[h.id], about: h.about + (foe ? ` Tidak bisa bareng ${HOUSE.find((x) => x.id === foe)!.name}.` : "") };
+      })} />
     </>
   );
 }
@@ -214,11 +215,15 @@ function Pairs({ view, disabled }: { view: RoomView; disabled: boolean }) {
 
 /** Jalur Rempah: ukuran peta, dan target poin yang cocok untuk ukuran itu */
 function MapPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
-  const { size, goal } = readRempah(mode), goals = SIZES[size].goals;
+  const { size, goal, extra } = readRempah(mode), goals = SIZES[size].goals;
   const about = (n: number) => (n === goals[0] ? "Target yang pas untuk ukuran ini." : n < goals[0] ? "Lebih singkat." : "Lebih lama, cukup waktu untuk menguasai peta.");
   return <>
-    <Choice legend="Ukuran peta" name="map-size" options={SIZE_IDS.map((id) => ({ id, name: SIZES[id].name, about: SIZES[id].about }))} value={size} disabled={disabled} onPick={(x) => send("mode", `${x}-${SIZES[x as SizeId].goals[0]}`)} />
-    <Choice legend="Target" name="map-goal" options={[...goals].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => send("mode", `${size}-${x}`)} />
+    <Choice legend="Ukuran peta" name="map-size" options={SIZE_IDS.map((id) => ({ id, name: SIZES[id].name, about: SIZES[id].about }))} value={size} disabled={disabled} onPick={(x) => send("mode", rempahMode(x as SizeId, SIZES[x as SizeId].goals[0], extra))} />
+    <Choice legend="Target" name="map-goal" options={[...goals].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => send("mode", rempahMode(size, Number(x), extra))} />
+    <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={(id) => send("mode", rempahMode(size, goal, { ...extra, [id]: !extra[id as keyof Extra] }))} rules={[
+      { id: "events", name: "Peristiwa", on: extra.events, ...EXTRA_ART.events, about: `Tiap ${HAP_EVERY} putaran ada kejadian untuk semua orang, seperti badai atau pasar malam. Diumumkan satu putaran sebelumnya.` },
+      { id: "quests", name: "Misi rahasia", on: extra.quests, ...EXTRA_ART.quests, about: `Tiap pemain dapat satu misi berbeda yang dirahasiakan. Yang menuntaskannya dapat ${QUEST_POINTS} poin.` },
+    ]} />
   </>;
 }
 

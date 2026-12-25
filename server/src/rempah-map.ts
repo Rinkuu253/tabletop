@@ -9,6 +9,8 @@ export type Goods = number[];
 export type SizeId = "kecil" | "sedang" | "besar" | "kerajaan";
 export interface Size {
   name: string; about: string;
+  /** Paling banyak pemain */
+  seats: number;
   cols: number; rows: number;
   /** Petak tiap barang: jumlahnya selalu sama, yang diacak cuma letaknya */
   per: number;
@@ -29,36 +31,40 @@ export interface Size {
 }
 export const SIZES: Record<SizeId, Size> = {
   kecil: {
-    name: "Kecil", about: "Satu daratan, 15 petak. Cepat rebutan tempat, cocok untuk main singkat.", cols: 5, rows: 5, per: 3, own: 1, any: 1,
+    name: "Kecil", about: "Satu daratan, 15 petak. Cepat rebutan tempat, cocok untuk main singkat. Sampai 4 pemain.", seats: 4, cols: 5, rows: 5, per: 3, own: 1, any: 1,
     nums: { 3: 1, 4: 2, 5: 2, 6: 2, 8: 2, 9: 2, 10: 2, 11: 1, 12: 1 },
     shapes: ["Pulau Camar", "Pulau Penyu", "Pulau Kelapa", "Pulau Karang"].map((name) => ({ name, isles: [15] })),
     stock: { jalur: 14, kampung: 5, bandar: 4 }, decks: 1, goals: [8, 6, 10], last: 60,
   },
   sedang: {
-    name: "Sedang", about: "Satu daratan, 20 petak. Ukuran biasa, pas untuk 3-4 orang.", cols: 6, rows: 6, per: 4, own: 1, any: 2,
+    name: "Sedang", about: "Satu daratan, 20 petak. Ukuran biasa. Sampai 4 pemain.", seats: 4, cols: 6, rows: 6, per: 4, own: 1, any: 2,
     nums: { 2: 1, 3: 2, 4: 2, 5: 3, 6: 2, 8: 2, 9: 3, 10: 2, 11: 2, 12: 1 },
     shapes: ["Tanah Muson", "Tanah Hulu", "Tanah Kembang", "Tanah Lontar"].map((name) => ({ name, isles: [20] })),
     stock: { jalur: 16, kampung: 6, bandar: 5 }, decks: 1, goals: [10, 8, 13], last: 60,
   },
   besar: {
-    name: "Besar", about: "Kepulauan, 35 petak. Ada laut yang diseberangi dan pulau untuk dirintis.", cols: 8, rows: 9, per: 7, own: 1, any: 4,
+    name: "Besar", about: "Kepulauan, 35 petak. Ada laut yang diseberangi dan pulau untuk dirintis. Sampai 6 pemain.", seats: 6, cols: 8, rows: 9, per: 7, own: 1, any: 4,
     nums: { 2: 1, 3: 3, 4: 4, 5: 5, 6: 4, 8: 4, 9: 5, 10: 4, 11: 3, 12: 2 },
     shapes: [{ name: "Enam Saudara", isles: [7, 6, 6, 6, 5, 5] }, { name: "Benua Tengah", isles: [15, 6, 5, 5, 4] }, { name: "Tiga Daratan", isles: [11, 10, 9, 5] }, { name: "Untaian Panjang", isles: [8, 7, 6, 5, 5, 4] }],
     stock: { jalur: 24, kampung: 8, bandar: 6 }, decks: 1.5, goals: [14, 11, 18], last: 80,
   },
   kerajaan: {
-    name: "Kerajaan", about: "Kepulauan raksasa, 60 petak. Aturannya sama dengan Besar, tapi siapkan waktu yang panjang.", cols: 10, rows: 12, per: 12, own: 2, any: 5,
+    name: "Kerajaan", about: "Kepulauan raksasa, 60 petak. Aturannya sama dengan Besar, tapi siapkan waktu yang panjang. Sampai 6 pemain.", seats: 6, cols: 10, rows: 12, per: 12, own: 2, any: 5,
     nums: { 2: 3, 3: 6, 4: 7, 5: 7, 6: 7, 8: 7, 9: 7, 10: 7, 11: 6, 12: 3 },
     shapes: [{ name: "Kerajaan Raya", isles: [24, 9, 8, 7, 6, 6] }, { name: "Dua Mahkota", isles: [17, 16, 8, 7, 6, 6] }, { name: "Seribu Pulau", isles: [9, 8, 8, 7, 7, 6, 5, 5, 5] }, { name: "Tiga Kesultanan", isles: [14, 13, 13, 8, 7, 5] }],
     stock: { jalur: 34, kampung: 11, bandar: 9 }, decks: 2, goals: [20, 15, 26], last: 100,
   },
 };
 export const SIZE_IDS = Object.keys(SIZES) as SizeId[];
-/** Mode di lobby: ukuran dan target poin, misalnya "sedang-10" */
-export const REMPAH_MODES = [...SIZE_IDS].sort((a, b) => Number(b === "sedang") - Number(a === "sedang")).flatMap((s) => SIZES[s].goals.map((g) => `${s}-${g}`));
-export function readRempah(mode: string): { size: SizeId; goal: number } {
-  const [size, goal] = (REMPAH_MODES.includes(mode) ? mode : REMPAH_MODES[0]).split("-");
-  return { size: size as SizeId, goal: Number(goal) };
+/** Aturan tambahan yang boleh dinyalakan host */
+export interface Extra { events: boolean; quests: boolean }
+export const PLAIN: Extra = { events: false, quests: false };
+/** Mode di lobby: ukuran, target poin, lalu huruf aturan tambahan. "sedang-10", atau "besar-14-pm" dengan peristiwa dan misi */
+export const rempahMode = (size: SizeId, goal: number, x: Extra = PLAIN) => `${size}-${goal}${x.events || x.quests ? `-${x.events ? "p" : ""}${x.quests ? "m" : ""}` : ""}`;
+export const REMPAH_MODES = [false, true].flatMap((quests) => [false, true].flatMap((events) => [...SIZE_IDS].sort((a, b) => Number(b === "sedang") - Number(a === "sedang")).flatMap((s) => SIZES[s].goals.map((g) => rempahMode(s, g, { events, quests })))));
+export function readRempah(mode: string): { size: SizeId; goal: number; extra: Extra } {
+  const [size, goal, keys = ""] = (REMPAH_MODES.includes(mode) ? mode : REMPAH_MODES[0]).split("-");
+  return { size: size as SizeId, goal: Number(goal), extra: { events: keys.includes("p"), quests: keys.includes("m") } };
 }
 
 export interface Cell { x: number; y: number; verts: number[]; edges: number[]; /** Petak yang berbagi sisi */ near: number[] }
@@ -237,3 +243,44 @@ export const total = (g: Goods) => g.reduce((a, b) => a + b, 0);
 export const covers = (have: Goods, cost: Goods) => cost.every((n, i) => have[i] >= n);
 /** Banyaknya kartu ini di tumpukan */
 export const cardCount = (c: CardId, size: SizeId) => Math.round(CARDS[c].n * SIZES[size].decks);
+
+// ---------- peristiwa ----------
+
+export type HapId = "musim" | "kemarau" | "badai" | "pasar" | "gotong" | "patroli" | "saudagar";
+/** good hanya dipakai musim dan kemarau; selain itu -1 */
+export interface Hap { id: HapId; good: number }
+/** Peristiwa berlaku satu putaran penuh tiap sekian putaran, dan diumumkan satu putaran sebelumnya */
+export const HAP_EVERY = 3;
+export const HAPS: Record<HapId, { name: (good: string) => string; about: (good: string) => string }> = {
+  musim: { name: (g) => `Musim ${g}`, about: (g) => `Semua panen ${g} jadi dua kali lipat.` },
+  kemarau: { name: (g) => `${g[0].toUpperCase()}${g.slice(1)} gagal panen`, about: (g) => `Petak ${g} tidak menghasilkan apa-apa.` },
+  badai: { name: () => "Badai", about: () => "Semua pelabuhan tutup, dan jalur laut tidak bisa dibangun." },
+  pasar: { name: () => "Pasar malam", about: () => "Semua orang boleh menukar barang 2 banding 1 di pasar." },
+  gotong: { name: () => "Gotong royong", about: () => "Jalur cuma butuh 1 kayu." },
+  patroli: { name: () => "Patroli laut", about: () => "Perompak pergi. Angka 7 tidak berakibat apa-apa." },
+  saudagar: { name: () => "Saudagar asing", about: () => "1 barang apa saja cukup dibeli dengan 2 kepeng." },
+};
+export const HAP_IDS = Object.keys(HAPS) as HapId[];
+export const hapName = (h: Hap) => HAPS[h.id].name(GOODS[h.good]?.toLowerCase() ?? "");
+export const hapAbout = (h: Hap) => HAPS[h.id].about(GOODS[h.good]?.toLowerCase() ?? "");
+export const costOf = (what: Build, now: Hap | null): Goods => (what === "jalur" && now?.id === "gotong" ? [1, 0, 0, 0, 0] : COST[what]);
+export const coinPrice = (now: Hap | null) => (now?.id === "saudagar" ? 2 : COIN_PRICE);
+
+// ---------- misi rahasia ----------
+
+export type QuestId = "pelabuhan" | "jalur" | "bandar" | "pasar" | "angka" | "kabar" | "gudang" | "rampas" | "pulau";
+export const QUEST_POINTS = 2;
+/** n: targetnya di tiap ukuran, urut kecil sampai kerajaan. 0 = tidak dibagikan di ukuran itu */
+export const QUESTS: Record<QuestId, { name: string; n: [number, number, number, number]; about: (n: number) => string }> = {
+  pelabuhan: { name: "Syahbandar", n: [3, 3, 3, 4], about: (n) => `Punya kampung atau bandar di ${n} pelabuhan berbeda.` },
+  jalur: { name: "Pembuka Jalan", n: [6, 8, 10, 14], about: (n) => `Membangun ${n} ruas jalur.` },
+  bandar: { name: "Juragan Bandar", n: [2, 2, 3, 4], about: (n) => `Punya ${n} bandar.` },
+  pasar: { name: "Langganan Pasar", n: [3, 4, 6, 9], about: (n) => `Menukar barang di pasar ${n} kali.` },
+  angka: { name: "Segala Musim", n: [7, 8, 8, 9], about: (n) => `Kampung dan bandarmu menempel di ${n} angka dadu yang berbeda.` },
+  kabar: { name: "Pengumpul Kabar", n: [3, 4, 5, 6], about: (n) => `Membeli ${n} kartu kabar.` },
+  gudang: { name: "Gudang Penuh", n: [11, 12, 14, 17], about: (n) => `Memegang ${n} barang sekaligus. Awas angka 7.` },
+  rampas: { name: "Penguasa Laut", n: [3, 4, 5, 7], about: (n) => `Merampas ${n} barang dari lawan, lewat perompak atau kartu Upeti.` },
+  pulau: { name: "Penjelajah", n: [0, 0, 3, 4], about: (n) => `Punya kampung di ${n} pulau berbeda.` },
+};
+export const questGoal = (id: QuestId, size: SizeId) => QUESTS[id].n[SIZE_IDS.indexOf(size)];
+export const questsOf = (size: SizeId) => (Object.keys(QUESTS) as QuestId[]).filter((id) => questGoal(id, size) > 0);

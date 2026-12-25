@@ -1,7 +1,8 @@
 // Panduan Jalur Rempah. Angkanya diambil dari server/src/rempah-map.ts supaya tidak pernah beda dengan aturannya.
 import { useState, type ReactNode } from "react";
-import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GOODS, GUARD_MIN, LONG_MIN, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type SizeId } from "../../server/src/rempah-map";
+import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GOODS, GUARD_MIN, HAP_EVERY, HAP_IDS, hapAbout, hapName, LONG_MIN, PLAIN, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
+import { Pic } from "./RempahKabar";
 import { GoodIcon, hex, Kepeng, Pile, Pirate, Route, Tile, Token, Town } from "./rempahart";
 
 const H = Math.sqrt(3) / 2;
@@ -17,7 +18,7 @@ export const CostTable = () => (
 const Sample = ({ children, w, h, label }: { children: ReactNode; w: number; h: number; label: string }) => <svg className="rp-sample" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}><rect width={w} height={h} rx=".3" className="rp-sea" />{children}</svg>;
 const Point = ({ n, children }: { n: number; children: ReactNode }) => <tr><td>{children}</td><td>{n}</td></tr>;
 
-const TABS: { id: string; name: string; body: (goal: number, size: SizeId) => ReactNode }[] = [
+const TABS: { id: string; name: string; body: (goal: number, size: SizeId, extra: Extra) => ReactNode }[] = [
   { id: "dasar", name: "Dasar", body: (goal) => <>
     <h3>Tujuan</h3>
     <p>Kamu pedagang yang membangun jaringan kampung di tanah rempah. Yang duluan mencapai <b>{goal} poin</b> di gilirannya sendiri menang.</p>
@@ -43,8 +44,8 @@ const TABS: { id: string; name: string; body: (goal: number, size: SizeId) => Re
   </> },
   { id: "peta", name: "Peta", body: (_, size) => <>
     <p>Petanya diacak tiap ronde, tapi ada aturannya. Yang berubah cuma letaknya; <b>jumlahnya selalu sama</b> untuk satu ukuran, jadi tidak ada barang yang tiba-tiba langka.</p>
-    <table className="rp-sizes"><thead><tr><th>Ukuran</th><th>Petak tiap barang</th><th>Pelabuhan</th><th>Poin</th></tr></thead><tbody>
-      {SIZE_IDS.map((id) => { const z = SIZES[id]; return <tr key={id} className={id === size ? "on" : ""}><td><b>{z.name}</b><span>{z.shapes[0].isles.length > 1 ? "Kepulauan" : "Satu daratan"}, {z.per * GOODS.length} petak</span></td><td>{z.per}</td><td>{z.own * GOODS.length + z.any}</td><td>{z.goals[0]}</td></tr>; })}
+    <table className="rp-sizes"><thead><tr><th>Ukuran</th><th>Petak tiap barang</th><th>Pelabuhan</th><th>Pemain</th><th>Poin</th></tr></thead><tbody>
+      {SIZE_IDS.map((id) => { const z = SIZES[id]; return <tr key={id} className={id === size ? "on" : ""}><td><b>{z.name}</b><span>{z.shapes[0].isles.length > 1 ? "Kepulauan" : "Satu daratan"}, {z.per * GOODS.length} petak</span></td><td>{z.per}</td><td>{z.own * GOODS.length + z.any}</td><td>2-{z.seats}</td><td>{z.goals[0]}</td></tr>; })}
     </tbody></table>
     <h3>Aturan pengacakan</h3>
     <ul>
@@ -83,6 +84,7 @@ const TABS: { id: string; name: string; body: (goal: number, size: SizeId) => Re
       <Point n={1}><b>Perintis</b><span>Kampung pertamamu di pulau yang belum pernah kamu tinggali, setelah penempatan awal. Hanya di peta kepulauan</span></Point>
       <Point n={2}><b>Jalur terpanjang</b><span>Minimal {LONG_MIN} ruas tanpa terputus. Pindah kalau ada yang lebih panjang</span></Point>
       <Point n={2}><b>Laksamana</b><span>Paling banyak memakai Kapal Jaga, minimal {GUARD_MIN}</span></Point>
+      <Point n={QUEST_POINTS}><b>Misi rahasia</b><span>Kalau dinyalakan di lobby. Lihat bab Tambahan</span></Point>
       <Point n={1}><b>Kartu Pusaka</b><span>Rahasia, cuma kamu yang tahu</span></Point>
     </tbody></table>
   </> },
@@ -113,6 +115,15 @@ const TABS: { id: string; name: string; body: (goal: number, size: SizeId) => Re
     <p>Satu kartu tiap giliran, boleh sebelum atau sesudah lempar dadu. Kartu yang baru dibeli menunggu giliranmu berikutnya.</p>
     <dl>{(Object.keys(CARDS) as CardId[]).map((c) => <div className="g-row" key={c}><dt>{CARDS[c].name}</dt><dd>{CARDS[c].about} <small className="muted">{cardCount(c, size)} lembar</small></dd></div>)}</dl>
   </> },
+  { id: "tambahan", name: "Tambahan", body: (_, size, extra) => <>
+    <p>Dua aturan ini bisa dinyalakan host di lobby. Di meja ini peristiwa <b>{extra.events ? "menyala" : "mati"}</b> dan misi rahasia <b>{extra.quests ? "menyala" : "mati"}</b>.</p>
+    <h3>Peristiwa</h3>
+    <p>Mulai putaran ke-{HAP_EVERY}, tiap {HAP_EVERY} putaran ada satu kejadian yang berlaku untuk semua orang selama satu putaran penuh. Diumumkan satu putaran sebelumnya, jadi kamu bisa bersiap.</p>
+    <ul className="rp-kabar-list">{HAP_IDS.map((id) => { const h = { id, good: id === "musim" ? 3 : id === "kemarau" ? 2 : -1 }; return <li key={id}><Pic hap={id} /><div><b>{hapName(h)}</b><p>{hapAbout(h)}{h.good >= 0 && " Barangnya diacak."}</p></div></li>; })}</ul>
+    <h3>Misi rahasia</h3>
+    <p>Tiap pemain dapat satu misi yang berbeda di awal. Menuntaskannya memberi {QUEST_POINTS} poin yang tidak bisa hilang. Lawan baru tahu misimu setelah tuntas. Ini daftarnya untuk peta {SIZES[size].name}:</p>
+    <ul className="rp-kabar-list">{questsOf(size).map((id) => <li key={id}><Pic quest={id} /><div><b>{QUESTS[id].name}</b><p>{QUESTS[id].about(questGoal(id, size))}</p></div></li>)}</ul>
+  </> },
   { id: "tips", name: "Tips", body: () => <>
     <h3>Angka mana yang sering keluar</h3>
     <div className="rp-odds">{[2, 3, 4, 5, 6, 8, 9, 10, 11, 12].map((n) => <span key={n}><svg viewBox="-.4 -.32 .8 .68" aria-hidden="true"><Token x={0} y={0} n={n} /></svg><small>{chance(n)} dari 36</small></span>)}</div>
@@ -130,7 +141,7 @@ const TABS: { id: string; name: string; body: (goal: number, size: SizeId) => Re
 ];
 
 /** `alert`: meja sedang menunggu pemain, padahal panduan menutupi papannya */
-export function RempahGuide({ goal, size, onClose, alert = "" }: { goal: number; size: SizeId; onClose: () => void; alert?: string }) {
+export function RempahGuide({ goal, size, extra = PLAIN, onClose, alert = "" }: { goal: number; size: SizeId; extra?: Extra; onClose: () => void; alert?: string }) {
   const [tab, setTab] = useState(TABS[0].id);
   return (
     <Modal label="Panduan Jalur Rempah" onClose={onClose} className="guide">
@@ -138,7 +149,7 @@ export function RempahGuide({ goal, size, onClose, alert = "" }: { goal: number;
         <h2>Panduan Jalur Rempah</h2>
         <div className="chips" role="group" aria-label="Bab">{TABS.map((t) => <button key={t.id} aria-pressed={t.id === tab} onClick={() => setTab(t.id)}>{t.name}</button>)}</div>
       </header>
-      <div className="g-body" key={tab} tabIndex={0}>{TABS.find((t) => t.id === tab)!.body(goal, size)}</div>
+      <div className="g-body" key={tab} tabIndex={0}>{TABS.find((t) => t.id === tab)!.body(goal, size, extra)}</div>
       <footer><button className={`btn${alert ? " primary" : ""}`} onClick={onClose}>{alert ? `${alert} Kembali ke meja` : "Tutup"}</button></footer>
     </Modal>
   );

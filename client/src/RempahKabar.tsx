@@ -1,0 +1,91 @@
+// Peristiwa dan misi rahasia Jalur Rempah: gambarnya, bilah di atas papan, lembar penjelasan, dan pengumumannya.
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { RempahView, RoomView } from "../../server/src/protocol";
+import { HAP_EVERY, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type HapId, type QuestId } from "../../server/src/rempah-map";
+import { Modal } from "./Modal";
+import { nameIn } from "./parts";
+
+const INK = { stroke: "#1b1512", strokeWidth: 1.8, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+const HAP_ART: Record<HapId, ReactNode> = {
+  musim: <><path d="M24 44V20M24 34c-7 0-11-4-11-10 7 0 11 4 11 10zM24 34c7 0 11-4 11-10-7 0-11 4-11 10z" fill="#5fa04a" {...INK} /><circle cx="24" cy="12" r="7" fill="#ffd34d" {...INK} /><path d="M10 7v8M6 11h8M39 5v8M35 9h8" fill="none" {...INK} strokeWidth="2.600" /></>,
+  kemarau: <><circle cx="33" cy="14" r="8" fill="#ff9d2e" {...INK} /><path d="M33 1.500v2M45.500 14h-2M42 5l-1.500 1.500M24 5l1.500 1.500" fill="none" {...INK} strokeWidth="2.400" /><path d="M3 34c8-5 34-5 42 0v10H3z" fill="#c98f52" {...INK} /><path d="M14 44l3-6-4-5M30 44l-2-6 5-5" fill="none" {...INK} /><path d="M15 31V17M15 24l-6-4M15 21l5-4" fill="none" {...INK} strokeWidth="2.600" /></>,
+  badai: <><path d="M12 28a9 9 0 0 1 1-18 13 13 0 0 1 24-1 9.500 9.500 0 0 1 0 19z" fill="#8593ad" {...INK} /><path d="M26 22l-8 12h6l-3 11 11-15h-6l3-8z" fill="#ffd34d" {...INK} /><path d="M10 34l-3 7M38 34l-3 7" fill="none" {...INK} stroke="#2f6fd0" strokeWidth="2.800" /></>,
+  pasar: <><path d="M4 8c10 6 30 6 40 0" fill="none" {...INK} /><path d="M24 13v4" {...INK} /><path d="M16 17h16c5 5 5 14 0 19H16c-5-5-5-14 0-19z" fill="#e5533a" {...INK} /><path d="M24 17v19M18 17c-3 6-3 13 0 19M30 17c3 6 3 13 0 19" fill="none" {...INK} strokeWidth="1.200" /><path d="M19 36h10v3H19z" fill="#ffd34d" {...INK} /><path d="M24 39v6" {...INK} /></>,
+  gotong: <><rect x="3" y="29" width="42" height="11" rx="5.500" fill="#a4682f" {...INK} /><circle cx="39.500" cy="34.500" r="4.200" fill="#e6bd83" {...INK} /><path d="M10 29V17M24 29V15M38 29V17" {...INK} strokeWidth="6" stroke="#f0b98c" /><circle cx="10" cy="11" r="5" fill="#2f9a57" {...INK} /><circle cx="24" cy="9" r="5" fill="#d9412f" {...INK} /><circle cx="38" cy="11" r="5" fill="#2f6fd0" {...INK} /></>,
+  patroli: <><path d="M5 31h38l-6 12H11z" fill="#8a5427" {...INK} /><path d="M24 31V4" {...INK} /><path d="M26 6c10 4 13 12 12 21H26zM22 11c-7 3-10 9-10 16h10z" fill="#fff" {...INK} /><path d="M31 15v9M27.500 19.500h7" {...INK} stroke="#2f6fd0" strokeWidth="2.800" /></>,
+  saudagar: <><path d="M9 18h30l3 26H6z" fill="#7a5cc9" {...INK} /><path d="M16 22v-7a8 8 0 0 1 16 0v7" fill="none" {...INK} strokeWidth="2.400" /><circle cx="24" cy="32" r="8" fill="#f2b92e" {...INK} /><path d="M21.500 29.500h5v5h-5z" fill="#7a5cc9" {...INK} /></>,
+};
+const QUEST_ART: Record<QuestId, ReactNode> = {
+  pelabuhan: <><circle cx="24" cy="9" r="5" fill="none" {...INK} strokeWidth="3" /><path d="M24 14v28M15 20h18M7 28c1 9 8 14 17 14s16-5 17-14M7 28l-3 5M7 28l5 3M41 28l3 5M41 28l-5 3" fill="none" {...INK} strokeWidth="3.200" /></>,
+  jalur: <><path d="M9 42c0-12 28-8 28-20 0-8-16-6-16-14" fill="none" {...INK} strokeWidth="8" stroke="#f1dfb0" /><path d="M9 42c0-12 28-8 28-20 0-8-16-6-16-14" fill="none" {...INK} strokeWidth="2.400" strokeDasharray="4 4" /><path d="M21 3v10l9-4z" fill="#d9412f" {...INK} /></>,
+  bandar: <><path d="M6 44V26h12V12h12v10h12v22z" fill="#e8d3ac" {...INK} /><path d="M3 27l9-8 9 8zM15 13l9-9 9 9zM27 23l9-8 9 8z" fill="#d9412f" {...INK} /><path d="M21 44v-9h6v9" fill="#8a5427" {...INK} /></>,
+  pasar: <><path d="M24 6v36M14 42h20M8 12l16-3 16 3" fill="none" {...INK} strokeWidth="2.800" /><path d="M8 12L2 27h12zM40 12l-6 15h12z" fill="none" {...INK} /><path d="M2 27a6 6 0 0 0 12 0zM34 27a6 6 0 0 0 12 0z" fill="#f2b92e" {...INK} /></>,
+  angka: <><rect x="4" y="15" width="24" height="24" rx="6" fill="#fff" {...INK} transform="rotate(-10 16 27)" /><circle cx="11" cy="23" r="2.200" /><circle cx="16" cy="27" r="2.200" /><circle cx="21" cy="31" r="2.200" /><rect x="24" y="6" width="19" height="19" rx="5" fill="#d9412f" {...INK} transform="rotate(12 33 15)" /><circle cx="30" cy="12" r="1.900" fill="#fff" /><circle cx="37" cy="19" r="1.900" fill="#fff" /></>,
+  kabar: <><rect x="9" y="11" width="20" height="29" rx="3" fill="#7fae5b" {...INK} transform="rotate(-10 19 26)" /><rect x="20" y="8" width="20" height="29" rx="3" fill="#fff3d0" {...INK} transform="rotate(9 30 23)" /><path d="M26 17l10 1.500M25 23l10 1.500M24 29l6 1" fill="none" {...INK} /></>,
+  gudang: <><path d="M4 20L24 6l20 14v24H4z" fill="#c98f52" {...INK} /><path d="M12 44V26h24v18" fill="#6b4423" {...INK} /><path d="M14 35h9v9h-9zM25 35h9v9h-9zM19.500 26h9v9h-9z" fill="#f2b92e" {...INK} /></>,
+  rampas: <><path d="M8 20C8 10 15 5 24 5s16 5 16 15c0 6-3 9-6 11v7H14v-7c-3-2-6-5-6-11z" fill="#fff" {...INK} /><circle cx="17" cy="21" r="4.500" /><circle cx="31" cy="21" r="4.500" /><path d="M24 26l-2 4h4zM20 38v-4M24 38v-4M28 38v-4" fill="none" {...INK} /></>,
+  pulau: <><path d="M3 38c6-9 36-9 42 0z" fill="#f1dfb0" {...INK} /><path d="M24 32c0-9 0-14 3-20" fill="none" {...INK} strokeWidth="3" stroke="#8a5427" /><path d="M27 12c-5-7-13-6-16 0 6-2 11-1 16 0zM27 12c4-7 12-7 15-1-6-1-10-1-15 1zM27 12c-6 1-10 5-9 11 4-3 7-6 9-11zM27 12c5 2 8 6 7 12-4-3-6-7-7-12z" fill="#3f9a55" {...INK} /><path d="M2 43q5-3 10 0t10 0 10 0 10 0" fill="none" {...INK} stroke="#2f6fd0" strokeWidth="2.600" /></>,
+};
+export const Pic = ({ hap, quest }: { hap?: HapId; quest?: QuestId }) => <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true">{hap ? HAP_ART[hap] : quest && QUEST_ART[quest]}</svg>;
+
+/** Ubin aturan di lobby */
+export const EXTRA_ART = {
+  events: { tint: "#d9e4f7", art: HAP_ART.badai },
+  quests: { tint: "#fbe6bd", art: <><path d="M12 8h26v28c0 4-2 6-5 6H12z" fill="#fff3d0" {...INK} /><path d="M12 42c-4 0-6-2-6-6h22c0 4 2 6 5 6zM12 8c-3 0-5 2-5 5h5" fill="#e6cf97" {...INK} /><path d="M18 16h13M18 22h13" fill="none" {...INK} /><circle cx="36" cy="33" r="7" fill="#d9412f" {...INK} /><path d="M33 33l2.200 2.200L39 31" fill="none" {...INK} stroke="#fff" strokeWidth="2.400" /></> },
+};
+
+const wait = (round: number) => HAP_EVERY - 1 - (round % HAP_EVERY);
+/** Bilah tipis: peristiwa di kiri, misi di kanan. Ditekan untuk membaca penjelasannya */
+export function KabarBar({ game, onOpen }: { game: RempahView; onOpen: () => void }) {
+  const { now, next, quest } = game, hap = now ?? next;
+  if (!game.extra.events && !quest) return null;
+  return (
+    <button type="button" className="rp-kabar" onClick={onOpen} aria-label="Peristiwa dan misi">
+      {game.extra.events && <span className={now ? "now" : next ? "next" : ""}>{hap && <Pic hap={hap.id} />}<span>{hap ? <><small>{now ? "Putaran ini" : "Putaran depan"}</small><b>{hapName(hap)}</b></> : <><small>Peristiwa</small><b>{game.round ? `${wait(game.round) + 1} putaran lagi` : "Belum mulai"}</b></>}</span></span>}
+      {quest && <span className={quest.done ? "done" : ""}><Pic quest={quest.id} /><span><small>Misimu {quest.done ? "tuntas" : `${Math.min(quest.have, quest.n)}/${quest.n}`}</small><b>{QUESTS[quest.id].name}</b></span></span>}
+    </button>
+  );
+}
+
+const Row = ({ pic, title, tag, children }: { pic: ReactNode; title: string; tag: string; children: ReactNode }) => <li>{pic}<div><small>{tag}</small><b>{title}</b><p>{children}</p></div></li>;
+export function KabarSheet({ view, game, onClose }: { view: RoomView; game: RempahView; onClose: () => void }) {
+  const { quest, extra } = game, haps: [string, Hap | null][] = [["Berlaku putaran ini", game.now], ["Mulai putaran depan", game.next]];
+  const done = game.players.filter((p) => p.id !== view.you && p.quest?.done);
+  return (
+    <Modal label="Peristiwa dan misi" onClose={onClose} className="info rp-sheet">
+      <h2>{extra.events && quest ? "Peristiwa dan misi" : quest ? "Misi rahasia" : "Peristiwa"}</h2>
+      <ul className="rp-kabar-list">
+        {haps.map(([tag, h]) => h && <Row key={tag} pic={<Pic hap={h.id} />} title={hapName(h)} tag={tag}>{hapAbout(h)}</Row>)}
+        {quest && <Row pic={<Pic quest={quest.id} />} title={QUESTS[quest.id].name} tag={quest.done ? "Misimu, sudah tuntas" : `Misimu, baru ${quest.have} dari ${quest.n}`}>{QUESTS[quest.id].about(quest.n)} Nilainya {QUEST_POINTS} poin. {quest.done ? "Poinnya tidak bisa hilang lagi." : "Lawan baru tahu setelah tuntas."}</Row>}
+        {done.map((p) => <Row key={p.id} pic={<Pic quest={p.quest!.id} />} title={QUESTS[p.quest!.id].name} tag={`Dituntaskan ${nameIn(view, p.id)}`}>{QUESTS[p.quest!.id].about(questGoal(p.quest!.id, game.map.size))}</Row>)}
+      </ul>
+      {extra.events && <p className="muted">Peristiwa baru berlaku tiap {HAP_EVERY} putaran, selama satu putaran penuh, dan diumumkan satu putaran sebelumnya.</p>}
+      <button className="btn" onClick={onClose}>Tutup</button>
+    </Modal>
+  );
+}
+
+/** Pengumuman singkat di tengah papan: peristiwa baru, atau misi yang tuntas. Tidak menahan permainan */
+export function KabarSplash({ view, game, busy }: { view: RoomView; game: RempahView; busy: boolean }) {
+  const [list, setList] = useState<{ key: string; pic: ReactNode; tag: string; title: string; about: string; seat?: number }[]>([]);
+  const all = [
+    ...(game.next ? [{ key: `next${game.round}`, pic: <Pic hap={game.next.id} />, tag: "Putaran depan", title: hapName(game.next), about: hapAbout(game.next) }] : []),
+    ...(game.now ? [{ key: `now${game.round}`, pic: <Pic hap={game.now.id} />, tag: "Mulai sekarang", title: hapName(game.now), about: hapAbout(game.now) }] : []),
+    ...game.players.flatMap((p, seat) => (p.quest?.done ? [{ key: `quest${p.id}`, pic: <Pic quest={p.quest.id} />, tag: p.id === view.you ? "Misimu tuntas" : `Misi ${nameIn(view, p.id)} tuntas`, title: QUESTS[p.quest.id].name, about: `Dapat ${QUEST_POINTS} poin.`, seat }] : [])),
+  ];
+  const known = useRef<Set<string> | null>(null), keys = all.map((x) => x.key).join();
+  useEffect(() => {
+    if (busy || game.winner) return;
+    const old = known.current;
+    known.current = new Set([...(old ?? []), ...all.map((x) => x.key)]);
+    // Yang sudah ada saat layar dibuka tidak diumumkan lagi
+    if (old) setList((x) => [...x, ...all.filter((y) => !old.has(y.key))]);
+  }, [keys, busy]);
+  const top = list[0];
+  useEffect(() => {
+    if (!top) return;
+    const t = setTimeout(() => setList((x) => x.slice(1)), 3000);
+    return () => clearTimeout(t);
+  }, [top]);
+  return top ? <div key={top.key} className="rp-splash" role="status" style={top.seat === undefined ? undefined : ({ "--pc": `var(--s${top.seat})` } as CSSProperties)}>{top.pic}<div><small>{top.tag}</small><b>{top.title}</b><p>{top.about}</p></div></div> : null;
+}

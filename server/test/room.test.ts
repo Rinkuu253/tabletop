@@ -415,3 +415,26 @@ it("tingkat bot: host yang memilih, ikut pindah game, dan tidak bisa diganti di 
   expect(a.view!.level).toBe("mudah");
   await a.room.leave(); await b.room.leave();
 });
+
+it("Jalur Rempah: peta kecil mengeluarkan bot yang berlebih, tapi tidak pernah orang", async () => {
+  const a = track(await client().create("kartu", { pid: pid("ra"), name: "Ani" }));
+  await until(() => a.view);
+  a.room.send("game", "rempah"); a.room.send("mode", "besar-14-pm");
+  await until(() => a.view!.maxSeats === 6);
+  const more = [];
+  for (const x of ["rb", "rc", "rd"]) more.push(track(await client().joinById(a.view!.code, { pid: pid(x), name: x })));
+  a.room.send("addBot"); a.room.send("addBot");
+  await until(() => a.view!.seats.length === 6);
+  a.room.send("mode", "sedang-10");
+  await until(() => a.view!.mode === "sedang-10");
+  expect(a.view!.seats.map((s) => s.bot)).toEqual([false, false, false, false]);
+  a.room.send("mode", "besar-14");
+  await until(() => a.view!.maxSeats === 6);
+  more.push(track(await client().joinById(a.view!.code, { pid: pid("re"), name: "re" })));
+  await until(() => a.view!.seats.length === 5);
+  a.room.send("mode", "kecil-8");
+  await until(() => a.oops.length);
+  expect(a.oops[0]).toContain("maksimal 4");
+  expect(a.view!).toMatchObject({ mode: "besar-14", maxSeats: 6 });
+  for (const x of [a, ...more]) await x.room.leave();
+});
