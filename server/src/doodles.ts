@@ -1,5 +1,5 @@
 // Gambar yang bisa dibuat bot, ditulis sebagai garis, lengkung, dan isian warna di kanvas 800x600.
-import { ART_H, ART_W, type ArtOp } from "./gambar-data.js";
+import { ART_H, ART_W, INK_MAX, inkUsed, type ArtOp, type Dare } from "./gambar-data.js";
 
 const K = 0, W = 1, G = 2, R = 3, O = 4, Y = 5, H = 6, L = 7, B = 8, S = 9, U = 10, P = 11, C = 12, N = 13;
 type Shape = (string | number)[];
@@ -60,11 +60,11 @@ export const DOODLES: Record<string, Shape[]> = {
 
 const clamp = (x: number, max: number) => Math.max(0, Math.min(max, Math.round(x)));
 /** Jadi goresan sungguhan: garis panjang dipecah, dan semuanya sedikit goyang seperti gambar tangan */
-export function doodle(word: string, rng: () => number): ArtOp[] {
+export function doodle(word: string, rng: () => number, dare?: Dare | null): ArtOp[] {
   const [p, q, r, s] = Array.from({ length: 4 }, () => rng() * 6.28);
   // Titik yang sama selalu bergeser ke tempat yang sama, jadi garis yang bertemu tetap bertemu dan isian warnanya tidak bocor
   const shake = (x: number, y: number) => [clamp(x + 5 * Math.sin(y / 47 + p) + 3 * Math.sin(x / 31 + q), ART_W), clamp(y + 5 * Math.sin(x / 43 + r) + 3 * Math.sin(y / 29 + s), ART_H)];
-  return DOODLES[word].map((d): ArtOp => {
+  return bend(DOODLES[word].map((d): ArtOp => {
     const n = d as number[], ink = n[1];
     if (d[0] === "f") return ["f", ink, ...shake(n[2], n[3])] as ArtOp;
     const out: number[] = [];
@@ -80,5 +80,29 @@ export function doodle(word: string, rng: () => number): ArtOp[] {
     const [, , x, y, rx, ry, from, to] = d[0] === "b" ? [0, 0, n[2], n[3], n[4], n[4], 180, 360] : n, k = Math.max(8, Math.round(Math.max(rx, ry) * Math.abs(to - from) / 1100));
     for (let j = 0; j <= k; j++) { const g = (from + (to - from) * j / k) * Math.PI / 180; out.push(...shake(x + rx * Math.cos(g), y + ry * Math.sin(g))); }
     return ["s", ink, d[0] === "b" ? 2 : 1, ...out];
-  });
+  }), dare);
 }
+
+/** Menyesuaikan gambar dengan tantangannya. Warna isian dan garis putih dibuang, karena tanpa itu bentuknya masih kebaca */
+function bend(ops: ArtOp[], dare?: Dare | null): ArtOp[] {
+  if (!dare) return ops;
+  const lines = ops.filter((o) => o[0] === "s" && o[1] !== 1) as [string, number, number, ...number[]][];
+  if (dare.id === "warna") return lines.map(([, , nib, ...xy]) => ["s", dare.ink!, nib, ...xy]);
+  if (dare.id === "tinta") return lines.map(([, ink, , ...xy]) => ["s", ink, 1, ...xy]);
+  // Sekali tarik: garisnya disambung ke ujung terdekat berikutnya
+  const rest = lines.map(([, , , ...xy]) => xy), path = rest.shift()!;
+  while (rest.length) {
+    const [x, y] = path.slice(-2), far = (a: number, b: number) => Math.hypot(a - x, b - y);
+    const [i, back] = rest.flatMap((r, k) => [[k, 0, far(r[0], r[1])], [k, 1, far(r.at(-2)!, r.at(-1)!)]]).sort((a, b) => a[2] - b[2])[0];
+    const [r] = rest.splice(i, 1);
+    if (back) for (let j = r.length - 2; j >= 0; j -= 2) path.push(r[j], r[j + 1]); else path.push(...r);
+  }
+  return [["s", 0, 1, ...path]];
+}
+/** Kata yang masih bisa digambar bot dengan jelas di bawah tantangan itu */
+export function repertoire(dare?: Dare | null): string[] {
+  const all = Object.keys(DOODLES);
+  if (dare?.id === "tinta") return all.filter((w) => inkUsed(doodle(w, () => .5, dare)) <= INK_MAX - 100);
+  return dare?.id === "sekali" ? ONE_LINE : all;
+}
+const ONE_LINE = ["rumah", "matahari", "bintang", "bunga", "ikan", "kucing", "ular", "siput", "apel", "es krim", "topi", "kacamata", "payung", "kunci", "pensil", "sepeda", "kapal", "roket", "layangan", "awan", "pelangi", "gunung", "api", "jamur", "mahkota", "jangkar", "tangga", "bendera"];

@@ -30,7 +30,56 @@ export function addOp(list: ArtOp[], o: ArtOp) {
 }
 
 export const ROUNDS = [2, 1, 3], SECONDS = [80, 60, 120];
-export const GAMBAR_MODES = ROUNDS.flatMap((r) => SECONDS.map((s) => `${r}-${s}`));
+
+// ---------- tantangan ----------
+/** warna = cuma satu warna yang diundi, tinta = panjang garis dibatasi, sekali = satu tarikan tanpa mengangkat pena */
+export type DareId = "warna" | "tinta" | "sekali";
+export interface Dare { id: DareId; /** Warna yang diundi, hanya untuk "warna" */ ink?: number }
+export const DARE_IDS: DareId[] = ["warna", "tinta", "sekali"];
+/** Warna yang cukup jelas di kertas putih */
+export const DARE_INKS = [0, 3, 4, 6, 8, 10, 11, 12];
+/** Isi tinta, dalam titik kanvas untuk garis biasa. Dua pena paling tebal lebih boros */
+export const INK_MAX = 1800;
+const THIRST = [1, 1, 2, 4];
+
+/** "2-80" atau "2-80-wts"; hurufnya menandai tantangan yang boleh keluar */
+export const gambarMode = (rounds: number | string, seconds: number | string, dares: DareId[] = []) => [rounds, seconds, DARE_IDS.filter((d) => dares.includes(d)).map((d) => d[0]).join("")].filter(Boolean).join("-");
+const SETS = DARE_IDS.reduce<DareId[][]>((all, d) => [...all, ...all.map((x) => [...x, d])], [[]]);
+export const GAMBAR_MODES = SETS.flatMap((d) => ROUNDS.flatMap((r) => SECONDS.map((s) => gambarMode(r, s, d))));
+export function readGambar(mode: string) {
+  const [r, s, keys = ""] = mode.split("-");
+  return { rounds: Number(r) || ROUNDS[0], seconds: Number(s) || SECONDS[0], dares: DARE_IDS.filter((d) => keys.includes(d[0])) };
+}
+
+const shown = (list: ArtOp[]) => list.slice(list.findLastIndex((o) => o[0] === "c") + 1);
+/** Dibulatkan tiap ruas, supaya hitungan server dan layar selalu sama */
+const drip = (nib: number, x: number, y: number, a: number, b: number) => Math.ceil(Math.hypot(a - x, b - y) * THIRST[nib]);
+/** Tinta yang terpakai oleh gambar yang sekarang terlihat. Penghapus gratis, dan goresan yang dibatalkan mengembalikan tintanya */
+export function inkUsed(list: ArtOp[]) {
+  let sum = 0;
+  for (const o of shown(list)) if (o[0] === "s" && o[1] !== 1) for (let i = 5; i < o.length; i += 2) sum += drip(o[2], o[i - 2] as number, o[i - 1] as number, o[i] as number, o[i + 1] as number);
+  return sum;
+}
+/** Goresan yang boleh masuk menurut tantangannya: utuh, terpotong di tetes tinta terakhir, atau null. Dipakai server dan layar penggambar */
+export function allow(list: ArtOp[], o: ArtOp, dare: Dare | null | undefined): ArtOp | null {
+  const last = list.at(-1);
+  if (o[0] === "m" && last?.[0] !== "s") return null;
+  if (!dare || o[0] === "u" || o[0] === "c") return o;
+  if (dare.id === "warna") return o[0] === "m" || o[1] === dare.ink || (o[0] === "s" && o[1] === 1) ? o : null;
+  if (o[0] === "f") return null;
+  if (dare.id === "sekali") return o[0] === "m" || (o[1] !== 1 && !shown(list).length) ? o : null;
+  const [ink, nib] = (o[0] === "s" ? o : last!).slice(1, 3) as number[];
+  if (ink === 1) return o;
+  const head = o[0] === "s" ? 5 : 1, out = o.slice(0, head), xy = o.slice(head) as number[];
+  let [x, y] = (o[0] === "s" ? o.slice(3, 5) : last!.slice(-2)) as number[], left = INK_MAX - inkUsed(list);
+  if (left <= 0) return null;
+  for (let i = 0; i < xy.length; i += 2) {
+    left -= drip(nib, x, y, xy[i], xy[i + 1]);
+    if (left < 0) break;
+    out.push(x = xy[i], y = xy[i + 1]);
+  }
+  return out.length > 1 ? out as ArtOp : null;
+}
 
 /** Dari yang gampang digambar sampai yang bikin mikir; tiap giliran dapat satu dari tiap baris */
 export const WORDS: string[][] = [

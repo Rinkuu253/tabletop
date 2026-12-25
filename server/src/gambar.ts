@@ -2,8 +2,8 @@
 // Goresannya lewat quick() dan packets(), bukan view(), supaya meja tidak dikirim ulang tiap garis.
 import type { BotLevel, Levels } from "./bots.js";
 import { need, say, type Game, type Rng } from "./game.js";
-import { doodle, DOODLES } from "./doodles.js";
-import { addOp, isOp, plain, WORDS, type ArtOp } from "./gambar-data.js";
+import { doodle, repertoire } from "./doodles.js";
+import { addOp, allow, DARE_INKS, isOp, plain, readGambar, WORDS, type ArtOp, type Dare, type DareId } from "./gambar-data.js";
 import type { ArtPacket, GameEvent, GambarView } from "./protocol.js";
 import { cleanLine, Pace } from "./talk.js";
 
@@ -54,13 +54,18 @@ export class Gambar implements Game {
   private pace = new Pace();
   private best = { p: "", word: "", s: Infinity };
   private missed = 0;
+  /** Tantangan yang boleh keluar, dan yang berlaku untuk gambar ini */
+  private dares: DareId[] = [];
+  private dare: Dare | null = null;
+  /** Goresan terakhir ditolak, jadi sambungannya ikut dibuang */
+  private barred = false;
   readonly rounds: number;
   readonly limit: number;
 
   constructor(ids: string[], mode: string, private first: number, private rng: Rng) {
     need(ids.length >= 3 && ids.length <= 8, "Tebak Gambar untuk 3-8 pemain");
-    const [r, s] = mode.split("-").map(Number);
-    this.rounds = r || 2; this.limit = s || 80;
+    const m = readGambar(mode);
+    this.rounds = m.rounds; this.limit = m.seconds; this.dares = m.dares;
     this.players = ids.map((id) => ({ id, score: 0, gain: 0, hit: false, hits: 0, firsts: 0, drawn: 0 }));
     this.offer();
   }
@@ -82,6 +87,9 @@ export class Gambar implements Game {
     this.word = "";
     this.choices = WORDS.map((row) => { const fresh = row.filter((w) => !this.used.has(w)); return this.any(fresh.length ? fresh : row); });
     this.art = []; this.ops = 0; this.numbers = 0; this.sketch = [];
+    const id = this.dares?.length ? this.any(this.dares) : null;
+    this.dare = id && (id === "warna" ? { id, ink: this.any(DARE_INKS) } : { id });
+    this.barred = false;
     this.open.clear(); this.near.clear(); this.wrong.clear(); this.cues.clear();
     for (const p of this.players) { p.gain = 0; p.hit = false; }
   }
@@ -103,7 +111,11 @@ export class Gambar implements Game {
   }
   private lay(ops: ArtOp[]) {
     const ok: ArtOp[] = [];
-    for (const o of ops) {
+    for (const x of ops) {
+      if (x[0] === "m" && this.barred) continue;
+      const o = allow(this.art, x, this.dare);
+      if (x[0] === "s") this.barred = !o;
+      if (!o) continue;
       if (o[0] !== "u" && o[0] !== "c" && (this.art.length >= MAX_OPS || this.numbers > MAX_NUMBERS)) continue;
       this.numbers += o.length;
       addOp(this.art, o);
@@ -219,10 +231,10 @@ export class Gambar implements Game {
   }
   bot(id: string): GameEvent[] {
     // Bot cuma bisa menggambar yang ada di buku gambarnya
-    const known = Object.keys(DOODLES).filter((w) => !this.used.has(w));
-    const word = this.any(known.length ? known : Object.keys(DOODLES));
+    const all = repertoire(this.dare), known = all.filter((w) => !this.used.has(w));
+    const word = this.any(known.length ? known : all);
     const ev = this.act(id, { t: "word", word: (this.choices = [word])[0] });
-    this.sketch = doodle(word, this.rng).flatMap(cut);
+    this.sketch = doodle(word, this.rng, this.dare).flatMap(cut);
     this.stride = Math.max(1, Math.ceil(this.sketch.length / (this.limit * 0.45)));
     return ev;
   }
@@ -247,7 +259,7 @@ export class Gambar implements Game {
     const me = this.get(id), mine = id === this.artist, shown = this.phase === "reveal" || !!this.winner;
     return {
       kind: "gambar", turn: this.turn, winner: this.winner, phase: this.phase, artist: this.artist,
-      round: Math.min(this.rounds, Math.floor(this.turnNo / this.players.length) + 1), rounds: this.rounds, pic: this.pic,
+      round: Math.min(this.rounds, Math.floor(this.turnNo / this.players.length) + 1), rounds: this.rounds, pic: this.pic, dare: this.dare ?? null,
       choices: this.phase === "pick" && mine ? this.choices : [],
       word: this.word && (shown || mine || me?.hit) ? this.word : null, mask: this.mask(),
       left: this.phase === "draw" ? this.left : 0, limit: this.limit,
