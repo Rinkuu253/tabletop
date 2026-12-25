@@ -1,7 +1,9 @@
 // Kartu aksi Monopoly dan gambar tingkat bangunan.
 import { Fragment, useState } from "react";
 import { ACTIONS, buildCost, effectText, named, NEWS_EVERY, NEWS_LAST, newsBuild, newsGood, newsRent, newsText, SIZE, LANDMARK, levelName, moodOf, PALAK, rentOf, THEMES, type ActionId, type Effect, type Theme, type ThemeId } from "../../server/src/juragan-data";
+import { areaBuild, times, wade } from "../../server/src/juragan-khas";
 import type { JuraganView, RoomView } from "../../server/src/protocol";
+import { rentNow } from "./Khas";
 import { Modal } from "./Modal";
 import { act } from "./net";
 import { nameIn } from "./parts";
@@ -51,7 +53,7 @@ export function MyCard({ view, game, theme, busy }: { view: RoomView; game: Jura
           <ActionCard id={id} />
           {usable && id === "bebas" && <button className="btn primary" onClick={() => play()}>Pakai sekarang</button>}
           {usable && id === "langkah" && <div className="picks six">{[1, 2, 3, 4, 5, 6].map((n) => {
-            const at = (game.players.find((p) => p.id === view.you)!.pos + n) % SIZE;
+            const at = (game.players.find((p) => p.id === view.you)!.pos + (game.theme === "jakarta" ? wade(game.khas.down, game.players.find((p) => p.id === view.you)!.pos, n) : n)) % SIZE;
             return <button key={n} className="btn" onClick={() => play({ steps: n })}><b>{n}</b><small>{theme.tiles[at]}</small></button>;
           })}</div>}
           {usable && (id === "palak" || id === "lapor") && <div className="picks">{foes.map((p) => <button key={p.id} className="btn" onClick={() => play({ target: p.id })}><b>{nameIn(view, p.id)}</b><small>{id === "palak" ? `dapat ${Math.min(PALAK, p.cash)}` : `total ${p.worth}`}</small></button>)}</div>}
@@ -112,7 +114,7 @@ export function PickSite({ game, theme, onClose }: { game: JuraganView; theme: T
           return (
             <li key={i}><button onClick={() => act({ t: "buy", tile: i })}>
               <span className={`jr-tag g${t.t === "prop" ? t.group : 0}`}>{theme.tiles[i]}</span><Steps level={own.level} next={own.level + 1} theme={theme} />
-              <small>sewa {own.rent} jadi {rentOf(price, own.level + 1, full) * game.heat * newsRent(theme, newsOf(game, theme), i)}</small><b>{buildCost(price, own.level + 1) * newsBuild(newsOf(game, theme))}</b>
+              <small>sewa {own.rent} jadi {rentNow(theme, game, rentOf(price, own.level + 1, full), i) * newsRent(theme, newsOf(game, theme), i)}</small><b>{times(buildCost(price, own.level + 1) * newsBuild(newsOf(game, theme)), areaBuild(game.theme, game.round))}</b>
             </button></li>
           );
         })}

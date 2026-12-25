@@ -205,7 +205,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Tagihan listrik dan air nyasar ke alamat lain", { rent: 0, on: "util" }], ["Aset atas nama orang lain lagi naik daun", { rent: 2, on: [6] }],
       ["Dana tidak terduga, sudah diduga", { pay: 150 }], ["Ada tamu tak diundang, semua mendadak dermawan", { pay: -100 }],
     ]),
-  wni: theme({ id: "wni", name: "WNI Hardcore", family: "WNI Simulator", mode: "Hardcore: Pejuang Tanggal Tua", about: "Modal 1000, gaji 150, dan antreannya sampai 3 giliran. Buat yang suka tantangan.", unit: "jt", house: "lapak", landmark: "Candi Mangkrak", mark: ":(", stamps: ["BESOK YA", "BERKAS KURANG", "SABAR", "KATANYA GRATIS"], start: 1000, salary: 150, tax: 150, term: 3 },
+  wni: theme({ id: "wni", name: "WNI Hardcore", family: "WNI Simulator", mode: "Hardcore: Pejuang Tanggal Tua", about: "Modal 1000, gaji 150, antrean sampai 3 giliran, inflasi, dan pinjol. Buat yang suka tantangan.", unit: "jt", house: "lapak", landmark: "Candi Mangkrak", mark: ":(", stamps: ["BESOK YA", "BERKAS KURANG", "SABAR", "KATANYA GRATIS"], start: 1000, salary: 150, tax: 150, term: 3 },
     lay(["Gaji Numpang Lewat", "Antrean Loket 3", "Rebahan Nasional", "Berkas Kurang Satu"], ["Nasib", "Keluh Kesah"], [
       "C, 0 Warung Utang Dulu, 0 Warkop Colokan Rusak, S Angkot Ngetem, K, 1 Parkir Gaib, 1 Polisi Tidur Bangun, U Token Bunyi Terus, 1 Lubang Abadi",
       "K, 2 Kos Tanpa Jendela, 2 Kontrakan Angker, 2 Rumah Mertua, X Pajak Napas, C, 3 Grup WA Keluarga, 3 Arisan Bodong, 3 Kondangan Mantan",
@@ -239,7 +239,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Tanggal 1 Januari, semua mendadak mau kurus", { rent: 2, on: [6] }], ["Diskon semen, semennya sudah jadi batu", { build: 0.5 }],
       ["Bansos cair, isinya kalender", { pay: 25 }], ["Tarif napas naik, menguap kena dobel", { pay: -100 }],
     ]),
-  it: theme({ id: "it", name: "IT Daily", about: "Banyak node dan utilitas, dan server bisa mati serentak.", unit: "cr", house: "server", landmark: "Region Utama" },
+  it: theme({ id: "it", name: "IT Daily", about: "Server bisa down dan berhenti menghasilkan. Perbaiki sendiri, atau lawan yang dapat hadiahnya.", unit: "cr", house: "server", landmark: "Region Utama" },
     lay(["Sprint Baru", "War Room", "WFH", "Prod Down"], "Tiket", [
       "0 Landing Page, 0 Form Kontak, U DNS, C, S CDN, 1 Service OTP, 1 Service Login, 1 Service Profil, X Lisensi Software",
       "S Load Balancer, 2 Search, 2 Notifikasi, C, 2 Chat, 3 Invoice, U CI/CD, 3 Keranjang, 3 Payment",
@@ -256,7 +256,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Server down, semua node offline", { rent: 0, on: "station" }], ["Flash sale 12.12", { rent: 2, on: [3] }], ["Kredit cloud gratis", { build: 0.5 }],
       ["Traffic lagi viral", { rent: 2, on: "station" }], ["Investor masuk", { pay: 100 }], ["Kebocoran data, semua kena denda", { pay: -75 }],
     ]),
-  corporate: theme({ id: "corporate", name: "Corporate", about: "Paling banyak potongan, tapi banyak jalan buat sikut-sikutan.", unit: "poin", house: "staf", landmark: "Divisi Sendiri" },
+  corporate: theme({ id: "corporate", name: "Corporate", about: "Paling banyak potongan. Tiap 5 putaran ada KPI rahasia: lulus dapat bonus, gagal kena SP1.", unit: "poin", house: "staf", landmark: "Divisi Sendiri" },
     lay(["Tanggal Gajian", "Rapat Tanpa Agenda", "Cuti Bersama", "Dipanggil HR"], "Memo", [
       "0 Pantry, X Iuran Koperasi, 0 Ruang Fotokopi, C, 1 Resepsionis, 1 Gudang ATK, C, 1 Pos Satpam, U Genset",
       "C, 2 Kubikel, 2 Meeting Room Kecil, S Lift Karyawan, 2 Ruang Training, 3 Tim Finance, 3 Tim Legal, C, 3 Tim HR",
@@ -273,7 +273,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Kejar target akhir kuartal", { rent: 2, on: [4] }], ["Bonus tahunan, gaji dobel", { salary: 2 }], ["Lift rusak semua", { rent: 0, on: "station" }],
       ["Rekrutmen besar-besaran", { build: 0.5 }], ["Kunjungan komisaris", { rent: 2, on: [6, 7] }], ["Efisiensi anggaran", { pay: -75 }],
     ]),
-  kos: theme({ id: "kos", name: "Anak Kos", about: "Tagihan bulanan di mana-mana, dan Ibu Kos selalu ingat.", unit: "rb", house: "kamar", landmark: "Kos Sultan" },
+  kos: theme({ id: "kos", name: "Anak Kos", about: "Tanggal muda bangun murah, tanggal tua sewa kos naik. Lagi seret? Kasbon dulu.", unit: "rb", house: "kamar", landmark: "Kos Sultan" },
     lay(["Kiriman Ortu", "Kekunci di Luar", "Libur Semester", "Lewat Jam Malam"], "Drama Kos", [
       "0 Burjo, C, 0 Warteg, U Token Listrik, 1 Fotokopian, 1 Rental Printer, C, 1 Jilid Skripsi, S Angkot Kampus",
       "2 Laundry Kiloan, 2 Jasa Setrika, C, 2 Cuci Sepatu, U Wi-Fi Kos, 3 Pecel Lele, 3 Ayam Geprek, C, 3 Seblak Prasmanan",
@@ -290,7 +290,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Awal bulan, kiriman dobel", { salary: 2 }], ["Token habis, satu kos gelap", { rent: 0, on: "util" }], ["Musim skripsi, printer antre", { rent: 2, on: [1] }],
       ["Mahasiswa baru cari kos", { rent: 2, on: [6, 7] }], ["Tukang langganan ibu kos lagi kosong", { build: 0.5 }], ["Uang kas kos ditagih", { pay: -75 }],
     ]),
-  jakarta: theme({ id: "jakarta", name: "Jalanan Jakarta", about: "Dari Tanah Abang sampai SCBD, naik MRT dan KRL. Awas banjir.", unit: "jt", house: "lantai", landmark: "Pencakar Langit" },
+  jakarta: theme({ id: "jakarta", name: "Jalanan Jakarta", about: "Dari Tanah Abang sampai SCBD, naik MRT dan KRL. Banjir mematikan sewa dan bikin mogok di jalan.", unit: "jt", house: "lantai", landmark: "Pencakar Langit" },
     lay(["Bundaran HI", "Pos Polisi", "Car Free Day", "Razia Ganjil Genap"], "Info Lalin", [
       "0 Tanah Abang, 0 Senen, C, S KRL Manggarai, X Parkir Liar, 1 Glodok, 1 Kota Tua, C, 1 Mangga Dua",
       "2 Jatinegara, C, 2 Cawang, 2 Tebet, U Gardu Listrik, 3 Grogol, S KRL Palmerah, 3 Slipi, 3 Cempaka Putih",
@@ -401,7 +401,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Bantuan udara turun", { pay: 100 }], ["Listrik padam total", { rent: 0, on: "util" }], ["Pengungsi butuh tempat", { rent: 2, on: [4, 5] }],
       ["Semen sisa proyek", { build: 0.5 }], ["Pungutan milisi", { pay: -75 }], ["Antrean obat", { rent: 2, on: [1] }],
     ]),
-  orbit: theme({ id: "orbit", name: "Stasiun Luar Angkasa", family: "Map Hidup", mode: "Luar Angkasa: papan berputar", live: "orbit", about: "Tiap 2 putaran semua petak bergeser 3 langkah di bawah kaki pion. Yang tadi di belakangmu bisa pindah ke depan.", unit: "kredit", house: "modul", landmark: "Koloni" },
+  orbit: theme({ id: "orbit", name: "Stasiun Luar Angkasa", family: "Map Hidup", mode: "Luar Angkasa: papan berputar", live: "orbit", about: "Tiap 2 putaran semua petak bergeser 3 langkah di bawah kaki pion, maju atau mundur. Arahnya diumumkan duluan.", unit: "kredit", house: "modul", landmark: "Koloni" },
     lay(["Dok Utama", "Ruang Karantina", "Kubah Taman", "Alarm Merah"], "Transmisi", [
       "0 Gudang Kargo, C, 0 Ruang Loker, U Panel Surya, 1 Kantin Hampa, S Pesawat Alfa, 1 Ruang Tidur, 1 Gym Magnetik, X Sewa Oksigen",
       "C, 2 Kebun Hidroponik, 2 Lab Mikroba, S Pesawat Beta, 2 Klinik Orbit, 3 Anjungan Kaca, 3 Ruang Server, C, 3 Bengkel Robot",
@@ -483,7 +483,7 @@ export function effectText(fx: Effect, t: Theme): string {
   if ("even" in fx) return "Uang tunaimu dan uang satu pemain acak digabung, lalu dibagi rata";
   if ("seize" in fx) return "Petakmu yang termurah dan belum dibangun jadi kosong lagi, diganti setengah harganya";
   if ("treasure" in fx) return "Langsung berlayar ke harta karun";
-  if ("bite" in fx) return "Kamu tergigit: lahan berikutnya yang kamu injak tertular";
+  if ("bite" in fx) return "Kamu tergigit: demam tiap giliran, dan lahan berikutnya yang kamu injak tertular";
   if ("vaccine" in fx) return "Gigitanmu sembuh, dan dapat 50";
   if ("tickets" in fx) return `Dapat ${fx.tickets} tiket`;
   if ("tour" in fx) return "Giliran berikutnya boleh pergi ke petak mana saja";

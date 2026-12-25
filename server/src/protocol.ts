@@ -1,4 +1,5 @@
 // Tipe yang dipakai bersama server dan client (client hanya import type).
+import type { KhasView } from "./juragan-khas.js";
 import type { BotLevel } from "./bots.js";
 import type { ActionId, Cells, ThemeId } from "./juragan-data.js";
 import type { ArtOp, Dare } from "./gambar-data.js";
@@ -301,7 +302,7 @@ export interface JuraganView extends BaseView {
   /** Kartu di tanganmu bisa dipakai sekarang, sebelum lempar dadu */
   canPlay: boolean;
   /** Kena sewa dan kamu punya kartu yang bisa meringankannya */
-  rent: { n: number; to: string } | null;
+  rent: { n: number; to: string; card: boolean; /** Yang harus dibayar nanti kalau kasbon; null = tidak bisa kasbon */ kasbon: number | null } | null;
   /** Dapat kartu aksi baru padahal sudah menyimpan satu */
   swap: ActionId | null;
   /** Kamu diserang dan punya kartu Tolak */
@@ -312,6 +313,8 @@ export interface JuraganView extends BaseView {
   trade: Trade | null;
   /** Terisi di papan hidup. tour = kamu boleh pergi ke petak mana saja sekarang */
   live: { cells: Cells; warn: number[]; hot: number[]; tickets: { id: string; n: number }[]; tour: boolean; boss: { hp: number; max: number } | null; /** Bajak laut */ treasure: { tile: number; n: number } | null; /** Zombie */ sick: number[]; bitten: string[] } | null;
+  /** Mekanik khas tema, lihat juragan-khas.ts */
+  khas: KhasView;
   /** Kejadian papan yang sedang berlaku, sampai putaran `until` selesai */
   news: { i: number; until: number } | null;
 }

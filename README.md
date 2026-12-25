@@ -215,9 +215,20 @@ Game orisinal: adu jurus satu lawan satu, dek disusun sendiri. Kartu dan aturann
   - **Arcade**: kotak mesin memulai mini game (Stop Jarum, Refleks, Ingat Lampu). Nilainya jadi uang dan tiket; tiket ditukar kartu aksi (3), bangun gratis (5), atau lahan gratis (8). Tiap 3 putaran mesin pindah dan satu warna sewanya 2x. Nilai mini game dihitung di HP pemain, jadi tidak tahan curang.
   - **Gunung Api**: tiap 2 putaran dua petak diberi tanda, lalu ditelan lava (pemilik diganti setengah harga). Lava mendingin jadi Tanah Baru yang harganya 1,4x.
   - **Dungeon**: petak tertutup sampai diinjak (monster, jebakan, peti, toko, lahan). Naga dilukai dengan berhenti di sarangnya atau dapat angka kembar. Tiap 4 putaran beberapa ruangan tertutup dan teracak lagi.
-  - **Bajak Laut**: menyalip atau menyusul lawan merampas 60. Harta karun bertambah 50 tiap putaran, diambil dengan berhenti tepat di tandanya.
-  - **Kota Zombie**: tiap 2 putaran wabah menular ke satu lahan lagi (paling banyak 10) dan mematikan sewanya. Pemilik yang singgah membersihkannya; lawan yang singgah tergigit dan menularkan lahan berikutnya.
-  - **Stasiun Luar Angkasa**: tiap 2 putaran semua petak selain pojok bergeser 3 langkah, beserta pemilik dan bangunannya.
+  - **Bajak Laut**: menyalip atau menyusul lawan merampas 60 (berubah menurut bintang buronan). Harta karun bertambah 50 tiap putaran, diambil dengan berhenti tepat di tandanya.
+  - **Kota Zombie**: tiap 3 putaran wabah menular ke satu lahan acak lagi (paling banyak 9) dan mematikan sewanya. Pemilik yang singgah membersihkannya; lawan yang singgah tergigit dan menularkan lahan berikutnya.
+  - **Stasiun Luar Angkasa**: tiap 2 putaran semua petak selain pojok bergeser 3 langkah maju atau mundur, beserta pemilik dan bangunannya. Arahnya diumumkan duluan.
+- **Mekanik khas** tiap tema selain Normal dan WNI Easy: angka dan hitungannya di `server/src/juragan-khas.ts` (dipakai juga oleh client), jalannya di `juragan.ts` bagian "mekanik khas", tampilannya di `client/src/Khas.tsx`. Ronde lama yang disimpan sebelum ini ada tetap bisa dilanjutkan.
+  - **IT Daily**: tiap 3 putaran satu petak milik pemain down paling lama 5 putaran (utilitas atau transportasi menyeret lahan terdekat). Pemilik bayar hotfix seperempat sewanya, atau singgah; lawan yang singgah memperbaiki dan dapat 75.
+  - **Jakarta**: tiap 3 putaran dua petak di sisi 2 dan 3 banjir selama 2 putaran: tanpa sewa, dan melewatinya dengan dadu menghabiskan 2 langkah (`wade`).
+  - **Anak Kos**: tanggal maju 5 hari tiap putaran. Tanggal muda bangun diskon 20%; tanggal tua sewa makanan separuh, sewa kos mahal dan pajak 1,5x. Kasbon: sewa sampai 150 dibayar 120% waktu lewat Start, dihitung sebagai utang di total kekayaan, dan yang kasbon tidak boleh ambil alih saat itu.
+  - **Corporate**: KPI rahasia tiap 5 putaran, hanya dikirim ke pemiliknya. Lulus dapat 200 dan bebas pajak sekali, gagal gajinya dipotong separuh sekali.
+  - **WNI Hardcore**: inflasi 20% tiap 5 putaran sampai 2x, kena sewa, biaya bangun, nilai bangunan, dan pajak. Pinjol: dapat 300, utang 400, potong 200 tiap lewat Start, batas 8 putaran, lalu petak termahal disita (landmark aman). Pinjaman biasa tetap ada sebagai jaring pengaman.
+  - **Arcade**: pemegang rekor tiap mesin dapat 30 kalau lawan gagal sempurna; taruhan 50 menggandakan uang di nilai 2 atau 3, tiketnya tidak.
+  - **Gunung Api**: tanggul 75 menghapus tanda lava di petak sendiri; lahan terdekat di kiri dan kanan lava sewanya 1,5x.
+  - **Dungeon**: relik (Pedang Api, Sepatu Maling, Lentera) dari toko 200, peti, atau menumbangkan naga; satu per pemain.
+  - **Bajak Laut**: bintang buronan 0-3, naik tiap merampok atau dapat harta. Rampasan 60 + 10 per bintang sendiri + 20 per bintang korban, lalu bintang korban habis.
+  - **Kota Zombie**: tergigit = bayar 25 tiap giliran sampai sembuh. Satu warna tertular semua jadi sarang (denda 100, bersihkan 50). Klinik yang punya pemilik kebal wabah dan menjual vaksin 50 ke lawan.
 - Host memilih akhirnya: **Kilat** (10 putaran), **20 putaran**, **30 putaran** (bawaan), atau **Sampai bangkrut**. Yang berbatas putaran dimenangkan total kekayaan terbesar: uang + harga petak + biaya bangunan. Kalau tinggal satu pemain, dia langsung menang.
 - Kilat: semua mulai dengan kekayaan 2200 (ikut naik turun dengan modal temanya), terdiri dari satu petak acak di tiap kelas harga (murah, sedang, mahal) dan sisanya uang. Angkanya ada di `KILAT` (`server/src/juragan-data.ts`). Di simulasi bot satu permainan kira-kira separuh lama 20 putaran.
 - Sampai bangkrut: mulai putaran 12 gaji berhenti dan sewa jadi 2x, lalu naik lagi tiap 5 putaran. Di simulasi bot rata-rata selesai di putaran 30-45.

@@ -169,7 +169,7 @@ describe("kartu aksi dan landmark", () => {
     return g;
   };
   it("bebas sewa dan diskon: bisa dipakai atau disimpan", () => {
-    const free = at3(1, "gratis"); expect(free.view("a").rent).toEqual({ n: 50, to: "b" }); expect(free.view("b").rent).toBe(null);
+    const free = at3(1, "gratis"); expect(free.view("a").rent).toMatchObject({ n: 50, to: "b" }); expect(free.view("b").rent).toBe(null);
     free.act("a", { t: "card" }); expect([free.players[0].cash, free.players[0].card]).toEqual([1500, null]);
     const half = at3(1, "diskon"); half.act("a", { t: "card" }); expect(half.players[0].cash).toBe(1475);
     const keep = at3(1, "gratis"); keep.act("a", { t: "pay" }); expect([keep.players[0].cash, keep.players[0].card]).toEqual([1450, "gratis"]);

@@ -1,6 +1,7 @@
 // Mesin arcade di Monopoly: tiga mini game, loket tiket, dan pilihan tujuan keliling.
 import { useEffect, useRef, useState } from "react";
 import { MINI, PRIZES, TOUR_FEE, MAX_LEVEL, type PrizeId, type Theme } from "../../server/src/juragan-data";
+import { STAKE, stakePay } from "../../server/src/juragan-khas";
 import type { JuraganView } from "../../server/src/protocol";
 import { Modal } from "./Modal";
 import { act } from "./net";
@@ -88,7 +89,7 @@ function Ingat({ done }: { done: Done }) {
 
 const GAMES = [Jarum, Refleks, Ingat];
 
-export function MiniGame({ game, name }: { game: number; name: string }) {
+export function MiniGame({ game, name, staked, cash }: { game: number; name: string; staked: boolean; cash: number }) {
   const [state, setState] = useState<"siap" | "main" | number>("siap");
   const Play = GAMES[game];
   const done = (score: number) => { setState(score); sound(score ? "turn" : "step"); setTimeout(() => act({ t: "mini", score }), 1200); };
@@ -96,9 +97,13 @@ export function MiniGame({ game, name }: { game: number; name: string }) {
     <Modal label={name} onClose={() => {}} className="info mg">
       <h2>{name}</h2>
       {!name.endsWith(MINI.names[game]) && <p className="muted">{MINI.names[game]}</p>}
-      {state === "siap" ? <button className="btn primary mg-hit" autoFocus onClick={() => setState("main")}>Mulai</button>
+      {state === "siap" ? <>
+          {staked ? <p><b>Taruhan {STAKE} terpasang.</b> Nilai 2 atau 3 uangnya dobel, di bawah itu kalah.</p>
+            : cash >= STAKE && <button className="btn mg-stake" onClick={() => act({ t: "stake" })}>Pasang taruhan {STAKE}<small className="mg-note">Nilai bagus: uang dobel. Jelek: tidak dapat apa-apa</small></button>}
+          <button className="btn primary mg-hit" autoFocus onClick={() => setState("main")}>Mulai</button>
+        </>
         : <Play done={done} />}
-      {typeof state === "number" && <p className="mg-result" role="status"><b>{["Meleset", "Lumayan", "Bagus!", "Sempurna!"][state]}</b> Dapat {MINI.money[state]}{MINI.tickets[state] ? ` dan ${MINI.tickets[state]} tiket` : ""}</p>}
+      {typeof state === "number" && <p className="mg-result" role="status"><b>{["Meleset", "Lumayan", "Bagus!", "Sempurna!"][state]}</b> {staked && state < 2 ? `Kalah taruhan, bayar ${STAKE}` : `Dapat ${stakePay(MINI.money[state], state, staked)}${MINI.tickets[state] ? ` dan ${MINI.tickets[state]} tiket` : ""}`}</p>}
     </Modal>
   );
 }

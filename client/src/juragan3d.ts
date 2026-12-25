@@ -3,6 +3,7 @@ import { BoxGeometry, ConeGeometry, Group, InstancedMesh, Mesh, MeshBasicMateria
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { gateTo, LANDMARK, SIZE, type Theme } from "../../server/src/juragan-data";
 import { CELLS, SIDE, spot } from "./juraganspot";
+import type { TileMarks } from "./Khas";
 import { isSpecial, SPECIAL } from "./petak";
 import { canvasTexture, FONT, kit, loop, paper } from "./kit3d";
 import { COLORS, die3d, textIn, troop } from "./pieces3d";
@@ -17,6 +18,8 @@ export interface JuraganScene {
   warn: number[]; hot: number[];
   /** Lahan yang tertular, dan letak harta karun (-1 = tidak ada) */
   sick: number[]; treasure: number;
+  /** Tanda mekanik khas: mati, banjir, sarang, panas bumi, klinik, pemegang rekor */
+  marks: TileMarks;
   own: { tile: number; level: number; /** Kosmetik rumah pemiliknya */ skin?: string; /** Tulisan sewanya */ rent: string; color: number; name: string }[];
   pot: number;
   pawns: { key: string; color: number; tile: number; letter: string; lit: boolean; skin?: string }[];
@@ -109,6 +112,16 @@ function symbol(g: CanvasRenderingContext2D, look: { dot: string; path: string }
 /** Bingkai peringatan lava (oranye putus-putus) atau petak yang lagi ramai (merah muda) */
 function edge(g: CanvasRenderingContext2D, s: JuraganScene, i: number, r: number, c: number) {
   if (s.sick.includes(i)) { g.save(); g.fillStyle = "rgb(104 190 40 / .5)"; g.fillRect(c, r, 1, 1); g.strokeStyle = "#3d7a12"; g.lineWidth = 0.1; g.strokeRect(c + 0.05, r + 0.05, 0.9, 0.9); g.restore(); }
+  const m = s.marks, frame = (color: string, fill = "") => { g.save(); if (fill) { g.fillStyle = fill; g.fillRect(c, r, 1, 1); } g.strokeStyle = color; g.lineWidth = 0.1; g.strokeRect(c + 0.05, r + 0.05, 0.9, 0.9); g.restore(); };
+  if (m.nest.includes(i)) frame("#7a2fb0", "rgb(122 47 176 / .35)");
+  if (m.warm.includes(i)) frame("#f08a1c", "rgb(255 170 60 / .22)");
+  if (m.down.includes(i)) {
+    frame(m.flood ? "#1668c4" : "#d0211c", m.flood ? "rgb(40 130 220 / .5)" : "rgb(208 33 28 / .28)");
+    g.save(); g.fillStyle = m.flood ? "#1668c4" : "#d0211c"; g.fillRect(c + 0.1, r + 0.36, 0.8, 0.24); g.fillStyle = "#fff"; textIn(g, m.flood ? "BANJIR" : "DOWN", c + 0.5, r + 0.385, 0.74, 1, 0.19); g.restore();
+  }
+  if (m.clinic.includes(i)) { g.save(); g.fillStyle = "#1f8a3b"; g.fillRect(c + 0.72, r + 0.03, 0.24, 0.24); g.fillStyle = "#fff"; g.fillRect(c + 0.81, r + 0.06, 0.06, 0.18); g.fillRect(c + 0.75, r + 0.12, 0.18, 0.06); g.restore(); }
+  const crown = m.crown.find((x) => x.tile === i);
+  if (crown) { g.save(); g.translate(c + 0.62, r + 0.62); g.scale(0.0145, 0.0145); g.lineWidth = 3; g.fillStyle = "#ffcf33"; g.strokeStyle = COLORS[crown.color]; const p = new Path2D("M2 19h20l1.500-15-6.500 6L12 1 7 10 .5 4z"); g.stroke(p); g.fill(p); g.fillStyle = COLORS[crown.color]; g.fillRect(2, 20, 20, 4); g.restore(); }
   if (s.treasure === i) {
     g.save(); g.strokeStyle = "#e9a400"; g.lineWidth = 0.1; g.strokeRect(c + 0.05, r + 0.05, 0.9, 0.9);
     g.strokeStyle = "#c8321e"; g.lineWidth = 0.13; g.lineCap = "round"; g.beginPath(); g.moveTo(c + 0.28, r + 0.28); g.lineTo(c + 0.72, r + 0.72); g.moveTo(c + 0.72, r + 0.28); g.lineTo(c + 0.28, r + 0.72); g.stroke(); g.restore();
@@ -293,7 +306,7 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
     return moving;
   };
   const run = loop("juragan", frame);
-  const repaint = (s: JuraganScene) => { const key = JSON.stringify([s.own, s.pot, s.warn, s.hot, s.sick, s.treasure, s.theme.tiles, distantly]); if (key !== painted) { painted = key; paint(g, s.theme, s, distantly); map.needsUpdate = true; } };
+  const repaint = (s: JuraganScene) => { const key = JSON.stringify([s.own, s.pot, s.warn, s.hot, s.sick, s.treasure, s.marks, s.theme.tiles, s.theme.tax, distantly]); if (key !== painted) { painted = key; paint(g, s.theme, s, distantly); map.needsUpdate = true; } };
   const focus = (s: JuraganScene) => {
     const [r, col] = spot(s.look), tall = !!box?.[2];
     aim = s.want ? Math.max(1, s.want / cell) : 1;

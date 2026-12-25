@@ -24,7 +24,7 @@ export const ABOUT: Record<Special, string> = {
   lava: "Kena lava kalau berhenti di sini. Nanti mendingin jadi tanah baru yang lebih mahal.",
   monster: "Lempar satu dadu. Kalau cukup tinggi kamu menang hadiah, kalau tidak kamu bayar.",
   trap: "Jebakan acak: bayar, mundur, atau kehilangan satu giliran.",
-  chest: "Peti berisi uang, atau kartu aksi kalau beruntung.",
-  shop: "Toko: boleh beli satu kartu aksi acak.",
+  chest: "Peti berisi uang, kartu aksi, atau relik.",
+  shop: "Toko: boleh beli satu kartu aksi acak, atau satu relik.",
   boss: "Sarang naga. Berhenti di sini atau dapat angka kembar: naganya terluka sebanyak dadu, dan kamu dibayar per luka. Pukulan terakhir dapat bonus.",
 };
