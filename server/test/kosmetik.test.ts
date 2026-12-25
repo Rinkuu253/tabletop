@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { CardRoom, useDompet } from "../src/CardRoom.js";
 import { Dompet } from "../src/dompet.js";
 import { GAMES } from "../src/games.js";
-import { CASE_PRICE, DAY_CAP, draw, EPIC_BY, FIRST_BONUS, ITEMS, LEGENDARY_BY, minutesOf, pointsFor, TIER, TIERS } from "../src/kosmetik-data.js";
+import { BOT_RATE, CASE_PRICE, DAY_CAP, draw, EPIC_BY, FIRST_BONUS, ITEMS, LEGENDARY_BY, minutesOf, pointsFor, TIER, TIERS } from "../src/kosmetik-data.js";
 import type { GameId, RoomView } from "../src/protocol.js";
 import { seeded } from "./rng.js";
 
@@ -41,8 +41,13 @@ describe("rumus poin", () => {
     const m = minutesOf("juragan", "normal-30"), ms = m * 60_000;
     expect([1, 2, 3].map((p) => pointsFor(m, ms, 4, p))).toEqual([243, 203, 162]);
   });
-  it("sendirian nol, ronde kependekan sesuai porsinya, mengulur waktu percuma", () => {
-    expect(pointsFor(20, 1e9, 1, 1)).toBe(0);
+  it("lawan bot menurut tingkat dan jumlahnya, ronde kependekan sesuai porsinya, mengulur waktu percuma", () => {
+    const bot = (level: keyof typeof BOT_RATE, n = 1, place = 0) => pointsFor(20, 1e9, 1, place, { n, level });
+    expect((["pemula", "mudah", "sama", "sedang", "sulit"] as const).map((l) => bot(l))).toEqual([18, 24, 30, 36, 48]);
+    expect([1, 2, 5, 9].map((n) => bot("sulit", n))).toEqual([48, 53, 67, 72]);
+    expect(bot("sulit", 1, 1)).toBe(72);
+    // Dengan jumlah lawan yang sama, menukar satu bot dengan orang selalu lebih untung
+    for (const l of Object.keys(BOT_RATE) as (keyof typeof BOT_RATE)[]) for (let n = 1; n < 12; n++) expect(pointsFor(20, 1e9, 2, 0, { n: n - 1, level: l })).toBeGreaterThan(bot(l, n));
     expect(pointsFor(20, 5 * 60_000, 2, 0)).toBe(30);
     expect(pointsFor(20, 10 * 60_000, 2, 0)).toBe(60);
     expect(pointsFor(20, 1e9, 2, 0)).toBe(60);
@@ -164,22 +169,23 @@ describe("di meja sungguhan", () => {
     await until(() => all.every((p) => p.view!.phase === "over"));
   };
 
-  it("dua orang dapat poin, melawan bot tidak", async () => {
+  it("dua orang dapat poin, melawan bot juga menurut tingkatnya", async () => {
     const all = await play([A, B]);
     await quit(all);
     for (const p of all) expect(p.view!.prize).not.toBeNull();
     // Rondenya cuma sekejap, jadi porsinya kecil sekali dan bonus hariannya belum terpakai
     expect(all[1].view!.prize!.n).toBeLessThan(60);
     const solo = await play([C], true);
-    await quit(solo);
-    expect(solo[0].view!.prize).toMatchObject({ n: 0, why: expect.stringContaining("dua orang") });
-    expect(d.look(C).points).toBe(0);
+    const real = Date.now, clock = vi.spyOn(Date, "now").mockImplementation(() => real() + 3_600_000); // seolah rondenya lama
+    try { await quit(solo); } finally { clock.mockRestore(); }
+    const n = pointsFor(minutesOf("catur", solo[0].view!.mode), 1e9, 1, 0, { n: 1, level: "sedang" }) + FIRST_BONUS;
+    expect(solo[0].view!.prize).toMatchObject({ n, alone: true, first: true });
+    expect(d.look(C).points).toBe(n);
     for (const p of [...all, ...solo]) await p.room.leave();
   }, 40_000);
   it("dua tab dari browser yang sama tidak dapat poin", async () => {
     const all = await play([C, C]);
     await quit(all);
-    expect(d.look(C).points).toBe(0);
-    for (const p of all) { expect(p.view!.prize!.n).toBe(0); await p.room.leave(); }
+    for (const p of all) { expect(p.view!.prize).toMatchObject({ n: 0, why: expect.stringContaining("browser lain") }); await p.room.leave(); }
   }, 40_000);
 });

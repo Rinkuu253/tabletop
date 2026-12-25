@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { CloseCode, Room, ServerError, matchMaker, type Client, type Deferred } from "@colyseus/core";
 import type { Dompet } from "./dompet.js";
-import { botName, LEVEL_NAME, levelFor, type BotLevel, type Levels } from "./bots.js";
+import { botName, LEVEL_NAME, levelFor, levelsOf, type BotLevel, type Levels } from "./bots.js";
 import { RuleError, shuffle, type Game } from "./game.js";
 import { GAMES } from "./games.js";
 import { minutesOf, pointsFor, type Outfit, type Prize } from "./kosmetik-data.js";
@@ -51,6 +51,8 @@ interface Shell {
   /** Nomor ronde untuk pembagian poin, dan siapa saja yang jalan sendiri atau kehabisan waktu */
   roundId?: string; played?: [string, Turns][];
 }
+
+const TWIN = "Koleksi yang sama ikut dari browser lain di meja ini.";
 
 /** `did` = giliran yang dijalankan sendiri, `missed` = yang habis waktu atau diteruskan otomatis */
 interface Turns { did: number; missed: number }
@@ -558,17 +560,21 @@ export class CardRoom extends Room {
         if (!seat || seat.bot || seat.gone || !seat.device) continue;
         const who = dompet.who(seat.device);
         if (t && t.missed > t.did) why.set(id, "Lebih dari separuh giliranmu habis waktu, jadi ronde ini tidak dapat poin.");
-        else if (seen.has(who)) why.set(id, "Koleksi yang sama sudah ikut dari browser lain di meja ini.");
+        else if (seen.has(who)) why.set(id, TWIN);
         else { seen.set(who, id); real.push({ seat, score }); }
       }
-      if (real.length < 2) for (const x of real) why.set(x.seat.id, "Poin cuma dibagikan kalau ada minimal dua orang yang main sampai selesai. Bot tidak dihitung.");
+      // Melawan diri sendiri dari tab lain bukan lawan sungguhan, dan bukan juga bot
+      if (real.length === 1 && [...why.values()].includes(TWIN)) why.set(real.pop()!.seat.id, TWIN);
       const champs = this.game!.winners ?? [winner], minutes = minutesOf(this.gameId, this.mode);
       // Seri, atau bandar yang menang: tidak ada juaranya
       const none = winner === "draw" || winner === "house", team = champs.length > 1 || !recap.players.some((p) => p.id === winner);
       const place = (i: number): number => champs.includes(real[i].seat.id) ? 1 : none || team ? 0 : i && real[i].score === real[i - 1].score && !champs.includes(real[i - 1].seat.id) ? place(i - 1) : i + 1;
-      const wins = real.length < 2 ? [] : real.map((x, i) => ({ device: x.seat.device!, n: pointsFor(minutes, recap.ms, real.length, place(i)) }));
+      const alone = real.length < 2, n = recap.players.filter((p) => this.seats.find((s) => s.id === p.id)?.bot).length;
+      // Tanpa bot sama sekali (Blackjack sendirian lawan bandar), tingkat bot di pengaturan meja tidak ikut dihitung
+      const bots = { n, level: n && levelsOf(this.gameId, this.mode).length ? this.level : "sama" as const };
+      const wins = real.map((x, i) => ({ device: x.seat.device!, n: pointsFor(minutes, recap.ms, real.length, alone ? Number(champs.includes(x.seat.id)) : place(i), bots) }));
       const paid = wins.length ? dompet.pay(this.roundId, wins) : null;
-      for (const x of real) { const got = paid?.get(x.seat.device!); if (got) this.prizes.set(x.seat.id, got.n || got.why ? got : { ...got, why: "Rondenya terlalu singkat, jadi tidak dapat poin." }); }
+      for (const x of real) { const got = paid?.get(x.seat.device!); if (got) this.prizes.set(x.seat.id, got.n || got.why ? { ...got, ...(alone && got.n ? { alone } : {}) } : { ...got, why: "Rondenya terlalu singkat, jadi tidak dapat poin." }); }
       for (const [id, text] of why) this.prizes.set(id, { n: 0, first: false, total: dompet.look(this.seats.find((s) => s.id === id)!.device!).points, why: text });
     } catch (e) { console.error("Poin tidak terbagi:", e); } // hasil rondenya tetap harus tampil
   }

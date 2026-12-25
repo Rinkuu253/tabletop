@@ -1,4 +1,5 @@
 // Kosmetik: daftar item, harga, peluang peti, dan rumus poin. Dipakai server dan client, jadi tanpa import runtime.
+import type { BotLevel } from "./bots.js";
 import type { GameId } from "./protocol.js";
 
 export const TIERS = ["common", "uncommon", "rare", "epic", "legendary"] as const;
@@ -67,15 +68,27 @@ export function minutesOf(id: GameId, mode: string): number {
   return typeof m === "number" ? m : m?.[mode] ?? 20;
 }
 
-/** Hasil satu ronde untuk satu pemain manusia. `place` = peringkat di antara manusia; 0 = tidak ada juaranya */
-export function pointsFor(minutes: number, ms: number, people: number, place: number): number {
-  if (people < 2) return 0;
+/** Semua kemungkinan lama satu game, dari mode terpendek sampai terpanjang */
+export function lengthsOf(id: GameId): number[] {
+  const m = id === "satu" ? [10, 45] : id === "juragan" ? [20, 45] : id === "pool" ? [10, 30] : MINUTES[id] ?? 20;
+  return typeof m === "number" ? [m] : [...new Set(Object.values(m))].sort((a, b) => a - b);
+}
+
+/** Bobot satu bot dibanding satu orang. "sama" = game yang botnya tidak punya tingkat */
+export const BOT_RATE: Record<BotLevel | "sama", number> = { pemula: 0.3, mudah: 0.4, sedang: 0.6, sulit: 0.8, sama: 0.5 };
+/** Bot di ronde itu. Main lawan bandar tanpa siapa-siapa: n = 0 */
+export interface Bots { n: number; level: keyof typeof BOT_RATE }
+/** Hasil satu ronde untuk satu pemain manusia.
+    Tiap lawan tambahan menambah 10% (paling banyak 50%), dan bot sebesar bobotnya. Tanpa orang lain, semuanya dikali bobot bot, jadi main bareng selalu lebih untung.
+    `place` = peringkat di antara manusia; 0 = tidak ada juaranya. Tanpa orang lain: 1 = menang, 0 = tidak */
+export function pointsFor(minutes: number, ms: number, people: number, place: number, bots: Bots = { n: 0, level: "sedang" }): number {
   const full = Math.min(1, ms / (minutes * 30_000)); // separuh perkiraan lamanya sudah dihitung penuh
-  const rank = place === 1 ? 1.5 : place === 2 && people >= 3 ? 1.25 : 1;
-  return Math.round(minutes * 3 * full * (1 + Math.min(5, people - 2) / 10) * rank);
+  const rank = place === 1 ? 1.5 : place === 2 && people >= 3 ? 1.25 : 1, rate = BOT_RATE[bots.level];
+  const crowd = people < 2 ? rate * (1 + Math.min(5, Math.max(0, bots.n - 1)) / 10) : 1 + Math.min(5, people - 2 + bots.n * rate) / 10;
+  return Math.round(minutes * 3 * full * crowd * rank);
 }
 
 /** Koleksi seperti yang dilihat pemiliknya */
 export interface Koleksi { points: number; dust: number; items: string[]; worn: Outfit; pity: Pity; today: number; /** Nama akunnya; null = tamu */ akun: string | null }
 /** Kabar poin di halaman hasil. `why` terisi kalau tidak dapat apa-apa */
-export interface Prize { n: number; first: boolean; total: number; why?: string }
+export interface Prize { n: number; first: boolean; total: number; why?: string; /** Tidak ada orang lain di ronde ini, jadi dihitung lawan bot */ alone?: boolean }

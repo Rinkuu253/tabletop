@@ -121,7 +121,7 @@ Aturan rumah UNO dan paketnya ada di `uno-rules.ts`, permainannya di `satu.ts` (
 
 ## Kosmetik
 
-- Poin dibagikan server di akhir ronde (`reward()` di `CardRoom.ts`), hanya kalau minimal dua orang dengan koleksi berbeda main sampai selesai. Bot tidak dihitung, juga di peringkat. Yang lebih dari separuh gilirannya habis waktu tidak dapat.
+- Poin dibagikan server di akhir ronde (`reward()` di `CardRoom.ts`), untuk orang yang main sampai selesai. Dengan minimal dua orang (koleksi berbeda), bot tidak dihitung di peringkat. Melawan bot saja, poinnya dikali bobot tingkat botnya (`BOT_RATE`); bot tambahan di meja menambah bonus lawan sebesar bobotnya. Yang lebih dari separuh gilirannya habis waktu tidak dapat.
 - Rumusnya `pointsFor()`: 3 poin tiap menit perkiraan lama main (`minutesOf()`), dikali bonus lawan dan peringkat. Game atau mode baru dihitung 20 menit sampai dicantumkan di `MINUTES`.
 - Undian peti ada di `draw()`, dan selalu terjadi di server sebelum animasinya mulai.
 - Pemain dikenali dari `meja.device` di localStorage. Itu kunci koleksinya, jadi jangan pernah dikirim ke pemain lain; di database cuma sidik SHA-256-nya. Kode pindah HP membuka koleksi yang sama.

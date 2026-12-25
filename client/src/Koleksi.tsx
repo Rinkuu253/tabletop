@@ -1,10 +1,13 @@
 // Halaman koleksi: buka peti, lihat dan pakai item, tukar serpihan, dan pindah browser.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CASE_PRICE, DAY_CAP, EPIC_BY, ITEMS, itemOf, LEGENDARY_BY, SLOTS, TIER, TIERS, type Item, type Koleksi as Data, type Prize, type Slot } from "../../server/src/kosmetik-data";
+import { LEVEL_NAME, levelsOf } from "../../server/src/bots";
+import type { GameId } from "../../server/src/protocol";
+import { BOT_RATE, lengthsOf, pointsFor, CASE_PRICE, DAY_CAP, EPIC_BY, ITEMS, itemOf, LEGENDARY_BY, SLOTS, TIER, TIERS, type Item, type Koleksi as Data, type Prize, type Slot } from "../../server/src/kosmetik-data";
 import { AkunNudge } from "./Akun";
 import { FORGE, forge, points, reveal, shatter, stop, tick, unlock, worn } from "./casesound";
 import { connect, craft, openCase, refresh, secret, useKoleksi, wear } from "./koleksi";
 import { ART, uri } from "./kosmetikart";
+import { GAMES } from "./GamePicker";
 import { Modal } from "./Modal";
 import { calm } from "./parts";
 import "./koleksi.css";
@@ -24,6 +27,9 @@ const Case = () => (
     <rect x="64" y="40" width="32" height="32" rx="7" fill="#f2b01e" stroke="#7a5600" strokeWidth="2.500" /><path d="M80 47l2.800 6 6.500.7-4.900 4.300 1.400 6.500-5.800-3.300-5.800 3.300 1.400-6.500-4.900-4.300 6.500-.7z" fill="#7a5600" />
   </svg>
 );
+
+/** Poin kalau menang satu lawan satu, dari mode terpendek sampai terpanjang */
+const span = (id: GameId, people: number, level: keyof typeof BOT_RATE) => [...new Set([lengthsOf(id)[0], lengthsOf(id).at(-1)!])].map((m) => pointsFor(m, Infinity, people, 1, { n: people < 2 ? 1 : 0, level })).join("–");
 
 /** Banyaknya kotak di pita, dan kotak yang berhenti di tengah */
 const REEL = 42, STOP = 36, SPIN_MS = 6200;
@@ -143,10 +149,18 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
             <Case />
             <div>
               <button className="btn primary" disabled={busy || short > 0} onClick={spin}>Buka peti, {CASE_PRICE} poin</button>
-              <p>{short > 0 ? `Kurang ${short} poin lagi. ` : ""}Poin didapat dari main bareng minimal satu orang lain. Bot tidak dihitung. Hari ini {num(k.today)} dari maksimal {num(DAY_CAP)} poin.</p>
+              <p>{short > 0 ? `Kurang ${short} poin lagi. ` : ""}Poin didapat dari tiap ronde yang selesai. Main bareng orang dapat lebih banyak daripada lawan bot. Hari ini {num(k.today)} dari maksimal {num(DAY_CAP)} poin.</p>
             </div>
           </section>
           {!k.akun && <AkunNudge />}
+          <details className="ks-more"><summary>Cara dapat poin</summary>
+            <p>Poin tergantung lama gamenya, siapa lawannya, dan menang atau tidak. Menang dapat 1,5 kali lipat. Tiap lawan tambahan menambah poin, paling banyak 50%.</p>
+            <ul className="ks-odds">{(["mudah", "sedang", "sulit"] as const).map((l) => <li key={l}><b>Bot {LEVEL_NAME[l]}</b><span>{pct(BOT_RATE[l])}</span></li>)}<li><b>Orang</b><span>100%</span></li></ul>
+            <p>Bot Pemula di Catur dihitung {pct(BOT_RATE.pemula)}. Bot di Ular Tangga biasa dan Kartu Receh, yang tidak punya tingkat, dihitung {pct(BOT_RATE.sama)}.</p>
+            <table className="ks-tabel"><caption>Poin kalau menang lawan satu lawan</caption><thead><tr><th>Game</th><th>Bot</th><th>Orang</th></tr></thead>
+              <tbody>{GAMES.map((g) => { const l = levelsOf(g.id).length ? "sedang" as const : "sama" as const; return <tr key={g.id}><th>{g.name}</th><td>{span(g.id, 1, l)}</td><td>{span(g.id, 2, l)}</td></tr>; })}</tbody></table>
+            <p>Angka bot memakai tingkat Sedang. Kalau ada dua angka, itu untuk mode paling pendek dan paling panjang. Ronde yang selesai terlalu cepat dapat lebih sedikit.</p>
+          </details>
           <details className="ks-more"><summary>Peluang tiap peti</summary>
             <ul className="ks-odds">{TIERS.map((t) => <li key={t} className={`t-${t}`}><b>{TIER[t].name}</b><span>{pct(TIER[t].odds)}</span></li>)}</ul>
             <p>Epic atau Legendary pasti keluar paling lambat {EPIC_BY - k.pity.epic} peti lagi, dan Legendary paling lambat {LEGENDARY_BY - k.pity.legendary} peti lagi. Item yang dobel jadi serpihan untuk ditukar dengan item pilihanmu.</p>
@@ -202,7 +216,7 @@ export function PrizeCard({ prize }: { prize: Prize }) {
   return (
     <section className="fin-card ks-prize" aria-label="Poin koleksi">
       {prize.n > 0 ? <h2>+<Poin n={prize.n} /></h2> : <h2>Belum dapat poin</h2>}
-      <p>{prize.why ?? `${prize.first ? "Termasuk bonus ronde pertama hari ini. " : ""}Poinmu sekarang ${num(prize.total)}${prize.total >= CASE_PRICE ? ", cukup untuk buka peti." : "."}`}</p>
+      <p>{prize.why ?? `${prize.first ? "Termasuk bonus ronde pertama hari ini. " : ""}${prize.alone ? "Main bareng orang dapat lebih banyak. " : ""}Poinmu sekarang ${num(prize.total)}${prize.total >= CASE_PRICE ? ", cukup untuk buka peti." : "."}`}</p>
       <KoleksiButton>{prize.total >= CASE_PRICE ? "Buka peti" : "Lihat koleksi"}</KoleksiButton>
     </section>
   );
