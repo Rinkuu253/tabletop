@@ -344,7 +344,7 @@ it("link undangan memperlihatkan game dan nama, tanpa id atau rahasia", async ()
   a.room.send("addBot");
   await until(() => a.view?.seats.length === 2);
   const seen = (matchMaker.getLocalRoomById(a.view!.code) as CardRoom).peek();
-  expect(seen).toEqual({ gameId: "capsa", mode: "", phase: "lobby", maxSeats: 4, host: "Ani", seats: [{ name: "Ani", bot: false }, { name: a.view!.seats[1].name, bot: true }] });
+  expect(seen).toEqual({ gameId: "capsa", mode: "", phase: "lobby", paused: false, maxSeats: 4, host: "Ani", seats: [{ name: "Ani", bot: false }, { name: a.view!.seats[1].name, bot: true }] });
   await a.room.leave();
 });
 

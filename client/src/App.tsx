@@ -9,7 +9,7 @@ import { AkunDoor, ProfilDoor } from "./Akun";
 import { useKoleksi } from "./koleksi";
 import { KoleksiDoor } from "./Koleksi";
 import { Modal } from "./Modal";
-import { codeFromUrl, create, join, lastTable, leave, oops, saveName, savedName, send, useNet } from "./net";
+import { activeCodes, codeFromUrl, create, join, lastTable, peek, setActive, leave, oops, saveName, savedName, send, useNet } from "./net";
 import { useNotices } from "./notices";
 import { RoundTable, Stage } from "./RoundTable";
 import { setSong, songOf } from "./music";
@@ -17,6 +17,7 @@ import { SoundButton, StickerButton, Stickers } from "./Stickers";
 import { played } from "./cari";
 import { Rak } from "./Rak";
 import { Table } from "./Table";
+import type { Peek } from "../../server/src/protocol";
 import { Settings } from "./Settings";
 import { QrButton, share, ShareModal } from "./Share";
 import { useAwake, useTitle } from "./awake";
@@ -84,8 +85,16 @@ function Home({ gone }: { gone: string }) {
   const [game, setGame] = useState<GameId | null>(null);
   /** Popup nama, dan yang dilakukan setelah namanya ada */
   const [ask, setAsk] = useState<{ title: string; yes: string; then: (name: string) => void } | null>(null);
+  /** Game panjang yang masih kamu pegang */
+  const [mine, setMine] = useState<{ code: string; table: Peek }[]>([]);
   useEffect(() => {
     let on = true;
+    void Promise.all(activeCodes().map(async (c) => {
+      // Server tidak terjangkau: biarkan di daftar, dicoba lagi nanti
+      const table = await peek(c).catch(() => undefined);
+      if (table === null || (table && table.phase !== "playing")) setActive(c, false);
+      return table?.phase === "playing" ? { code: c, table } : null;
+    })).then((xs) => { if (on) setMine(xs.filter((x) => x !== null)); });
     void lastTable().then((c) => { if (on) setBack(c); });
     return () => { on = false; };
   }, [net.error]);
@@ -118,7 +127,11 @@ function Home({ gone }: { gone: string }) {
           <button type="button" aria-pressed={solo} onClick={() => showTab(true)}>Main sendiri</button>
         </div>
         {(net.error || gone) && <p className="error" role="alert">{net.error ?? `Meja ${gone} sudah bubar. Minta link baru, atau buka meja sendiri di sini.`}</p>}
-        {back && <button className="btn primary" disabled={busy} onClick={() => enter(back)}>Kembali ke meja {back}</button>}
+        {mine.length > 0 && <section className="active-tables" aria-label="Meja aktif">
+          <h2>Meja aktif <small>{mine.length} dari 3</small></h2>
+          {mine.map(({ code: c, table }) => <button key={c} className="btn primary" disabled={busy} onClick={() => enter(c)}>{GAMES.find((g) => g.id === table.gameId)?.name} · {c}<small>{table.paused ? "dijeda" : "sedang jalan"}</small></button>)}
+        </section>}
+        {back && !mine.some((x) => x.code === back) && <button className="btn primary" disabled={busy} onClick={() => enter(back)}>Kembali ke meja {back}</button>}
         {!solo && <div className="gate">
           <form onSubmit={(e) => { e.preventDefault(); if (joining) enter(code); }}>
             <label htmlFor="name" className="wide-only">Nama kamu</label>

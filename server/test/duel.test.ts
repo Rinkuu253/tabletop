@@ -10,7 +10,7 @@ const ids = Object.keys(GAMES) as GameId[];
 // Catur diuji di papan.test.ts; Werewolf main tim, diuji di bawah
 const solo = ids.filter((id) => !NO_LEVEL[id] && id !== "catur" && id !== "werewolf");
 /** Banyaknya ronde Sulit lawan Mudah. Game yang banyak untung-untungannya butuh lebih banyak, yang lama dihitung cukup sedikit */
-const ROUNDS: Partial<Record<GameId, number>> = { blackjack: 400, rempah: 4, pool: 8, halma: 8, xox: 6, truf: 12, empatsatu: 6, bom: 24, gaple: 24 };
+const ROUNDS: Partial<Record<GameId, number>> = { blackjack: 400, rempah: 4, pool: 8, halma: 8, xox: 6, truf: 12, empatsatu: 6, bom: 24, gaple: 24, front: 32 };
 
 describe("Sulit lebih sering menang dari Mudah", () => {
   it.each(solo.filter((id) => id !== "satu"))("%s", (id) => {

@@ -4,6 +4,7 @@ import type { ActionId, ThemeId } from "./juragan-data.js";
 import type { ArtOp, Dare } from "./gambar-data.js";
 import type { Outfit, Prize } from "./kosmetik-data.js";
 import type { Role } from "./werewolf-data.js";
+import type { Terrain, Units } from "./front-map.js";
 import type { Ship } from "./kapal-map.js";
 import type { BomKind } from "./bom-cards.js";
 import type { Man, Part } from "./kampung-tiles.js";
@@ -20,7 +21,7 @@ export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "catur" | "kapal" | "halma" | "kampung" | "bom" | "werewolf" | "gambar"
   | "truf" | "empatsatu"
   | "pasar" | "bohong" | "receh"
-  | "padang" | "permata" | "kereta";
+  | "padang" | "permata" | "kereta" | "front";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -872,6 +873,41 @@ export interface KeretaView extends BaseView {
   result: KeretaResult[] | null;
 }
 
+export interface FrontDraft {
+  builds: { at: number; kind: number }[];
+  /** n = [infanteri, meriam, tank, pesawat] */
+  moves: { from: number; to: number; n: Units }[];
+  strikes: { from: number; to: number; n: number }[];
+  rocket: number | null;
+  /** Wilayah tempat pemberontak muncul, untuk yang sudah kehilangan semuanya */
+  rise: number | null;
+}
+/** Satu pertempuran di laporan. by dan def nomor pemain; -1 = netral */
+export interface FrontBattle { at: number; kind: "darat" | "udara" | "roket"; by: number; def: number; lost: number; killed: number; took: boolean }
+/** Nomor petak, pasukan, dan negara ada di front-map.ts */
+export interface FrontView extends BaseView {
+  kind: "front";
+  phase: "orders" | "report";
+  round: number; turns: number; act: number; event: string | null;
+  land: Terrain[];
+  /** Nomor pemain di tiap petak; -1 = netral */
+  owner: number[];
+  units: Units[];
+  /** Petak yang terputus dari pasokan */
+  cut: number[];
+  players: { id: string; nation: number; points: number; regions: number; capitals: number; army: number; ready: boolean; traitor: boolean }[];
+  /** Poin untuk menang seketika */
+  goal: number;
+  me: { industry: number; oil: number; income: { industry: number; oil: number }; spent: { industry: number; oil: number }; draft: FrontDraft } | null;
+  pacts: string[][];
+  /** [yang menawarkan, yang ditawari] */
+  offers: string[][];
+  leaving: string[][];
+  whispers: { from: string; to: string; text: string; round: number }[];
+  battles: FrontBattle[];
+  waiting: string[];
+}
+
 /** Nomor lubang dan sudutnya ada di halma-board.ts */
 export interface HalmaView extends BaseView {
   kind: "halma";
@@ -910,7 +946,7 @@ export type GameView =
   | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView
   | CaturView | KapalView | HalmaView | KampungView | BomView | WerewolfView | GambarView
   | TrufView | EmpatSatuView | PasarView | BohongView | RecehView
-  | PadangView | PermataView | KeretaView;
+  | PadangView | PermataView | KeretaView | FrontView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {
@@ -945,7 +981,7 @@ export interface OpeningView {
 export interface Peek {
   gameId: GameId;
   mode: string;
-  phase: RoomView["phase"];
+  paused: boolean; phase: RoomView["phase"];
   maxSeats: number;
   host: string | null;
   seats: { name: string; bot: boolean }[];
@@ -972,6 +1008,8 @@ export interface RoomView {
   opening: OpeningView | null;
   /** Server baru diperbarui: ronde ditahan sebentar sampai yang lain tersambung lagi */
   resuming: boolean;
+  /** Game panjang yang sedang dijeda */
+  paused: boolean;
   /** Terisi begitu ronde selesai */
   recap: RecapView | null;
   /** Yang menekan "Siap lagi" di halaman hasil */

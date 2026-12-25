@@ -17,6 +17,7 @@ import { BomGuide } from "./BomGuide";
 import { BohongGuide, PasarGuide, RecehGuide } from "./PasarGuides";
 import { PermataGuide } from "./PermataGuide";
 import { KeretaGuide } from "./KeretaGuide";
+import { FrontGuide } from "./FrontGuide";
 import { MahjongGuide } from "./Guide";
 import { PadangGuide } from "./PadangGuide";
 import { Dot } from "./KartuMeja";
@@ -78,6 +79,8 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
     { id: "normal", name: "36 poin", about: "Permainan penuh, kira-kira 25 menit." }, { id: "kilat", name: "20 poin", about: "Lebih singkat, kira-kira 15 menit." }] },
   { id: "kereta", name: "Kereta Nusantara", about: "Kumpulkan muatan, bangun jalur antar kota, dan sambungkan rute rahasiamu sebelum relnya habis.", modeLabel: "Lama main", modes: [
     { id: "normal", name: "Normal", about: "Rel penuh, kira-kira 30 menit." }, { id: "kilat", name: "Kilat", about: "Rel dan pesanan lebih sedikit, kira-kira 20 menit." }] },
+  { id: "front", name: "Garis Depan", about: "Perang besar enam negara di peta raksasa. Semua menyusun perintah bersamaan, lalu dibuka serentak. 2-4 jam, kursi kosong diisi bot.", modeLabel: "Lama main", modes: [
+    { id: "3jam", name: "Sekitar 3 jam", about: "Paling lama 30 giliran." }, { id: "2jam", name: "Sekitar 2 jam", about: "Paling lama 20 giliran." }, { id: "4jam", name: "Sekitar 4 jam", about: "Paling lama 40 giliran." }] },
   { id: "poker", name: "Poker", about: "Texas Hold'em, 12 tangan, chip virtual." },
   { id: "werewolf", name: "Werewolf", about: "Ada serigala menyamar jadi warga. Ngobrol, saling tuduh, lalu usir. Moderatornya otomatis." },
   { id: "gambar", name: "Tebak Gambar", about: "Satu orang menggambar, yang lain rebutan menebak." },
@@ -360,6 +363,8 @@ export function GamePicker({ view: real, art = true }: { view: RoomView; art?: b
       {guide && g.id === "padang" && <PadangGuide onClose={() => setGuide(false)} />}
       {g.id === "kereta" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {guide && g.id === "kereta" && <KeretaGuide onClose={() => setGuide(false)} />}
+      {g.id === "front" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {guide && g.id === "front" && <FrontGuide onClose={() => setGuide(false)} />}
       <BotPicker view={view} disabled={disabled} />
       {g.id === "catur" && <Choice legend="Waktu" name="pace" options={PACES} value={view.mode} disabled={disabled} onPick={(x) => setMode(x)} />}
       {guide && g.id === "rempah" && <RempahGuide {...readRempah(view.mode)} onClose={() => setGuide(false)} />}

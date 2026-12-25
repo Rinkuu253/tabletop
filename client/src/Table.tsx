@@ -15,6 +15,9 @@ import { Gallery, Gambar } from "./Gambar";
 import { Gaple } from "./Gaple";
 import { EmpatSatu, Hands } from "./EmpatSatu";
 import { Finished } from "./Finished";
+import { Modal } from "./Modal";
+import { leave, quit, send } from "./net";
+import { Front } from "./Front";
 import { Halma } from "./Halma";
 import { Juragan } from "./Juragan";
 import { Kampung } from "./Kampung";
@@ -56,6 +59,7 @@ function Screen({ view }: { view: RoomView }) {
     case "padang": return <Padang view={view} game={game} />;
     case "permata": return <Permata view={view} game={game} />;
     case "kereta": return <Kereta view={view} game={game} />;
+    case "front": return <Front view={view} game={game} />;
     case "poker": return <Poker view={view} game={game} />;
     case "werewolf": return <Werewolf view={view} game={game} />;
     case "gambar": return <Gambar view={view} game={game} />;
@@ -86,7 +90,7 @@ export function Table({ view }: { view: RoomView }) {
   const [page, setPage] = useState<"table" | "result">(over ? "result" : "table");
   useEffect(() => {
     if (!over) return setPage("table");
-    const t = setTimeout(() => setPage("result"), calm() ? 0 : ["mahjong", "remi", "kapal", "bom"].includes(game.kind) ? 2200 : ["truf", "empatsatu", "kampung"].includes(game.kind) ? 4500 : game.kind === "padang" ? 300 : 1300);
+    const t = setTimeout(() => setPage("result"), calm() ? 0 : ["mahjong", "remi", "kapal", "bom"].includes(game.kind) ? 2200 : ["truf", "empatsatu", "kampung", "front"].includes(game.kind) ? 4500 : game.kind === "padang" ? 300 : 1300);
     return () => clearTimeout(t);
   }, [over, round.current]);
   if (over && page === "result") return (
@@ -103,9 +107,25 @@ export function Table({ view }: { view: RoomView }) {
   return (
     <>
       <Screen key={round.current} view={view} />
+      {view.paused && !over && <Paused />}
       <Shouts />
       <Opening view={view} />
       {over && <button className="btn primary to-result" onClick={() => setPage("result")}>Lihat hasil</button>}
     </>
+  );
+}
+
+/** Meja yang dijeda: lanjut, pindah main dulu, atau lepas kursinya */
+function Paused() {
+  const [sure, setSure] = useState(false);
+  return (
+    <Modal label="Meja dijeda" onClose={() => {}} className="ask">
+      <h2>Meja dijeda</h2>
+      <p>{sure ? "Kursimu dimainkan bot sampai selesai. Kalau tidak ada teman lain, mejanya bubar." : "Waktunya berhenti. Kamu bisa main yang lain, lalu kembali lewat \"Meja aktif\" di halaman depan dalam 3 hari."}</p>
+      {sure ? <div className="choices"><button className="btn" onClick={() => setSure(false)}>Batal</button><button className="btn danger" onClick={quit}>Lepas kursi</button></div> : <>
+        <div className="choices"><button className="btn" onClick={leave}>Main game lain</button><button className="btn primary" onClick={() => send("pause", false)}>Lanjutkan</button></div>
+        <button className="link" onClick={() => setSure(true)}>Lepas kursiku di meja ini</button>
+      </>}
+    </Modal>
   );
 }

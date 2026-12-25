@@ -12,6 +12,8 @@ import { Congklak } from "./congklak.js";
 import { EmpatSatu } from "./empatsatu.js";
 import { ES_ROUNDS } from "./empatsatu-rules.js";
 import { RuleError, type Game, type Rng } from "./game.js";
+import { Front } from "./front.js";
+import { MODES as FRONT_MODES } from "./front-map.js";
 import { Gambar } from "./gambar.js";
 import { GAMBAR_MODES } from "./gambar-data.js";
 import { Gaple } from "./gaple.js";
@@ -81,6 +83,7 @@ export const GAMES: Record<GameId, Entry> = {
   receh: { modes: ["5", "3", "8"], opener: "jadi juri duluan", create: (ids, mode, first, rng) => new Receh(ids, Number(mode) || 5, first, rng) },
   padang: { modes: PADANG_MODES, create: (ids, mode, _r, rng) => new Padang(ids, Number(mode) || 3, rng) },
   kereta: { modes: ["normal", "kilat"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Kereta(ids, mode, first, rng) },
+  front: { modes: FRONT_MODES, create: (ids, mode, _r, rng) => new Front(ids, mode, rng) },
   poker: { modes: [], opener: "jadi dealer", create: (ids, _m, first, rng) => new Holdem(ids, first + 1, rng) },
   werewolf: { modes: WEREWOLF_MODES, create: (ids, mode, _r, rng) => new Werewolf(ids, mode, rng) },
   gambar: { modes: GAMBAR_MODES, opener: "menggambar duluan", create: (ids, mode, first, rng) => new Gambar(ids, mode, first, rng) },
@@ -269,4 +272,4 @@ class Capsa implements Game {
 }
 
 /** Semua class game, supaya ronde yang disimpan bisa dibaca lagi (snapshot.ts) */
-export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Kampung, Truf, EmpatSatu, Pasar, Bohong, Receh, Padang, Permata, Kereta];
+export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Kampung, Truf, EmpatSatu, Pasar, Bohong, Receh, Padang, Permata, Kereta, Front];

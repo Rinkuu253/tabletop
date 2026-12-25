@@ -13,7 +13,7 @@ const DEAD_MS = 10_000;
 /** Sesering ini dicoba dihidupkan sebelum dibuang */
 const TRIES = 5;
 /** Simpanan yang lebih tua dari ini tidak dihidupkan lagi */
-const OLD_MS = 2 * 60 * 60_000;
+const OLD_MS = 3 * 24 * 60 * 60_000;
 
 export interface Saved { code: string; state: string; tries: number }
 /** Yang dibutuhkan store dari sebuah meja */

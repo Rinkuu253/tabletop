@@ -14,6 +14,8 @@ import type { GameEvent, GameId, OpeningView, Peek, RoomView } from "./protocol.
 /** Lama layar pembuka: animasi penentuannya, lalu waktu membaca urutan main. Lebih cepat kalau semua menekan siap. */
 const SHOW_MS = { dice: 3_400, coin: 1_600, cards: 1_200 }, READ_MS = 6_000;
 const OFFLINE_TURN_MS = 6_000;
+/** Di game panjang: kursi yang sudah pergi baru dijalankan otomatis selama ini, supaya sempat kembali */
+const GONE_MS = 30_000;
 const RECONNECT_SECONDS = 60;
 /** Meja kosong menunggu selama ini kalau ada yang hilang tanpa pamit (browser ditutup, sinyal putus) */
 const EMPTY_MS = 10 * 60_000;
@@ -40,6 +42,9 @@ export const useDompet = (x: Dompet | null) => { dompet = x; };
 const reviving = new Map<string, Saved>();
 /** Naikkan kalau bentuk Shell berubah; simpanan lama lalu dibuang */
 const SHELL = 1;
+/** Meja yang boleh dipegang satu orang sekaligus: yang rondenya sedang jalan atau dijeda */
+const ACTIVE_MAX = 3;
+const tables = new Set<CardRoom>();
 interface Shell {
   v: number; gameId: GameId; modes: Partial<Record<GameId, string>>; phase: RoomView["phase"]; eventNo: number;
   kicked: { id: string; name: string; pid: string; device: string | null }[]; events: { n: number; e: GameEvent }[];
@@ -48,6 +53,7 @@ interface Shell {
   level?: BotLevel;
   /** Isi rondenya (encode), rev gamenya, dan sisa waktu giliran */
   round: string | null; rev: number; left: number;
+  paused?: boolean;
   /** Nomor ronde untuk pembagian poin, dan siapa saja yang jalan sendiri atau kehabisan waktu */
   roundId?: string; played?: [string, Turns][];
 }
@@ -90,6 +96,8 @@ export class CardRoom extends Room {
   /** Yang dikeluarkan host, sampai diizinkan lagi */
   private kicked: { id: string; name: string; pid: string; device: string | null }[] = [];
   private phase: RoomView["phase"] = "lobby";
+  /** Game panjang yang dijeda: tidak ada waktu yang jalan, dan yang pergi tetap memegang kursinya */
+  private paused = false;
   private seats: Seat[] = [];
   private game: Game | null = null;
   private recap: Recap | null = null;
@@ -142,6 +150,7 @@ export class CardRoom extends Room {
   /** opts.game: game yang dipilih di halaman depan */
   async onCreate(opts?: any) {
     this.handlers();
+    tables.add(this);
     const old = typeof opts?.revive === "string" ? reviving.get(opts.revive) : undefined;
     if (old) {
       this.roomId = old.code;
@@ -163,6 +172,7 @@ export class CardRoom extends Room {
     this.onMessage("sync", (c) => this.sendView(c));
     this.onMessage("action", (c, m) => this.guard(c, (seat) => {
       if (this.phase !== "playing" || !this.game) throw new RuleError("Ronde belum mulai");
+      if (this.paused) throw new RuleError("Mejanya sedang dijeda");
       const waited = this.game.actors.includes(seat.id), since = Date.now() - (this.deadline - this.game.clockMs);
       const events = this.game.act(seat.id, m);
       if (waited) { this.recap?.think(seat.id, since); this.count(seat.id, "did"); }
@@ -182,6 +192,26 @@ export class CardRoom extends Room {
     // Kosmetik diganti lewat halaman koleksi; meja cukup membaca ulang yang dipakai
     this.onMessage("dress", (c) => this.guard(c, (seat) => {
       this.dress(seat);
+      this.changed();
+    }));
+    // Jeda: siapa saja di meja boleh menekannya, supaya bisa pindah main yang lain tanpa digantikan bot
+    this.onMessage("pause", (c, on) => this.guard(c, () => {
+      if (this.phase !== "playing" || !this.keepMs || this.paused === !!on) return;
+      if (on) {
+        this.carry = this.left;
+        this.stopTimers();
+        this.go();
+        this.opening = null; this.openMs = 0;
+      } else {
+        // Yang belum kembali dimainkan otomatis; begitu masuk lagi, kursinya miliknya lagi
+        for (const s of this.seats) if (!s.bot && !s.client) s.gone = true;
+      }
+      this.paused = !!on;
+      this.changed();
+    }));
+    // Melepas kursi di meja yang dijeda. Keluar biasa tidak melepasnya
+    this.onMessage("quit", (c) => this.guard(c, (seat) => {
+      seat.gone = true;
       this.changed();
     }));
     this.onMessage("ready", (c) => this.guard(c, (seat) => {
@@ -262,6 +292,7 @@ export class CardRoom extends Room {
     } else {
       if (this.phase === "playing") throw new ServerError(4403, "Ronde sedang berjalan. Coba lagi setelah selesai.");
       if (this.seats.length >= this.maxSeats) throw new ServerError(4403, "Meja sudah penuh");
+      if (device && [...tables].filter((t) => t !== this && t.holds(device)).length >= ACTIVE_MAX) throw new ServerError(4403, `Kamu sudah punya ${ACTIVE_MAX} meja aktif. Selesaikan atau lepas salah satu dulu.`);
       const seat = this.seat({ name: this.uniqueName(cleanName(opts.name)), pid, device });
       this.dress(seat);
       this.bind(seat, client);
@@ -295,15 +326,24 @@ export class CardRoom extends Room {
 
   onLeave(client: Client, code?: number) {
     if (this.frozen) return;
-    if (code !== CloseCode.CONSENTED) this.waitUntil = Date.now() + EMPTY_MS;
-    this.waitIfEmpty();
     const seat = this.seats.find((s) => s.sessionId === client.sessionId);
-    if (!seat) return; // kursinya sudah diambil koneksi baru
+    if (!seat) return this.hold(code); // kursinya sudah diambil koneksi baru
     seat.client = null;
     seat.reconnection = null;
-    seat.gone = true;
+    if (!this.paused) seat.gone = true;
     if (this.phase !== "playing") this.seats = this.seats.filter((s) => s !== seat);
+    this.hold(code);
     this.changed();
+  }
+
+  /** Masih ada kursi orang yang belum dilepas di ronde yang belum selesai */
+  private holds(device: string) { return this.phase === "playing" && this.seats.some((s) => s.device === device && !s.gone); }
+
+  /** Game panjang ditunggu selama masih ada yang memegang kursi, juga kalau semuanya pamit */
+  private hold(code?: number) {
+    const long = this.keepMs && this.seats.some((s) => !s.bot && !s.gone);
+    if (code !== CloseCode.CONSENTED || long) this.waitUntil = Date.now() + (this.keepMs || EMPTY_MS);
+    this.waitIfEmpty();
   }
 
   /** Semua orang hilang: meja jangan langsung bubar, supaya yang browsernya tertutup bisa kembali. */
@@ -314,6 +354,8 @@ export class CardRoom extends Room {
     clearTimeout(this.emptyTimer);
     this.emptyTimer = setTimeout(() => { this.autoDispose = true; }, ms);
   }
+
+  private get keepMs() { return this.phase === "playing" ? this.game?.keepMs ?? 0 : 0; }
 
   private kick(id: unknown) {
     const seat = this.seats.find((s) => s.id === id && !s.bot);
@@ -330,6 +372,7 @@ export class CardRoom extends Room {
   }
 
   onDispose() {
+    tables.delete(this);
     this.stopTimers();
     clearTimeout(this.openTimer);
     clearTimeout(this.emptyTimer);
@@ -343,7 +386,7 @@ export class CardRoom extends Room {
   snapshot(): string {
     const { gameId, modes, phase, eventNo, kicked, events, game, recap } = this;
     const shell: Shell = {
-      v: SHELL, gameId, modes, level: this.botLevel, phase, eventNo, kicked, events,
+      v: SHELL, gameId, modes, level: this.botLevel, paused: this.paused, phase, eventNo, kicked, events,
       seats: this.seats.map(({ id, pid, name, bot, gone, device, wins, client }) => ({ id, pid, name, bot, gone, device, wins, on: !!client || this.holdFor.has(id) })),
       round: game && phase !== "lobby" ? encode({ game, recap } satisfies Round, rng) : null, rev: GAMES[gameId].rev ?? 0,
       left: this.left, roundId: this.roundId, played: [...this.played],
@@ -380,10 +423,11 @@ export class CardRoom extends Room {
       }
     }
     this.late = new Set(this.seats.filter((x) => !x.bot && !x.gone).map((x) => x.id));
-    this.holding = this.phase === "playing";
+    this.paused = this.phase === "playing" && !!s.paused;
+    this.holding = this.phase === "playing" && !this.paused;
     // Yang tadinya sudah putus tidak ikut ditunggu
     this.holdFor = new Set(s.seats.filter((x) => x.on).map((x) => x.id));
-    this.waitUntil = Date.now() + EMPTY_MS;
+    this.waitUntil = Date.now() + (this.keepMs || EMPTY_MS);
     this.waitIfEmpty();
     this.okTimer = setTimeout(() => store?.healthy(this.roomId), 60_000);
   }
@@ -391,12 +435,12 @@ export class CardRoom extends Room {
   private back() {
     if (!this.late.size && !this.holding) return;
     for (const s of this.seats) if (s.client) { this.late.delete(s.id); this.holdFor.delete(s.id); }
-    if (!this.late.size) this.waitUntil = 0; // semua sudah kembali: pamit berarti bubar, seperti biasa
+    if (!this.late.size && !this.keepMs) this.waitUntil = 0; // semua sudah kembali: pamit berarti bubar, seperti biasa
     if (this.holding && !this.holdFor.size) this.go();
     if (this.holding) this.holdTimer ??= setTimeout(() => { this.go(); this.changed(); }, HOLD_MS);
     // Sama seperti jatah menyambung lagi: yang tidak kembali dianggap pergi
     if (this.late.size) this.lateTimer ??= setTimeout(() => {
-      const lost = this.seats.filter((s) => this.late.has(s.id) && !s.client);
+      const lost = this.paused ? [] : this.seats.filter((s) => this.late.has(s.id) && !s.client);
       this.late.clear();
       for (const s of lost) s.gone = true;
       if (this.phase !== "playing") this.seats = this.seats.filter((s) => !lost.includes(s));
@@ -617,7 +661,8 @@ export class CardRoom extends Room {
   private schedule() {
     const g = this.game;
     // Tidak ada orang yang tersambung: ronde dijeda, bot tidak main sendirian
-    if (this.phase !== "playing" || !g || !this.seats.some((s) => s.client)) return this.stopTimers();
+    if (this.phase !== "playing") this.paused = false;
+    if (this.phase !== "playing" || !g || this.paused || !this.seats.some((s) => s.client)) return this.stopTimers();
     if (this.holding) { // baru pindah server: tunggu yang lain dulu
       this.deadline = Date.now() + this.carried(g);
       return this.stopTimers();
@@ -646,10 +691,13 @@ export class CardRoom extends Room {
       const seat = this.seats.find((s) => s.id === id)!;
       const auto = seat.bot || seat.gone;
       const old = this.timers.get(id);
-      if (old?.auto && auto) continue;
+      if (old?.auto && auto && !(g.patient && seat.gone)) continue;
       // Orang lain keluar-masuk tidak boleh memperpanjang waktu yang sedang jalan
-      const at = auto ? now + (fresh ? this.lag : 0) + 900 + rng() * 900
-        : seat.client ? this.deadline : Math.min(this.deadline, now + this.lag + OFFLINE_TURN_MS, old?.at ?? Infinity);
+      // Kursi yang ditinggal di game panjang diberi jeda, dan tidak diulang dari awal tiap ada perubahan
+      const slow = g.patient && seat.gone && !seat.bot;
+      const at = slow ? Math.min(this.deadline, old?.at ?? now + this.lag + GONE_MS)
+        : auto ? now + (fresh ? this.lag : 0) + 900 + rng() * 900
+        : seat.client || g.patient ? this.deadline : Math.min(this.deadline, now + this.lag + OFFLINE_TURN_MS, old?.at ?? Infinity);
       if (old && !old.auto && !auto && old.at === at) continue;
       if (old) clearTimeout(old.timer);
       const timer = setTimeout(() => {
@@ -702,7 +750,7 @@ export class CardRoom extends Room {
   /** Untuk halaman undangan: cukup nama dan gamenya, tanpa id atau isi permainan */
   peek(): Peek {
     return {
-      gameId: this.gameId, mode: this.mode, phase: this.phase, maxSeats: this.maxSeats, host: this.host?.name ?? null,
+      gameId: this.gameId, mode: this.mode, phase: this.phase, paused: this.paused, maxSeats: this.maxSeats, host: this.host?.name ?? null,
       seats: this.seats.map(({ name, bot }) => ({ name, bot })),
     };
   }
@@ -723,7 +771,7 @@ export class CardRoom extends Room {
         ? { ...g.view(seat.id), remainingMs: Math.max(0, this.deadline - Date.now()), totalMs: g.clockMs }
         : null,
       kicked: this.kicked.map(({ id, name }) => ({ id, name })),
-      events: this.events, resuming: this.phase === "playing" && this.holding,
+      events: this.events, paused: this.paused, resuming: this.phase === "playing" && this.holding,
       opening: this.phase === "playing" && this.opening
         ? (({ until, ready, ...o }) => ({ ...o, ready: [...ready], leftMs: Math.max(0, until - Date.now()) }))(this.opening) : null,
       recap: this.phase === "over" ? this.recap?.view() ?? null : null,

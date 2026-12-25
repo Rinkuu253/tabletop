@@ -42,15 +42,28 @@ write(local, "meja.device", device);
 // Kunci "meja:<pid>" dipegang selama tab hidup, jadi tab kedua tidak merebut kursi tab pertama.
 interface OldSeat { code: string; pid: string; at: number; left?: boolean }
 const DAY = 24 * 60 * 60 * 1000;
+/** Selama ini kursi diingat: game panjang bisa dijeda berhari-hari */
+const KEEP_MS = 3 * DAY;
 const oldSeats = (): OldSeat[] => {
   try {
     const xs: unknown = JSON.parse(read(local, "meja.seats") ?? "[]");
-    return Array.isArray(xs) ? xs.filter((s: OldSeat) => typeof s?.pid === "string" && Date.now() - s.at < DAY) : [];
+    return Array.isArray(xs) ? xs.filter((s: OldSeat) => typeof s?.pid === "string" && Date.now() - s.at < KEEP_MS) : [];
   } catch { return []; }
 };
 const remember = (code: string, left = false) =>
   write(local, "meja.seats", JSON.stringify([{ code, pid, at: Date.now(), left }, ...oldSeats().filter((s) => s.pid !== pid || s.code !== code)].slice(0, 20)));
 
+// Game panjang yang masih jalan, supaya bisa dipilih lagi dari halaman depan
+export const activeCodes = (): string[] => {
+  try { const xs: unknown = JSON.parse(read(local, "meja.aktif") ?? "[]"); return Array.isArray(xs) ? xs.filter((x): x is string => typeof x === "string") : []; } catch { return []; }
+};
+export const setActive = (code: string, on: boolean) => {
+  const xs = activeCodes();
+  if (xs.includes(code) !== on) write(local, "meja.aktif", JSON.stringify(on ? [code, ...xs].slice(0, 6) : xs.filter((x) => x !== code)));
+};
+
+/** Kunci yang sudah dipegang tab ini, supaya bisa kembali ke kursi itu setelah main di meja lain */
+const owned = new Set<string>();
 /** Memegang kunci sampai tab ditutup. false = tab lain sedang memakainya. */
 const hold = (id: string) => new Promise<boolean>((done) => {
   if (!navigator.locks) return done(false);
@@ -59,6 +72,7 @@ const hold = (id: string) => new Promise<boolean>((done) => {
     return lock ? new Promise<never>(() => {}) : undefined;
   }).catch(() => done(false));
 });
+owned.add(pid);
 // Setelah refresh, kunci halaman lama bisa belum lepas; yang ini antre sampai dapat
 navigator.locks?.request(`meja:${pid}`, () => new Promise<never>(() => {})).catch(() => {});
 
@@ -67,7 +81,7 @@ async function reclaim(code: string): Promise<OldSeat | null> {
   if (read(session, "meja.room") === code) return null; // refresh: identitas tab ini sudah benar
   // Kursi yang ditinggal tanpa pamit didahulukan daripada yang sengaja keluar
   for (const s of oldSeats().filter((x) => x.code === code).sort((a, b) => Number(!!a.left) - Number(!!b.left))) {
-    if (s.pid !== pid && !(await hold(s.pid))) continue;
+    if (s.pid !== pid && !owned.has(s.pid)) { if (!(await hold(s.pid))) continue; owned.add(s.pid); }
     pid = s.pid;
     write(session, "meja.pid", pid);
     return s;
@@ -118,7 +132,11 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function attach(r: Room) {
   room = r;
-  r.onMessage("view", (view: RoomView) => { if (room === r) set({ view, status: "on", updating: false }); });
+  r.onMessage("view", (view: RoomView) => {
+    if (room !== r) return;
+    setActive(view.code, view.phase === "playing" && view.game?.kind === "front");
+    set({ view, status: "on", updating: false });
+  });
   r.onMessage("sticker", (m: Sticker) => { if (room === r) stickerSubs.forEach((f) => f(m)); });
   r.onMessage("live", (x: unknown) => { if (room === r) liveSubs.forEach((f) => f(x)); });
   r.onMessage("oops", (msg: string) => { if (room === r) oops(msg); });
@@ -180,7 +198,7 @@ async function comeBack(code: string, still: () => boolean): Promise<Room | null
 async function lost(code: string, reason: number) {
   room = null;
   if (reason === 4001) return reset("Meja ini dibuka di tab lain.");
-  if (reason === 4002) { remember(code, true); return reset("Kamu dikeluarkan host dari meja ini."); }
+  if (reason === 4002) { remember(code, true); setActive(code, false); return reset("Kamu dikeluarkan host dari meja ini."); }
   const updating = reason === MOVING;
   set({ status: "reconnecting", updating });
   try {
@@ -232,6 +250,13 @@ export function leave() {
   void r?.leave();
 }
 export const send = (type: string, payload?: unknown) => { if (net.status === "on") room?.send(type, payload); };
+/** Melepas kursi di meja yang dijeda, lalu keluar */
+export function quit() {
+  const code = room?.roomId;
+  send("quit");
+  if (code) setActive(code, false);
+  leave();
+}
 /** Bentuk aksinya tergantung game; server yang memeriksa. */
 export const act = (a: { t: string; [k: string]: unknown }) => send("action", a);
 

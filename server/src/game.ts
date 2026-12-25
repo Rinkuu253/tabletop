@@ -22,6 +22,10 @@ export interface Game {
   /** Jeda ekstra sebelum bot jalan, supaya animasi sempat selesai */
   readonly lagMs?: number;
   readonly pauseMs?: number;
+  /** Game panjang: orang yang sedang terputus tetap diberi waktu penuh, bukan beberapa detik */
+  readonly patient?: boolean;
+  /** Lama meja kosong disimpan selama rondenya masih jalan */
+  readonly keepMs?: number;
   /** Jeda sebelum bot bereaksi di luar giliran; bawaannya 3 detik */
   readonly reactMs?: number;
   step?(): GameEvent[];

@@ -1,6 +1,6 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, **Nasi Padang** (pilih hidangan, geser bakinya), **Juragan Permata** (kumpulkan permata, buat perhiasan), dan **Kereta Nusantara** (bangun jalur antar kota). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, **Nasi Padang** (pilih hidangan, geser bakinya), **Juragan Permata** (kumpulkan permata, buat perhiasan), **Kereta Nusantara** (bangun jalur antar kota), dan **Garis Depan** (perang wilayah enam negara, 2-4 jam). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - **Main sendiri** (`/sendiri`), dibuat untuk HP dan satu tangan: **2048**, **Susun Balok**, **Tebak Kata**, **Ular**, **Solitaire**, **Sudoku**, **Penyapu Ranjau**, **Sortir Warna**, **Menara Kartu**, dan **Turun Gua**. Langsung main tanpa meja, progres dan rekornya disimpan di perangkat, dan tetap bisa dibuka tanpa internet setelah sekali berkunjung
 - Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Kartu Receh 10, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
@@ -93,6 +93,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/bohong.ts`, `bohong-cards.ts` | Aturan dan bot Bohong Dong, dan isi kotak bekalnya. Layarnya `client/src/Bohong.tsx`, gambarnya `bohongart.tsx` |
 | `server/src/receh.ts`, `receh-cards.ts` | Aturan dan bot Kartu Receh; kalimat ada di `PROMPTS` dan jawabannya di `ANSWERS`. Layarnya `client/src/Receh.tsx`. Panduan ketiga game ini di `client/src/PasarGuides.tsx` |
 | `server/src/kereta.ts`, `kereta-map.ts` | Kereta Nusantara: aturan dan bot; peta, jalur, rute, dan hitungannya (dipakai server dan client). Layarnya `client/src/Kereta.tsx`, gambarnya `keretaart.tsx`, panduannya `KeretaGuide.tsx`, gayanya `kereta.css` |
+| `server/src/front.ts`, `front-map.ts` | Garis Depan: perintah serentak, pertempuran, diplomasi, dan bot; peta segi enam, pasukan, dan negara (dipakai server dan client). Layarnya `client/src/Front.tsx`, gambarnya `frontart.tsx`, panduannya `FrontGuide.tsx`, gayanya `front.css` |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
 | `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `juragan3d.ts`, `useStage.ts` | Panggung 3D tiap game; dadu dan pion bersama ada di `pieces3d.ts`. Hanya digambar saat ada yang bergerak |
@@ -144,6 +145,10 @@ Host memilih **Mudah**, **Sedang** (bawaan), atau **Sulit** di lobby, berlaku un
 - `server/test/duel.ts` mengadu dua tingkat di game apa saja; `duel.test.ts` memastikan Sulit mengalahkan Mudah (di UNO: Mudah kalah dari Sedang, karena bedanya tipis).
 
 Menambah game: terima tingkatnya di `bot(id, level)` (juga `react` dan `crew` kalau ada). Mudah biasanya cukup `if (slips(level, this.rng, 0.6))` lalu pilih langkah acak. Untuk Sulit, tulis `blur(id, rng)` yang mengacak semua yang tidak terlihat oleh pemain itu, lalu `ponder(this, id, pilihan, this.rng, { steps })`. Tesnya ikut jalan sendiri untuk game baru. Kalau tingkatnya memang tidak ada artinya, daftarkan alasannya di `NO_LEVEL`.
+
+## Game panjang
+
+Garis Depan bisa makan berjam-jam, jadi beberapa hal berbeda dari game lain (`patient` dan `keepMs` di kontrak `Game`): yang koneksinya putus tetap diberi waktu giliran penuh, mejanya disimpan 3 hari, dan bisa dijeda. Meja yang dijeda tidak menjalankan waktu, dan yang pergi tetap memegang kursinya. Satu orang paling banyak memegang 3 meja yang rondenya belum selesai.
 
 ## Aturan UNO
 
