@@ -4,6 +4,8 @@ import type { CSSProperties, FC, ReactNode } from "react";
 import type { GameId } from "../../server/src/protocol";
 import { Wolf } from "./wolfart";
 import { Man } from "./caturart";
+import { Batu as BatuSk, Macan, Orang, SurakartaLines } from "./jawaart";
+import "./jawa.css";
 import { Hull } from "./kapalart";
 import { BomTile } from "./bomart";
 import { KampungTile } from "./kampungart";
@@ -412,6 +414,25 @@ const Halma = () => {
   </g>;
 };
 
+/* ---------- Macanan, Surakarta ---------- */
+const McArt = () => (
+  <g transform="rotate(-8 100 100)">
+    <rect x="18" y="14" width="164" height="172" rx="16" fill="#dca868" stroke="#5d2f12" strokeWidth="6" />
+    <path d="M40 60H160M40 100H160M40 140H160M40 60V140M100 26V178M160 60V140M40 60L160 140M160 60L40 140M58 26H142M58 26L100 60L142 26" fill="none" stroke="#7a4a1c" strokeWidth="3.500" strokeLinecap="round" />
+    {[[40, 100], [100, 140], [160, 100], [40, 140], [160, 140], [100, 178]].map(([x, y]) => <g key={`${x}${y}`} transform={`translate(${x} ${y}) scale(50)`}><Orang r={0.3} /></g>)}
+    <Mv to="translate(0px, 8px)" d={80}><g transform="translate(100 88) scale(70)"><Macan r={0.62} /></g></Mv>
+  </g>
+);
+const SkArt = () => (
+  <g transform="rotate(-9 100 100)">
+    <rect x="12" y="12" width="176" height="176" rx="18" fill="#dca868" stroke="#5d2f12" strokeWidth="6" />
+    <g transform="translate(63 63) scale(14.800)"><SurakartaLines />
+      {[[0, 4], [2, 5], [4, 4], [1, 4]].map(([x, y]) => <g key={`${x}${y}`} transform={`translate(${x} ${y}) scale(1.400)`}><BatuSk side={1} /></g>)}
+      {[[1, 1], [3, 0], [4, 1]].map(([x, y]) => <g key={`${x}${y}`} transform={`translate(${x} ${y}) scale(1.400)`}><BatuSk side={2} /></g>)}
+    </g>
+  </g>
+);
+
 /** g: warna latar gambar, b: warna pita nama, t: warna tulisannya, room: warna ruangan lobby kalau bukan g */
 export const ART: Record<GameId, { g: string; room?: string; b: string; t: string; Draw: FC }> = {
   satu: { g: "#d9381e", b: "#8d1d0a", t: "#fff", Draw: Satu },
@@ -445,6 +466,8 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   catur: { g: "#353d4d", b: "#efe3cb", t: INK, Draw: Catur },
   kapal: { g: "#f0896a", room: "#1b5f86", b: "#0f2f47", t: "#fff", Draw: Kapal },
   kampung: { g: "#bcd97a", room: "#4c7a33", b: "#6b3115", t: "#fff", Draw: KampungTile },
+  macanan: { g: "#8a5a22", b: "#4a2c0a", t: "#fff", Draw: McArt },
+  surakarta: { g: "#2e6a6e", b: "#123b3f", t: "#fff", Draw: SkArt },
   halma: { g: "#c8456b", b: "#66162f", t: "#fff", Draw: Halma },
 };
 

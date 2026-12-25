@@ -558,7 +558,8 @@ export class CardRoom extends Room {
     const min = minFor(this.gameId, this.mode, this.seats.length);
     if (min === this.maxSeats) while (this.seats.length < min) this.addBot(); // mahjong: kursi kosong diisi bot
     if (this.seats.length < min) throw new RuleError(`Butuh minimal ${min} pemain. Ajak teman atau tambah bot.`);
-    const { create, opener, why = "" } = GAMES[this.gameId];
+    const { create, opener: role, why = "" } = GAMES[this.gameId];
+    const opener = typeof role === "function" ? role(this.mode) : role;
     // Seperti di meja sungguhan: jumlah dadu dihitung berurutan mulai dari kursi pertama
     // Berdua cukup lempar koin
     const dice: [number, number] | null = this.seats.length === 2 ? null : [1 + randomInt(6), 1 + randomInt(6)];

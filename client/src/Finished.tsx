@@ -11,6 +11,7 @@ import { calm, nameIn, TopBar } from "./parts";
 const time = (ms: number) => { const s = Math.max(1, Math.round(ms / 1000)); return s < 60 ? `${s} detik` : `${Math.floor(s / 60)} menit${s % 60 ? ` ${s % 60} detik` : ""}`; };
 const WHY: Partial<Record<GameView["kind"], string>> = {
   satu: "Kartunya habis duluan.", capsa: "Kartunya habis duluan.", cangkul: "Kartunya habis duluan.", ludo: "Semua pionnya sampai duluan.", ular: "Sampai di petak 100 duluan.", congklak: "Biji di lumbungnya paling banyak.", gaple: "Batunya habis duluan.",
+  macanan: "Menguasai papan.", surakarta: "Bidak lawannya habis.",
   halma: "Semua pionnya sampai di seberang duluan.", kapal: "Semua kapal lawan tenggelam.",
   kampung: "Poinnya paling banyak setelah semua ubin habis.",
   padang: "Piringnya paling mantap setelah semua babak.",
@@ -29,7 +30,7 @@ function why(view: RoomView, game: GameView): string {
   if (game.kind === "satu" && game.out.length && game.out.length === (view.recap?.players.length ?? 0) - 1) return "Semua lawan tersingkir.";
   if (game.kind === "gaple" && game.blocked) return "Permainan buntu, dan isi tangannya paling ringan.";
   // Kalimat terakhir dari game yang menutup rondenya dengan cara tertentu, misalnya menang karena waktu habis
-  const last = view.events.findLast((x) => x.e.t === "log" && /TSUMO|RON|TUTUP|Tumpukan habis|Terlalu lama|bola [89]/.test(x.e.text))?.e;
+  const last = view.events.findLast((x) => x.e.t === "log" && /TSUMO|RON|TUTUP|Tumpukan habis|Terlalu lama|Macannya terkepung|Orangnya tinggal|bola [89]/.test(x.e.text))?.e;
   if (last?.t === "log") return `${last.text.replace("{p}", nameIn(view, last.p)).replace("{q}", nameIn(view, last.q)).replace(/!$/, "")}.`;
   if (game.kind === "pasar") return `${game.goal} lapak lengkap duluan, di putaran ke-${game.round}.`;
   if (game.kind === "permata") return `Poin terbanyak setelah ${game.round} putaran.`;

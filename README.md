@@ -1,6 +1,6 @@
 # Meja
 
-Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, **Nasi Padang** (pilih hidangan, geser bakinya), **Juragan Permata** (kumpulkan permata, buat perhiasan), **Kereta Nusantara** (bangun jalur antar kota), dan **Garis Depan** (perang wilayah enam negara, 2-4 jam). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Macanan** (satu macan lawan orang-orang yang mengepung), **Surakarta** (makan lewat lingkaran sudut), **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, **Nasi Padang** (pilih hidangan, geser bakinya), **Juragan Permata** (kumpulkan permata, buat perhiasan), **Kereta Nusantara** (bangun jalur antar kota), dan **Garis Depan** (perang wilayah enam negara, 2-4 jam). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
 
 - **Main sendiri** (`/sendiri`), dibuat untuk HP dan satu tangan: **2048**, **Susun Balok**, **Tebak Kata**, **Ular**, **Solitaire**, **Sudoku**, **Penyapu Ranjau**, **Sortir Warna**, **Menara Kartu**, dan **Turun Gua**. Langsung main tanpa meja, progres dan rekornya disimpan di perangkat, dan tetap bisa dibuka tanpa internet setelah sekali berkunjung
 - Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Kartu Receh 10, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
@@ -82,6 +82,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/catur-rules.ts` | Langkah catur dan mesin berpikir botnya, tingkatnya di `LEVELS`. Batas `nodes` menjaga server tidak tertahan: tingkat Sulit paling lama sekitar 0,2 detik tiap langkah |
 | `server/src/kapal-map.ts`, `halma-board.ts` | Armada dan laut Perang Kapal, papan bintang dan lompatan Halma; dipakai server dan client |
 | `server/src/kampung.ts`, `kampung-tiles.ts` | Aturan dan bot Bangun Kampung, dan isi ubin serta hitungan wilayahnya (dipakai server dan client). Layarnya `client/src/Kampung.tsx`, gambarnya `kampungart.tsx`, kameranya `RempahCamera.tsx` |
+| `server/src/macanan.ts`, `surakarta.ts`, `minimax.ts` | Aturan dan bot Macanan dan Surakarta; papannya di `macanan-board.ts` dan `surakarta-board.ts`. Layarnya `client/src/Macanan.tsx` dan `Surakarta.tsx`, gambarnya `jawaart.tsx` |
 | `client/src/Papan.tsx`, `papan.css`, `PapanGuides.tsx` | Kerangka layar, gaya, dan panduan Catur, Perang Kapal, dan Halma. Gambarnya di `caturart.tsx`, `kapalart.tsx`, `halmaart.tsx` |
 | `server/src/bom.ts`, `bom-cards.ts` | Aturan dan bot Kartu Bom, dan isi deknya (dipakai server dan client). Layarnya `client/src/KartuBom.tsx`, gambarnya `bomart.tsx`, panduannya `BomGuide.tsx`, gayanya `bom.css` |
 | `server/src/truf.ts`, `truf-rules.ts`, `truf-bot.ts` | Truf: aturan, hitungan poin (dipakai client juga), dan botnya. Layarnya `client/src/Truf.tsx` |
@@ -437,6 +438,22 @@ Game menyambung ubin; tema, isi ubin, angka, dan gambarnya bikinan sendiri. 2-5 
 - Papan bintang 121 lubang, 2-6 pemain, 6 atau 10 pion. Geser satu lubang atau lompat beruntun, tidak ada yang dimakan.
 - Pion yang sudah di sudut tujuan tidak boleh keluar lagi. Mulai putaran 30, pion lawan yang belum pernah keluar dari sudut tujuanmu tidak menghalangi kemenangan.
 - Setelah 200 putaran yang paling dekat ke tujuannya menang. Di simulasi bot selesai di putaran 23-45.
+
+## Aturan Macanan
+
+Permainan tradisional Jawa; gambarnya bikinan sendiri. 2 pemain, bisa lawan bot.
+
+- Papan kotak 5x5 berdiagonal dengan dua segitiga. Semua bidak bergeser satu titik mengikuti garis.
+- Macan menerkam dengan melompati deretan orang dalam satu garis lurus, ganjil (1 macan) atau genap (2 macan), dan mendarat di titik kosong sesudahnya.
+- **1 macan** lawan 21 orang (9 sudah di tengah): macan menang kalau orang tinggal 13. **2 macan** lawan 8 orang: macan menang kalau orang tinggal 4. Orang menang kalau semua macan terkepung.
+- 80 langkah (dua pihak) tanpa terkaman setelah semua orang turun = seri.
+- Host memilih perannya, atau diundi.
+
+## Aturan Surakarta
+
+- Papan 6x6 titik, 12 bidak tiap pemain. Geser satu titik ke delapan arah, atau makan.
+- Makan: meluncur sepanjang garis melewati paling sedikit satu lingkaran sudut, tanpa melompati bidak, lalu mendarat di lawan.
+- Menang kalau bidak lawan habis. 60 langkah tanpa ada yang makan: yang bidaknya lebih banyak menang.
 
 ## Aturan Mini Soccer
 

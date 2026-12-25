@@ -13,6 +13,7 @@ import type { GoodsId, PasarAct, PasarCard, Stall } from "./pasar-cards.js";
 import type { Perk, Pile } from "./permata-cards.js";
 import type { Bekal } from "./bohong-cards.js";
 import type { CardId, Extra, Goods, Hap, QuestId, RempahMap } from "./rempah-map.js";
+import type { SurakartaMove } from "./surakarta-board.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang"
   /* sisi gelap UNO Flip */ | "mawar" | "toska" | "jingga" | "lembayung";
@@ -21,7 +22,8 @@ export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "catur" | "kapal" | "halma" | "kampung" | "bom" | "werewolf" | "gambar"
   | "truf" | "empatsatu"
   | "pasar" | "bohong" | "receh"
-  | "padang" | "permata" | "kereta" | "front";
+  | "padang" | "permata" | "kereta" | "front"
+  | "macanan" | "surakarta";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -941,12 +943,39 @@ export interface KampungView extends BaseView {
   ending: { p: string; n: number; t: Part; i: number; tiles: number }[] | null;
 }
 
+/** Titik dan garisnya ada di macanan-board.ts */
+export interface MacananView extends BaseView {
+  kind: "macanan";
+  /** [macan, orang] */
+  ids: string[];
+  tigers: 1 | 2;
+  /** 0 kosong, 1 orang, 2 macan */
+  cells: number[];
+  hand: number;
+  dens: number;
+  side: 0 | 1;
+  /** Orang yang belum dimakan, di papan maupun di tangan */
+  left: number;
+  last: { from: number; to: number; eat: number[] } | null;
+}
+/** Titik dan lintasannya ada di surakarta-board.ts */
+export interface SurakartaView extends BaseView {
+  kind: "surakarta";
+  ids: string[];
+  /** 0 kosong, 1 = bidak ids[0], 2 = bidak ids[1] */
+  cells: number[];
+  last: SurakartaMove | null;
+  /** Langkah berturut-turut tanpa ada yang makan */
+  quiet: number;
+}
+
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
   | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView
   | CaturView | KapalView | HalmaView | KampungView | BomView | WerewolfView | GambarView
   | TrufView | EmpatSatuView | PasarView | BohongView | RecehView
-  | PadangView | PermataView | KeretaView | FrontView;
+  | PadangView | PermataView | KeretaView | FrontView
+  | MacananView | SurakartaView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {

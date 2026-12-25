@@ -27,6 +27,7 @@ import { readKapal } from "./kapal-map.js";
 import { Kapal, KAPAL_MODES } from "./kapal.js";
 import { Kereta } from "./kereta.js";
 import { Ludo } from "./ludo.js";
+import { Macanan, MACANAN_MODES, readMacanan } from "./macanan.js";
 import { Mahjong } from "./mahjong.js";
 import { Pasar } from "./pasar.js";
 import { Padang } from "./padang.js";
@@ -43,6 +44,7 @@ import { readRempah, REMPAH_MODES } from "./rempah-map.js";
 import {
   apply, botAction, canCall, canCatch, canDare, canDraw, canJump, fewest, leaves, nextTurn, canPass, canPlay, newGame, spoils, topCard, type State,
 } from "./satu.js";
+import { Surakarta } from "./surakarta.js";
 import { Truf } from "./truf.js";
 import { TRUF_ROUNDS } from "./truf-rules.js";
 import { Ular } from "./ular.js";
@@ -56,7 +58,7 @@ interface Entry {
   /** Pilihan pertama jadi bawaan */
   modes: string[];
   /** Sebutan pemain yang ditunjuk dadu pembuka; kosong = aturan gamenya sendiri yang menentukan */
-  opener?: string;
+  opener?: string | ((mode: string) => string | undefined);
   /** Untuk game yang kartunya sendiri menunjuk siapa yang mulai: alasannya */
   why?: string;
   /** Naikkan kalau ronde yang sedang jalan tidak boleh diteruskan dengan aturan atau data yang baru; rondenya dibatalkan, mejanya tetap ada */
@@ -96,6 +98,9 @@ export const GAMES: Record<GameId, Entry> = {
   catur: { modes: CATUR_MODES, opener: "pegang putih", create: (ids, mode, first, rng) => new Catur(ids, mode, first, rng) },
   kapal: { modes: KAPAL_MODES, opener: "menembak duluan", create: (ids, mode, first, rng) => { const k = readKapal(mode); return new Kapal(ids, k.mode, first, rng, k.arms); } },
   kampung: { modes: KAMPUNG_MODES, opener: "jalan duluan", create: (ids, mode, first, rng) => new Kampung(ids, mode, first, rng) },
+  // Kalau perannya sudah dipilih, tidak ada yang perlu diundi
+  macanan: { modes: MACANAN_MODES, opener: (mode) => (readMacanan(mode).role === "acak" ? "jadi macan" : undefined), create: (ids, mode, first, rng) => new Macanan(ids, mode, first, rng) },
+  surakarta: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Surakarta(ids, first, rng) },
   halma: { modes: ["6", "10"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Halma(ids, Number(mode) || 6, first, rng) },
 };
 
@@ -272,4 +277,4 @@ class Capsa implements Game {
 }
 
 /** Semua class game, supaya ronde yang disimpan bisa dibaca lagi (snapshot.ts) */
-export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Kampung, Truf, EmpatSatu, Pasar, Bohong, Receh, Padang, Permata, Kereta, Front];
+export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Kampung, Truf, EmpatSatu, Pasar, Bohong, Receh, Padang, Permata, Kereta, Front, Macanan, Surakarta];

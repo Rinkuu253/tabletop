@@ -9,7 +9,7 @@ const TAGS: Record<string, [Kind, string?]> = {
   permata: ["kartu", "splendor gem berlian perhiasan juragan toko emas"],
   gaple: ["kartu", "domino batu"], mahjong: ["kartu", "majong mahyong riichi"],
   juragan: ["papan", "monopoli properti wni"], rempah: ["papan", "catan pulau dagang"], ludo: ["papan", "pion dadu"], congklak: ["papan", "dakon mancala"], xox: ["papan", "tic tac toe tictactoe silang bulat"],
-  ular: ["papan", "snakes ladders uler iseng"], catur: ["papan", "chess sekak"], kapal: ["papan", "battleship kapal perang"], halma: ["papan", "chinese checkers"], kampung: ["papan", "carcassonne ubin tile desa sawah"],
+  ular: ["papan", "snakes ladders uler iseng"], catur: ["papan", "chess sekak"], kapal: ["papan", "battleship kapal perang"], halma: ["papan", "chinese checkers"], macanan: ["papan", "macan harimau tiger bas-basan jawa tradisional"], surakarta: ["papan", "roundabouts solo jawa tradisional lingkaran"], kampung: ["papan", "carcassonne ubin tile desa sawah"],
   kereta: ["papan", "ticket to ride kereta api rel sepur stasiun"],
   front: ["papan", "perang dunia ww2 strategi wilayah tank risk diplomacy"],
   werewolf: ["pesta", "mafia serigala"], gambar: ["pesta", "skribbl gambar pictionary"],

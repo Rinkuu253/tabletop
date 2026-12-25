@@ -30,6 +30,8 @@ import { Tiles } from "./Tiles";
 import { deckOf } from "../../server/src/werewolf-data";
 import { WerewolfGuide } from "./WerewolfGuide";
 import { EmpatSatuGuide, TrufGuide } from "./KartuGuides";
+import { MacananGuide, SurakartaGuide } from "./JawaGuides";
+import { readMacanan } from "../../server/src/macanan";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
 import { HAP_EVERY, QUEST_POINTS, readRempah, rempahMode, SEND_MAX, SIZE_IDS, SIZES, teamGoal, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { KampungGuide } from "./KampungGuide";
@@ -101,6 +103,10 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
     { id: "salvo", name: "Salvo", about: "Sekali giliran menembak sebanyak kapalmu yang masih mengapung." }] },
   { id: "kampung", name: "Bangun Kampung", about: "Sambung ubin jalan, sawah, dan kampung jadi satu peta, lalu jaga wilayahnya dengan wargamu.", modeLabel: "Panjang", modes: [
     { id: "normal", name: "Normal", about: "64 ubin, sekitar 25 menit. Sawah bisa dijaga petani." }, { id: "kilat", name: "Kilat", about: "36 ubin, sekitar 12 menit, tanpa petani. Pas untuk belajar." }] },
+  { id: "macanan", name: "Macanan", about: "Permainan Jawa: satu jadi macan yang menerkam, satu lagi mengepungnya. Bisa lawan bot.", modeLabel: "Macan", modes: [
+    { id: "1", name: "1 macan", about: "Satu macan lawan 21 orang. Macan menerkam deretan ganjil." },
+    { id: "2", name: "2 macan", about: "Dua macan lawan 8 orang, lebih singkat. Macan menerkam deretan genap." }] },
+  { id: "surakarta", name: "Surakarta", about: "Permainan Jawa: makan bidak lawan cuma bisa dengan meluncur lewat lingkaran di sudut. Bisa lawan bot." },
   { id: "halma", name: "Halma", about: "Lompat beruntun sampai semua pionmu pindah ke sudut seberang.", modeLabel: "Pion", modes: [
     { id: "6", name: "6 pion", about: "Lebih singkat, kira-kira 25-35 putaran." }, { id: "10", name: "10 pion", about: "Papan penuh, kira-kira 30-45 putaran." }] },
 ];
@@ -122,9 +128,15 @@ export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
     return `${g.name} · ${poolName(m)}${m.bestOf > 1 ? ` · Best of ${m.bestOf}` : ""}`;
   }
   if (g.id === "ular") return `${g.name}${(v.game?.kind === "ular" ? v.game.iseng : v.mode === "kartu") ? " · Kartu iseng" : ""}`;
-  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "kampung" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : g.id === v.gameId ? (g.id === "kapal" ? readKapal(v.mode).mode : v.mode) : "";
+  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "kampung" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "macanan" ? `${v.game.tigers}` : g.id === "macanan" ? `${readMacanan(v.mode).tigers}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : g.id === v.gameId ? (g.id === "kapal" ? readKapal(v.mode).mode : v.mode) : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
+
+const ROLES: Option[] = [
+  { id: "acak", name: "Diundi", about: "Lempar koin menentukan siapa yang jadi macan." },
+  { id: "macan", name: "Macan", about: "Host memegang macan." },
+  { id: "orang", name: "Orang", about: "Host memimpin orang-orang." },
+];
 
 /** Waktu tiap langkah catur, dalam detik */
 const PACES: Option[] = [
@@ -355,10 +367,12 @@ export function GamePicker({ view: real, art = true }: { view: RoomView; art?: b
       {g.id === "truf" && <Pairs view={view} disabled={disabled} />}
       {g.id === "kampung" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {guide && g.id === "kampung" && <KampungGuide mode={view.mode} onClose={() => setGuide(false)} />}
-      {(g.id === "catur" || g.id === "kapal" || g.id === "halma") && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan {g.name}</button>}
+      {(g.id === "catur" || g.id === "kapal" || g.id === "halma" || g.id === "macanan" || g.id === "surakarta") && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan {g.name}</button>}
       {guide && g.id === "catur" && <CaturGuide onClose={() => setGuide(false)} />}
       {guide && g.id === "kapal" && <KapalGuide onClose={() => setGuide(false)} />}
       {guide && g.id === "halma" && <HalmaGuide men={Number(view.mode) || 6} onClose={() => setGuide(false)} />}
+      {guide && g.id === "macanan" && <MacananGuide onClose={() => setGuide(false)} />}
+      {guide && g.id === "surakarta" && <SurakartaGuide onClose={() => setGuide(false)} />}
       {g.id === "padang" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {guide && g.id === "padang" && <PadangGuide onClose={() => setGuide(false)} />}
       {g.id === "kereta" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
@@ -366,6 +380,10 @@ export function GamePicker({ view: real, art = true }: { view: RoomView; art?: b
       {g.id === "front" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {guide && g.id === "front" && <FrontGuide onClose={() => setGuide(false)} />}
       <BotPicker view={view} disabled={disabled} />
+      {g.id === "macanan" && (({ tigers, role }) => <>
+        <Choice legend="Macan" name="tigers" options={g.modes!} value={`${tigers}`} disabled={disabled} onPick={(x) => setMode(`${x}-${role}`)} />
+        <Choice legend="Peran host" name="role" options={ROLES} value={role} disabled={disabled} onPick={(x) => setMode(`${tigers}-${x}`)} />
+      </>)(readMacanan(view.mode))}
       {g.id === "catur" && <Choice legend="Waktu" name="pace" options={PACES} value={view.mode} disabled={disabled} onPick={(x) => setMode(x)} />}
       {guide && g.id === "rempah" && <RempahGuide {...readRempah(view.mode)} onClose={() => setGuide(false)} />}
       {g.id === "rempah" && <MapPicker view={view} disabled={disabled} />}
@@ -398,7 +416,7 @@ export function GamePicker({ view: real, art = true }: { view: RoomView; art?: b
       {g.id === "ular" && <UlarPicker mode={view.mode} disabled={disabled} />}
       {g.id === "bola" && <MatchPicker mode={view.mode} disabled={disabled} />}
       {g.id === "kapal" && <FleetPicker mode={view.mode} disabled={disabled} />}
-      {g.modes && g.id !== "kapal" && <Choice legend={g.modeLabel!} name="mode" options={g.modes} value={view.mode} disabled={disabled} onPick={(x) => setMode(x)} />}
+      {g.modes && g.id !== "kapal" && g.id !== "macanan" && <Choice legend={g.modeLabel!} name="mode" options={g.modes} value={view.mode} disabled={disabled} onPick={(x) => setMode(x)} />}
     </>
   );
 }

@@ -1,0 +1,19 @@
+/* Macanan dan Surakarta. Kerangkanya di Papan.tsx dan papan.css. */
+:is(.mc-room, .sk-room) .topbar { color: #fff; } :is(.mc-room, .sk-room) .topbar .theme:hover { background: rgb(255 255 255 / .16); }
+.mc-room { --room: radial-gradient(ellipse 90% 80% at 40% 45%, #7a5a2a, #553c19 65%, #342308); }
+.sk-room { --room: radial-gradient(ellipse 90% 80% at 40% 45%, #2e6a6e, #1b474c 65%, #0c2a2e); }
+.mc-board, .sk-board { display: block; touch-action: manipulation; overflow: visible; }
+.mc-board { width: min(100cqw, 100cqh * .5745); aspect-ratio: 5.4 / 9.4; } .sk-board { width: min(100cqw, 100cqh); aspect-ratio: 1; }
+.mc-board.can, .sk-board.can { cursor: pointer; }
+.jw-slab { fill: #dca868; stroke: #5d2f12; stroke-width: .12; filter: drop-shadow(0 .14px .16px rgb(0 0 0 / .45)); }
+.mc-lines line { stroke: #5d3310; stroke-width: .055; stroke-linecap: round; } .mc-lines circle { fill: #5d3310; }
+.sk-lines path { fill: none; stroke: #5d3310; stroke-width: .06; stroke-linejoin: round; } .sk-lines .t0 { stroke: #a8321a; } .sk-lines .t1 { stroke: #1d4f8c; } .sk-lines circle { fill: #4a2a0e; }
+.jw-man, .jw-man:focus { outline: none; } .jw-man .ring { fill: none; stroke: #fff; stroke-width: .1; } .jw-man:focus-visible .focus { stroke: #10141c; stroke-width: .08; } .jw-man .focus { fill: none; stroke: none; }
+.jw-aim { fill: #fff; fill-opacity: .75; stroke: #3a1c05; stroke-width: .045; outline: none; } .jw-aim:focus-visible { stroke: #fff; stroke-width: .1; }
+.jw-eat { fill: transparent; stroke: #e0250c; stroke-width: .09; outline: none; animation: jw-pulse .7s ease-in-out infinite alternate; } @keyframes jw-pulse { to { stroke-width: .15; } }
+.jw-last { fill: #fff3b0; opacity: .75; }
+.jw-route { fill: none; stroke: #fff; stroke-width: .11; stroke-dasharray: .2 .16; stroke-linecap: round; stroke-linejoin: round; opacity: .95; pointer-events: none; } .jw-route.done { opacity: .55; }
+.jw-gone { pointer-events: none; animation: jw-gone .9s .15s ease-in both; } @keyframes jw-gone { to { opacity: 0; scale: .3; } }
+.jw-icon { display: block; width: 100%; height: auto; }
+.g-pic.mc-board, .g-pic.sk-board { width: 100%; max-width: 260px; height: auto; margin: 0 auto; box-shadow: none; aspect-ratio: auto; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .jw-eat, .jw-gone { animation: none; } .jw-gone { display: none; } }
