@@ -15,6 +15,7 @@ import { MagicGuide, POOL_ART } from "./PoolBar";
 import { ISENG_ART, IsengGuide } from "./ularkartu";
 import { BomGuide } from "./BomGuide";
 import { BohongGuide, PasarGuide, RecehGuide } from "./PasarGuides";
+import { PermataGuide } from "./PermataGuide";
 import { MahjongGuide } from "./Guide";
 import { Dot } from "./KartuMeja";
 import { Modal } from "./Modal";
@@ -68,6 +69,8 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
     { id: "normal", name: "Normal", about: "8 kartu tiap orang, 8 detik untuk menuduh." }, { id: "kilat", name: "Kilat", about: "6 kartu tiap orang, 5 detik untuk menuduh." }] },
   { id: "receh", name: "Kartu Receh", about: "Isi kalimat rumpang dengan kartu paling konyol. Juri memilih tanpa tahu itu punya siapa.", modeLabel: "Target", modes: [
     { id: "5", name: "5 poin", about: "Pas untuk 4-6 orang." }, { id: "3", name: "3 poin", about: "Lebih singkat, cocok kalau pemainnya banyak." }, { id: "8", name: "8 poin", about: "Panjang, untuk yang belum mau tidur." }] },
+  { id: "permata", name: "Juragan Permata", about: "Kumpulkan permata, pekerjakan perajin supaya makin murah, lalu buat perhiasan pesanan.", modeLabel: "Target", modes: [
+    { id: "normal", name: "36 poin", about: "Permainan penuh, kira-kira 25 menit." }, { id: "kilat", name: "20 poin", about: "Lebih singkat, kira-kira 15 menit." }] },
   { id: "poker", name: "Poker", about: "Texas Hold'em, 12 tangan, chip virtual." },
   { id: "werewolf", name: "Werewolf", about: "Ada serigala menyamar jadi warga. Ngobrol, saling tuduh, lalu usir. Moderatornya otomatis." },
   { id: "gambar", name: "Tebak Gambar", about: "Satu orang menggambar, yang lain rebutan menebak." },
@@ -331,6 +334,8 @@ export function GamePicker({ view: real, art = true }: { view: RoomView; art?: b
       {guide && g.id === "receh" && <RecehGuide onClose={() => setGuide(false)} />}
       {g.id === "receh" && <p className="muted bot-note">Paling seru dengan sesama orang. Bot memilih kartunya asal, dan juri bot ikut yang paling banyak ditertawakan.</p>}
       {guide && g.id === "bom" && <BomGuide onClose={() => setGuide(false)} />}
+      {g.id === "permata" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {guide && g.id === "permata" && <PermataGuide onClose={() => setGuide(false)} />}
       {g.id === "rempah" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {(g.id === "truf" || g.id === "empatsatu") && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {guide && g.id === "truf" && <TrufGuide onClose={() => setGuide(false)} />}
