@@ -31,6 +31,7 @@ import { deckOf } from "../../server/src/werewolf-data";
 import { WerewolfGuide } from "./WerewolfGuide";
 import { EmpatSatuGuide, TrufGuide } from "./KartuGuides";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
+import { BalikGuide, LabirinGuide } from "./DuaGuides";
 import { HAP_EVERY, QUEST_POINTS, readRempah, rempahMode, SEND_MAX, SIZE_IDS, SIZES, teamGoal, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { KampungGuide } from "./KampungGuide";
 import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
@@ -103,6 +104,10 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
     { id: "normal", name: "Normal", about: "64 ubin, sekitar 25 menit. Sawah bisa dijaga petani." }, { id: "kilat", name: "Kilat", about: "36 ubin, sekitar 12 menit, tanpa petani. Pas untuk belajar." }] },
   { id: "halma", name: "Halma", about: "Lompat beruntun sampai semua pionmu pindah ke sudut seberang.", modeLabel: "Pion", modes: [
     { id: "6", name: "6 pion", about: "Lebih singkat, kira-kira 25-35 putaran." }, { id: "10", name: "10 pion", about: "Papan penuh, kira-kira 30-45 putaran." }] },
+  { id: "labirin", name: "Pagar Labirin", about: "Balapan ke seberang sambil memasang pagar supaya lawan tersesat memutar.", modeLabel: "Papan", modes: [
+    { id: "normal", name: "Normal", about: "Papan 9×9, 10 pagar tiap orang. Kira-kira 10 menit." }, { id: "kilat", name: "Kilat", about: "Papan 7×7, 7 pagar tiap orang. Kira-kira 5 menit." }] },
+  { id: "balik", name: "Balik Warna", about: "Jepit keping lawan supaya berubah jadi warnamu. Bisa berbalik di langkah terakhir.", modeLabel: "Papan", modes: [
+    { id: "8", name: "8×8", about: "Papan penuh, kira-kira 10 menit." }, { id: "6", name: "6×6", about: "Lebih singkat, kira-kira 5 menit." }] },
 ];
 
 export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
@@ -122,7 +127,7 @@ export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
     return `${g.name} · ${poolName(m)}${m.bestOf > 1 ? ` · Best of ${m.bestOf}` : ""}`;
   }
   if (g.id === "ular") return `${g.name}${(v.game?.kind === "ular" ? v.game.iseng : v.mode === "kartu") ? " · Kartu iseng" : ""}`;
-  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "kampung" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : g.id === v.gameId ? (g.id === "kapal" ? readKapal(v.mode).mode : v.mode) : "";
+  const mode = (v.game?.kind ?? v.gameId) === "juragan" ? "" : v.game?.kind === "xox" ? v.game.mode : v.game?.kind === "kapal" ? v.game.mode : v.game?.kind === "kampung" ? v.game.mode : v.game?.kind === "halma" ? `${v.game.men}` : v.game?.kind === "labirin" ? v.game.mode : v.game?.kind === "balik" ? `${v.game.n}` : v.game?.kind === "truf" || v.game?.kind === "empatsatu" ? `${v.game.rounds}` : g.id === v.gameId ? (g.id === "kapal" ? readKapal(v.mode).mode : v.mode) : "";
   return [g.name, g.modes?.find((m) => m.id === mode)?.name].filter(Boolean).join(" · ");
 };
 
@@ -359,6 +364,9 @@ export function GamePicker({ view: real, art = true }: { view: RoomView; art?: b
       {guide && g.id === "catur" && <CaturGuide onClose={() => setGuide(false)} />}
       {guide && g.id === "kapal" && <KapalGuide onClose={() => setGuide(false)} />}
       {guide && g.id === "halma" && <HalmaGuide men={Number(view.mode) || 6} onClose={() => setGuide(false)} />}
+      {(g.id === "labirin" || g.id === "balik") && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {guide && g.id === "labirin" && <LabirinGuide mode={view.mode} onClose={() => setGuide(false)} />}
+      {guide && g.id === "balik" && <BalikGuide onClose={() => setGuide(false)} />}
       {g.id === "padang" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {guide && g.id === "padang" && <PadangGuide onClose={() => setGuide(false)} />}
       {g.id === "kereta" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}

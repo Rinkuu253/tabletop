@@ -6,6 +6,7 @@ import type { Outfit, Prize } from "./kosmetik-data.js";
 import type { Role } from "./werewolf-data.js";
 import type { Terrain, Units } from "./front-map.js";
 import type { Ship } from "./kapal-map.js";
+import type { Fence } from "./labirin-board.js";
 import type { BomKind } from "./bom-cards.js";
 import type { Man, Part } from "./kampung-tiles.js";
 import type { Bill, Dish, DishCard } from "./padang-cards.js";
@@ -21,7 +22,8 @@ export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "catur" | "kapal" | "halma" | "kampung" | "bom" | "werewolf" | "gambar"
   | "truf" | "empatsatu"
   | "pasar" | "bohong" | "receh"
-  | "padang" | "permata" | "kereta" | "front";
+  | "padang" | "permata" | "kereta" | "front"
+  | "labirin" | "balik";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -919,6 +921,31 @@ export interface HalmaView extends BaseView {
   last: { p: string; pawn: number; path: number[] } | null;
 }
 
+/** Petak, pagar, dan aturannya ada di labirin-board.ts */
+export interface LabirinView extends BaseView {
+  kind: "labirin";
+  mode: string;
+  n: number;
+  /** Urut kursi: pemain pertama menuju baris 0. left = sisa pagar, away = langkah terpendek ke seberang */
+  players: { id: string; pawn: number; left: number; away: number }[];
+  fences: Fence[];
+  /** from = petak asal pion, fence = nomor pagar yang baru dipasang */
+  last: { p: string; from: number | null; fence: number | null } | null;
+}
+
+/** Aturan jepitnya ada di balik-board.ts */
+export interface BalikView extends BaseView {
+  kind: "balik";
+  n: number;
+  ids: string[];
+  /** -1 = kosong, 0 dan 1 = keping pemain menurut ids */
+  cells: number[];
+  score: number[];
+  /** Petak yang boleh diisi pemain yang sedang jalan */
+  legal: number[];
+  last: { p: string; at: number; flipped: number[] } | null;
+}
+
 /** Isi ubin dan hitungan wilayahnya ada di kampung-tiles.ts */
 export interface KampungView extends BaseView {
   kind: "kampung";
@@ -946,7 +973,7 @@ export type GameView =
   | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | CangkulView | RempahView
   | CaturView | KapalView | HalmaView | KampungView | BomView | WerewolfView | GambarView
   | TrufView | EmpatSatuView | PasarView | BohongView | RecehView
-  | PadangView | PermataView | KeretaView | FrontView;
+  | PadangView | PermataView | KeretaView | FrontView | LabirinView | BalikView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {

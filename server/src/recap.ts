@@ -31,7 +31,7 @@ const ROWS: Record<GameId, [string, Count][]> = {
   pool: [["Sodokan", on("shot")], ["Bola masuk", log(/ masukkan (\d+) bola/)], ["Pelanggaran", log(/ pelanggaran:/)]],
   bola: [["Tendangan", on("kick")], ["Gol", log(/ GOL,/)], ["Gol bunuh diri", log(/ bunuh diri/)]],
   catur: [], kapal: [], halma: [], kampung: [],
-  pasar: [], receh: [], padang: [], permata: [], kereta: [], front: [],
+  pasar: [], receh: [], padang: [], permata: [], kereta: [], front: [], labirin: [], balik: [],
   bohong: [["Ketahuan bohong", log(/ ketahuan bohong/)], ["Tuduhan benar", log(/ ketahuan bohong/, "q")], ["Salah tuduh", log(/ salah tuduh/)], ["Kartu diangkut", (e) => (e.t === "bohong" && e.do === "take" ? [e.p, e.n] : null)]],
 };
 /** Skor yang menarik dilihat naik turunnya. low = makin kecil makin bagus */
@@ -42,6 +42,7 @@ const SCORE: Partial<Record<GameId, { label: string; low?: boolean }>> = {
   xox: { label: "Poin" }, rempah: { label: "Poin" }, bola: { label: "Skor" }, pool: { label: "Skor" }, juragan: { label: "Total" },
   catur: { label: "Nilai buah" }, kapal: { label: "Kapal tersisa" }, halma: { label: "Pion sampai" }, kampung: { label: "Poin" },
   pasar: { label: "Lapak lengkap" }, bohong: { label: "Sisa kartu", low: true }, receh: { label: "Poin" }, padang: { label: "Poin" }, permata: { label: "Poin" }, kereta: { label: "Poin" }, front: { label: "Poin wilayah" },
+  labirin: { label: "Sisa jarak", low: true }, balik: { label: "Keping" },
 };
 const MAX_POINTS = 120;
 

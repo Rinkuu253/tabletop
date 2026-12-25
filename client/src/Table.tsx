@@ -19,6 +19,8 @@ import { Modal } from "./Modal";
 import { leave, quit, send } from "./net";
 import { Front } from "./Front";
 import { Halma } from "./Halma";
+import { Balik } from "./Balik";
+import { Labirin } from "./Labirin";
 import { Juragan } from "./Juragan";
 import { Kampung } from "./Kampung";
 import { Kapal } from "./Kapal";
@@ -73,6 +75,8 @@ function Screen({ view }: { view: RoomView }) {
     case "kapal": return <Kapal view={view} game={game} />;
     case "kampung": return <Kampung view={view} game={game} />;
     case "halma": return <Halma view={view} game={game} />;
+    case "labirin": return <Labirin view={view} game={game} />;
+    case "balik": return <Balik view={view} game={game} />;
   }
 }
 

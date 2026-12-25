@@ -1,6 +1,7 @@
 // Daftar game. Menambah game baru = satu class yang memenuhi kontrak Game (game.ts),
 // satu baris di GAMES, dan satu layar di client.
 import type { BotLevel, Levels } from "./bots.js";
+import { Balik } from "./balik.js";
 import { Bola } from "./bola.js";
 import { Blackjack } from "./blackjack.js";
 import { Bohong } from "./bohong.js";
@@ -26,6 +27,7 @@ import { MODES as KAMPUNG_MODES } from "./kampung-tiles.js";
 import { readKapal } from "./kapal-map.js";
 import { Kapal, KAPAL_MODES } from "./kapal.js";
 import { Kereta } from "./kereta.js";
+import { Labirin } from "./labirin.js";
 import { Ludo } from "./ludo.js";
 import { Mahjong } from "./mahjong.js";
 import { Pasar } from "./pasar.js";
@@ -97,6 +99,8 @@ export const GAMES: Record<GameId, Entry> = {
   kapal: { modes: KAPAL_MODES, opener: "menembak duluan", create: (ids, mode, first, rng) => { const k = readKapal(mode); return new Kapal(ids, k.mode, first, rng, k.arms); } },
   kampung: { modes: KAMPUNG_MODES, opener: "jalan duluan", create: (ids, mode, first, rng) => new Kampung(ids, mode, first, rng) },
   halma: { modes: ["6", "10"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Halma(ids, Number(mode) || 6, first, rng) },
+  labirin: { modes: ["normal", "kilat"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Labirin(ids, mode, first, rng) },
+  balik: { modes: ["8", "6"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Balik(ids, mode, first, rng) },
 };
 
 const indexOf = (players: { id: string }[], id: string) => {
@@ -272,4 +276,4 @@ class Capsa implements Game {
 }
 
 /** Semua class game, supaya ronde yang disimpan bisa dibaca lagi (snapshot.ts) */
-export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Kampung, Truf, EmpatSatu, Pasar, Bohong, Receh, Padang, Permata, Kereta, Front];
+export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Kampung, Truf, EmpatSatu, Pasar, Bohong, Receh, Padang, Permata, Kereta, Front, Labirin, Balik];

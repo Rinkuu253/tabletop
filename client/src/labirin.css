@@ -1,0 +1,14 @@
+/* Pagar Labirin. Kerangkanya di Papan.tsx. */
+.pl-room { --room: radial-gradient(ellipse 90% 80% at 40% 45%, #4f8a3a, #2f5f26 65%, #1c3d17); }
+.pl-room .topbar { color: #fff; } .pl-room .topbar .theme:hover { background: rgb(255 255 255 / .16); }
+.pl-board { display: block; width: min(100cqw, 100cqh); aspect-ratio: 1; overflow: visible; touch-action: manipulation; user-select: none; -webkit-user-select: none; } .pl-board.can { cursor: pointer; }
+.pl-board .soil { fill: #6d4420; filter: drop-shadow(0 .12px .14px rgb(0 0 0 / .45)); } .pl-board .bed { fill: #a9cf6c; }
+.pl-board .was { fill: none; stroke: #fff; stroke-width: .05; stroke-dasharray: .12 .1; opacity: .85; }
+.pl-board .aim { outline: none; } .pl-board .aim circle { stroke: #fff; stroke-width: .07; opacity: .85; } .pl-board .aim:focus-visible circle { stroke: #10141c; stroke-width: .12; }
+.pl-man { transition: transform .28s cubic-bezier(.3, .7, .3, 1); } .pl-man .ring { fill: none; stroke: #fff; stroke-width: .06; }
+.pl-new { animation: pl-drop .3s cubic-bezier(.2, 1.5, .4, 1); } @keyframes pl-drop { from { transform: scale(1.5); opacity: 0; } }
+.pl-draft > rect { fill: rgb(255 255 255 / .55); stroke: #fff; stroke-width: .06; } .pl-draft.bad > rect { fill: rgb(217 56 30 / .6); stroke: #d9381e; }
+.pl-unit { font-size: 12px; font-weight: 700; color: var(--muted); }
+.g-pic.pl-board { width: min(100%, 300px); margin-inline: auto; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .pl-new { animation: none; } .pl-man { transition: none; } }
+.portrait.pl-room .pp-actions:empty { display: flex; }

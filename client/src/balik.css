@@ -1,0 +1,13 @@
+/* Balik Warna. Kerangkanya di Papan.tsx. */
+.bw-room { --room: radial-gradient(ellipse 90% 80% at 40% 45%, #2f7f76, #1b544f 65%, #0e3331); }
+.bw-room .topbar { color: #fff; } .bw-room .topbar .theme:hover { background: rgb(255 255 255 / .16); }
+.bw-board { display: block; width: min(100cqw, 100cqh); aspect-ratio: 1; overflow: visible; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.bw-board .bw-frame { fill: #5b2e16; filter: drop-shadow(0 .12px .14px rgb(0 0 0 / .45)); } .bw-board .bw-sq { fill: #efdcb4; }
+.bw-cell { outline: none; } .bw-board.can .bw-cell[tabindex="0"] { cursor: pointer; } .bw-cell:focus-visible .bw-sq { stroke: #10141c; stroke-width: .08; }
+.bw-board .aim { stroke: #5b2e16; stroke-width: .035; opacity: .8; }
+.bw-board .last { fill: none; stroke: #d9381e; stroke-width: .06; }
+.bw-new { animation: bw-drop .28s cubic-bezier(.2, 1.6, .4, 1); } @keyframes bw-drop { from { transform: scale(1.5); opacity: 0; } }
+.bw-flip .old { animation: bw-out .18s ease-in both; } @keyframes bw-out { to { transform: scaleX(0); } }
+.bw-flip .new { animation: bw-in .36s ease-out both; } @keyframes bw-in { 0%, 50% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+.g-pic.bw-board { width: min(100%, 250px); margin-inline: auto; }
+@media (prefers-reduced-motion: reduce) { .bw-new, .bw-flip .old, .bw-flip .new { animation: none; } .bw-flip .old { display: none; } }
