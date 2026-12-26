@@ -51,26 +51,28 @@ export const SIZES: Record<SizeId, Size> = {
     nums: { 2: 2, 3: 4, 4: 5, 5: 6, 6: 5, 8: 5, 9: 6, 10: 5, 11: 4, 12: 3 },
     // Daratan utamanya selalu lebih luas dari peta Sedang (25), dan sisanya minimal tiga pulau untuk misi Penjelajah
     shapes: [{ name: "Empat Saudara", isles: [28, 7, 5, 5] }, { name: "Benua Tengah", isles: [30, 6, 5, 4] }, { name: "Tiga Penjaga", isles: [27, 6, 6, 6] }, { name: "Untaian Panjang", isles: [28, 5, 4, 4, 4] }],
-    stock: { jalur: 24, kampung: 8, bandar: 6 }, decks: 1.5, goals: [14, 11, 18], long: [22, 26], last: 80,
+    stock: { jalur: 24, kampung: 8, bandar: 6 }, decks: 1.5, goals: [14, 11, 18], long: [22, 26, 36, 46], last: 80,
   },
   kerajaan: {
-    name: "Kerajaan", about: "60 petak: daratan paling luas dan pulau paling banyak. Aturannya sama dengan Besar, tapi siapkan waktu yang panjang. Sampai 6 pemain.", seats: 6, cols: 10, rows: 12, per: 12, own: 2, any: 5,
+    name: "Kerajaan", about: "60 petak: daratan paling luas dan pulau paling banyak. Bisa ditambah Keraton, bangunan ketiga. Siapkan waktu yang panjang. Sampai 6 pemain.", seats: 6, cols: 10, rows: 12, per: 12, own: 2, any: 5,
     nums: { 2: 3, 3: 6, 4: 7, 5: 7, 6: 7, 8: 7, 9: 7, 10: 7, 11: 6, 12: 3 },
     // Daratan utamanya selalu lebih luas dari daratan utama Besar
     shapes: [{ name: "Kerajaan Raya", isles: [36, 7, 6, 6, 5] }, { name: "Dua Mahkota", isles: [32, 13, 6, 5, 4] }, { name: "Seribu Pulau", isles: [32, 5, 5, 5, 5, 4, 4] }, { name: "Tiga Kesultanan", isles: [32, 9, 9, 5, 5] }],
-    stock: { jalur: 34, kampung: 11, bandar: 9 }, decks: 2, goals: [20, 15, 26], long: [34, 42], last: 100,
+    stock: { jalur: 34, kampung: 11, bandar: 9 }, decks: 2, goals: [20, 15, 26], long: [34, 42, 56, 70], last: 100,
   },
 };
 export const SIZE_IDS = Object.keys(SIZES) as SizeId[];
 /** Peta kepulauan, jadi ada laut yang bisa dilewati */
 export const hasSea = (size: SizeId) => SIZES[size].shapes[0].isles.length > 1;
-/** Aturan ukuran untuk target ini. Di atas target biasa, buah dan batas putarannya diperbanyak sebanding, supaya targetnya bisa dicapai */
+/** Aturan ukuran untuk target ini. Di atas target biasa, buah dan batas putarannya diperbanyak sebanding, supaya targetnya bisa dicapai. Kartunya dibatasi supaya poinnya tetap datang dari menjelajah */
 export function sizeFor(size: SizeId, goal = 0): Size {
   const z = SIZES[size];
   if (goal <= Math.max(...z.goals)) return z;
   const f = goal / z.goals[0], more = (n: number) => Math.round(n * f);
-  return { ...z, stock: { jalur: more(z.stock.jalur), kampung: more(z.stock.kampung), bandar: more(z.stock.bandar) }, decks: z.decks * f, last: z.last * 3 };
+  return { ...z, stock: { jalur: more(z.stock.jalur), kampung: more(z.stock.kampung), bandar: more(z.stock.bandar) }, decks: z.decks * Math.min(f, 2.2), last: z.last * 3 };
 }
+/** Peta penuh: tidak ada lagi yang bisa dibangun siapa pun. Sekian putaran lagi, poin terbanyak yang menang */
+export const FULL_LAST = 3;
 export const teamGoal = (goal: number, n: number) => Math.round(goal * (n > 2 ? 2.4 : 1.7));
 /** Paling banyak barang yang dikirim ke teman setim dalam satu giliran */
 export const SEND_MAX = 3;
@@ -248,14 +250,17 @@ export function makeOrder(rng: Rng, size: SizeId): Goods {
 
 // ---------- harga dan kartu ----------
 
-export type Build = "jalur" | "kampung" | "bandar" | "kartu";
+export type Build = "jalur" | "kampung" | "bandar" | "kartu" | "keraton";
 /** Urutannya sama dengan GOODS */
 export const COST: Record<Build, Goods> = {
   jalur: [1, 1, 0, 0, 0],
   kampung: [1, 1, 2, 0, 0],
   bandar: [0, 0, 1, 2, 2],
   kartu: [0, 0, 1, 1, 1],
+  keraton: [1, 1, 2, 2, 2],
 };
+/** Keraton: poinnya, paling banyak tiap pemain, dan pulau yang harus sudah ditinggali. Panennya tetap seperti bandar supaya yang unggul tidak makin jauh */
+export const PALACE_POINTS = 3, PALACE_MAX = 2, PALACE_ISLES = 2;
 /** Cara dapat kartu kabar tanpa membeli, beda tiap ukuran peta */
 export type Gift = "kembar" | "bandar" | "pulau" | "pelabuhan";
 export const GIFTS: Record<SizeId, Gift[]> = { kecil: ["kembar"], sedang: ["bandar"], besar: ["bandar", "pulau"], kerajaan: ["bandar", "pulau", "pelabuhan"] };
@@ -366,6 +371,7 @@ export const RULES = {
   misi: { group: "main", name: "Misi rahasia", about: "Tiap pemain dapat satu misi berbeda yang dirahasiakan. Yang menuntaskannya dapat 2 poin." },
   pesanan: { group: "main", name: "Pesanan raja", about: "Ada satu pesanan barang untuk semua orang. Yang duluan menyetor dapat 1 poin." },
   iklim: { group: "main", name: "Empat musim", about: "Semi, panas, gugur, salju. Tiap musim ada barang yang panennya dobel dan ada yang mati, lalu ditutup Panen Akbar: semua petak barang jayanya panen tanpa dadu. Menggantikan peristiwa yang mengatur panen, jadi tidak pernah bertabrakan." },
+  keraton: { group: "main", name: "Keraton", about: `Bandar bisa naik jadi keraton: ${PALACE_POINTS} poin, dan perompak tidak bisa masuk ke petak di sekelilingnya. Panennya tetap 2. Syaratnya sudah tinggal di ${PALACE_ISLES} pulau, dan paling banyak ${PALACE_MAX} tiap pemain.` },
   kabut: { group: "main", name: "Kabut", about: "Petak luar tertutup kabut sampai ada jalur yang sampai ke sana. Yang menyingkapnya dapat 1 barang dari petak itu." },
   capek: { group: "tanah", name: "Petak capek", about: "Petak yang sering panen turun angkanya, yang lama tidak keluar pulih lagi." },
   gunung: { group: "tanah", name: "Gunung meletus", about: "Gunung berasap dulu satu putaran, lalu meletus. Petak di sekitarnya gagal panen, setelah itu angkanya naik." },
@@ -397,7 +403,7 @@ export function ruleText(id: RuleId): { name: string; about: string } {
 }
 /** Semua aturan yang bisa dinyalakan di ukuran ini, dengan urutan tetap */
 export const rulesOf = (size: SizeId): Extra => [
-  ...(Object.keys(RULES) as (keyof typeof RULES)[]).filter((id) => RULES[id].group !== "laut" || hasSea(size)),
+  ...(Object.keys(RULES) as (keyof typeof RULES)[]).filter((id) => RULES[id].group !== "laut" || hasSea(size)).filter((id) => id !== "keraton" || size === "kerajaan"),
   ...(Object.keys(CARDS) as CardId[]).filter((c) => CARDS[c].more && (!CARDS[c].sizes || CARDS[c].sizes!.includes(size))),
   ...HAP_POOL[size],
 ];

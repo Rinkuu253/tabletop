@@ -627,7 +627,7 @@ export interface RempahView extends BaseView {
   /** Petak yang ditempati perompak, -1 = belum datang */
   pirate: number;
   deck: number;
-  towns: { v: number; p: string; big: boolean }[];
+  towns: { v: number; p: string; big: boolean; /** Sudah jadi keraton */ top: boolean }[];
   routes: { e: number; p: string }[];
   /** points tanpa kartu pusaka, kecuali permainannya sudah selesai */
   players: { id: string; goods: number; coins: number; fish: number; cards: number; guards: number; points: number; bonus: number; length: number; longest: boolean; admiral: boolean; /** Misinya, terbuka begitu tuntas atau permainan selesai */ quest: { id: QuestId; done: boolean } | null; /** Banyaknya barang yang masih harus dibuang */ owes: number; /** Gudang Rahasia sedang berlaku */ safe: boolean }[];
@@ -640,6 +640,8 @@ export interface RempahView extends BaseView {
   dry: number[];
   /** Empat musim, null kalau tidak menyala */
   season: Season | null;
+  /** Peta penuh: sisa putaran sebelum poin terbanyak menang, 0 = belum penuh */
+  full: number;
   /** Tanah hidup */
   land: Omit<Land, "idle"> | null;
   /** Demam rempah: barangnya, sisa putarannya, dan yang sudah dijual tiap pemain */
@@ -655,7 +657,7 @@ export interface RempahView extends BaseView {
   /** Berapa barang sejenis untuk 1 barang lain di pasar */
   rates: Goods;
   /** Tempat yang sah, walau barangnya belum cukup */
-  spots: { town: number[]; city: number[]; route: number[]; /** Petakku yang bisa dipanen lagi pakai ikan */ feast: number[]; /** Petak yang boleh kupilih untuk pupuk atau sengketa */ tend: number[]; /** Petak tujuan mengusir tikus */ rat: number[]; expedition: number[] };
+  spots: { town: number[]; city: number[]; /** Bandar yang boleh naik jadi keraton */ palace: number[]; route: number[]; /** Petakku yang bisa dipanen lagi pakai ikan */ feast: number[]; /** Petak yang boleh kupilih untuk pupuk atau sengketa */ tend: number[]; /** Petak tujuan mengusir tikus */ rat: number[]; expedition: number[] };
   /** Sisa jalur gratis dari kartu Mandor Jalan */
   free: number;
   can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean; /** Mengirim barang ke teman setim */ /** Musyawarah bisa diisi sekarang */ pick: boolean; send: boolean };

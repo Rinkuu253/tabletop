@@ -214,3 +214,6 @@
 
 /* Pengaturan "Gerakan latar: Diam" */
 [data-diam] :is(.rp-weather, .rp-langit) i { display: none; } [data-diam] .rempah :is(.rp-weather, .rp-at i, .rp-water, .rp-water *, .rp-home *, .rp-tense, .rp-world), [data-diam] .rempah :is(.rp-weather, .rp-water)::after, [data-diam] .rempah .rp-water::before { animation: none !important; }
+
+/* Keraton */
+.rp-town .gold { fill: #ffd34d; } .rp-order.palace.lack { opacity: .72; border-style: dashed; }

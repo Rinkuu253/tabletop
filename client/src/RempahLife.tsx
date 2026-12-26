@@ -135,9 +135,9 @@ function Critters({ view, map, u, asleep }: { view: Box; map: RempahMap; u: numb
 function Banners({ view, game, u, seatOf, nameOf }: { view: Box; game: RempahView; u: number; seatOf: (id: string) => number; nameOf: (id: string) => string }) {
   const { verts } = gridOf(game.map.size);
   const known = useRef<Set<string> | null>(null), count = useRef(0);
-  const [list, setList] = useState<{ n: number; v: number; p: string; big: boolean }[]>([]);
+  const [list, setList] = useState<{ n: number; v: number; p: string; big: boolean; top: boolean }[]>([]);
   useEffect(() => {
-    const keys = game.towns.map((t) => `${t.v}${t.big}`), old = known.current;
+    const keys = game.towns.map((t) => `${t.v}${t.big}${t.top}`), old = known.current;
     known.current = new Set(keys);
     if (!old) return;
     const fresh = game.towns.filter((_, i) => !old.has(keys[i])).map((t) => ({ ...t, n: ++count.current }));
@@ -145,8 +145,8 @@ function Banners({ view, game, u, seatOf, nameOf }: { view: Box; game: RempahVie
     setList((x) => [...x.slice(-3), ...fresh]);
     const last = count.current;
     setTimeout(() => setList((x) => x.filter((b) => b.n > last)), 2000);
-  }, [game.towns.map((t) => `${t.v}${t.big}`).join()]);
-  return <>{list.map((b) => <div key={b.n} className="rp-banner" style={{ left: (verts[b.v].x - view.x) * u, top: (verts[b.v].y - view.y) * u, "--pc": `var(--s${seatOf(b.p)})`, "--u": `${u}px` } as CSSProperties}><i /><b>{nameOf(b.p)}{b.big ? ": bandar!" : ""}</b></div>)}</>;
+  }, [game.towns.map((t) => `${t.v}${t.big}${t.top}`).join()]);
+  return <>{list.map((b) => <div key={b.n} className="rp-banner" style={{ left: (verts[b.v].x - view.x) * u, top: (verts[b.v].y - view.y) * u, "--pc": `var(--s${seatOf(b.p)})`, "--u": `${u}px` } as CSSProperties}><i /><b>{nameOf(b.p)}{b.top ? ": keraton!" : b.big ? ": bandar!" : ""}</b></div>)}</>;
 }
 
 /** Keterangan waktu di pojok papan */

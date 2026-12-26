@@ -6,7 +6,7 @@ import { KRAKEN_POINTS } from "../../server/src/rempah-laut";
 import { SeasonPic, seasonNews, YEAR_ART } from "./RempahMusim";
 import { Modal } from "./Modal";
 import { act } from "./net";
-import { FogTile, GoodIcon, Pile } from "./rempahart";
+import { FogTile, GoodIcon, Pile, Town } from "./rempahart";
 import { nameIn, useNewEvents } from "./parts";
 import { LAND_ART, LandPic } from "./RempahDarat";
 import { FEVER_MIN, HOARD } from "../../server/src/rempah-darat";
@@ -83,6 +83,7 @@ const RULE_ART: Record<keyof typeof RULES, { tint: string; art: ReactNode }> = {
   misi: { tint: "#fbe6bd", art: <><path d="M12 8h26v28c0 4-2 6-5 6H12z" fill="#fff3d0" {...INK} /><path d="M12 42c-4 0-6-2-6-6h22c0 4 2 6 5 6zM12 8c-3 0-5 2-5 5h5" fill="#e6cf97" {...INK} /><path d="M18 16h13M18 22h13" fill="none" {...INK} /><circle cx="36" cy="33" r="7" fill="#d9412f" {...INK} /><path d="M33 33l2.200 2.200L39 31" fill="none" {...INK} stroke="#fff" strokeWidth="2.400" /></> },
   pesanan: { tint: "#f6dfe0", art: ROYAL },
   iklim: { tint: "#fff1c9", art: YEAR_ART },
+  keraton: { tint: "#fbe6bd", art: <g transform="translate(24 30) scale(31)" fill="#d9412f"><Town x={0} y={0} seat={0} top /></g> },
   kabut: { tint: "#cfe0e8", art: <g transform="translate(24 24) scale(21)" strokeWidth=".08"><FogTile x={0} y={0} /></g> },
   capek: { tint: "#f6dcc4", art: LAND_ART.capek },
   gunung: { tint: "#f6dcc4", art: LAND_ART.gunung },
@@ -162,6 +163,7 @@ export function KabarSheet({ view, game, onClose }: { view: RoomView; game: Remp
 export function KabarSplash({ view, game, busy, close }: { view: RoomView; game: RempahView; busy: boolean; close: { p: string; left: number; seat: number }[] }) {
   const [list, setList] = useState<{ key: string; pic: ReactNode; tag: string; title: string; about: string; seat?: number; rare?: string }[]>([]);
   const all = [
+    ...(game.full && !game.winner ? [{ key: `penuh${game.full}`, pic: <Flag />, tag: "Peta sudah penuh", title: game.full > 1 ? `${game.full} putaran lagi selesai` : "Putaran terakhir!", about: "Tidak ada lagi yang bisa dibangun. Poin terbanyak yang menang." }] : []),
     ...(game.season && game.round ? [{ key: `musim${game.round + game.season.left}`, pic: <SeasonPic id={game.season.id} />, tag: "Musim berganti", title: `Musim ${SEASONS[game.season.id].name.toLowerCase()}`, about: seasonNews(game.season.id, game.map.size) }, ...(game.season.left === 1 ? [{ key: `akbar${game.round}`, pic: <SeasonPic id={game.season.id} />, tag: `Penutup musim ${SEASONS[game.season.id].name.toLowerCase()}`, title: "Panen Akbar!", about: `Semua petak ${SEASONS[game.season.id].double.map((g) => GOODS[g].toLowerCase()).join(" dan ")} panen tanpa dadu. Putaran depan musim ${SEASONS[game.season.next].name.toLowerCase()}.` }] : [])] : []),
     ...(game.next ? [{ key: `next${game.round}`, pic: <Pic hap={game.next.id} />, tag: `Putaran depan, ${RARITY[HAPS[game.next.id].rarity].name.toLowerCase()}`, title: hapName(game.next), about: hapAbout(game.next) }] : []),
     ...(game.now ? [{ key: `now${game.round}`, pic: <Pic hap={game.now.id} />, tag: "Mulai sekarang", title: hapName(game.now), about: hapAbout(game.now) }] : []),
