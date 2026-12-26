@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Rempah } from "../src/rempah.js";
 import { GAMES, hasMode } from "../src/games.js";
-import { GROUPS, groupOf, isHap, isRempah, PRICE_MAX, PRICE_MIN, RULES, rulesOf, ruleText, sellPrice, chance, coinPrice, COST, costOf, faults, GOODS, gridOf, GIFTS, HAP_POOL, cardCount, hapChance, sizeFor, fogOf, makeOrder, ORDER_LAST, ORDER_SIZE, PLAIN, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total, barren, poorer, richer, shifted, hasSea, type Extra, type SizeId } from "../src/rempah-map.js";
+import { drawable, GROUPS, HOLD, groupOf, isHap, isRempah, PRICE_MAX, PRICE_MIN, RULES, rulesOf, ruleText, sellPrice, chance, coinPrice, COST, costOf, faults, GOODS, gridOf, GIFTS, HAP_POOL, cardCount, hapChance, sizeFor, fogOf, makeOrder, ORDER_LAST, ORDER_SIZE, PLAIN, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total, barren, poorer, richer, shifted, hasSea, type Extra, type SizeId } from "../src/rempah-map.js";
 import { encode, stale } from "../src/snapshot.js";
 import { idleOf } from "../src/rempah-darat.js";
 import { makeOcean, routeCost } from "../src/rempah-laut.js";
@@ -293,7 +293,7 @@ describe("jalur rempah", () => {
     expect(hapChance("hujan", HAP_POOL.kerajaan)).toBeCloseTo(hapChance("badai", HAP_POOL.kerajaan) * 4);
     // Undiannya mengikuti bobot, dan tidak pernah sama dua kali berturut-turut
     const g: any = new Rempah(["a", "b"], 99, 0, seeded(2), "kerajaan", HAP_POOL.kerajaan), n: Record<string, number> = {};
-    for (let i = 0, was = ""; i < 4000; i++) { const id = g.draw(); expect(id).not.toBe(was); was = g.last = id; n[id] = (n[id] ?? 0) + 1; }
+    for (let i = 0, was = ""; i < 4000; i++) { const id = g.draw(); expect(id).not.toBe(was); was = id; g.past.unshift(id); n[id] = (n[id] ?? 0) + 1; }
     expect(n.hujan).toBeGreaterThan(n.badai * 2);
   });
   it("mode normal: kartu dasar saja dan tanpa kartu gratis", () => {
@@ -628,8 +628,35 @@ describe("jalur rempah: tanah, pasar, dan peristiwa pilihan", () => {
     expect([g.map.num[c], g.view("a").land!.wear[c]]).toEqual([8, 2]);
     throwAt(g, 8);
     expect([g.map.num[c], g.view("a").land!.wear[c]]).toEqual([9, 0]);
-    g["land"]!.idle[c] = idleOf(3, "sedang") - 1; g.round = 1; g["quake"]([]);
-    expect(g.map.num[c]).toBe(8);
+    // Baru turun, jadi belum boleh dibalik; setelah HOLD putaran pulih, paling tinggi satu tingkat di atas angka awal
+    const was = g.round, rest = (round: number) => { g["land"]!.idle[c] = idleOf(3, "sedang") - 1; g.round = round; g["quake"]([]); return g.map.num[c]; };
+    g["origin"][c] = 10; g["land"]!.volcano = null;
+    g["land"]!.rat = -1;
+    expect(rest(was + 1)).toBe(9);
+    g["origin"][c] = 9;
+    expect(rest(was + HOLD)).toBe(8);
+    g["origin"][c] = 12; g.map = { ...g.map, num: g.map.num.map((n, i) => (i === c ? 11 : n)) };
+    expect(rest(was + HOLD * 2)).toBe(11);
+  });
+  it("peristiwa tidak menghapus perubahan yang baru, tapi pilihan pemain selalu jadi", () => {
+    const g = at([]), c = own(g, 0)[0], up = (n: number, i: number) => (i === c ? richer(n) : n), down = (n: number, i: number) => (i === c ? poorer(n) : n);
+    g.map = { ...g.map, num: g.map.num.map((n, i) => (i === c ? 9 : n)) }; g.round = 3;
+    g["renumber"]("atas", up); expect(g.map.num[c]).toBe(8);
+    g.round = 3 + HOLD - 1; g["renumber"]("putar", down); expect(g.map.num[c]).toBe(8);
+    g["renumber"]("sengketa", down, true); expect(g.map.num[c]).toBe(9);
+    g["renumber"]("gunung", up); expect(g.map.num[c]).toBe(9);
+    g.round += HOLD; g["renumber"]("gunung", up); expect(g.map.num[c]).toBe(8);
+  });
+  it("undian peristiwa menunggu separuh yang menyala, dan yang berlawanan tidak berurutan", () => {
+    expect(drawable(["pupuk"], ["pupuk"])).toEqual(["pupuk"]);
+    expect(drawable(["pupuk", "sengketa"], ["pupuk"])).toEqual(["sengketa"]);
+    expect(drawable(["pupuk", "sengketa", "atas", "putar"], ["pupuk", "atas", "sengketa"])).toEqual(["putar"]);
+  });
+  it("ronde yang tersimpan sebelum ada penahan petak tetap jalan", () => {
+    const g = at(["capek", "atas"]) as unknown as Record<string, unknown>;
+    for (const k of ["past", "lastGood", "moved", "origin"]) delete g[k];
+    (g as unknown as Rempah).mend();
+    expect([g.past, g.lastGood, g.moved, g.origin]).toEqual([[], -1, [], (g as unknown as Rempah).map.num]);
   });
   it("gunung berasap, meletus, lalu menyuburkan", () => {
     const g = at(["capek", "gunung", "tikus"]); g["rng"] = seeded(5); g.round = 3; g["quake"]([]);

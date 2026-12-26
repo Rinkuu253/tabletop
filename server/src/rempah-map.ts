@@ -330,6 +330,15 @@ export const HAP_POOL: Record<SizeId, HapId[]> = {
   besar: ["musim", "kemarau", "badai", "patroli", "saudagar", "festival", "wabah", "obral", "putar", "atas", "bawah", "pupuk", "sengketa", "musyawarah", "rotasi", "lelang", "taruhan"],
   kerajaan: HAP_IDS.filter((id) => id !== "pasar"),
 };
+/** Petak yang baru naik tidak bisa diturunkan hal lain selama sekian putaran, dan sebaliknya. Tanpa ini banyak perubahan cuma saling menghapus */
+export const HOLD = 6;
+/** Pasangan yang efeknya berlawanan tidak keluar berurutan */
+const AGAINST: [HapId, HapId][] = [["musim", "kemarau"], ["pupuk", "sengketa"], ["rezeki", "wabah"], ["hujan", "wereng"], ["festival", "lelah"]];
+/** Kejadian yang boleh diundi sekarang, menurut yang sudah lewat (terbaru di depan): separuh kumpulannya harus lewat dulu sebelum satu kejadian berulang */
+export function drawable(pool: HapId[], past: HapId[]): HapId[] {
+  const wait = past.slice(0, Math.floor(pool.length / 2)), rest = pool.filter((id) => !wait.includes(id)), calm = rest.filter((id) => !AGAINST.some((x) => x.includes(id) && x.includes(past[0])));
+  return calm.length ? calm : rest;
+}
 /** Peluang kejadian ini di antara yang menyala, 0-1 */
 export const hapChance = (id: HapId, pool: HapId[]) => RARITY[HAPS[id].rarity].weight / pool.reduce((a, x) => a + RARITY[HAPS[x].rarity].weight, 0);
 /** Peluang satu kartu dari tumpukan penuh, 0-1 */
@@ -359,7 +368,7 @@ export const RULES = {
   misi: { group: "main", name: "Misi rahasia", about: "Tiap pemain dapat satu misi berbeda yang dirahasiakan. Yang menuntaskannya dapat 2 poin." },
   pesanan: { group: "main", name: "Pesanan raja", about: "Ada satu pesanan barang untuk semua orang. Yang duluan menyetor dapat 1 poin." },
   kabut: { group: "main", name: "Kabut", about: "Petak luar tertutup kabut sampai ada jalur yang sampai ke sana. Yang menyingkapnya dapat 1 barang dari petak itu." },
-  capek: { group: "tanah", name: "Petak capek", about: "Petak yang sering panen turun angkanya, yang lama tidak keluar naik lagi." },
+  capek: { group: "tanah", name: "Petak capek", about: "Petak yang sering panen turun angkanya, yang lama tidak keluar pulih lagi." },
   gunung: { group: "tanah", name: "Gunung meletus", about: "Gunung berasap dulu satu putaran, lalu meletus. Petak di sekitarnya gagal panen, setelah itu angkanya naik." },
   tikus: { group: "tanah", name: "Tikus", about: "Petak yang didatangi tidak panen. Bisa diusir ke petak sebelah, ongkosnya 1 padi." },
   harga: { group: "pasar", name: "Pasar hidup", about: "Tiap barang punya harga koin. Naik kalau dibeli, turun kalau dijual, dan semua pemain memengaruhi harga yang sama." },
