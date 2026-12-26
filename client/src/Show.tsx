@@ -55,6 +55,7 @@ const NOISE: Partial<Record<GameEvent["t"], SoundId>> = { roll: "dice", die: "di
 const BOM_NOISE: Record<Extract<GameEvent, { t: "bom" }>["do"], SoundId> = { play: "card", retur: "shout", open: "flip", tick: "tick", safe: "build", hide: "card", boom: "boom", take: "flip", mix: "dice", event: "news" };
 const PASAR_NOISE: Record<Extract<GameEvent, { t: "pasar" }>["do"], SoundId | undefined> = { draw: "card", put: "card", bank: "coin", use: "flip", ogah: undefined, pay: "coin" };
 const PERMATA_NOISE: Record<Extract<GameEvent, { t: "permata" }>["do"], SoundId | undefined> = { take: "coin", buy: "build", drop: "card", order: undefined };
+const DESA_NOISE: Record<Extract<GameEvent, { t: "desa" }>["do"], SoundId> = { go: "coin", build: "build", night: "news", open: "flip" };
 const KERETA_NOISE: Record<Extract<GameEvent, { t: "kereta" }>["do"], SoundId> = { take: "card", deck: "card", rute: "flip", build: "build", order: "coin" };
 const BOHONG_NOISE: Record<Extract<GameEvent, { t: "bohong" }>["do"], SoundId> = { play: "card", open: "flip", take: "dice", clear: "flip" };
 const soundOf = (e: GameEvent, view: RoomView): SoundId | undefined => {
@@ -66,6 +67,7 @@ const soundOf = (e: GameEvent, view: RoomView): SoundId | undefined => {
   if (e.t === "pasar") return PASAR_NOISE[e.do];
   if (e.t === "duel") return e.do === "reveal" ? "hit" : "flip";
   if (e.t === "permata") return PERMATA_NOISE[e.do];
+  if (e.t === "desa") return DESA_NOISE[e.do];
   if (e.t === "kereta") return KERETA_NOISE[e.do];
   if (e.t === "bohong") return BOHONG_NOISE[e.do];
   if (e.t === "receh") return e.do === "pick" ? "news" : "flip";

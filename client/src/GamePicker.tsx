@@ -17,6 +17,7 @@ import { ISENG_ART, IsengGuide } from "./ularkartu";
 import { BomGuide } from "./BomGuide";
 import { BohongGuide, PasarGuide, RecehGuide } from "./PasarGuides";
 import { PermataGuide } from "./PermataGuide";
+import { NelayanGuide } from "./NelayanGuide";
 import { DuelGuide } from "./DuelGuide";
 import { KeretaGuide } from "./KeretaGuide";
 import { FrontGuide } from "./FrontGuide";
@@ -83,6 +84,8 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
     { id: "3", name: "3 babak", about: "Permainan penuh, kira-kira 10 menit." }, { id: "2", name: "2 babak", about: "Lebih singkat, kira-kira 6 menit." }] },
   { id: "permata", name: "Juragan Permata", about: "Kumpulkan permata, pekerjakan perajin supaya makin murah, lalu buat perhiasan pesanan.", modeLabel: "Target", modes: [
     { id: "normal", name: "36 poin", about: "Permainan penuh, kira-kira 25 menit." }, { id: "kilat", name: "20 poin", about: "Lebih singkat, kira-kira 15 menit." }] },
+  { id: "nelayan", name: "Desa Nelayan", about: "Kirim warga melaut, menebang, atau ke pasar, lalu bangun desamu. Tanpa dadu, yang ada rebutan tempat.", modeLabel: "Lama main", modes: [
+    { id: "normal", name: "8 putaran", about: "Permainan penuh, kira-kira 20 menit." }, { id: "kilat", name: "6 putaran", about: "Lebih singkat, kira-kira 15 menit." }] },
   { id: "kereta", name: "Kereta Nusantara", about: "Kumpulkan muatan, bangun jalur antar kota, dan sambungkan rute rahasiamu sebelum relnya habis.", modeLabel: "Lama main", modes: [
     { id: "normal", name: "Normal", about: "Rel penuh, kira-kira 30 menit." }, { id: "kilat", name: "Kilat", about: "Rel dan pesanan lebih sedikit, kira-kira 20 menit." }] },
   { id: "front", name: "Garis Depan", about: "Perang besar enam negara di peta raksasa. Semua menyusun perintah bersamaan, lalu dibuka serentak. 2-4 jam, kursi kosong diisi bot.", modeLabel: "Lama main", modes: [
@@ -393,6 +396,8 @@ export function GamePicker({ view: real, art = true }: { view: RoomView; art?: b
       {guide && g.id === "balik" && <BalikGuide onClose={() => setGuide(false)} />}
       {g.id === "padang" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {guide && g.id === "padang" && <PadangGuide onClose={() => setGuide(false)} />}
+      {g.id === "nelayan" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {guide && g.id === "nelayan" && <NelayanGuide mode={view.mode} onClose={() => setGuide(false)} />}
       {g.id === "kereta" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {guide && g.id === "kereta" && <KeretaGuide onClose={() => setGuide(false)} />}
       {g.id === "front" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}

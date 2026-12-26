@@ -16,6 +16,7 @@ import { KeretaTile } from "./keretaart";
 import { FrontTile } from "./frontart";
 import { PasarTile } from "./pasarart";
 import { PermataTile } from "./permataart";
+import { NelayanTile } from "./nelayanart";
 import { DuelTile } from "./duelart";
 import { BohongTile, RecehTile } from "./bohongart";
 
@@ -470,6 +471,7 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   padang: { g: "#f4b82e", room: "#a92318", b: "#6b120a", t: "#fff", Draw: PadangTile },
   duel: { g: "#f6b23c", room: "#5a2a1d", b: "#7d1f12", t: "#fff", Draw: DuelTile },
   permata: { g: "#5a3222", room: "#5e1024", b: "#f2c14e", t: INK, Draw: PermataTile },
+  nelayan: { g: "#ffd9a0", room: "#0f4a5a", b: "#0f4a5a", t: "#fff", Draw: NelayanTile },
   kereta: { g: "#ff9d4d", room: "#15372f", b: "#15372f", t: "#fff", Draw: KeretaTile },
   front: { g: "#6f7a45", room: "#232a1c", b: "#232a1c", t: "#fff", Draw: FrontTile },
   poker: { g: "#7d1733", b: "#4b0a1c", t: "#fff", Draw: Poker },

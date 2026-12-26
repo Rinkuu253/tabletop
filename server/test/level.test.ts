@@ -26,7 +26,8 @@ describe("bot yang membayangkan permainan tidak mengintip", () => {
       if (who.some((p) => p !== a && JSON.stringify(twin.view(p)) !== JSON.stringify(g.view(p)))) changed++;
       g.bot(a);
     }
-    if (id !== "ludo") expect(changed).toBeGreaterThan(5);
+    // Di Ludo dan Desa Nelayan tidak ada yang disembunyikan dari tampilan siapa pun: yang ditebak cuma dadu atau tempat yang belum dibuka
+    if (id !== "ludo" && id !== "nelayan") expect(changed).toBeGreaterThan(5);
   }, 60_000);
 });
 

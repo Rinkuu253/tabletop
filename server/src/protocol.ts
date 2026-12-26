@@ -14,6 +14,7 @@ import type { Bill, Dish, DishCard } from "./padang-cards.js";
 import type { GoodsId, PasarAct, PasarCard, Stall } from "./pasar-cards.js";
 import type { SchoolId } from "./duel-cards.js";
 import type { Perk, Pile } from "./permata-cards.js";
+import type { BuildId, Haul, PlaceId } from "./nelayan-data.js";
 import type { Bekal } from "./bohong-cards.js";
 import type { CardId, Extra, Goods, Hap, QuestId, RempahMap, Season } from "./rempah-map.js";
 import type { Ocean } from "./rempah-laut.js";
@@ -28,7 +29,7 @@ export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "truf" | "empatsatu"
   | "pasar" | "bohong" | "receh"
   | "padang" | "permata" | "kereta" | "front"
-  | "macanan" | "surakarta" | "gundu" | "labirin" | "balik" | "duel";
+  | "macanan" | "surakarta" | "gundu" | "labirin" | "balik" | "duel" | "nelayan";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -141,6 +142,8 @@ export type GameEvent =
   /** Juragan Permata. at = nomor nampan atau pesanan, card = kartu yang dibeli, gems = butir yang berpindah */
   /** Duel Pendekar: dek sudah siap, atau kedua jurus dibuka */
   | { t: "duel"; do: "start" | "reveal" }
+  /** Desa Nelayan. gain = barang dan koin yang didapat (minus = dibayar); at = tempatnya */
+  | { t: "desa"; do: "go" | "build" | "night" | "open"; p: string; at: PlaceId | null; gain: Haul }
   | { t: "permata"; do: "take" | "buy" | "drop" | "order"; p: string; at: number; card: number; gems: Pile }
   /** Bohong Dong. n = banyaknya kartu; isinya tidak pernah ikut */
   | { t: "bohong"; do: "play" | "open" | "take" | "clear"; p: string; n: number }
@@ -857,6 +860,20 @@ export interface PermataView extends BaseView {
   players: { id: string; gems: Pile; cut: Pile; perks: Perk[]; types: Pile; crew: number; cards: number[]; points: number; secret: number | null; paid: boolean }[];
 }
 
+/** Tempat dan bangunannya ada di nelayan-data.ts */
+export interface NelayanView extends BaseView {
+  kind: "nelayan";
+  round: number;
+  rounds: number;
+  /** Tempat yang sudah dibuka, urut dibukanya; pile = tambahan karena dibiarkan */
+  spots: { id: PlaceId; taken: string[]; pile: Haul }[];
+  /** Tempat yang masih tertutup */
+  closed: number;
+  players: { id: string; goods: [number, number, number]; coin: number; built: BuildId[]; first: BuildId[]; free: number; men: number; feasts: number; hungry: number; points: number }[];
+  /** Makan malam terakhir */
+  night: { round: number; list: { p: string; ikan: number; padi: number; short: number; coin: number }[] } | null;
+}
+
 export interface BekalCard { id: string; kind: Bekal }
 export interface BohongView extends BaseView {
   kind: "bohong";
@@ -1082,7 +1099,7 @@ export type GameView =
   | CaturView | KapalView | HalmaView | KampungView | BomView | WerewolfView | GambarView
   | TrufView | EmpatSatuView | PasarView | BohongView | RecehView
   | PadangView | PermataView | KeretaView | FrontView
-  | MacananView | SurakartaView | LabirinView | BalikView | DuelView;
+  | MacananView | SurakartaView | LabirinView | BalikView | DuelView | NelayanView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {

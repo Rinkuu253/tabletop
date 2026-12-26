@@ -38,6 +38,7 @@ function why(view: RoomView, game: GameView): string {
   if (game.kind === "pasar") return `${game.goal} lapak lengkap duluan, di putaran ke-${game.round}.`;
   if (game.kind === "duel") return game.winner === "draw" ? "Keduanya tumbang bersamaan." : `Selesai di babak ke-${game.round}.`;
   if (game.kind === "permata") return `Poin terbanyak setelah ${game.round} putaran.`;
+  if (game.kind === "nelayan") return `Desanya paling maju setelah ${game.round} putaran.`;
   if (game.kind === "front") return `Poin wilayahnya paling banyak di giliran ke-${game.round}.`;
   if (game.kind === "kereta") return `Poinnya paling banyak setelah ${game.round} putaran.`;
   if (game.kind === "bola") return game.bestOf > 1 ? `Menang ${Math.max(...game.sets)} babak.` : `Skor akhir ${[...game.score].sort((a, b) => b - a).join("-")}.`;
