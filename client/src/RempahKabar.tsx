@@ -8,7 +8,7 @@ import { act } from "./net";
 import { FogTile, GoodIcon, Pile } from "./rempahart";
 import { nameIn, useNewEvents } from "./parts";
 import { LAND_ART, LandPic } from "./RempahDarat";
-import { FEVER_MIN } from "../../server/src/rempah-darat";
+import { FEVER_MIN, HOARD } from "../../server/src/rempah-darat";
 import { SEA_ART, SeaPic } from "./RempahLaut";
 import { play } from "./sound";
 
@@ -25,7 +25,6 @@ const HAP_ART: Record<HapId, ReactNode> = {
   musyawarah: <><path d="M4 7h26v17H16l-7 7v-7H4z" fill="#fff" {...INK} /><path d="M22 20h22v15h-4v7l-7-7H22z" fill="#ffd34d" {...INK} /><path d="M10 15l4 4 8-8M28 27l3 3 7-7" fill="none" {...INK} stroke="#2f9a57" strokeWidth="3.200" /></>,
   rotasi: <><Num x={13} y={14} n={4} /><Num x={35} y={34} n={6} red /><path d="M27 10c8 0 11 4 11 11M21 38c-8 0-11-4-11-11" fill="none" {...INK} stroke="#2f9a57" strokeWidth="3.800" /><path d="M33 17l5 5 5-5M5 31l5-5 5 5" fill="none" {...INK} stroke="#2f9a57" strokeWidth="3.400" /></>,
   lelang: <><path d="M20 5l14 14-7 7-14-14z" fill="#a4682f" {...INK} /><path d="M24 19L6 37" {...INK} strokeWidth="6" /><path d="M24 19L6 37" stroke="#c4843f" strokeWidth="3" strokeLinecap="round" /><path d="M24 38h20v6H24z" fill="#8a5427" {...INK} /><path d="M17 8l-7 7M37 22l-7 7" {...INK} strokeWidth="3.400" /></>,
-  taruhan: <><rect x="5" y="8" width="24" height="24" rx="6" fill="#fff" {...INK} /><circle cx="12" cy="15" r="2.400" /><circle cx="22" cy="25" r="2.400" /><circle cx="17" cy="20" r="2.400" /><circle cx="34" cy="34" r="10" fill="#f2b92e" {...INK} /><path d="M31.500 31.500h5v5h-5z" fill="#8a5a10" {...INK} /></>,
   wereng: <><path d="M10 45V18M10 26c-5 0-7-3-7-8M10 30c5 0 7-3 7-8" fill="none" {...INK} stroke="#a08a3c" strokeWidth="3.600" /><ellipse cx="31" cy="26" rx="8" ry="12" fill="#7fae5b" {...INK} /><path d="M31 15v23M23 21l-6-5M23 28h-6M24 34l-5 5M39 21l6-5M39 28h6M38 34l5 5" fill="none" {...INK} /><circle cx="31" cy="12" r="5" fill="#4d7a3a" {...INK} /></>,
   lelah: <><path d="M3 32c8-6 34-6 42 0v12H3z" fill="#b98a5a" {...INK} /><path d="M12 44l4-7-3-5M32 44l-3-6 5-6" fill="none" {...INK} /><Num x={16} y={19} n={8} red /><path d="M29 6h8l-8 9h8M39 15h5l-5 6h5" fill="none" {...INK} stroke="#2f6fd0" strokeWidth="2.800" /></>,
   musim: <><path d="M24 44V20M24 34c-7 0-11-4-11-10 7 0 11 4 11 10zM24 34c7 0 11-4 11-10-7 0-11 4-11 10z" fill="#5fa04a" {...INK} /><circle cx="24" cy="12" r="7" fill="#ffd34d" {...INK} /><path d="M10 7v8M6 11h8M39 5v8M35 9h8" fill="none" {...INK} strokeWidth="2.600" /></>,
@@ -36,7 +35,6 @@ const HAP_ART: Record<HapId, ReactNode> = {
   patroli: <><path d="M5 31h38l-6 12H11z" fill="#8a5427" {...INK} /><path d="M24 31V4" {...INK} /><path d="M26 6c10 4 13 12 12 21H26zM22 11c-7 3-10 9-10 16h10z" fill="#fff" {...INK} /><path d="M31 15v9M27.500 19.500h7" {...INK} stroke="#2f6fd0" strokeWidth="2.800" /></>,
   saudagar: <><path d="M9 18h30l3 26H6z" fill="#7a5cc9" {...INK} /><path d="M16 22v-7a8 8 0 0 1 16 0v7" fill="none" {...INK} strokeWidth="2.400" /><circle cx="24" cy="32" r="8" fill="#f2b92e" {...INK} /><path d="M21.500 29.500h5v5h-5z" fill="#7a5cc9" {...INK} /></>,
   rezeki: <><path d="M8 22h32v22H8z" fill="#d9412f" {...INK} /><path d="M5 15h38v8H5z" fill="#f2b92e" {...INK} /><path d="M24 15v29M24 15c-10-2-12-12-4-11 4 1 4 7 4 11zM24 15c10-2 12-12 4-11-4 1-4 7-4 11z" fill="none" {...INK} strokeWidth="2.600" /></>,
-  wabah: <><ellipse cx="24" cy="28" rx="11" ry="14" fill="#8a5427" {...INK} /><circle cx="24" cy="12" r="6" fill="#6b4423" {...INK} /><path d="M13 22l-8-5M12 30H3M14 37l-8 6M35 22l8-5M36 30h9M34 37l8 6M24 18v24" fill="none" {...INK} strokeWidth="2.400" /></>,
   hujan: <><path d="M13 27a9 9 0 0 1 1-18 12 12 0 0 1 22 0 9 9 0 0 1 0 18z" fill="#bcd6f7" {...INK} /><path d="M14 33l-3 9M25 33l-3 9M36 33l-3 9" fill="none" {...INK} stroke="#2f6fd0" strokeWidth="3.200" /></>,
   festival: <><path d="M4 44V26h12V14h12v10h16v20z" fill="#e8d3ac" {...INK} /><path d="M2 27l9-9 9 9zM14 15l9-9 9 9zM28 25l8-8 8 8z" fill="#d9412f" {...INK} /><path d="M36 4l2 4 4 .5-3 3 1 4-4-2-4 2 1-4-3-3 4-.5z" fill="#ffd34d" {...INK} strokeWidth="1.400" /></>,
   obral: <><path d="M6 6h18l18 18-18 18L6 24z" fill="#7fae5b" {...INK} /><circle cx="15" cy="15" r="3.500" fill="#fff" {...INK} /><path d="M20 28l8-8M21 21h.1M29 29h.1" fill="none" {...INK} stroke="#fff" strokeWidth="3.600" /></>,
@@ -89,7 +87,6 @@ const RULE_ART: Record<keyof typeof RULES, { tint: string; art: ReactNode }> = {
   tikus: { tint: "#f6dcc4", art: LAND_ART.tikus },
   harga: { tint: "#e6def8", art: LAND_ART.harga },
   demam: { tint: "#e6def8", art: LAND_ART.demam },
-  peti: { tint: "#e6def8", art: LAND_ART.peti },
   ikan: { tint: "#c9eef2", art: SEA_ART.ikan },
   hanyut: { tint: "#c9eef2", art: SEA_ART.harta },
   arus: { tint: "#c9eef2", art: SEA_ART.arus },
@@ -107,11 +104,11 @@ export const themeArt = (id: ThemeId): { tint: string; art: ReactNode } => ({
   musiman: { tint: "#ffe9a8", art: scene(art("musim"), art("hujan"), art("putar")) },
   gunung: { tint: "#ffc9b0", art: scene(art("gunung"), art("pupuk")) },
   paceklik: { tint: "#e8d3b0", art: scene(art("kemarau"), art("tikus")) },
-  pasar: { tint: "#e6def8", art: scene(art("harga"), art("peti")) },
+  pasar: { tint: "#e6def8", art: scene(art("harga"), art("pesanan")) },
   tanah: { tint: "#d5efc8", art: scene(art("rotasi"), art("lelang")) },
   jelajah: { tint: "#cfe0e8", art: scene(art("kabut"), art("mandor")) },
   bajak: { tint: "#b9e4ee", art: scene(art("gurita"), art("hanyut")) },
-  kabar: { tint: "#f8d8ee", art: scene(art("gratis"), art("taruhan")) },
+  kabar: { tint: "#f8d8ee", art: scene(art("gratis"), art("harta")) },
 })[id];
 
 const wait = (round: number) => HAP_EVERY - 1 - (round % HAP_EVERY);
@@ -168,7 +165,7 @@ export function KabarSplash({ view, game, busy, close }: { view: RoomView; game:
     ...(game.now ? [{ key: `now${game.round}`, pic: <Pic hap={game.now.id} />, tag: "Mulai sekarang", title: hapName(game.now), about: hapAbout(game.now) }] : []),
     ...(game.order ? [{ key: `order${game.round - ORDER_LAST + game.order.left}`, pic: <Royal />, tag: "Pesanan raja", title: "Rebutan 1 poin", about: `${game.order.want.flatMap((n, g) => (n ? [`${n} ${GOODS[g].toLowerCase()}`] : [])).join(" dan ")}. Yang duluan menyetor yang dapat.` }] : []),
     ...(game.land?.volcano ? [{ key: `gunung${game.land.volcano.at}${game.land.volcano.ash}`, pic: <LandPic id="gunung" />, tag: "Tanah", title: game.land.volcano.ash ? "Gunung meletus!" : "Gunung berasap", about: game.land.volcano.ash ? "Petak di sekitarnya gagal panen putaran ini, lalu angkanya naik." : "Meletus putaran depan. Petak di sekitarnya gagal panen dulu, lalu angkanya naik." }] : []),
-    ...(game.land && game.land.rat >= 0 ? [{ key: "tikus", pic: <LandPic id="tikus" />, tag: "Tanah", title: "Tikus datang", about: "Petak yang didatangi tidak panen. Usir dari petakmu ke sebelahnya, ongkosnya 1 padi." }] : []),
+    ...(game.land && game.land.rat >= 0 ? [{ key: "tikus", pic: <LandPic id="tikus" />, tag: "Tanah", title: "Tikus datang", about: `Petak yang didatangi tidak panen. Kalau kampungmu menempel dan kamu memegang lebih dari ${HOARD} barang, tiap awal putaran hilang 1. Usir ke petak sebelah, ongkosnya 1 padi.` }] : []),
     ...(game.fair ? [{ key: `demam${game.fair.hot}`, pic: <LandPic id="demam" />, tag: "Pasar", title: `Demam ${GOODS[game.fair.hot].toLowerCase()}`, about: "Yang paling banyak menjualnya ke pasar dalam 3 putaran dapat 1 poin." }] : []),
     ...(game.ocean?.kraken ? [{ key: "gurita", pic: <SeaPic id="gurita" />, tag: "Laut", title: "Gurita raksasa!", about: `Nyawanya ${game.ocean.kraken.max}. Tombak ramai-ramai, yang menumbangkan dapat ${KRAKEN_POINTS} poin.` }] : []),
     ...game.players.flatMap((p, seat) => (p.quest?.done ? [{ key: `quest${p.id}`, pic: <Pic quest={p.quest.id} />, tag: p.id === view.you ? "Misimu tuntas" : `Misi ${nameIn(view, p.id)} tuntas`, title: QUESTS[p.quest.id].name, about: `Dapat ${QUEST_POINTS} poin.`, seat }] : [])),

@@ -644,7 +644,7 @@ export interface RempahView extends BaseView {
   fair: { hot: number; left: number; sold: number[] } | null;
   /** Suara per barang di Musyawarah pulau, tawaran tertinggi di Lelang tanah, dan taruhanku yang masih jalan */
   /** Pasar hidup: harga tiap barang, null kalau tidak menyala */ prices: number[] | null; /** Per barang di giliran ini: 1 sudah dibeli, -1 sudah dijual */ dealt: number[];
-  poll: number[] | null; bid: { p: string; n: number } | null; bet: { n: number; left: number } | null;
+  poll: number[] | null; bid: { p: string; n: number } | null;
   ocean: (Ocean & { hit: boolean }) | null;
   hand: Goods;
   cards: { id: CardId; ready: boolean }[];
@@ -656,7 +656,7 @@ export interface RempahView extends BaseView {
   spots: { town: number[]; city: number[]; route: number[]; /** Petakku yang bisa dipanen lagi pakai ikan */ feast: number[]; /** Petak yang boleh kupilih untuk pupuk atau sengketa */ tend: number[]; /** Petak tujuan mengusir tikus */ rat: number[]; expedition: number[] };
   /** Sisa jalur gratis dari kartu Mandor Jalan */
   free: number;
-  can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean; /** Mengirim barang ke teman setim */ /** Musyawarah atau taruhan bisa diisi sekarang */ pick: boolean; chest: boolean; send: boolean };
+  can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean; /** Mengirim barang ke teman setim */ /** Musyawarah bisa diisi sekarang */ pick: boolean; send: boolean };
   /** Aturan tambahan di ronde ini */
   extra: Extra;
   /** Mode tim: teman setimmu, dengan isi tangan, kartu, dan misinya. Pemain ke-i ada di tim i % 2. Kosong kalau main sendiri-sendiri */

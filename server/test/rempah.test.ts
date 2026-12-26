@@ -691,7 +691,7 @@ describe("jalur rempah: tanah, pasar, dan peristiwa pilihan", () => {
     expect(() => g.act("a", { t: "shoo", tile: c })).toThrow();
   });
   it("demam rempah: penjual terbanyak dapat 1 poin, seri tidak ada yang dapat", () => {
-    const g = at(["demam", "peti"]), hot = g.view("a").fair!.hot, get = (hot + 1) % 5; g.round = 1;
+    const g = at(["demam"]), hot = g.view("a").fair!.hot, get = (hot + 1) % 5; g.round = 1;
     g.players[0].goods = GOODS.map((_, i) => (i === hot ? 4 : 0));
     g.act("a", { t: "bank", give: hot, get });
     const was = g.open(0); g.round = 4; g["trend"]([]);
@@ -699,11 +699,20 @@ describe("jalur rempah: tanah, pasar, dan peristiwa pilihan", () => {
     g["fair"]!.sold = [4, 4, 0]; g.round = 7; g["trend"]([]);
     expect(g.open(0)).toBe(was + 1);
   });
-  it("peti asing: bayar 2 koin, sekali tiap giliran", () => {
-    const g = at(["demam", "peti"]); g.players[0].coins = 5;
-    g.act("a", { t: "chest" }); expect(g.players[0].coins).toBe(3);
-    expect(() => g.act("a", { t: "chest" })).toThrow(/Satu peti/);
-    expect(() => at([]).act("a", { t: "chest" })).toThrow();
+  it("tikus menggerogoti yang menimbun di sebelahnya, yang lain aman", () => {
+    const g = at(["tikus"]), c = own(g, 0)[0], near = new Set(GRID.cells[c].verts.map((v) => g.towns.get(v)?.p));
+    // Tikusnya dibuat tidak punya tujuan lain
+    g["beside"] = () => [c]; g["land"]!.rat = c; g.round = 4;
+    g.players.forEach((p) => { p.goods = [6, 0, 0, 0, 0]; }); const ev: GameEvent[] = []; g["quake"](ev);
+    expect(g.players.map((p) => total(p.goods))).toEqual(g.players.map((_, i) => (near.has(i) ? 5 : 6)));
+    expect(ev).toHaveLength([0, 1, 2].filter((i) => near.has(i)).length);
+    g["quake"]([]); expect(g.players[0].goods[0]).toBe(5);
+  });
+  it("aturan yang sudah dihapus: meja dan ronde lama tetap jalan tanpanya", () => {
+    expect([isRempah("sedang-10-peti"), readRempah("sedang-10-misi.peti.wabah.taruhan").extra, readRempah("sedang-10-peti").extra]).toEqual([true, ["misi"], []]);
+    const g = at(["tikus"]) as unknown as { extra: string[]; now: unknown; next: unknown; mend(): void };
+    g.extra = ["tikus", "peti", "wabah"]; g.now = { id: "wabah", good: -1 }; g.next = { id: "musim", good: 1 }; g.mend();
+    expect([g.extra, g.now, g.next]).toEqual([["tikus"], null, { id: "musim", good: 1 }]);
   });
   it("musyawarah: petak barang terpilih naik di akhir putaran", () => {
     const g = at(HAP_POOL.sedang); g.now = { id: "musyawarah", good: -1 }; g["poll"] = [0, 0, 0, 0, 0];
@@ -728,17 +737,9 @@ describe("jalur rempah: tanah, pasar, dan peristiwa pilihan", () => {
     expect([g.map.num[b], g.map.num[a]]).toEqual(was);
     expect(() => g.act("a", { t: "rotate", a, b })).toThrow();
   });
-  it("taruhan: angka yang tepat memberi barang, yang meleset hangus setelah satu putaran", () => {
-    const g = at(HAP_POOL.sedang); g.now = { id: "taruhan", good: -1 }; g.players[0].coins = 2;
-    expect(() => g.act("a", { t: "bet", n: 7 })).toThrow();
-    g.act("a", { t: "bet", n: 12 }); expect(g.players[0].coins).toBe(1); expect(g.view("a").bet).toEqual({ n: 12, left: 3 });
-    const ev = throwAt(g, 12);
-    expect(ev.some((e) => e.t === "log" && /menang taruhan/.test(e.text))).toBe(true);
-    expect(total(g.players[0].goods)).toBeGreaterThanOrEqual(6); expect(g.view("a").bet).toBeNull();
-  });
   it("tiap aturan cuma menyalakan dirinya sendiri", () => {
     const g = at(["gunung"]); g.round = 9; g["quake"]([]); g["trend"]([]);
-    expect([g.view("a").land!.rat, g.view("a").fair, g.view("a").prices, g.view("a").can.chest]).toEqual([-1, null, null, false]);
+    expect([g.view("a").land!.rat, g.view("a").fair, g.view("a").prices]).toEqual([-1, null, null]);
     const c = own(g, 0)[0]; throwAt(g, g.map.num[c]); expect(g.view("a").land!.wear[c]).toBe(0);
     for (const [id, want] of [["ikan", "fish"], ["hanyut", "loot"], ["arus", "flow"]] as const) {
       const sea = new Rempah(["a", "b"], 14, 0, seeded(2), "besar", [id]).view("a").ocean!;
