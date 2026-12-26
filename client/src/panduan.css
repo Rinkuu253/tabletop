@@ -60,7 +60,8 @@
 .rg-grid .tg-dares svg { width: 56px; height: 56px; }
 .rg-dish { display: block; width: 28px; --cw: 28px; }
 .rg nav .mj { display: block; width: 24px; height: 32px; }
-.rg nav > button > :is(svg, .role-art, .kp-arm) { width: 32px; height: 32px; }
+.rg nav > button > :is(.role-art, .kp-arm) { width: 32px; height: 32px; }
+@media (max-height: 480px) { .rg nav > button > :is(.role-art, .kp-arm, .mj) { width: 24px; height: 24px; } }
 .rg-scene .fr-kinds { list-style: none; padding: 0; } .rg-scene .fr-kinds svg { width: 76px; height: 76px; }
 .rg-dish .pd-face > :is(b, em) { display: none; } .rg-dish .pd-face { display: block; height: 28px; aspect-ratio: auto; }
 .rg-steps i canvas, .rg-tips i canvas { width: 38px !important; height: 38px !important; }
