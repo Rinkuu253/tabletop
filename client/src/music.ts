@@ -17,7 +17,7 @@ const SONGS: Record<string, { url: string; len: number }> = Object.fromEntries(
 /** Lagu untuk layar ini. Game atau tema yang belum punya file: hening */
 export function songOf(view: RoomView | null): string | null {
   if (!view) return null;
-  const g = view.game, id = view.phase === "lobby" ? "lobby" : g?.kind === "juragan" ? `juragan-${g.theme}` : g?.kind;
+  const g = view.game, id = view.phase === "lobby" ? "lobby" : g?.kind === "juragan" ? `juragan-${g.theme}` : g?.kind === "rempah" && g.jagat ? "jagat" : g?.kind;
   // Tema yang belum punya lagu sendiri memakai lagu Monopoly biasa
   return id && id in SONGS ? id : id?.startsWith("juragan-") && "juragan-normal" in SONGS ? "juragan-normal" : null;
 }
