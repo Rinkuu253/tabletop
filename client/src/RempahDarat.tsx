@@ -2,7 +2,7 @@
 import { type CSSProperties, type ReactNode } from "react";
 import type { RempahView } from "../../server/src/protocol";
 import { gridOf } from "../../server/src/rempah-map";
-import type { Box } from "./RempahCamera";
+import { onTile, type Box } from "./RempahCamera";
 
 const INK = { stroke: "#1b1512", strokeWidth: 1.8, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 /** Gambar 48 x 48, dipakai di papan, lobby, dan panduan */
@@ -25,7 +25,7 @@ export function Wear({ game }: { game: RempahView }) {
 export function LandLife({ view, game, u }: { view: Box; game: RempahView; u: number }) {
   const { land } = game;
   if (!land) return null;
-  const { cells } = gridOf(game.map.size), spot = (c: number, cls: string, body: ReactNode) => <div key={cls} className={`rp-at ${cls}`} style={{ transform: `translate(${(cells[c].x - view.x) * u}px, ${(cells[c].y - view.y) * u}px)`, "--u": `${u}px` } as CSSProperties}>{body}</div>;
+  const { cells } = gridOf(game.map.size), spot = (c: number, cls: string, body: ReactNode) => <div key={cls} className={`rp-at ${cls}`} style={{ transform: onTile(cells[c], view), "--u": `${u}px` } as CSSProperties}>{body}</div>;
   return <>
     {land.volcano && spot(land.volcano.at, `rp-gunung${land.volcano.ash ? " ash" : ""}`, <><svg viewBox="0 0 48 48">{LAND_ART.gunung}</svg>{[0, 1, 2].map((i) => <i key={i} style={{ animationDelay: `${i * -0.9}s` }} />)}</>)}
     {land.rat >= 0 && spot(land.rat, "rp-tikus", <i><svg viewBox="0 0 48 48">{LAND_ART.tikus}</svg></i>)}

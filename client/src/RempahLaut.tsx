@@ -4,7 +4,7 @@ import { memo, type CSSProperties, type ReactNode } from "react";
 import type { RempahView } from "../../server/src/protocol";
 import { gridOf, type RempahMap } from "../../server/src/rempah-map";
 import { shut, stormy, wet, type Ocean } from "../../server/src/rempah-laut";
-import type { Box } from "./RempahCamera";
+import { onTile, type Box } from "./RempahCamera";
 import { hex, Token } from "./rempahart";
 
 const INK = { stroke: "#1b1512", strokeWidth: 1.8, strokeLinejoin: "round", strokeLinecap: "round" } as const;
@@ -37,7 +37,7 @@ export const SeaMarks = memo(({ map, ocean }: { map: RempahMap; ocean: Ocean }) 
 export function SeaLife({ view, game, u, hit }: { view: Box; game: RempahView; u: number; hit: { n: number; d: number } | null }) {
   const sea = game.ocean;
   if (!sea) return null;
-  const { cells } = gridOf(game.map.size), at = (c: number) => ({ transform: `translate(${(cells[c].x - view.x) * u}px, ${(cells[c].y - view.y) * u}px)`, "--u": `${u}px` }) as CSSProperties;
+  const { cells } = gridOf(game.map.size), at = (c: number) => ({ transform: onTile(cells[c], view), "--u": `${u}px` }) as CSSProperties;
   const spot = (c: number, cls: string, body: ReactNode, key = cls) => <div key={key} className={`rp-at ${cls}`} style={at(c)}>{body}</div>;
   const turn = (i: number) => { const a = cells[sea.flow[Math.max(0, i - (i === sea.flow.length - 1 ? 1 : 0))]], b = cells[sea.flow[Math.min(sea.flow.length - 1, i === sea.flow.length - 1 ? i : i + 1)]]; return (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI; };
   return <>

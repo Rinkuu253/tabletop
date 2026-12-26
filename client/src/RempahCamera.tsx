@@ -8,6 +8,9 @@ export interface Box { x: number; y: number; w: number; h: number }
 /** u = piksel tiap sisi segi enam; cx, cy = titik papan di tengah layar */
 interface Cam { u: number; cx: number; cy: number }
 
+/** Letak hiasan (.rp-at) di papan, dalam persen papannya. Bukan piksel: piksel berubah tiap papan diperbesar, lalu hiasannya ikut meluncur seolah pindah petak */
+export const onTile = (c: XY, view: Box) => `translate(${((c.x - view.x) / view.w) * 100}%, ${((c.y - view.y) / view.h) * 100}%)`;
+
 /** Batas perbesaran bawaan; papan lain boleh memberi angkanya sendiri lewat `zoom` */
 export interface Zoom { /** Di bawah ini ketukan mendekatkan papan dulu */ touch: number; near: number; max: number; /** Jarak tujuan dari tepi layar supaya dianggap terlihat, dalam satuan papan */ pad?: number }
 const HEX: Zoom = { touch: 29, near: 46, max: 68 }, DRAG_PX = 8, MOVE_MS = 480;
