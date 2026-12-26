@@ -59,8 +59,10 @@ export const SIZES: Record<SizeId, Size> = {
 };
 export const SIZE_IDS = Object.keys(SIZES) as SizeId[];
 /** Aturan tambahan yang boleh dinyalakan host */
-export interface Extra { events: boolean; quests: boolean; /** Dua tim, duduk selang-seling */ team: boolean; /** Petak luar tertutup sampai didatangi */ fog: boolean; /** Pesanan raja: rebutan setor barang */ orders: boolean }
-export const PLAIN: Extra = { events: false, quests: false, team: false, fog: false, orders: false };
+export interface Extra { events: boolean; quests: boolean; /** Dua tim, duduk selang-seling */ team: boolean; /** Petak luar tertutup sampai didatangi */ fog: boolean; /** Pesanan raja: rebutan setor barang */ orders: boolean; /** Kartu tambahan (`more` di CARDS) dan kartu gratis (GIFTS) */ cards: boolean }
+/** Mode normal: aturan dasar saja */
+export const PLAIN: Extra = { events: false, quests: false, team: false, fog: false, orders: false, cards: false };
+export const isPlain = (x: Extra) => !Object.values(x).some(Boolean);
 /** Target poin gabungan satu tim yang isinya n orang */
 /** Aturan ukuran untuk target ini. Di atas target biasa, buah dan batas putarannya diperbanyak sebanding, supaya targetnya bisa dicapai */
 export function sizeFor(size: SizeId, goal = 0): Size {
@@ -72,14 +74,14 @@ export function sizeFor(size: SizeId, goal = 0): Size {
 export const teamGoal = (goal: number, n: number) => Math.round(goal * (n > 2 ? 2.4 : 1.7));
 /** Paling banyak barang yang dikirim ke teman setim dalam satu giliran */
 export const SEND_MAX = 3;
-/** Mode di lobby: ukuran, target poin, lalu huruf aturan tambahan. "sedang-10", atau "besar-14-pmtkr" dengan peristiwa, misi, tim, kabut, dan pesanan raja */
-export const rempahMode = (size: SizeId, goal: number, x: Extra = PLAIN) => { const keys = `${x.events ? "p" : ""}${x.quests ? "m" : ""}${x.team ? "t" : ""}${x.fog ? "k" : ""}${x.orders ? "r" : ""}`; return `${size}-${goal}${keys && `-${keys}`}`; };
+/** Mode di lobby: ukuran, target poin, lalu huruf aturan tambahan. "sedang-10", atau "besar-14-pmtkrs" dengan peristiwa, misi, tim, kabut, pesanan raja, dan kartu tambahan */
+export const rempahMode = (size: SizeId, goal: number, x: Extra = PLAIN) => { const keys = `${x.events ? "p" : ""}${x.quests ? "m" : ""}${x.team ? "t" : ""}${x.fog ? "k" : ""}${x.orders ? "r" : ""}${x.cards ? "s" : ""}`; return `${size}-${goal}${keys && `-${keys}`}`; };
 const ONOFF = [false, true];
-const EXTRAS: Extra[] = ONOFF.flatMap((orders) => ONOFF.flatMap((fog) => ONOFF.flatMap((team) => ONOFF.flatMap((quests) => ONOFF.map((events) => ({ events, quests, team, fog, orders }))))));
+const EXTRAS: Extra[] = ONOFF.flatMap((cards) => ONOFF.flatMap((orders) => ONOFF.flatMap((fog) => ONOFF.flatMap((team) => ONOFF.flatMap((quests) => ONOFF.map((events) => ({ events, quests, team, fog, orders, cards })))))));
 export const REMPAH_MODES = EXTRAS.flatMap((x) => [...SIZE_IDS].sort((a, b) => Number(b === "sedang") - Number(a === "sedang")).flatMap((s) => [...SIZES[s].goals, ...SIZES[s].long].map((g) => rempahMode(s, g, x))));
 export function readRempah(mode: string): { size: SizeId; goal: number; extra: Extra } {
   const [size, goal, keys = ""] = (REMPAH_MODES.includes(mode) ? mode : REMPAH_MODES[0]).split("-");
-  return { size: size as SizeId, goal: Number(goal), extra: { events: keys.includes("p"), quests: keys.includes("m"), team: keys.includes("t"), fog: keys.includes("k"), orders: keys.includes("r") } };
+  return { size: size as SizeId, goal: Number(goal), extra: { events: keys.includes("p"), quests: keys.includes("m"), team: keys.includes("t"), fog: keys.includes("k"), orders: keys.includes("r"), cards: keys.includes("s") } };
 }
 
 export interface Cell { x: number; y: number; verts: number[]; edges: number[]; /** Petak yang berbagi sisi */ near: number[] }
@@ -278,25 +280,25 @@ export type CardId = "jaga" | "muson" | "panen" | "upeti" | "harta" | "mandor" |
 export type Rarity = "sering" | "jarang" | "langka";
 export const RARITY: Record<Rarity, { name: string; weight: number }> = { sering: { name: "Sering", weight: 4 }, jarang: { name: "Jarang", weight: 2 }, langka: { name: "Langka", weight: 1 } };
 /** sizes kosong = ada di semua ukuran */
-export const CARDS: Record<CardId, { name: string; n: number; rarity: Rarity; about: string; sizes?: SizeId[] }> = {
+export const CARDS: Record<CardId, { name: string; n: number; rarity: Rarity; about: string; sizes?: SizeId[]; /** Cuma ikut kalau host menyalakan kartu tambahan */ more?: true }> = {
   jaga: { name: "Kapal Jaga", n: 12, rarity: "sering", about: "Usir perompak ke petak lain dan ambil 1 barang dari pemain di sana. Punya 3 kapal jaga duluan: gelar Laksamana, 2 poin." },
   muson: { name: "Angin Muson", n: 4, rarity: "sering", about: "Selama giliran ini semua barang bisa ditukar 2 banding 1 di pasar." },
   panen: { name: "Panen Raya", n: 4, rarity: "sering", about: "Pilih satu petak yang ada kampung atau bandarmu. Petak itu panen sekarang, untuk semua yang menempel di sana." },
   upeti: { name: "Upeti", n: 2, rarity: "jarang", about: "Sebut satu barang. Tiap lawan menyerahkan sampai 2 barang itu kalau punya." },
-  harta: { name: "Harta Karun", n: 2, rarity: "jarang", about: "Ambil 2 barang apa saja dari bank." },
-  mandor: { name: "Mandor Jalan", n: 3, rarity: "sering", about: "Bangun 2 ruas jalur gratis di giliran ini." },
-  ekspedisi: { name: "Ekspedisi", n: 1, rarity: "langka", sizes: ["besar", "kerajaan"], about: "Bangun kampung di pulau yang belum kamu tinggali, tanpa perlu jalur. Harga kampungnya tetap dibayar." },
-  lumbung: { name: "Lumbung Raja", n: 1, rarity: "langka", sizes: ["kerajaan"], about: "Tiap kampung dan bandarmu mengirim 1 barang acak, paling banyak 5." },
-  guling: { name: "Tukar Guling", n: 3, rarity: "sering", sizes: ["sedang"], about: "Pilih satu jenis barangmu. Semuanya berubah jadi barang lain, 1 banding 1." },
-  gembok: { name: "Gudang Rahasia", n: 2, rarity: "jarang", sizes: ["sedang"], about: "Sampai giliranmu berikutnya, barangmu aman dari perompak dan tidak ada yang dibuang saat angka 7." },
-  bantuan: { name: "Bantuan Desa", n: 2, rarity: "jarang", sizes: ["sedang"], about: "Tiap lawan yang poinnya lebih tinggi dari kamu memberi 1 barang acak." },
-  telik: { name: "Telik Sandi", n: 1, rarity: "langka", sizes: ["sedang"], about: "Ambil 1 kartu acak dari lawan yang kartunya paling banyak." },
+  harta: { name: "Harta Karun", n: 2, rarity: "jarang", more: true, about: "Ambil 2 barang apa saja dari bank." },
+  mandor: { name: "Mandor Jalan", n: 3, rarity: "sering", more: true, about: "Bangun 2 ruas jalur gratis di giliran ini." },
+  ekspedisi: { name: "Ekspedisi", n: 1, rarity: "langka", more: true, sizes: ["besar", "kerajaan"], about: "Bangun kampung di pulau yang belum kamu tinggali, tanpa perlu jalur. Harga kampungnya tetap dibayar." },
+  lumbung: { name: "Lumbung Raja", n: 1, rarity: "langka", more: true, sizes: ["kerajaan"], about: "Tiap kampung dan bandarmu mengirim 1 barang acak, paling banyak 5." },
+  guling: { name: "Tukar Guling", n: 3, rarity: "sering", more: true, sizes: ["sedang"], about: "Pilih satu jenis barangmu. Semuanya berubah jadi barang lain, 1 banding 1." },
+  gembok: { name: "Gudang Rahasia", n: 2, rarity: "jarang", more: true, sizes: ["sedang"], about: "Sampai giliranmu berikutnya, barangmu aman dari perompak dan tidak ada yang dibuang saat angka 7." },
+  bantuan: { name: "Bantuan Desa", n: 2, rarity: "jarang", more: true, sizes: ["sedang"], about: "Tiap lawan yang poinnya lebih tinggi dari kamu memberi 1 barang acak." },
+  telik: { name: "Telik Sandi", n: 1, rarity: "langka", more: true, sizes: ["sedang"], about: "Ambil 1 kartu acak dari lawan yang kartunya paling banyak." },
   pusaka: { name: "Pusaka", n: 4, rarity: "jarang", about: "1 poin rahasia. Tidak perlu dimainkan, langsung dihitung." },
 };
 export const total = (g: Goods) => g.reduce((a, b) => a + b, 0);
 export const covers = (have: Goods, cost: Goods) => cost.every((n, i) => have[i] >= n);
 /** Banyaknya kartu ini di tumpukan */
-export const cardCount = (c: CardId, size: SizeId, decks = SIZES[size].decks) => (CARDS[c].sizes && !CARDS[c].sizes!.includes(size) ? 0 : Math.round(CARDS[c].n * decks));
+export const cardCount = (c: CardId, size: SizeId, more: boolean, decks = SIZES[size].decks) => ((CARDS[c].more && !more) || (CARDS[c].sizes && !CARDS[c].sizes!.includes(size)) ? 0 : Math.round(CARDS[c].n * decks));
 
 // ---------- peristiwa ----------
 
@@ -330,7 +332,7 @@ export const HAP_POOL: Record<SizeId, HapId[]> = {
 /** Peluang kejadian ini di ukuran peta itu, 0-1 */
 export const hapChance = (id: HapId, size: SizeId) => RARITY[HAPS[id].rarity].weight / HAP_POOL[size].reduce((a, x) => a + RARITY[HAPS[x].rarity].weight, 0);
 /** Peluang satu kartu dari tumpukan penuh, 0-1 */
-export const cardChance = (c: CardId, size: SizeId) => cardCount(c, size) / (Object.keys(CARDS) as CardId[]).reduce((a, x) => a + cardCount(x, size), 0);
+export const cardChance = (c: CardId, size: SizeId, more: boolean) => cardCount(c, size, more) / (Object.keys(CARDS) as CardId[]).reduce((a, x) => a + cardCount(x, size, more), 0);
 export const hapName = (h: Hap) => HAPS[h.id].name(GOODS[h.good]?.toLowerCase() ?? "");
 export const hapAbout = (h: Hap) => HAPS[h.id].about(GOODS[h.good]?.toLowerCase() ?? "");
 export const costOf = (what: Build, now: Hap | null): Goods => (what === "jalur" && now?.id === "gotong" ? [1, 0, 0, 0, 0] : what === "kartu" && now?.id === "obral" ? [0, 0, 0, 1, 1] : COST[what]);

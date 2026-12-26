@@ -66,6 +66,7 @@ export const EXTRA_ART = {
   events: { tint: "#d9e4f7", art: HAP_ART.badai },
   fog: { tint: "#cfe0e8", art: <g transform="translate(24 24) scale(21)" strokeWidth=".08"><FogTile x={0} y={0} /></g> },
   orders: { tint: "#f6dfe0", art: ROYAL },
+  cards: { tint: "#e9dffb", art: <><g transform="rotate(-14 17 28)"><rect x="6" y="11" width="21" height="31" rx="4" fill="#bfe0ff" {...INK} /></g><g transform="rotate(9 31 24)"><rect x="19" y="7" width="23" height="34" rx="4" fill="#ffd34d" {...INK} /><path d="M30.500 16v16M22.500 24h16" fill="none" {...INK} strokeWidth="4.500" /></g></> },
   quests: { tint: "#fbe6bd", art: <><path d="M12 8h26v28c0 4-2 6-5 6H12z" fill="#fff3d0" {...INK} /><path d="M12 42c-4 0-6-2-6-6h22c0 4 2 6 5 6zM12 8c-3 0-5 2-5 5h5" fill="#e6cf97" {...INK} /><path d="M18 16h13M18 22h13" fill="none" {...INK} /><circle cx="36" cy="33" r="7" fill="#d9412f" {...INK} /><path d="M33 33l2.200 2.200L39 31" fill="none" {...INK} stroke="#fff" strokeWidth="2.400" /></> },
 };
 

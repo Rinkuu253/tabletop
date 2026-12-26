@@ -1,7 +1,7 @@
 // Panduan Jalur Rempah. Angkanya diambil dari server/src/rempah-map.ts supaya tidak pernah beda dengan aturannya.
 // Isinya sengaja sedikit teks: tiap bab punya peraga yang bisa ditekan, dan rinciannya dilipat di "Aturan lengkapnya".
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, ORDER_LAST, ORDER_SIZE, cardChance, hapChance, HAPS, RARITY, GOODS, GUARD_MIN, HAP_EVERY, HAP_POOL, hapAbout, hapName, fogOf, gridOf, makeMap, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, ORDER_LAST, ORDER_SIZE, cardChance, hapChance, HAPS, RARITY, GOODS, GUARD_MIN, HAP_EVERY, HAP_POOL, hapAbout, hapName, isPlain, fogOf, gridOf, makeMap, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
 import { Die } from "./Die";
 import { calm } from "./parts";
@@ -145,9 +145,12 @@ function Fog() {
 
 // ---------- bab ----------
 
+const Cards = ({ size, more, only }: { size: SizeId; more: boolean; /** Kartu tambahannya saja */ only?: boolean }) => <ul className="rg-cards">{(Object.keys(CARDS) as CardId[]).filter((c) => cardCount(c, size, more) > 0 && (!only || CARDS[c].more)).sort((a, b) => cardChance(b, size, more) - cardChance(a, size, more)).map((c) => <li key={c} className={CARDS[c].rarity}><CardPic id={c} /><b>{CARDS[c].name}</b><p>{CARDS[c].about}</p><Rare of={CARDS[c].rarity} pct={cardChance(c, size, more)} /></li>)}</ul>;
+const Free = ({ size }: { size: SizeId }) => <p>Di peta {SIZES[size].name}, kartu gratis didapat dari: <b>{GIFTS[size].map((g) => GIFT_TEXT[g].toLowerCase()).join("; ")}</b>.</p>;
 const Extras = ({ size, extra }: { size: SizeId; extra: Extra }) => {
   const z = SIZES[size], hidden = useMemo(() => fogOf(makeMap(Math.random, size), 4).length, [size]);
   const list: { id: keyof Extra; name: string; brief: string; body: ReactNode }[] = [
+    { id: "cards", name: "Kartu tambahan", brief: "Kartu baru dan kartu gratis", body: <><Free size={size} /><p>Yang ikut masuk tumpukan di peta {z.name}:</p><Cards size={size} more only /></> },
     { id: "fog", name: "Kabut", brief: "Petak luar baru kelihatan kalau didatangi", body: <><Fog /><ul><li>Di peta {z.name} berempat, {hidden} petak tertutup di awal.</li><li>Kampung awal cuma di daerah yang sudah terbuka.</li><li>Perompak tidak bisa masuk kabut.</li></ul></> },
     { id: "orders", name: "Pesanan raja", brief: "Rebutan setor barang untuk 1 poin", body: <><div className="rg-order"><Royal /><Pile goods={size === "kecil" || size === "sedang" ? [3, 0, 2, 0, 0] : [3, 0, 3, 0, 0]} /><b>+1 poin</b></div><ul><li>Satu pesanan untuk semua orang: {ORDER_SIZE[size]} barang dari dua jenis.</li><li>Yang duluan menyetor di gilirannya dapat 1 poin, dan poin itu tidak bisa hilang.</li><li>Pesanan baru datang di awal putaran. Kalau {ORDER_LAST} putaran tidak ada yang sanggup, pesanannya diganti.</li></ul></> },
     { id: "events", name: "Peristiwa", brief: `Kejadian baru tiap ${HAP_EVERY} putaran`, body: <><p>Berlaku untuk semua orang selama satu putaran penuh, dan diumumkan satu putaran sebelumnya. Ini yang bisa muncul di peta {z.name}:</p><ul className="rp-kabar-list">{HAP_POOL[size].map((id) => { const h = { id, good: id === "musim" ? 3 : id === "kemarau" ? 2 : -1 }; return <li key={id}><Pic hap={id} /><div><b>{hapName(h)} <Rare of={HAPS[id].rarity} pct={hapChance(id, size)} /></b><p>{hapAbout(h)}{h.good >= 0 && " Barangnya diacak."}</p></div></li>; })}</ul></> },
@@ -213,15 +216,14 @@ const TABS: { id: string; name: string; line: string; art: ReactNode; body: (goa
       <p>Isi yang kamu beri dan yang kamu minta, lalu kirim. Kalau lebih dari satu yang mau, kamu yang memilih.</p>
       <More><li>Paling banyak 3 tawaran tiap giliran.</li><li>Cuma pemain yang sedang jalan yang boleh menawar.</li></More></Box>
   </> },
-  { id: "bahaya", name: "Kartu", line: "Dadu 7 dan kartu kabar", art: <Pin box="-.5 -.5 1 1"><Pirate x={0} y={0} /></Pin>, body: (_, size) => <>
+  { id: "bahaya", name: "Kartu", line: "Dadu 7 dan kartu kabar", art: <Pin box="-.5 -.5 1 1"><Pirate x={0} y={0} /></Pin>, body: (_, size, extra) => <>
     <Box title="Kalau dadunya 7" tint="clove"><Steps items={[[<Pin>{EXTRA_ART.events.art}</Pin>, "Buang barang", `Yang memegang lebih dari ${SAFE} membuang separuhnya.`], [<Pin box="-.5 -.5 1 1"><Pirate x={0} y={0} /></Pin>, "Pindahkan perompak", "Petak yang didatangi berhenti panen selama dia di sana."], [<Pic quest="rampas" />, "Rampas 1 barang", "Acak, dari satu pemain di petak itu."]]} /></Box>
     <Box title="Aman nggak?"><Loot /></Box>
-    <Box title="Kartu kabar" tint="sun"><p>Mainkan <b>satu kartu tiap giliran</b>, sebelum atau sesudah lempar dadu. Kartu baru beli menunggu giliran berikutnya.</p>
-      <p>Di peta {SIZES[size].name}, kartu gratis didapat dari: <b>{GIFTS[size].map((g) => GIFT_TEXT[g].toLowerCase()).join("; ")}</b>.</p></Box>
-    <ul className="rg-cards">{(Object.keys(CARDS) as CardId[]).filter((c) => cardCount(c, size) > 0).sort((a, b) => cardChance(b, size) - cardChance(a, size)).map((c) => <li key={c} className={CARDS[c].rarity}><CardPic id={c} /><b>{CARDS[c].name}</b><p>{CARDS[c].about}</p><Rare of={CARDS[c].rarity} pct={cardChance(c, size)} /></li>)}</ul>
+    <Box title="Kartu kabar" tint="sun"><p>Mainkan <b>satu kartu tiap giliran</b>, sebelum atau sesudah lempar dadu. Kartu baru beli menunggu giliran berikutnya.</p>{extra.cards && <Free size={size} />}</Box>
+    <Cards size={size} more={extra.cards} />
   </> },
-  { id: "tambahan", name: "Ekstra", line: "Lima bumbu opsional", art: <Pin>{EXTRA_ART.quests.art}</Pin>, body: (_, size, extra) => <>
-    <p>Dinyalakan host di lobby. Ketuk untuk membukanya.</p><Extras size={size} extra={extra} />
+  { id: "tambahan", name: "Ekstra", line: "Enam bumbu opsional", art: <Pin>{EXTRA_ART.quests.art}</Pin>, body: (_, size, extra) => <>
+    <p>{isPlain(extra) ? <>Meja ini pakai <b>mode normal</b>, jadi semuanya mati. Host bisa menyalakannya di lobby.</> : "Yang menyala di meja ini ada di atas. Ketuk untuk membukanya."}</p><Extras size={size} extra={extra} />
   </> },
   { id: "tips", name: "Tips", line: "Biar nggak gampang kalah", art: <Pin>{Bulb}</Pin>, body: () => <>
     <Box title="Angka mana yang sering keluar?" tint="sea">

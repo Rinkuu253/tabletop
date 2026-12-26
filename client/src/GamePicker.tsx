@@ -35,7 +35,7 @@ import { MacananGuide, SurakartaGuide } from "./JawaGuides";
 import { readMacanan } from "../../server/src/macanan";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
 import { BalikGuide, LabirinGuide } from "./DuaGuides";
-import { HAP_EVERY, QUEST_POINTS, readRempah, rempahMode, SEND_MAX, SIZE_IDS, SIZES, teamGoal, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { HAP_EVERY, isPlain, PLAIN, QUEST_POINTS, readRempah, rempahMode, SEND_MAX, SIZE_IDS, SIZES, teamGoal, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { KampungGuide } from "./KampungGuide";
 import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
 import { ARM_ART } from "./kapalart";
@@ -265,18 +265,23 @@ function Pairs({ view, disabled, mix = false }: { view: RoomView; disabled: bool
 
 /** Jalur Rempah: ukuran peta, dan target poin yang cocok untuk ukuran itu */
 function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
-  const { mode } = view, { size, goal, extra } = readRempah(mode), goals = SIZES[size].goals;
+  const { mode } = view, { size, goal, extra } = readRempah(mode), goals = SIZES[size].goals, [open, setOpen] = useState(false), more = open || !isPlain(extra);
   const long = SIZES[size].long, about = (n: number) => (long.includes(n) ? (n === long[0] ? "Main panjang. Kampung, bandar, jalur, dan kartunya ditambah." : "Maraton. Siapkan waktu yang lama sekali.") : n === goals[0] ? "Target yang pas untuk ukuran ini." : n < goals[0] ? "Lebih singkat." : "Lebih lama, cukup waktu untuk menguasai peta.");
   return <>
     <Choice legend="Ukuran peta" name="map-size" options={SIZE_IDS.map((id) => ({ id, name: SIZES[id].name, about: SIZES[id].about }))} value={size} disabled={disabled} onPick={(x) => setMode(rempahMode(x as SizeId, SIZES[x as SizeId].goals[0], extra))} />
     <Choice legend="Target" name="map-goal" options={[...goals, ...long].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: extra.team ? `Tim berdua butuh ${teamGoal(n, 2)} poin${SIZES[size].seats > 4 ? `, tim bertiga ${teamGoal(n, 3)} poin` : ""}.` : about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => setMode(rempahMode(size, Number(x), extra))} />
-    <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={(id) => setMode(rempahMode(size, goal, { ...extra, [id]: !extra[id as keyof Extra] }))} rules={[
+    <Choice legend="Aturan" name="map-rules" value={more ? "tambahan" : "normal"} disabled={disabled} options={[
+      { id: "normal", name: "Normal", about: "Aturan dasar saja: panen, dagang, bangun, perompak, dan lima kartu dasar." },
+      { id: "tambahan", name: "Pakai tambahan", about: "Aturan dasar, ditambah yang kamu nyalakan di bawah." },
+    ]} onPick={(x) => { setOpen(x === "tambahan"); if (x === "normal") setMode(rempahMode(size, goal, PLAIN)); }} />
+    {more && <RuleTiles legend="Aturan tambahan" disabled={disabled} onFlip={(id) => setMode(rempahMode(size, goal, { ...extra, [id]: !extra[id as keyof Extra] }))} rules={[
+      { id: "cards", name: "Kartu tambahan", on: extra.cards, ...EXTRA_ART.cards, about: "Kartu baru yang beda tiap ukuran peta, dan kartu gratis dari kejadian tertentu, misalnya membangun bandar." },
       { id: "events", name: "Peristiwa", on: extra.events, ...EXTRA_ART.events, about: `Tiap ${HAP_EVERY} putaran ada kejadian untuk semua orang, dan jenisnya beda tiap ukuran peta. Diumumkan satu putaran sebelumnya.` },
       { id: "quests", name: "Misi rahasia", on: extra.quests, ...EXTRA_ART.quests, about: `Tiap pemain dapat satu misi berbeda yang dirahasiakan. Yang menuntaskannya dapat ${QUEST_POINTS} poin.` },
       { id: "fog", name: "Kabut", on: extra.fog, ...EXTRA_ART.fog, about: "Petak luar tertutup kabut sampai ada jalur yang sampai ke sana. Yang menyingkapnya dapat 1 barang dari petak itu." },
       { id: "orders", name: "Pesanan raja", on: extra.orders, ...EXTRA_ART.orders, about: "Ada satu pesanan barang untuk semua orang. Yang duluan menyetor dapat 1 poin." },
       { id: "team", name: "Main tim", on: extra.team, ...EXTRA_ART.team, about: `${SIZES[size].seats > 4 ? "2 lawan 2 atau 3 lawan 3" : "2 lawan 2"}. Poin digabung, dan tiap giliran boleh mengirim sampai ${SEND_MAX} barang ke teman.` },
-    ]} />
+    ]} />}
     {extra.team && <Pairs view={view} disabled={disabled} mix />}
   </>;
 }

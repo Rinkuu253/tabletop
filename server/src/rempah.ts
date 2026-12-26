@@ -99,7 +99,7 @@ export class Rempah implements Game {
     const seats = ids.map((_, i) => (first + i) % ids.length);
     this.order = [...seats, ...[...seats].reverse()];
     this.cur = this.order[0];
-    this.deck = shuffle((Object.keys(CARDS) as CardId[]).flatMap((c) => Array<CardId>(cardCount(c, this.map.size, this.size.decks)).fill(c)), rng);
+    this.deck = shuffle((Object.keys(CARDS) as CardId[]).flatMap((c) => Array<CardId>(cardCount(c, this.map.size, extra.cards, this.size.decks)).fill(c)), rng);
   }
 
   private get grid() { return gridOf(this.map.size); }
@@ -241,7 +241,8 @@ export class Rempah implements Game {
   }
   /** Kartu gratis, kalau cara itu berlaku di ukuran peta ini */
   private present(p: Player, how: Gift, why: string, ev: GameEvent[]) {
-    if (!GIFTS[this.map.size].includes(how) || !this.deck.length) return;
+    // Ronde dari sebelum ada mode normal tidak punya `cards`, dan waktu itu kartu gratis selalu ada
+    if (this.extra.cards === false || !GIFTS[this.map.size].includes(how) || !this.deck.length) return;
     p.cards.push({ id: this.deck.pop()!, turn: this.turnNo });
     ev.push(say(`{p} dapat kartu kabar dari ${why}`, p.id));
   }
