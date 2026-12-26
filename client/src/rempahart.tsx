@@ -79,10 +79,13 @@ export function Tile({ x, y, good, num, id, bare = false }: { x: number; y: numb
 }
 export const Crop = ({ x, y, good }: { x: number; y: number; good: number }) => <g transform={`translate(${x - 0.31} ${y - 0.72}) scale(.0258)`}><Ink g={good} /></g>;
 /** Kampung panggung; bandar punya atap bertingkat dan bendera */
-export function Town({ x, y, seat, big = false, ghost = false, fresh = false }: { x: number; y: number; seat: number; big?: boolean; ghost?: boolean; fresh?: boolean }) {
+export function Town({ x, y, seat, big = false, top = false, ghost = false, fresh = false }: { x: number; y: number; seat: number; big?: boolean; /** Keraton */ top?: boolean; ghost?: boolean; fresh?: boolean }) {
   return (
     <g className={`rp-town${ghost ? " ghost" : ""}${fresh ? " fresh" : ""}`} transform={`translate(${x} ${y}) scale(.86)`} style={{ fill: `var(--s${seat})` }}>
-      <g className="body">{big ? <>
+      <g className="body">{top ? <>
+        <path d="M-.56.32V.02H.56V.32z" /><path d="M-.68.05C-.46-.05-.38-.14-.34-.26H.34C.38-.14.46-.05.68.05z" /><path d="M-.3-.24V-.36H.3V-.24z" /><path d="M-.42-.34C-.24-.44-.1-.62 0-.84.1-.62.24-.44.42-.34z" className="gold" />
+        <path className="door" d="M-.1.32V.1H.1V.32zM-.4.24V.12H-.26V.24zM.26.24V.12H.4V.24z" /><path className="mast" d="M0-.84V-1.04" /><circle className="gold" cy="-1.06" r=".07" />
+      </> : big ? <>
         <path d="M-.36.3V-.02L-.46-.02C-.3-.1-.22-.2-.2-.32H.2C.22-.2.3-.1.46-.02L.36-.02V.3z" />
         <path d="M-.3-.3C-.16-.38-.06-.5 0-.64.06-.5.16-.38.3-.3z" /><path className="door" d="M-.08.3V.08H.08V.3z" /><path className="mast" d="M0-.64V-.86M0-.86L.2-.79 0-.72" />
       </> : <>
