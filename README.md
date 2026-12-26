@@ -287,12 +287,18 @@ Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta,
 
 ## Aturan Jagat Rempah
 
-Jalur Rempah versi petualangan, game terpisah supaya Jalur Rempah tetap sederhana. 2-6 pemain (ukuran Sedang, Besar, Kerajaan; hanya Besar dan Kerajaan yang punya laut). Aturan dasarnya sama, ditambah ini (angkanya di `jagat-data.ts`):
+Jalur Rempah versi petualangan, game terpisah supaya Jalur Rempah tetap sederhana. 2-6 pemain, satu peta saja (Kerajaan): 120 petak darat, dua kali Kerajaan di Jalur Rempah, berupa pulau-pulau besar yang dipisah selat selebar satu petak. Target 40 poin (atau 30, 55), meja bisa dijeda 3 hari. Aturan dasarnya sama, ditambah ini (angkanya di `jagat-data.ts`):
 
-- **Petak tambang** menghasilkan empat logam: besi, perunggu, perak, emas. Disimpan terpisah dari barang, paling banyak 10 tiap jenis. Perak bisa ditukar 4 koin dan emas 7 koin; keduanya tidak bisa dibeli.
+- **Sarang monster**: 6 petak bergambar gua. Monster cuma keluar dari sana (naga dari sarang di pulau terbesar), dan kampung pertama tidak boleh di dekatnya.
+- **Jagoan** berjalan 3 petak darat. Ke pulau lain cuma lewat jembatannya sendiri.
+- **Petak tambang** menghasilkan empat logam: besi, perunggu, perak, emas, disimpan terpisah dari barang (paling banyak 10 tiap jenis). Kampung di sebelahnya baru dapat hasil setelah **buka galian** (1 kayu, 1 padi, sekali tiap tambang). Hasilnya selalu 1, bandar tidak membuatnya dobel. Isinya dipakai bersama: besi 8 (angka 5, 6, 8, 9), perunggu 6 (4, 5, 9, 10), perak 5 (3, 4, 10, 11), emas 4 (2, 3, 11, 12). Kampung pertama tidak boleh menempel ke perak atau emas.
+- **Tambang habis** bisa digali lebih dalam dalam 2 putaran: tingkat 2 seharga 3 koin + 1 padi, tingkat 3 seharga 5 koin + 2 padi (bisa membangunkan genderuwo). Isinya separuh dan cuma untuk yang membayar. Kalau tidak, atau tingkat 3 habis, petaknya jadi petak rempah dan tambang baru muncul di tempat lain.
+- **Nilai logam**: dijual 3, 4, 6, 9 koin. Di pasar 2 besi atau perunggu, atau 1 perak atau emas, jadi 1 barang; membeli besi atau perunggu harganya dua kali. Perak dan emas tidak bisa dibeli. Logam bisa ikut dibarter antar pemain.
+- **Jagoan bisa gugur**: nyawanya cuma pulih di petak sebelah bangunan sendiri atau dengan ramuan. Kalau habis, level dan perlengkapannya hilang, dan yang baru direkrut seharga 1 garam dan 1 padi.
+- **Area serang monster** ditandai merah dan dihantam di awal putaran berikutnya (babi 1 petak, genderuwo 3 petak berselang, naga 2 petak menyerong, gurita sekelilingnya): jagoan terluka. Selain babi, hantamannya juga mengambil 1 barang dari pemilik bangunan di situ yang memegang lebih dari 4, paling banyak sekali tiap putaran.
 - **Jurusan kampung**: selain jadi bandar, kampung bisa jadi **bengkel** (membuat tombak, zirah, ramuan, dan barang jualan) atau **benteng** (monster tidak bisa masuk dan yang dekat dipanah). Masing-masing paling banyak 2. **Keraton** ada di semua ukuran, seharga 2 padi, 1 cengkih, 1 pala, 1 besi, dan 1 emas.
 - **Jagoan** berjalan di papan, melawan babi hutan, genderuwo, dan naga, lalu naik level. Monster menghentikan panen petak yang ditempatinya.
-- **Pasar**: barang bengkel dijual dengan koin, harganya turun tiap terjual. Tiap 4 putaran ada **bazaar**: perhiasan laku dua kali lipat, barang lain satu setengah. Saudagar membuka pesanan, dan 15 koin bisa ditukar 1 poin gelar (paling banyak 3).
+- **Pasar**: barang bengkel dijual dengan koin, harganya turun tiap terjual. Tiap 4 putaran ada **bazaar**: perhiasan laku dua kali lipat, barang lain satu setengah. Saudagar membuka pesanan, dan 20 koin bisa ditukar 1 poin gelar (paling banyak 3).
 - **Laut** (Besar dan Kerajaan) membawa arus, badai keliling, dan gurita yang dulu ada di Jalur Rempah, selain kolam ikan dan harta hanyut.
 - **Jembatan** (jalur laut) yang berada di dalam badai bisa hanyut di akhir putaran, peluangnya 40%, atau 8% kalau diperkuat 1 besi.
 

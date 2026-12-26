@@ -11,7 +11,7 @@ export const KRAKEN_ROUND = 3, KRAKEN_HP = 3;
 export const HARPOON: Goods = [1, 0, 0, 0, 0], HARPOON_MAX = 3, HARPOON_COINS = 2, KRAKEN_POINTS = 2;
 /** Harta hanyut: peluang tiap isinya dari 100. Sisanya kartu kabar */
 export const LOOT_GOODS = 3, LOOT_ODDS = { barang: 50, mutiara: 20 };
-const AMOUNT = { besar: { flow: 6, fish: 5, loot: 4 }, kerajaan: { flow: 8, fish: 7, loot: 6 } };
+const AMOUNT = { besar: { flow: 6, fish: 5, loot: 4 }, kerajaan: { flow: 8, fish: 7, loot: 6 }, jagat: { flow: 10, fish: 12, loot: 10 } };
 const FISH_NUMS = [5, 9, 4, 10, 6, 8, 3];
 
 export interface Ocean {
@@ -53,7 +53,7 @@ export function openSea(map: RempahMap): number[] {
 export function makeOcean(rng: Rng, map: RempahMap, on: Extra): Ocean {
   const { cells } = gridOf(map.size), all = openSea(map), pick = (xs: number[]) => xs[Math.floor(rng() * xs.length)];
   const sea: Ocean = { fish: [], loot: [], flow: [], storm: on.includes("topan") ? pick(all) : -1, kraken: null };
-  const most = AMOUNT[map.size === "kerajaan" ? "kerajaan" : "besar"], want = { flow: on.includes("arus") ? most.flow : 0, fish: on.includes("ikan") ? most.fish : 0, loot: on.includes("hanyut") ? most.loot : 0 };
+  const most = AMOUNT[map.size === "jagat" || map.size === "kerajaan" ? map.size : "besar"], want = { flow: on.includes("arus") ? most.flow : 0, fish: on.includes("ikan") ? most.fish : 0, loot: on.includes("hanyut") ? most.loot : 0 };
   // Arus: rangkaian petak laut yang menyambung. Dari beberapa percobaan diambil yang terpanjang
   for (let k = 0; k < 12 && sea.flow.length < want.flow; k++) {
     const path = [pick(all)];
@@ -68,7 +68,7 @@ export function makeOcean(rng: Rng, map: RempahMap, on: Extra): Ocean {
   // Harta agak lepas dari pantai supaya harus dikejar, kolam justru menempel di pantai
   const left = all.filter((c) => !sea.flow.includes(c)), key = new Map(left.map((c) => [c, rng()]));
   for (const c of [...left].sort((a, b) => Number(land(a) > 2) - Number(land(b) > 2) || key.get(a)! - key.get(b)!)) if (sea.loot.length < want.loot && sea.loot.every((d) => !cells[c].near.includes(d))) sea.loot.push(c);
-  const nums = [...FISH_NUMS];
+  const nums = [...FISH_NUMS, ...FISH_NUMS];
   for (const c of [...left].sort((a, b) => key.get(a)! - key.get(b)!)) if (sea.fish.length < want.fish && land(c) && !sea.loot.includes(c) && sea.fish.every((f) => !cells[c].near.includes(f.c))) sea.fish.push({ c, n: nums.shift()! });
   return sea;
 }

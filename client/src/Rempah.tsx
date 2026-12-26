@@ -3,7 +3,7 @@ import type { GameEvent, RempahView, RoomView } from "../../server/src/protocol"
 import { chance, CARDS, goodName, METALS, ORE, poorer, richer, RARITY, coinPrice, COIN_PRICE, PRICE_MAX, PURSE, sellPrice, COST, costOf, covers, PALACE_POINTS, GOODS, gridOf, hapAbout, hapName, SAFE, sailable, SEND_MAX, themesOn, total, type Build, type CardId, type Goods, type RempahMap, type SeasonId, SEASONS } from "../../server/src/rempah-map";
 import { Die } from "./Die";
 import { Modal } from "./Modal";
-import { act, oops } from "./net";
+import { act, oops, send } from "./net";
 import { calm, Frame, nameIn, presence, sayLog, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
 import { Crop, FogTile, GoodIcon, hex, Koin, Pile, Pirate, Route, Tile, Token, Town, Unfog } from "./rempahart";
 import { Fever, KabarBar, KabarSheet, KabarSplash } from "./RempahKabar";
@@ -23,14 +23,16 @@ import { LandPic, Wear } from "./RempahDarat";
 import { SHOO } from "../../server/src/rempah-darat";
 import { HARPOON, HARPOON_COINS, routeCost } from "../../server/src/rempah-laut";
 import "./rempah.css";
-import { JAGAT_KERATON, JOBS, type Job } from "../../server/src/jagat-data";
+import { JAGAT_KERATON, ORE_PRICE, JOBS, type Job } from "../../server/src/jagat-data";
 import { JagatActions, JagatBar, JagatPieces, JagatSheet } from "./Jagat";
 import { JagatGuide } from "./JagatGuide";
 
-type Mode = "jalur" | "kampung" | "bandar" | "keraton" | "perompak" | "panen" | "ekspedisi" | "ikan" | "petak" | "sebelah" | "tikus" | "jagoan" | "kuat" | Job | null;
+type Mode = "jalur" | "kampung" | "bandar" | "keraton" | "perompak" | "panen" | "ekspedisi" | "ikan" | "petak" | "sebelah" | "tikus" | "jagoan" | "gali" | "dalam" | "kuat" | Job | null;
 const SLIM = "meja.rempah.ringkas";
 type Sheet = "pilih" | "tim" | "tukar" | "ikan" | "musim" | "kartu" | "panduan" | "kabar" | "jagat" | null;
 const zero = (): Goods => GOODS.map(() => 0);
+/** Jagat Rempah: barang lalu logam, jadi satu daftar */
+const stashOf = (game: RempahView) => (game.jagat ? [...game.hand, ...game.jagat.metals] : game.hand) as Goods;
 const low = (g: number) => goodName(g).toLowerCase();
 const words = (g: Goods) => g.flatMap((n, i) => (n ? [`${n} ${low(i)}`] : [])).join(" + ");
 
@@ -128,7 +130,7 @@ function Board({ game, mode, sel, onPick, hot, got, seatOf, first, onPond }: { /
   const known = useRef<Set<string> | null>(null);
   known.current ??= new Set([...game.towns.map((t) => `t${t.v}${t.big}${t.top}${t.job ?? ""}`), ...game.routes.map((r) => `r${r.e}`)]);
   const fresh = (key: string) => !known.current!.has(key), den = game.pirate >= 0 ? GRID.cells[game.pirate] : null;
-  const tiles = mode === "perompak" ? map.island.flatMap((x, i) => (x >= 0 && i !== game.pirate && map.good[i] >= 0 && !guarded(game, i) ? [i] : [])) : mode === "petak" ? game.spots.tend : mode === "tikus" ? game.spots.rat : mode === "sebelah" && first !== null ? besides(game, first) : mode === "ikan" ? game.spots.feast : mode === "jagoan" ? game.jagat?.moves ?? [] : mode === "panen" ? map.island.flatMap((x, i) => (x >= 0 && !game.dry.includes(i) && GRID.cells[i].verts.some((v) => mine.has(v)) ? [i] : [])) : [];
+  const tiles = mode === "perompak" ? map.island.flatMap((x, i) => (x >= 0 && i !== game.pirate && map.good[i] >= 0 && !guarded(game, i) ? [i] : [])) : mode === "petak" ? game.spots.tend : mode === "tikus" ? game.spots.rat : mode === "sebelah" && first !== null ? besides(game, first) : mode === "ikan" ? game.spots.feast : mode === "jagoan" ? game.jagat?.moves ?? [] : mode === "gali" ? game.jagat?.digs ?? [] : mode === "dalam" ? game.jagat?.deeps.map((d) => d.c) ?? [] : mode === "panen" ? map.island.flatMap((x, i) => (x >= 0 && !game.dry.includes(i) && GRID.cells[i].verts.some((v) => mine.has(v)) ? [i] : [])) : [];
   // Kabut yang baru hilang: tirainya digambar sekali lagi sambil memudar
   const fog = useRef(game.fog), [gone, setGone] = useState<number[]>([]);
   useEffect(() => {
@@ -221,8 +223,8 @@ function Players({ view, game, goods, onTeam }: { view: RoomView; game: RempahVi
 }
 
 const Stepper = ({ label, g, n, max, onSet }: { label: string; g: number; n: number; max: number; onSet: (n: number) => void }) => (
-  <div className={`rp-step${n ? " on" : ""}`} role="group" aria-label={`${label} ${GOODS[g]}`}>
-    <GoodIcon g={g} /><button type="button" aria-label={`Kurangi ${GOODS[g]}`} disabled={!n} onClick={() => onSet(n - 1)}>−</button><b aria-live="polite">{n}</b><button type="button" aria-label={`Tambah ${GOODS[g]}`} disabled={n >= max} onClick={() => onSet(n + 1)}>+</button>
+  <div className={`rp-step${n ? " on" : ""}`} role="group" aria-label={`${label} ${goodName(g)}`}>
+    <GoodIcon g={g} /><button type="button" aria-label={`Kurangi ${goodName(g)}`} disabled={!n} onClick={() => onSet(n - 1)}>−</button><b aria-live="polite">{n}</b><button type="button" aria-label={`Tambah ${goodName(g)}`} disabled={n >= max} onClick={() => onSet(n + 1)}>+</button>
   </div>
 );
 const swap = (xs: Goods, g: number, n: number) => xs.map((x, i) => (i === g ? n : x));
@@ -234,10 +236,11 @@ function TradeSheet({ view, game, onClose }: { view: RoomView; game: RempahView;
   const [tab, setTab] = useState<"pasar" | "pemain" | "teman">("pasar");
   const [to2, setTo2] = useState(game.mates[0]?.id), [gift, setGift] = useState(zero), pal = game.mates.find((m) => m.id === to2);
   const [from, setFrom] = useState<number | "koin" | null>(null), [to, setTo] = useState<number | null>(null);
-  const [give, setGive] = useState(zero), [get, setGet] = useState(zero);
-  const coins = game.players.find((p) => p.id === view.you)!.coins, price = coinPrice(game.now, game.prices, to ?? 0);
-  const stash = game.jagat ? [...game.hand, ...game.jagat.metals] : game.hand;
-  const enough = from === "koin" ? coins >= price : from !== null && stash[from] >= game.rates[from];
+  const kinds = stashOf(game).map((_, g) => g), blank = () => kinds.map(() => 0) as Goods;
+  const [give, setGive] = useState(blank), [get, setGet] = useState(blank);
+  const coins = game.players.find((p) => p.id === view.you)!.coins, double = to !== null && to >= ORE ? ORE_PRICE : 1, price = coinPrice(game.now, game.prices, to !== null && to < ORE ? to : 0) * double;
+  const stash = stashOf(game), need = (g: number) => game.rates[g] * double;
+  const enough = from === "koin" ? coins >= price : from !== null && stash[from] >= need(from);
   const ready = total(give) > 0 && total(get) > 0;
   return (
     <Modal label="Tukar barang" onClose={onClose} className="info rp-sheet">
@@ -247,9 +250,10 @@ function TradeSheet({ view, game, onClose }: { view: RoomView; game: RempahView;
         {game.prices && <section className="rp-market" aria-label="Pasar hidup"><h3>Pasar hidup<span><Koin />{coins}<small>dari {PURSE}</small></span></h3><ul>{GOODS.map((label, g) => { const buy = coinPrice(game.now, game.prices, g), sell = sellPrice(game.prices!, g); return (
           <li key={g}><GoodIcon g={g} /><span><b>{label}</b><small>punya {game.hand[g]}</small></span><i role="img" aria-label={`Harga ${game.prices![g]} dari ${PRICE_MAX}`}>{Array.from({ length: PRICE_MAX }, (_, k) => <u key={k} className={k < game.prices![g] ? "on" : ""} />)}</i>
             <button type="button" className="btn" disabled={!game.hand[g] || !sell || coins >= PURSE || game.dealt[g] > 0} onClick={() => act({ t: "sell", give: g })}>Jual{sell > 0 && <b>+{sell}</b>}</button><button type="button" className="btn primary" disabled={coins < buy || game.dealt[g] < 0} onClick={() => act({ t: "coin", get: g })}>Beli<b>{buy}</b></button></li>); })}</ul><p className="muted">Beli menaikkan harganya 1, jual menurunkannya 1. Tiap putaran harganya bergeser 1 ke arah {COIN_PRICE}. Barang yang baru dibeli tidak bisa dijual di giliran yang sama, begitu juga sebaliknya.</p></section>}
-        <Pick name="rp-from" legend={game.prices ? "Atau tukar langsung, kamu serahkan" : "Kamu serahkan"} ore={game.jagat ? 9 : 0} value={from === "koin" ? null : from} off={(g) => stash[g] < game.rates[g]} note={(g) => `${game.rates[g]} dari ${stash[g]}`} onPick={(g) => { setFrom(g); if (to === g) setTo(null); }} />
+        <Pick name="rp-from" legend={game.prices ? "Atau tukar langsung, kamu serahkan" : "Kamu serahkan"} ore={game.jagat ? 9 : 0} value={from === "koin" ? null : from} off={(g) => stash[g] < need(g)} note={(g) => `${need(g)} dari ${stash[g]}`} onPick={(g) => { setFrom(g); if (to === g) setTo(null); }} />
         {!game.prices && <label className={`rp-coinrow${from === "koin" ? " on" : ""}${coins < price ? " off" : ""}`}><input type="radio" name="rp-from" checked={from === "koin"} disabled={coins < price} onChange={() => setFrom("koin")} /><Koin />{price} koin<small>kamu punya {coins}</small></label>}
         {game.fair && <Fever view={view} game={game} />}
+        {game.jagat && <p className="muted">Besi dan perunggu 2 jadi 1 barang, perak dan emas 1. Membeli besi atau perunggu harganya dua kali.</p>}
         <Pick name="rp-to" legend="Kamu dapat 1" ore={game.jagat ? 7 : 0} value={to} off={(g) => g === from} onPick={setTo} />
         {game.wind ? <p className="muted">Angin Muson: semua barang 2 banding 1 sampai giliranmu selesai.</p> : game.now && ["pasar", "badai", "saudagar"].includes(game.now.id) && <p className="muted">{hapName(game.now)}: {hapAbout(game.now)}</p>}
         <div className="choices"><button className="btn" onClick={onClose}>Tutup</button><button className="btn primary" disabled={!enough || to === null} onClick={() => { act(from === "koin" ? { t: "coin", get: to } : { t: "bank", give: from, get: to }); setFrom(null); setTo(null); }}>{!enough || to === null ? "Pilih barangnya" : "Tukar"}</button></div>
@@ -261,8 +265,8 @@ function TradeSheet({ view, game, onClose }: { view: RoomView; game: RempahView;
         <div className="choices"><button className="btn" onClick={onClose}>Tutup</button><button className="btn primary" disabled={!game.can.send || !total(gift)} onClick={() => { act({ t: "send", to: to2, goods: gift }); onClose(); }}>{total(gift) ? "Kirim" : "Pilih barangnya"}</button></div>
       </> : <>
         <div className="rp-cols">
-          <div><b>Kamu beri</b>{GOODS.map((_, g) => <Stepper key={g} label="Beri" g={g} n={give[g]} max={get[g] ? 0 : game.hand[g]} onSet={(n) => setGive(swap(give, g, n))} />)}</div>
-          <div><b>Kamu minta</b>{GOODS.map((_, g) => <Stepper key={g} label="Minta" g={g} n={get[g]} max={give[g] ? 0 : 9} onSet={(n) => setGet(swap(get, g, n))} />)}</div>
+          <div><b>Kamu beri</b>{kinds.map((g) => <Stepper key={g} label="Beri" g={g} n={give[g]} max={get[g] ? 0 : stash[g]} onSet={(n) => setGive(swap(give, g, n))} />)}</div>
+          <div><b>Kamu minta</b>{kinds.map((g) => <Stepper key={g} label="Minta" g={g} n={get[g]} max={give[g] ? 0 : 9} onSet={(n) => setGet(swap(get, g, n))} />)}</div>
         </div>
         {!game.can.offer && <p className="muted">Jatah 3 tawaran di giliran ini sudah habis.</p>}
         <div className="choices"><button className="btn" onClick={onClose}>Tutup</button><button className="btn primary" disabled={!ready || !game.can.offer} onClick={() => { act({ t: "offer", give, get }); onClose(); }}>{ready ? "Tawarkan ke semua" : "Isi dua-duanya"}</button></div>
@@ -298,13 +302,13 @@ function TeamSheet({ view, game, onClose }: { view: RoomView; game: RempahView; 
 }
 
 function OfferAnswer({ view, game }: { view: RoomView; game: RempahView }) {
-  const t = game.trade!, can = covers(game.hand, t.get);
+  const t = game.trade!, stash = stashOf(game), can = t.get.every((n, i) => n <= stash[i]);
   return (
     <Modal label="Tawaran barter" onClose={() => {}} className="info rp-sheet">
       <h2>{nameIn(view, t.by)} mau barter</h2>
       <span className="turn-bar wide"><Timer game={game} /></span>
-      <div className="rp-cols offer"><div><b>Kamu dapat</b><Pile goods={t.give} /><small>{words(t.give)}</small></div><div><b>Kamu lepas</b><Pile goods={t.get} have={game.hand} /><small>{words(t.get)}</small></div></div>
-      <p className="muted">{can ? `Barangmu: ${words(game.hand)}` : "Barangmu tidak cukup untuk tawaran ini."}</p>
+      <div className="rp-cols offer"><div><b>Kamu dapat</b><Pile goods={t.give} /><small>{words(t.give)}</small></div><div><b>Kamu lepas</b><Pile goods={t.get} have={stash} /><small>{words(t.get)}</small></div></div>
+      <p className="muted">{can ? `Barangmu: ${words(stash)}` : "Barangmu tidak cukup untuk tawaran ini."}</p>
       <div className="choices"><button className="btn" onClick={() => act({ t: "decline" })}>Tolak</button><button className="btn primary" disabled={!can} onClick={() => act({ t: "accept" })}>Mau</button></div>
     </Modal>
   );
@@ -412,7 +416,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   const put = () => {
     if (sel === null || dear || (mode === "petak" && game.now?.id === "lelang")) return;
     if (mode === "petak" && game.now?.id === "rotasi") { setFirst(sel); setChosen("sebelah"); setSel(null); return; }
-    act(mode === "kuat" ? { t: "brace", e: sel } : mode === "jagoan" ? { t: "walk", tile: sel } : mode === "bengkel" || mode === "benteng" ? { t: "job", job: mode, v: sel } : mode === "jalur" ? { t: "route", e: sel } : mode === "kampung" ? { t: "town", v: sel } : mode === "bandar" ? { t: "city", v: sel } : mode === "keraton" ? { t: "palace", v: sel } : mode === "sebelah" ? { t: "rotate", a: first, b: sel } : mode === "tikus" ? { t: "shoo", tile: sel } : mode === "petak" ? { t: "tend", tile: sel } : mode === "ikan" ? { t: "feast", tile: sel } : mode === "panen" ? { t: "card", card: "panen", tile: sel } : mode === "ekspedisi" ? { t: "card", card: "ekspedisi", v: sel } : { t: "pirate", tile: sel });
+    act(mode === "kuat" ? { t: "brace", e: sel } : mode === "jagoan" ? { t: "walk", tile: sel } : mode === "gali" ? { t: "dig", tile: sel } : mode === "dalam" ? { t: "deepen", tile: sel } : mode === "bengkel" || mode === "benteng" ? { t: "job", job: mode, v: sel } : mode === "jalur" ? { t: "route", e: sel } : mode === "kampung" ? { t: "town", v: sel } : mode === "bandar" ? { t: "city", v: sel } : mode === "keraton" ? { t: "palace", v: sel } : mode === "sebelah" ? { t: "rotate", a: first, b: sel } : mode === "tikus" ? { t: "shoo", tile: sel } : mode === "petak" ? { t: "tend", tile: sel } : mode === "ikan" ? { t: "feast", tile: sel } : mode === "panen" ? { t: "card", card: "panen", tile: sel } : mode === "ekspedisi" ? { t: "card", card: "ekspedisi", v: sel } : { t: "pirate", tile: sel });
     setSel(null); setChosen(null);
   };
   const start = (what: Build) => {
@@ -460,6 +464,8 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     if (mode === "panen") return ["Pilih petak panen raya", "Semua yang menempel di petak itu ikut panen"];
     if (mode === "perompak") return ["Pindahkan perompak", victims.length > 1 ? "Rampas 1 barang dari siapa?" : sel === null ? "Petak yang dipilih berhenti panen" : victims.length ? victims[0].fish ? `${nameIn(view, victims[0].id)} punya ikan, jadi rampasannya gagal` : `Rampas 1 barang dari ${nameIn(view, victims[0].id)}` : "Tidak ada yang bisa dirampas di sini"];
     if (mode === "kuat") return ["Perkuat jembatan yang mana?", "Bayar 1 besi. Peluang hanyut waktu kena badai jadi jauh lebih kecil"];
+    if (mode === "gali") return ["Buka galian di tambang mana?", "Bayar 1 kayu dan 1 padi sekali. Sejak itu kampungmu ikut panen logamnya"];
+    if (mode === "dalam") { const d = game.jagat!.deeps.find((x) => x.c === sel); return ["Gali lebih dalam di mana?", d ? `Tingkat ${d.level}: ${d.coins} koin dan ${words(d.cost as Goods)}` : "Bayar upah pekerja supaya tambangnya berisi lagi"]; }
     if (mode === "jagoan") return ["Jagoanmu ke mana?", "Pilih petak yang menyala. Berhenti di dekat monster untuk menyerangnya"];
     if (mode === "bengkel" || mode === "benteng") return [sel === null ? `${JOBS[mode].name} di kampung mana?` : `${JOBS[mode].name} di sini?`, JOBS[mode].gain];
     if (game.phase === "roll") return ["Giliran kamu", "Lempar dadu untuk panen"];
@@ -493,7 +499,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     : game.phase === "trade" ? <div className="rp-row"><button className="btn" onClick={() => act({ t: "cancel" })}>Batal</button>{!game.trade!.wait.length && yes.map((id) => <button key={id} className="btn primary" onClick={() => act({ t: "deal", p: id })}>{nameIn(view, id)}</button>)}</div>
     : mode === "perompak" && victims.length > 1 ? <div className="rp-row">{victims.map((p) => <button key={p.id} className="btn primary" onClick={() => { act({ t: "pirate", tile: sel, from: p.id }); setSel(null); }}>{nameIn(view, p.id)} ({p.goods}{p.fish > 0 && ", ada ikan"})</button>)}</div>
     : mode === "petak" && game.now?.id === "lelang" && sel !== null ? <div className="rp-row">{cancel}{[...new Set([(game.bid?.n ?? 0) + 1, (game.bid?.n ?? 0) + 2, me.coins])].filter((n) => n <= me.coins && n > (game.bid?.n ?? 0)).map((n) => <button key={n} className="btn primary" onClick={() => { act({ t: "bid", tile: sel, n }); setChosen(null); setSel(null); }}>{n} koin</button>)}</div>
-    : mode ? <div className="rp-row">{!forced && cancel}<button className="btn primary" disabled={sel === null || dear} onClick={put}>{sel === null ? "Pilih di papan" : mode === "petak" ? ({ pupuk: "Pupuk ini", sengketa: "Gugat ini" }[game.now?.id as string] ?? "Pilih ini") : mode === "sebelah" ? "Tukar angkanya" : mode === "tikus" ? "Usir ke sini" : dear ? "Barangmu kurang" : mode === "perompak" ? "Kirim ke sini" : mode === "panen" || mode === "ikan" ? "Panen di sini" : "Bangun di sini"}</button></div>
+    : mode ? <div className="rp-row">{!forced && cancel}<button className="btn primary" disabled={sel === null || dear} onClick={put}>{sel === null ? "Pilih di papan" : mode === "petak" ? ({ pupuk: "Pupuk ini", sengketa: "Gugat ini" }[game.now?.id as string] ?? "Pilih ini") : mode === "sebelah" ? "Tukar angkanya" : mode === "tikus" ? "Usir ke sini" : dear ? "Barangmu kurang" : mode === "perompak" ? "Kirim ke sini" : mode === "gali" ? "Gali di sini" : mode === "dalam" ? "Gali lebih dalam" : mode === "jagoan" ? "Jalan ke sini" : mode === "panen" || mode === "ikan" ? "Panen di sini" : "Bangun di sini"}</button></div>
     : game.phase === "roll" ? <>{preview && builds(false)}<div className="rp-row">{game.cards.some((c) => c.ready) && cardsButton}<RollButton ready turn={view.events.at(-1)?.n ?? 0} hold={blocked && game.cards.some((c) => c.id === "jaga" && c.ready)}>Lempar dadu</RollButton></div></>
     : game.phase === "main" ? <>
       {(game.order?.can || game.ocean?.hit || game.spots.feast.length > 0 || game.spots.tend.length > 0 || game.can.pick || game.spots.rat.length > 0 || game.spots.palace.length > 0) && <div className="rp-extra">
@@ -505,12 +511,12 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         {game.spots.rat.length > 0 && <button className="btn rp-order rat" onClick={() => { setChosen("tikus"); setSel(null); }}><span>Usir tikus</span><Pile goods={SHOO} /></button>}
         {game.spots.feast.length > 0 && <button className="btn rp-order feast" onClick={() => { setChosen("ikan"); setSel(null); }}><span>Pakai 1 ikan</span><Fish /><b>1 petak langsung panen</b></button>}
       </div>}
-      {game.jagat && <JagatActions game={game} onWalk={() => { setChosen(chosen === "jagoan" ? null : "jagoan"); setSel(null); }} onJob={(j) => { setChosen(j); setSel(null); }} onBrace={() => { setChosen("kuat"); setSel(null); }} onOpen={() => setSheet("jagat")} />}
+      {game.jagat && <JagatActions game={game} onWalk={() => { setChosen(chosen === "jagoan" ? null : "jagoan"); setSel(null); }} onDig={() => { setChosen("gali"); setSel(null); }} onDeep={() => { setChosen("dalam"); setSel(null); }} onJob={(j) => { setChosen(j); setSel(null); }} onBrace={() => { setChosen("kuat"); setSel(null); }} onOpen={() => setSheet("jagat")} />}
       {builds(true)}
       <div className="rp-row"><button className="btn" onClick={() => setSheet("tukar")}>Tukar</button>{cardsButton}<button className="btn primary" onClick={() => act({ t: "end" })}>Selesai</button></div>
     </> : null;
-  const top = <TopBar view={view}><button className="link" onClick={() => setSheet("panduan")}>Panduan</button></TopBar>;
-  const spots = mode === "kuat" ? game.jagat?.braces.map((e) => GRID.edges[e]) ?? [] : mode === "jagoan" ? game.jagat?.moves.map((c) => GRID.cells[c]) ?? [] : mode === "bengkel" || mode === "benteng" ? game.jagat?.jobs[mode].map((v) => GRID.verts[v]) ?? [] : mode === "jalur" ? game.spots.route.map((e) => GRID.edges[e]) : mode === "kampung" ? game.spots.town.map((v) => GRID.verts[v]) : mode === "ekspedisi" ? game.spots.expedition.map((v) => GRID.verts[v]) : mode === "bandar" || mode === "keraton" ? (mode === "keraton" ? game.spots.palace : game.spots.city).map((v) => GRID.verts[v])
+  const top = <TopBar view={view}>{game.jagat && !game.winner && <button className="link" onClick={() => send("pause", true)}>Jeda</button>}<button className="link" onClick={() => setSheet("panduan")}>Panduan</button></TopBar>;
+  const spots = mode === "kuat" ? game.jagat?.braces.map((e) => GRID.edges[e]) ?? [] : mode === "jagoan" ? game.jagat?.moves.map((c) => GRID.cells[c]) ?? [] : mode === "gali" ? game.jagat?.digs.map((c) => GRID.cells[c]) ?? [] : mode === "dalam" ? game.jagat?.deeps.map((d) => GRID.cells[d.c]) ?? [] : mode === "bengkel" || mode === "benteng" ? game.jagat?.jobs[mode].map((v) => GRID.verts[v]) ?? [] : mode === "jalur" ? game.spots.route.map((e) => GRID.edges[e]) : mode === "kampung" ? game.spots.town.map((v) => GRID.verts[v]) : mode === "ekspedisi" ? game.spots.expedition.map((v) => GRID.verts[v]) : mode === "bandar" || mode === "keraton" ? (mode === "keraton" ? game.spots.palace : game.spots.city).map((v) => GRID.verts[v])
     : mode === "petak" || mode === "sebelah" || mode === "tikus" ? (mode === "petak" ? game.spots.tend : mode === "tikus" ? game.spots.rat : besides(game, first ?? 0)).map((c) => GRID.cells[c]) : mode === "ikan" ? game.spots.feast.map((c) => GRID.cells[c]) : mode === "panen" ? [...new Set(game.towns.filter((t) => t.p === view.you).flatMap((t) => GRID.verts[t.v].cells.filter((c) => map.island[c] >= 0 && !game.dry.includes(c))))].map((c) => GRID.cells[c]) : mode === "perompak" ? landOf(map).filter(({ i }) => map.good[i] >= 0 && !guarded(game, i)).map(({ c }) => c) : null;
   const quiet = useSyncExternalStore(stillness.watch, still);
   const board = (

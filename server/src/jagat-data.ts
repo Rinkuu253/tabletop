@@ -5,14 +5,33 @@ import type { Goods, SizeId } from "./rempah-map.js";
 /** Logam di tangan, urutannya sama dengan METALS: besi, perunggu, perak, emas */
 export type Metals = number[];
 export const BESI = 0, PERUNGGU = 1, PERAK = 2, EMAS = 3;
-/** Perak dan emas juga uang: boleh ditukar jadi koin kapan saja di giliran sendiri. 0 = bukan mata uang */
-export const CASH: Metals = [0, 0, 4, 7];
+/** Harga jual tiap logam, dalam koin, kapan saja di giliran sendiri */
+export const CASH: Metals = [3, 4, 6, 9];
+/** Di pasar: sekian logam ditukar 1 barang. Sebaliknya, beli logam harganya dua kali beli barang */
+export const METAL_RATE: Metals = [2, 2, 1, 1];
+export const ORE_PRICE = 2;
+/** Nilai tiap logam dibanding satu barang, dipakai bot menimbang barter */
+export const METAL_VALUE: Metals = [2, 2, 3, 4];
+
+/** Tambang: isinya dipakai bersama, dan makin mahal logamnya makin sedikit dan makin jarang angkanya keluar */
+export const DEPOSIT: Metals = [8, 6, 5, 4];
+export const MINE_NUMBERS: number[][] = [[5, 6, 8, 9], [4, 5, 9, 10], [3, 4, 10, 11], [2, 3, 11, 12]];
+/** Buka galian, sekali tiap pemain tiap tambang: 1 kayu 1 padi */
+export const DIG: Goods = [1, 0, 1, 0, 0];
+/** Menggali lebih dalam ke tingkat 2 lalu 3, dibayar tiap pemain yang mau ikut */
+export const DEEPEN: { coins: number; cost: Goods }[] = [{ coins: 3, cost: [0, 0, 1, 0, 0] }, { coins: 5, cost: [0, 0, 2, 0, 0] }];
+/** Tambang habis menunggu sekian putaran sebelum runtuh, dan tingkat 3 bisa membangunkan monster */
+export const CLOSED_ROUNDS = 2, WAKE = 0.35;
+/** Jagoan baru setelah yang lama gugur: 1 garam 1 padi */
+export const RECRUIT: Goods = [0, 1, 1, 0, 0];
 export const METAL_MAX = 10;
 /** Jembatan (jalur laut) yang kena badai di akhir putaran bisa hanyut. Diperkuat besi, peluangnya jauh lebih kecil */
 export const BREAK_PLAIN = 0.4, BREAK_IRON = 0.08;
 export const BRACE: number[] = [1, 0, 0, 0];
 /** Banyaknya petak tambang tiap logam di tiap ukuran. Masing-masing mengambil tempat satu petak barang */
-export const MINES = { sedang: [2, 2, 1, 1], besar: [3, 3, 2, 1], kerajaan: [4, 4, 3, 2] };
+export const MINES = { jagat: [8, 8, 6, 4] };
+/** Sarang monster: banyaknya petak tempat monster muncul */
+export const LAIRS = 6;
 export const mineCount = (size: keyof typeof MINES) => MINES[size].reduce((a, b) => a + b, 0);
 
 /** Jurusan kampung. Bandar tetap bandar seperti di Jalur Rempah; dua ini pilihan lainnya */
@@ -38,42 +57,43 @@ export const WARES: { name: string; cost: Goods; metal: Metals; price: number; j
   { name: "Ukiran", cost: [2, 1, 0, 0, 0], metal: [0, 0, 0, 0], price: 5 },
   { name: "Jamu", cost: [0, 1, 1, 1, 0], metal: [0, 0, 0, 0], price: 6 },
   { name: "Minyak", cost: [0, 0, 0, 1, 2], metal: [0, 0, 0, 0], price: 7 },
-  { name: "Cincin Perak", cost: [0, 0, 0, 0, 0], metal: [0, 1, 2, 0], price: 12, jewel: true },
-  { name: "Kalung Emas", cost: [0, 0, 0, 0, 0], metal: [0, 1, 0, 2], price: 18, jewel: true },
+  { name: "Cincin Perak", cost: [0, 0, 0, 0, 0], metal: [0, 1, 2, 0], price: 22, jewel: true },
+  { name: "Kalung Emas", cost: [0, 0, 0, 0, 0], metal: [0, 1, 0, 2], price: 30, jewel: true },
 ];
-export const WARE_MAX = 3, JAGAT_PURSE = 40;
+export const WARE_MAX = 3, JAGAT_PURSE = 60;
 /** Harga jual turun sekian tiap terjual, lalu naik 1 tiap putaran sampai harga biasanya */
 export const WARE_DROP = 2;
 /** Bazaar: tiap sekian putaran, selama satu putaran penuh. Perhiasan laku dua kali lipat, barang lain satu setengah */
 export const BAZAAR_EVERY = 4;
 export const bazaarPrice = (price: number, jewel: boolean, open: boolean) => (!open ? price : jewel ? price * 2 : Math.ceil(price * 1.5));
 /** Gelar bangsawan: koin ditukar poin */
-export const NOBLE_PRICE = 15, NOBLE_MAX = 3;
+export const NOBLE_PRICE = 20, NOBLE_MAX = 3;
 /** Pesanan saudagar: dua terbuka, dan paling banyak sekian poin tiap pemain */
 export const ORDERS_OPEN = 2, ORDERS_MAX = 3;
 
 export type Beast = "babi" | "gendruwo" | "naga";
-export const BEASTS: Record<Beast, { name: string; hp: number; atk: number; xp: number; points: number; loot: number; metal: Metals }> = {
-  babi: { name: "Babi Hutan", hp: 2, atk: 1, xp: 1, points: 0, loot: 2, metal: [0, 0, 0, 0] },
-  gendruwo: { name: "Genderuwo", hp: 4, atk: 2, xp: 3, points: 1, loot: 2, metal: [1, 1, 0, 0] },
-  naga: { name: "Naga Tanah", hp: 8, atk: 2, xp: 5, points: 3, loot: 3, metal: [0, 0, 2, 2] },
+/** area: petak yang dihantamnya tiap awal putaran. satu = 1 petak di sebelah, tiga = 3 petak berselang, garis = 2 petak lurus menyerong */
+export const BEASTS: Record<Beast, { area: "satu" | "tiga" | "garis"; reach: string; name: string; hp: number; atk: number; xp: number; points: number; loot: number; metal: Metals }> = {
+  babi: { area: "satu", reach: "1 petak di sebelahnya", name: "Babi Hutan", hp: 2, atk: 1, xp: 1, points: 0, loot: 2, metal: [0, 0, 0, 0] },
+  gendruwo: { area: "tiga", reach: "3 petak berselang di sekelilingnya", name: "Genderuwo", hp: 4, atk: 2, xp: 3, points: 1, loot: 2, metal: [1, 1, 0, 0] },
+  naga: { area: "garis", reach: "2 petak lurus menyerong", name: "Naga Tanah", hp: 8, atk: 2, xp: 5, points: 3, loot: 3, metal: [0, 0, 2, 2] },
 };
 /** Monster pertama, lalu tiap sekian putaran; genderuwo mulai berkeliaran, dan naga bangun */
 export const SPAWN_FIRST = 2, SPAWN_EVERY = 2, BRUTE_ROUND = 5, DRAGON_ROUND = 9;
 /** Nyawa naga bertambah sekian tiap pemain */
 export const DRAGON_PER = 1;
 
-export const HERO_HP = 4, HERO_MOVE = 2;
+export const HERO_HP = 4, HERO_MOVE = 3;
 /** Pengalaman untuk naik ke level 2, 3, dan 4 */
 export const LEVELS_XP = [2, 5, 9];
 export const levelOf = (xp: number) => 1 + LEVELS_XP.filter((n) => xp >= n).length;
 /** Poin gelar: level 3 dan 4 masing-masing 1 */
 export const fameOf = (xp: number) => Math.max(0, levelOf(xp) - 2);
 
-export const JAGAT_SIZES = ["sedang", "besar", "kerajaan"] as const satisfies readonly SizeId[];
+export const JAGAT_SIZES = ["jagat"] as const satisfies readonly SizeId[];
 export type JagatSize = (typeof JAGAT_SIZES)[number];
 /** Target poin tiap ukuran; yang pertama bawaan */
-export const JAGAT_GOALS: Record<JagatSize, number[]> = { sedang: [14, 12, 18], besar: [20, 16, 26], kerajaan: [28, 22, 36] };
+export const JAGAT_GOALS: Record<JagatSize, number[]> = { jagat: [40, 30, 55] };
 export const jagatMode = (size: JagatSize, goal = JAGAT_GOALS[size][0]) => `${size}-${goal}`;
 export const JAGAT_MODES = JAGAT_SIZES.flatMap((s) => JAGAT_GOALS[s].map((g) => jagatMode(s, g)));
 export function readJagat(mode: string): { size: JagatSize; goal: number } {

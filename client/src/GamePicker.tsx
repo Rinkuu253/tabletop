@@ -45,7 +45,7 @@ import { ruleArt, themeArt } from "./RempahKabar";
 import { RuleGroups, RuleTiles, UNO_ART } from "./RuleTiles";
 import { RempahGuide } from "./RempahGuide";
 import { JagatGuide } from "./JagatGuide";
-import { JAGAT_GOALS, JAGAT_SIZES, jagatMode, mineCount, readJagat, type JagatSize } from "../../server/src/jagat-data";
+import { JAGAT_GOALS, jagatMode, mineCount, readJagat } from "../../server/src/jagat-data";
 
 interface Option { id: string; name: string; about: string }
 /** Tema sekeluarga (WNI Simulator) jadi satu pilihan; modenya dipilih di bawahnya */
@@ -279,7 +279,7 @@ function Pairs({ view, disabled, mix = false }: { view: RoomView; disabled: bool
 function JagatPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
   const { size, goal } = readJagat(view.mode);
   return <>
-    <Choice legend="Ukuran peta" name="jagat-size" options={JAGAT_SIZES.map((id) => ({ id, name: SIZES[id].name, about: `${SIZES[id].per * 5} petak, ${mineCount(id)} di antaranya tambang. ${hasSea(id) ? "Kepulauan dengan ikan, harta, badai, dan gurita." : "Satu daratan, paling ringkas."} Sampai ${SIZES[id].seats} pemain.` }))} value={size} disabled={disabled} onPick={(x) => setMode(jagatMode(x as JagatSize))} />
+    <p className="muted">Peta {SIZES[size].name}: {SIZES[size].about} {mineCount(size)} petaknya tambang.</p>
     <Choice legend="Target" name="jagat-goal" options={[...JAGAT_GOALS[size]].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: n === JAGAT_GOALS[size][0] ? "Target yang pas untuk ukuran ini." : n < JAGAT_GOALS[size][0] ? "Lebih singkat." : "Lebih lama, sempat menempa dan berburu sampai puas." }))} value={`${goal}`} disabled={disabled} onPick={(x) => setMode(jagatMode(size, Number(x)))} />
   </>;
 }

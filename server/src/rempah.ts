@@ -666,7 +666,7 @@ export class Rempah implements Game {
   protected answer(id: string, yes: boolean): GameEvent[] {
     const t = this.trade!, p = this.players.find((x) => x.id === id)!;
     need(this.waiting.includes(id), "Kamu sudah menjawab");
-    need(!yes || covers(p.goods, t.get), "Barangmu tidak cukup");
+    need(!yes || this.holds(this.at(id), t.get), "Barangmu tidak cukup");
     (yes ? t.yes : t.no).push(id);
     if (this.waiting.length) return [];
     if (t.yes.length === 1) return this.deal(t.yes[0]);
@@ -677,13 +677,20 @@ export class Rempah implements Game {
   protected deal(id: unknown): GameEvent[] {
     const t = this.trade!, me = this.players[this.cur], p = this.players.find((x) => x.id === id);
     need(p && t.yes.includes(p.id), "Pemain itu tidak menerima tawaranmu");
-    this.pay(me, t.give); this.pay(p, t.get);
-    t.give.forEach((n, i) => { p.goods[i] += n; }); t.get.forEach((n, i) => { me.goods[i] += n; });
+    const a = this.cur, b = this.players.indexOf(p);
+    need(this.holds(a, t.give) && this.holds(b, t.get), "Barangnya sudah tidak cukup");
+    this.hand(a, b, t.give); this.hand(b, a, t.get);
     me.deals++; p.deals++;
     this.trade = null;
     this.enter("main");
     return [say("{p} sepakat barter dengan {q}", me.id, p.id)];
   }
+
+  /** Isi barter: barang apa yang sah, siapa yang punya, pindahnya, dan sebutannya. Jagat Rempah menambah logam */
+  protected bundle(x: unknown): x is Goods { return isGoods(x); }
+  protected holds(p: number, g: Goods) { return covers(this.players[p].goods, g); }
+  protected hand(from: number, to: number, g: Goods) { g.forEach((n, i) => { this.players[from].goods[i] -= n; this.players[to].goods[i] += n; }); }
+  protected listed(g: Goods) { return list(g); }
 
   act(id: string, m: any): GameEvent[] { return this.judge(this.play(id, m)); }
   protected play(id: string, m: any): GameEvent[] {
@@ -891,13 +898,13 @@ export class Rempah implements Game {
       }
       case "offer": {
         const { give, get } = m;
-        need(isGoods(give) && isGoods(get) && total(give) > 0 && total(get) > 0 && give.every((n, i) => !n || !get[i]), "Isi barang yang diberi dan yang diminta");
-        need(covers(me.goods, give), "Barangmu tidak cukup");
+        need(this.bundle(give) && this.bundle(get) && total(give) > 0 && total(get) > 0 && give.every((n, i) => !n || !get[i]), "Isi barang yang diberi dan yang diminta");
+        need(this.holds(p, give), "Barangmu tidak cukup");
         need(this.offers < MAX_OFFERS, `Paling banyak ${MAX_OFFERS} tawaran tiap giliran`);
         this.offers++;
         this.trade = { give: [...give], get: [...get], yes: [], no: [] };
         this.enter("trade");
-        return [say(`{p} menawar ${list(give)}, minta ${list(get)}`, id)];
+        return [say(`{p} menawar ${this.listed(give)}, minta ${this.listed(get)}`, id)];
       }
       case "send": {
         const to = this.players.findIndex((x) => x.id === m.to);
@@ -1097,6 +1104,8 @@ export class Rempah implements Game {
     return out;
   }
 
+  /** Seberapa jauh bot Sulit menimbang. Peta yang lebih besar dapat jatah lebih kecil supaya server tidak tertahan */
+  protected get thinking() { return { steps: 1600, depth: 45 }; }
   bot(id: string, level: BotLevel = "sedang"): GameEvent[] {
     // Ronde yang dihidupkan lagi dari simpanan membawa peta yang belum dibekukan
     Object.freeze(this.map);
@@ -1107,7 +1116,7 @@ export class Rempah implements Game {
       if (this.phase === "main") return this.act(id, { t: "end" });
     }
     if (level !== "sulit" || this.phase === "discard") return this.act(id, usual);
-    return this.act(id, ponder(this, id, [usual, ...this.others(id, usual)], this.rng, { steps: 1600, depth: 45, habit: true, score: (g) => g.outlook(this.at(id)) }));
+    return this.act(id, ponder(this, id, [usual, ...this.others(id, usual)], this.rng, { ...this.thinking, habit: true, score: (g) => g.outlook(this.at(id)) }));
   }
   /** Pilihan lain yang layak dibandingkan dengan kebiasaan bot */
   protected others(id: string, usual: object): object[] {

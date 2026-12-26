@@ -692,6 +692,10 @@ export interface JagatView {
   metals: number[]; wares: number[]; noble: number; prices: number[]; asks: number[][];
   /** Putaran sampai bazaar berikutnya, 0 = sedang buka */
   bazaar: number;
+  /** Tambang: sisa isi, tingkat galian, putaran sebelum runtuh (0 = buka), pemilik galian dan yang sudah bayar tingkat ini */
+  mines: { c: number; metal: number; left: number; level: number; closing: number; digs: string[]; paid: string[] }[];
+  /** Tambang yang bisa kubuka galiannya, yang bisa kugali lebih dalam, bisa merekrut jagoan, dan petak yang terancam monster */
+  digs: number[]; deeps: { c: number; level: number; coins: number; cost: number[] }[]; recruit: boolean; areas: number[]; /** Sarang monster */ lairs: number[];
   /** Jembatan berbesi, jembatan yang sedang kena badai, dan jembatanku yang bisa diperkuat sekarang */
   iron: number[]; risk: number[]; braces: number[];
   /** Berapa kali lagi bengkelku bisa bekerja giliran ini, dan banyaknya bengkelku */

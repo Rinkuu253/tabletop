@@ -24,3 +24,13 @@
 .rp-route.bridge .planks { stroke: #e8c48a; stroke-width: .17; stroke-dasharray: .05 .07; stroke-linecap: butt; fill: none; }
 .rp-route.bridge.besi .planks { stroke: #eef3f8; stroke-width: .1; stroke-dasharray: .16 .04; }
 .jg-risk { fill: none; stroke: #ff5a4d; stroke-width: .07; stroke-dasharray: .14 .1; pointer-events: none; }
+.jg-area { fill: #ff3b30; fill-opacity: .16; stroke: #ff3b30; stroke-width: .07; stroke-dasharray: .2 .12; pointer-events: none; }
+.jg-mine rect { fill: #1b1512; opacity: .88; }
+.jg-mine text { fill: #fff; font-size: .2px; font-weight: 800; text-anchor: middle; }
+.jg-mine.low rect { fill: #b4530c; }
+.jg-mine.shut rect { fill: #a02a22; }
+.jg-mine circle { stroke: #fff; stroke-width: .02; }
+.rp-pickgood div.seven span { font-size: 11px; }
+.jg-lair circle { fill: #f4ead4; stroke: #1b1512; stroke-width: .03; }
+.jg-lair path { fill: #1b1512; }
+.jagat .rp-extra .btn { font-size: 13px; text-align: center; min-width: 0; overflow-wrap: anywhere; }

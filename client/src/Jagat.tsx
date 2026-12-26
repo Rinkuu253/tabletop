@@ -1,6 +1,6 @@
 // Bagian layar yang cuma ada di Jagat Rempah: jagoan dan monster di papan, tombol-tombolnya, dan lembar bengkel.
 // Papan, dagang, dan sisanya memakai Rempah.tsx.
-import { BEASTS, CASH, EMAS, GEAR, GEAR_IDS, JOB_IDS, JOBS, NOBLE_MAX, NOBLE_PRICE, ORDERS_MAX, PERAK, WARE_MAX, WARES, type Beast, type Gear, type Job } from "../../server/src/jagat-data";
+import { BEASTS, CASH, DIG, RECRUIT, GEAR, GEAR_IDS, JOB_IDS, JOBS, NOBLE_MAX, NOBLE_PRICE, ORDERS_MAX, WARE_MAX, WARES, type Beast, type Gear, type Job } from "../../server/src/jagat-data";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { covers, gridOf, METALS, ORE, type Goods } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
@@ -31,13 +31,21 @@ const Bar = ({ hp, max, color }: { hp: number; max: number; color: string }) => 
 /** Lapisan di papan. Tidak menangkap ketukan, supaya petak dan titik di bawahnya tetap bisa dipilih */
 export function JagatPieces({ game, seatOf }: { game: RempahView; seatOf: (id: string) => number }) {
   const { cells } = gridOf(game.map.size), j = game.jagat!;
+  const hex = (x: number, y: number, r: number) => Array.from({ length: 6 }, (_, k) => `${x + r * Math.cos((Math.PI / 3) * k - Math.PI / 2)},${y + r * Math.sin((Math.PI / 3) * k - Math.PI / 2)}`).join(" ");
   return (
     <g className="jg-layer">
+      {j.lairs.map((c) => <g key={`l${c}`} className="jg-lair" transform={`translate(${cells[c].x + 0.5} ${cells[c].y - 0.28})`}><circle r=".2" /><path d="M-.13.08C-.13-.1-.07-.13 0-.13S.13-.1.13.08z" /></g>)}
+      {j.areas.map((c) => <polygon key={`a${c}`} className="jg-area" points={hex(cells[c].x, cells[c].y, 0.86)} />)}
+      {j.mines.map((m) => <g key={`m${m.c}`} className={`jg-mine${m.closing ? " shut" : m.left === 1 ? " low" : ""}`} transform={`translate(${cells[m.c].x} ${cells[m.c].y - 0.62})`}>
+        <rect x="-.36" y="-.15" width=".72" height=".3" rx=".15" />
+        <text y=".075">{m.closing ? "habis" : `${m.left}${m.level > 1 ? " " + "▼".repeat(m.level - 1) : ""}`}</text>
+        {m.digs.map((id, i) => <circle key={id} cx={(i - (m.digs.length - 1) / 2) * 0.15} cy=".23" r=".06" fill={`var(--s${seatOf(id)})`} />)}
+      </g>)}
       {j.monsters.map((m) => <g key={m.id} className={`jg-beast${m.kind === "naga" ? " boss" : ""}`} style={{ transform: `translate(${cells[m.at].x}px, ${cells[m.at].y - 0.14}px)` }}>
         <g transform={m.kind === "naga" ? "scale(1.2)" : ""}><BeastArt kind={m.kind} /></g><Bar hp={m.hp} max={m.max} color="#ff5a4d" />
       </g>)}
-      {j.heroes.map((h) => {
-        const seat = seatOf(h.p), same = j.heroes.filter((x) => x.at === h.at), k = same.findIndex((x) => x.p === h.p), beast = j.monsters.some((m) => m.at === h.at);
+      {j.heroes.filter((h) => !h.out).map((h) => {
+        const seat = seatOf(h.p), same = j.heroes.filter((x) => !x.out && x.at === h.at), k = same.findIndex((x) => x.p === h.p), beast = j.monsters.some((m) => m.at === h.at);
         // Beberapa jagoan di satu petak berjajar, dan minggir kalau ada monsternya
         const x = cells[h.at].x + (k - (same.length - 1) / 2) * 0.34 + (beast ? 0.45 : 0), y = cells[h.at].y + (beast ? 0.2 : -0.18);
         return <g key={h.p} className="jg-hero" style={{ transform: `translate(${x}px, ${y}px)` }}><ellipse cy=".27" rx=".24" ry=".07" fill="#10141c" opacity=".3" /><HeroArt seat={seat} out={h.out} />{h.hp < h.max && <Bar hp={h.hp} max={h.max} color="#46d17a" />}</g>;
@@ -54,17 +62,20 @@ export function JagatBar({ view, game, onOpen }: { view: RoomView; game: RempahV
     <button type="button" className="jg-bar" onClick={onOpen} aria-label="Jagoan, bengkel, dan pesanan">
       <span><b>Lv {h.level}</b><i className="hp">{"♥".repeat(h.hp)}<u>{"♥".repeat(Math.max(0, h.max - h.hp))}</u></i></span>
       <span>Serang {h.atk}</span><span>Jalan {h.move}</span>
-      <span className={`more${j.bazaar ? "" : " bazaar"}`}>{!j.bazaar ? "Bazaar buka!" : h.out ? "Pingsan" : j.bazaar === 1 ? "Bazaar putaran depan" : `Bazaar ${j.bazaar} lagi`} ›</span>
+      <span className={`more${j.bazaar ? "" : " bazaar"}`}>{!j.bazaar ? "Bazaar buka!" : h.out ? "Jagoan gugur" : j.bazaar === 1 ? "Bazaar putaran depan" : `Bazaar ${j.bazaar} lagi`} ›</span>
     </button>
   );
 }
 
-export function JagatActions({ game, onWalk, onJob, onBrace, onOpen }: { game: RempahView; onWalk: () => void; onJob: (j: Job) => void; onBrace: () => void; onOpen: () => void }) {
+export function JagatActions({ game, onWalk, onDig, onDeep, onJob, onBrace, onOpen }: { game: RempahView; onWalk: () => void; onDig: () => void; onDeep: () => void; onJob: (j: Job) => void; onBrace: () => void; onOpen: () => void }) {
   const j = game.jagat!, have = withOre(game.hand, j.metals);
   const jobs = JOB_IDS.filter((id) => j.jobs[id].length && covers(have, withOre(JOBS[id].cost, JOBS[id].metal)));
   return <>
     {j.targets.length > 0 && <div className="rp-extra">{j.targets.map((id) => { const m = j.monsters.find((x) => x.id === id)!; return <button key={id} className="btn rp-order hunt" onClick={() => act({ t: "strike", id })}><span>Serang {BEASTS[m.kind].name}</span><b>{m.hp}/{m.max}</b></button>; })}</div>}
     <div className="rp-extra">
+      {j.digs.length > 0 && <button className={`btn rp-order${covers(game.hand, DIG) ? "" : " lack"}`} onClick={onDig}><span>Buka galian</span><Pile goods={DIG} have={game.hand} /></button>}
+      {j.deeps.length > 0 && <button className="btn rp-order" onClick={onDeep}><span>Gali lebih dalam</span></button>}
+      {j.recruit && <button className={`btn rp-order${covers(game.hand, RECRUIT) ? "" : " lack"}`} disabled={!covers(game.hand, RECRUIT)} onClick={() => act({ t: "recruit" })}><span>Rekrut jagoan baru</span><Pile goods={RECRUIT} have={game.hand} /></button>}
       {j.moves.length > 0 && <button className="btn rp-order tend" onClick={onWalk}>Jalankan jagoan</button>}
       {j.braces.length > 0 && <button className="btn rp-order rat" onClick={onBrace}><span>Perkuat jembatan</span><GoodIcon g={ORE} /></button>}
       {jobs.map((id) => <button key={id} className="btn rp-order" onClick={() => onJob(id)}><span>{JOBS[id].name}</span><Pile goods={withOre(JOBS[id].cost, JOBS[id].metal)} /></button>)}
@@ -79,7 +90,7 @@ export function JagatSheet({ view, game, onClose }: { view: RoomView; game: Remp
   return (
     <Modal label="Jagoan dan bengkel" onClose={onClose} className="info rp-sheet jg-sheet">
       <h2>Jagoan dan bengkel</h2>
-      {me && <p className="jg-me">Level <b>{me.level}</b>{me.next > 0 && ` (pengalaman ${me.xp}/${me.next})`}, nyawa <b>{me.hp}/{me.max}</b>, serang <b>{me.atk}</b>, jalan <b>{me.move}</b>.
+      {me && <p className="jg-me">Level <b>{me.level}</b>{me.next > 0 && ` (pengalaman ${me.xp}/${me.next})`}, nyawa <b>{me.hp}/{me.max}</b>{me.out && " (gugur)"}, serang <b>{me.atk}</b>, jalan <b>{me.move}</b>.
         {me.potion > 0 && <button className="btn" disabled={!turn || me.out || me.hp >= me.max} onClick={() => act({ t: "drink" })}>Minum ramuan ({me.potion})</button>}</p>}
 
       <h3>Pesanan saudagar <small>1 poin, paling banyak {ORDERS_MAX}</small></h3>
@@ -87,7 +98,7 @@ export function JagatSheet({ view, game, onClose }: { view: RoomView; game: Remp
 
       <h3>Uang dan gelar <small>{game.players.find((p) => p.id === view.you)?.coins ?? 0} koin</small></h3>
       <ul className="jg-list">
-        {[PERAK, EMAS].map((m) => <li key={m}><span><GoodIcon g={ORE + m} /><b>{METALS[m]}</b> x{j.metals[m]}</span><button className="btn" disabled={!turn || !j.metals[m]} onClick={() => act({ t: "cash", metal: m })}>Jadi <Koin />{CASH[m]}</button></li>)}
+        {METALS.map((_, m) => <li key={m}><span><GoodIcon g={ORE + m} /><b>{METALS[m]}</b> x{j.metals[m]}</span><button className="btn" disabled={!turn || !j.metals[m]} onClick={() => act({ t: "cash", metal: m })}>Jadi <Koin />{CASH[m]}</button></li>)}
         <li><span><b>Gelar bangsawan</b> {j.noble}/{NOBLE_MAX}<small>{NOBLE_PRICE} koin jadi 1 poin</small></span><button className="btn" disabled={!turn || j.noble >= NOBLE_MAX || (game.players.find((p) => p.id === view.you)?.coins ?? 0) < NOBLE_PRICE} onClick={() => act({ t: "noble" })}>Beli <Koin />{NOBLE_PRICE}</button></li>
       </ul>
 
