@@ -74,6 +74,8 @@ interface Seat {
   reconnection: Deferred<Client> | null;
   /** Pemain sudah pergi; kursinya dimainkan otomatis sampai ronde selesai */
   gone: boolean;
+  /** Tombol Auto: pemiliknya masih di meja, tapi giliran dimainkan bot. Sengaja tidak ikut disimpan */
+  auto: boolean;
   /** Penanda browser, supaya yang dikeluarkan tidak masuk lagi lewat tab baru */
   device: string | null;
   wins: number;
@@ -177,6 +179,7 @@ export class CardRoom extends Room {
       if (this.paused) throw new RuleError("Mejanya sedang dijeda");
       const waited = this.game.actors.includes(seat.id), since = Date.now() - (this.deadline - this.game.clockMs);
       const events = this.game.act(seat.id, m);
+      seat.auto = false; // main sendiri lagi
       if (waited) { this.recap?.think(seat.id, since); this.count(seat.id, "did"); }
       this.done(events);
     }));
@@ -194,6 +197,12 @@ export class CardRoom extends Room {
     // Kosmetik diganti lewat halaman koleksi; meja cukup membaca ulang yang dipakai
     this.onMessage("dress", (c) => this.guard(c, (seat) => {
       this.dress(seat);
+      this.changed();
+    }));
+    // Auto (Jagat Rempah): giliran dimainkan bot selevel antara Mudah dan Sedang. Dihitung seperti giliran terlewat
+    this.onMessage("auto", (c, on) => this.guard(c, (seat) => {
+      if (this.phase !== "playing" || this.gameId !== "jagat" || seat.auto === !!on) return;
+      seat.auto = !!on;
       this.changed();
     }));
     // Jeda: siapa saja di meja boleh menekannya, supaya bisa pindah main yang lain tanpa digantikan bot
@@ -481,7 +490,7 @@ export class CardRoom extends Room {
   private seat(x: Partial<Seat>): Seat {
     return {
       id: randomUUID().slice(0, 8), pid: null, name: "Tamu", bot: false, client: null,
-      sessionId: null, reconnection: null, gone: false, device: null, wins: 0, stuck: 0, worn: {}, ...x,
+      sessionId: null, reconnection: null, gone: false, auto: false, device: null, wins: 0, stuck: 0, worn: {}, ...x,
     };
   }
 
@@ -555,6 +564,7 @@ export class CardRoom extends Room {
   private start() {
     if (this.phase === "playing") return;
     this.seats = this.seats.filter((s) => s.bot || !s.gone);
+    for (const s of this.seats) s.auto = false;
     const min = minFor(this.gameId, this.mode, this.seats.length);
     if (min === this.maxSeats) while (this.seats.length < min) this.addBot(); // mahjong: kursi kosong diisi bot
     if (this.seats.length < min) throw new RuleError(`Butuh minimal ${min} pemain. Ajak teman atau tambah bot.`);
@@ -699,7 +709,7 @@ export class CardRoom extends Room {
     for (const [id, t] of this.timers) if (!actors.includes(id)) { clearTimeout(t.timer); this.timers.delete(id); }
     for (const id of actors) {
       const seat = this.seats.find((s) => s.id === id)!;
-      const auto = seat.bot || seat.gone;
+      const auto = seat.bot || seat.gone || seat.auto;
       const old = this.timers.get(id);
       if (old?.auto && auto && !(g.patient && seat.gone)) continue;
       // Orang lain keluar-masuk tidak boleh memperpanjang waktu yang sedang jalan
@@ -714,7 +724,7 @@ export class CardRoom extends Room {
         this.timers.delete(id);
         if (this.game !== g || this.phase !== "playing" || !g.actors.includes(id)) return;
         if (!seat.bot) this.count(id, "missed");
-        this.safely(() => (auto ? g.bot(id, seat.bot ? this.level : "sedang") : g.timeout(id)));
+        this.safely(() => (auto ? g.bot(id, seat.bot ? this.level : seat.auto && !seat.gone ? (rng() < 0.5 ? "mudah" : "sedang") : "sedang") : g.timeout(id)));
       }, Math.max(0, at - now));
       this.timers.set(id, { at, auto, timer });
     }
@@ -773,7 +783,7 @@ export class CardRoom extends Room {
       host: this.host?.id ?? null, minSeats: minFor(this.gameId, this.mode, this.seats.length), maxSeats: this.maxSeats,
       seats: this.seats.map((s) => {
         return {
-          id: s.id, name: s.name, bot: s.bot, online: s.bot || !!s.client, autopilot: !s.bot && s.gone,
+          id: s.id, name: s.name, bot: s.bot, online: s.bot || !!s.client, autopilot: !s.bot && s.gone, auto: s.auto,
           ...(g?.seat(s.id) ?? { cards: 0, called: false, score: "" }), wins: s.wins, worn: s.worn,
         };
       }),

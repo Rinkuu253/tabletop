@@ -133,7 +133,7 @@ export function Frame({ portrait, short, cardW, room = "", children }: { portrai
 }
 
 /** "otomatis" = pemiliknya sudah pergi dan kursinya dimainkan bot */
-export const presence = (s: SeatView | undefined) => (s?.autopilot ? "otomatis" : s && !s.online ? "terputus" : "");
+export const presence = (s: SeatView | undefined) => (s?.autopilot || s?.auto ? "otomatis" : s && !s.online ? "terputus" : "");
 /** Untuk ditempel di belakang nama */
 export const away = (s: SeatView | undefined) => (presence(s) ? ` (${presence(s)})` : "");
 

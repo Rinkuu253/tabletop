@@ -195,6 +195,8 @@ export interface SeatView {
   online: boolean;
   /** Pemain asli yang sedang dimainkan otomatis */
   autopilot: boolean;
+  /** Pemainnya menyalakan tombol Auto */
+  auto: boolean;
   cards: number;
   called: boolean;
   /** Skor akhir siap tampil, misalnya "sisa 3" atau "1250 chip" */

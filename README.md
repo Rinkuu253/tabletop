@@ -289,6 +289,7 @@ Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta,
 
 Jalur Rempah versi petualangan, game terpisah supaya Jalur Rempah tetap sederhana. 4-6 pemain (bot ikut dihitung), satu peta saja (Kerajaan): 120 petak darat, dua kali Kerajaan di Jalur Rempah, berupa pulau-pulau besar yang dipisah selat selebar satu petak. Target 40 poin (atau 30, 55), meja bisa dijeda 3 hari. Aturan dasarnya sama, ditambah ini (angkanya di `jagat-data.ts`):
 
+- **Tombol Auto** (di pojok peta): giliranmu dimainkan bot, tiap langkah diundi antara tingkat Mudah dan Sedang, sampai tombolnya dimatikan atau kamu bermain sendiri. Giliran otomatis dihitung seperti giliran terlewat, jadi kalau lebih dari separuh, ronde itu tidak dapat poin koleksi.
 - **Sarang monster**: 6 petak bergambar gua. Monster cuma keluar dari sana (naga dari sarang di pulau terbesar), dan kampung pertama tidak boleh di dekatnya.
 - **Jagoan** berjalan 3 petak darat. Ke pulau lain cuma lewat jembatannya sendiri.
 - **Petak tambang** menghasilkan empat logam: besi, perunggu, perak, emas, disimpan terpisah dari barang (paling banyak 10 tiap jenis). Kampung di sebelahnya baru dapat hasil setelah **buka galian** (1 kayu, 1 padi, sekali tiap tambang). Hasilnya selalu 1, bandar tidak membuatnya dobel. Isinya dipakai bersama: besi 8 (angka 5, 6, 8, 9), perunggu 6 (4, 5, 9, 10), perak 5 (3, 4, 10, 11), emas 4 (2, 3, 11, 12). Kampung pertama tidak boleh menempel ke perak atau emas.

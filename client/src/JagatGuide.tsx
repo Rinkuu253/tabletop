@@ -44,6 +44,7 @@ export function JagatGuide({ size, goal, alert = "", onClose }: { size: SizeId; 
         <Box title="Perlengkapan" tint="sea"><ul>{GEAR_IDS.map((id) => <li key={id}><b>{GEAR[id].name}</b> <Pile goods={[...GEAR[id].cost, ...GEAR[id].metal]} /> {GEAR[id].gain}.</li>)}</ul></Box>
         <Box title="Barang jualan" tint="clove"><ul>{WARES.map((w) => <li key={w.name}><b>{w.name}</b> <Pile goods={[...w.cost, ...w.metal]} /> laku {w.price} koin</li>)}</ul><p>Tiap {BAZAAR_EVERY} putaran ada <b>bazaar</b>: perhiasan laku dua kali lipat, barang lain satu setengah. Tiap terjual harganya turun 2, lalu naik lagi 1 tiap putaran. Ada dua <b>pesanan saudagar</b> terbuka; yang duluan menyetor dapat {ORDERS_POINTS} poin.</p></Box>
         <p>Peta {z.name} muat sampai {z.seats} pemain.</p>
+        <p>Tombol <b>Auto</b> di pojok peta membuat bot memainkan giliranmu, selevel antara Mudah dan Sedang. Kalau lebih dari separuh giliranmu otomatis, ronde itu tidak dapat poin koleksi.</p>
       </> },
     ]} />
   );

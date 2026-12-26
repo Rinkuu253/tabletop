@@ -146,6 +146,25 @@ describe("jeda", () => {
     await a.room.leave();
   }, 30_000);
 
+  it("Auto di Jagat Rempah: giliran jalan sendiri, lalu bisa diambil alih lagi", async () => {
+    const a = track(await client().create("kartu", { ...me, pid: "j".repeat(20), device: "j".repeat(20), game: "jagat" }));
+    await until(() => a.view);
+    for (let i = 0; i < 3; i++) a.room.send("addBot");
+    await until(() => a.view!.seats.length === 4);
+    a.room.send("start");
+    await until(() => a.view!.game);
+    const mine = () => a.view!.seats.find((s) => s.id === a.view!.you)!;
+    const towns = () => (a.view!.game as { towns: { p: string }[] }).towns.filter((t) => t.p === a.view!.you).length;
+    a.room.send("ready");
+    a.room.send("auto", true);
+    await until(() => mine().auto);
+    await until(() => towns() > 0);
+    a.room.send("auto", false);
+    await until(() => !mine().auto);
+    a.room.send("quit");
+    await a.room.leave();
+  }, 40_000);
+
   it("keluar dari meja yang isinya bot membubarkannya, juga setelah refresh", async () => {
     const open = async (game: string) => {
       const who = { pid: `${game}`.padEnd(20, "r"), device: `${game}`.padEnd(20, "s"), name: "Mat" };
