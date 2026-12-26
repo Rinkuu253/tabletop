@@ -3,7 +3,7 @@ import { CloseCode, Room, ServerError, matchMaker, type Client, type Deferred } 
 import type { Dompet } from "./dompet.js";
 import { botName, LEVEL_NAME, levelFor, levelsOf, type BotLevel, type Levels } from "./bots.js";
 import { RuleError, shuffle, type Game } from "./game.js";
-import { GAMES } from "./games.js";
+import { GAMES, hasMode } from "./games.js";
 import { minutesOf, pointsFor, type Outfit, type Prize } from "./kosmetik-data.js";
 import { Recap } from "./recap.js";
 import { maxFor, minFor } from "./seats.js";
@@ -228,7 +228,7 @@ export class CardRoom extends Room {
       this.changed();
     }));
     this.onMessage("mode", (c, m) => this.asHost(c, () => {
-      if (this.phase === "playing" || !GAMES[this.gameId].modes.includes(m)) return;
+      if (this.phase === "playing" || !hasMode(this.gameId, m)) return;
       this.fit(maxFor(this.gameId, m));
       this.modes[this.gameId] = m;
     }));
@@ -411,7 +411,7 @@ export class CardRoom extends Room {
   private revive({ state, tries, code }: Saved) {
     const s = JSON.parse(state) as Shell;
     if (s.v !== SHELL || !Object.hasOwn(GAMES, s.gameId)) throw new Error("bentuk simpanannya sudah berubah");
-    this.gameId = s.gameId; this.modes = Object.fromEntries(Object.entries(s.modes).filter(([id, m]) => GAMES[id as GameId]?.modes.includes(m))); this.botLevel = s.level && Object.hasOwn(LEVEL_NAME, s.level) ? s.level : "sedang"; this.phase = s.phase; this.eventNo = s.eventNo; this.kicked = s.kicked; this.events = s.events;
+    this.gameId = s.gameId; this.modes = Object.fromEntries(Object.entries(s.modes).filter(([id, m]) => GAMES[id as GameId] && hasMode(id as GameId, m))); this.botLevel = s.level && Object.hasOwn(LEVEL_NAME, s.level) ? s.level : "sedang"; this.phase = s.phase; this.eventNo = s.eventNo; this.kicked = s.kicked; this.events = s.events;
     this.seats = s.seats.map(({ on, ...x }) => this.seat(x));
     for (const x of this.seats) this.dress(x);
     this.roundId = s.roundId ?? ""; this.played = new Map(s.played);

@@ -1,7 +1,7 @@
 // Aturan opsional di lobby: ubin bergambar yang ditekan untuk menyalakan. Penjelasannya satu tempat di bawah, jadi daftarnya tetap pendek.
 import { useState, type ReactNode } from "react";
 
-export interface Rule { id: string; name: string; about: string; on: boolean; art: ReactNode; /** Warna di belakang gambarnya */ tint: string }
+export interface Rule { id: string; name: string; about: string; on: boolean; art: ReactNode; /** Warna di belakang gambarnya */ tint: string; /** Kelompoknya, untuk daftar yang panjang (RuleGroups) */ group?: string }
 
 export function RuleTiles({ legend, none = "tidak ada yang menyala", rules, disabled, onFlip }: { legend: string; /** Tulisan kalau semuanya mati */ none?: string; rules: Rule[]; disabled: boolean; onFlip: (id: string) => void }) {
   const [seen, setSeen] = useState<string | null>(null);
@@ -16,6 +16,22 @@ export function RuleTiles({ legend, none = "tidak ada yang menyala", rules, disa
         </button>
       ))}</div>}
       {shown.length > 0 && <p aria-live="polite">{about ? <><b>{about.name}{!disabled && (about.on ? " menyala. " : " mati. ")}{disabled && ". "}</b>{about.about}</> : disabled ? "Ketuk untuk membaca aturannya." : "Ketuk untuk menyalakan atau mematikan. Penjelasannya muncul di sini."}</p>}
+    </section>
+  );
+}
+
+/** Daftar aturan yang panjang: satu kelompok terlihat bergantian, penjelasannya di atas ubinnya supaya tetap di layar HP */
+export function RuleGroups({ legend, none, rules, disabled, onSet }: { legend: string; none: string; rules: Rule[]; disabled: boolean; onSet: (ids: string[], on: boolean) => void }) {
+  const names = [...new Set(rules.map((r) => r.group!))], [tab, setTab] = useState(names[0]), [seen, setSeen] = useState<string | null>(null);
+  const on = rules.filter((r) => r.on), here = names.includes(tab) ? tab : names[0], list = disabled ? on : rules.filter((r) => r.group === here), lit = list.filter((r) => r.on).length, about = list.find((r) => r.id === seen);
+  if (disabled) return <RuleTiles legend={legend} none={none} rules={rules} disabled onFlip={() => {}} />;
+  return (
+    <section className="rules many" aria-label={legend}>
+      <h3>{legend}<small>{on.length ? `${on.length} menyala` : none}</small></h3>
+      <nav aria-label="Kelompok aturan">{names.map((g) => { const n = on.filter((r) => r.group === g).length; return <button key={g} type="button" aria-pressed={g === here} onClick={() => { setTab(g); setSeen(null); }}>{g}{n > 0 && <b>{n}</b>}</button>; })}</nav>
+      <p aria-live="polite">{about ? <><b>{about.name}{about.on ? " menyala. " : " mati. "}</b>{about.about}</> : "Tiap ubin berdiri sendiri. Ketuk untuk menyalakan, penjelasannya muncul di sini."}</p>
+      <div>{list.map((r) => <button key={r.id} type="button" className={r.on ? "on" : ""} aria-pressed={r.on} onClick={() => { setSeen(r.id); onSet([r.id], !r.on); }}><i style={{ background: r.tint }}><svg viewBox="0 0 48 48" aria-hidden="true">{r.art}</svg></i><span>{r.name}</span></button>)}</div>
+      <footer><button type="button" disabled={lit === list.length} onClick={() => onSet(list.map((r) => r.id), true)}>Nyalakan semua {here.toLowerCase()}</button><button type="button" disabled={!lit} onClick={() => onSet(list.map((r) => r.id), false)}>Matikan semua</button></footer>
     </section>
   );
 }

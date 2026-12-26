@@ -454,7 +454,7 @@ it("Jalur Rempah tim: acak tim, jumlah pemain harus pas, dan kemenangan dihitung
   expect(a.view!.minSeats).toBe(6);
   a.room.send("start");
   await until(() => a.view!.game);
-  expect(a.view!.game).toMatchObject({ kind: "rempah", extra: { team: true } });
+  expect(a.view!.game).toMatchObject({ kind: "rempah", extra: ["tim"] });
   expect((a.view!.game as { players: unknown[] }).players).toHaveLength(6);
   await a.room.leave();
 });

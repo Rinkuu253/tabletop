@@ -2,7 +2,7 @@
 // Game tidak perlu tahu apa-apa soal ini: seluruh objeknya disalin apa adanya, termasuk Map, Set, dan class.
 import { Position } from "./catur-rules.js";
 import type { Game, Rng } from "./game.js";
-import { CLASSES, GAMES } from "./games.js";
+import { CLASSES, GAMES, hasMode } from "./games.js";
 import { Recap } from "./recap.js";
 import type { GameId } from "./protocol.js";
 import { Pace } from "./talk.js";
@@ -73,6 +73,8 @@ export function decode<T>(text: string, rng: Rng): T {
     // defineProperty: kunci seperti "__proto__" tetap jadi isi biasa
     else if (n[0] === "o") for (let k = 2; k < n.length; k += 2) Object.defineProperty(to, n[k] as string, { value: value(n[k + 1] as Cell), writable: true, enumerable: true, configurable: true });
   });
+  // Ronde dari versi lama: game yang bentuknya berubah melengkapi dirinya sendiri
+  for (const g of made) if (typeof g.mend === "function") g.mend();
   return value(root) as T;
 }
 
@@ -101,7 +103,7 @@ function missing(fresh: any, saved: any, players: number, deep = 2, path = ""): 
 export function stale(text: string, gameId: GameId, mode: string, ids: string[], rng: Rng, rev: number): string {
   const entry = GAMES[gameId];
   if (rev !== (entry.rev ?? 0)) return "aturan gamenya berubah";
-  if (mode && !entry.modes.includes(mode)) return `mode ${mode} sudah tidak ada`;
+  if (mode && !hasMode(gameId, mode)) return `mode ${mode} sudah tidak ada`;
   try {
     // Salinan terpisah yang boleh dirusak: dilihat dari semua kursi, lalu dimainkan beberapa langkah
     const { game: g, recap } = decode<Round>(text, rng);

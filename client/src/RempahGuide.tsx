@@ -1,13 +1,15 @@
 // Panduan Jalur Rempah. Angkanya diambil dari server/src/rempah-map.ts supaya tidak pernah beda dengan aturannya.
 // Isinya sengaja sedikit teks: tiap bab punya peraga yang bisa ditekan, dan rinciannya dilipat di "Aturan lengkapnya".
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, hasSea, ORDER_LAST, ORDER_SIZE, cardChance, hapChance, HAPS, RARITY, GOODS, GUARD_MIN, HAP_EVERY, HAP_POOL, hapAbout, hapName, isPlain, fogOf, gridOf, makeMap, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { groupOf, isHap, PRICE_MAX, PRICE_MIN, PURSE, rulesOf, ruleText, type RuleId, cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, hasSea, ORDER_LAST, ORDER_SIZE, cardChance, hapChance, HAPS, RARITY, GOODS, GUARD_MIN, HAP_EVERY, HAP_POOL, isPlain, fogOf, gridOf, makeMap, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
 import { Box, More, Steps } from "./panduan";
 import { Die } from "./Die";
 import { calm } from "./parts";
-import { CardPic, EXTRA_ART, Pic, Royal } from "./RempahKabar";
+import { CardPic, ruleArt, Pic, Royal } from "./RempahKabar";
 import { FogTile, GoodIcon, hex, Koin, Pile, Pirate, Route, Tile, Token, Town, Unfog } from "./rempahart";
+import { LandPic } from "./RempahDarat";
+import { CHEST, CHEST_ODDS, FEVER_EVERY, FEVER_MIN, idleOf, SMOKE_EVERY, wearOf } from "../../server/src/rempah-darat";
 import { Fish, SeaPic } from "./RempahLaut";
 import { FISH, FISH_MAX, HARPOON, HARPOON_COINS, HARPOON_MAX, KRAKEN_HP, KRAKEN_POINTS, KRAKEN_ROUND, LOOT_GOODS, LOOT_ODDS } from "../../server/src/rempah-laut";
 import { play } from "./sound";
@@ -144,29 +146,38 @@ function Fog() {
 
 // ---------- bab ----------
 
-const Cards = ({ size, more, only }: { size: SizeId; more: boolean; /** Kartu tambahannya saja */ only?: boolean }) => <ul className="rg-cards">{(Object.keys(CARDS) as CardId[]).filter((c) => cardCount(c, size, more) > 0 && (!only || CARDS[c].more)).sort((a, b) => cardChance(b, size, more) - cardChance(a, size, more)).map((c) => <li key={c} className={CARDS[c].rarity}><CardPic id={c} /><b>{CARDS[c].name}</b><p>{CARDS[c].about}</p><Rare of={CARDS[c].rarity} pct={cardChance(c, size, more)} /></li>)}</ul>;
+const Lit = ({ id, extra }: { id: RuleId; extra: Extra }) => (extra.includes(id) ? <em className="rg-lit">Menyala</em> : null);
+const Cards = ({ size, more, only }: { size: SizeId; more: Extra; /** Kartu tambahannya saja */ only?: boolean }) => <ul className="rg-cards">{(Object.keys(CARDS) as CardId[]).filter((c) => cardCount(c, size, more) > 0 && (!only || CARDS[c].more)).sort((a, b) => cardChance(b, size, more) - cardChance(a, size, more)).map((c) => <li key={c} className={CARDS[c].rarity}><CardPic id={c} /><b>{CARDS[c].name}</b><p>{CARDS[c].about}</p><Rare of={CARDS[c].rarity} pct={cardChance(c, size, more)} /></li>)}</ul>;
 const Free = ({ size }: { size: SizeId }) => <p>Di peta {SIZES[size].name}, kartu gratis didapat dari: <b>{GIFTS[size].map((g) => GIFT_TEXT[g].toLowerCase()).join("; ")}</b>.</p>;
 const Extras = ({ size, extra }: { size: SizeId; extra: Extra }) => {
   const z = SIZES[size], hidden = useMemo(() => fogOf(makeMap(Math.random, size), 4).length, [size]);
-  const list: { id: keyof Extra; name: string; brief: string; body: ReactNode }[] = [
+  const haps = extra.filter(isHap), all = rulesOf(size).filter((id) => groupOf(id) === "kartu");
+  const list: { id: RuleId; /** Semua aturan yang dijelaskan di sini */ rules: RuleId[]; name: string; brief: string; body: ReactNode }[] = [
     ...(hasSea(size) ? [
-      { id: "sea" as const, name: "Laut hidup", brief: "Kolam ikan, harta hanyut, dan arus", body: <><ul className="rp-kabar-list">
-        <li><SeaPic id="ikan" /><div><b>Kolam ikan</b><p>Petak laut yang punya angka dadu. Kalau angkanya keluar, semua yang punya kampung atau jalur di tepinya dapat {FISH} ikan.</p></div></li>
+      { id: "hanyut" as const, rules: ["ikan", "hanyut", "arus", "topan", "gurita"] as RuleId[], name: "Laut", brief: "Ikan, harta, arus, badai, dan gurita", body: <><ul className="rp-kabar-list">
+        <li><SeaPic id="ikan" /><div><b>Kolam ikan<Lit id="ikan" extra={extra} /></b><p>Petak laut yang punya angka dadu. Kalau angkanya keluar, semua yang punya kampung atau jalur di tepinya dapat {FISH} ikan.</p></div></li>
         <li><i className="rg-fish"><Fish /></i><div><b>Gunanya ikan</b><p><b>Dipakai:</b> di giliranmu, 1 ikan bikin satu petakmu panen lagi, hasilnya cuma buat kamu. Sekali tiap giliran.</p><p><b>Disimpan:</b> kalau perompak atau gurita mau merampas barangmu, 1 ikan otomatis jadi gantinya. Muat {FISH_MAX} ikan.</p></div></li>
-        <li><SeaPic id="harta" /><div><b>Harta hanyut</b><p>Buat yang duluan membangun jalur laut di tepi petaknya. Isinya kejutan: {LOOT_GOODS} barang acak ({LOOT_ODDS.barang}%), kartu kabar ({100 - LOOT_ODDS.barang - LOOT_ODDS.mutiara}%), atau mutiara senilai 1 poin ({LOOT_ODDS.mutiara}%).</p></div></li>
-        <li><SeaPic id="arus" /><div><b>Arus</b><p>Jalur laut di tepi petak berpanah cuma butuh 1 kayu.</p></div></li></ul></> },
-      { id: "wild" as const, name: "Laut ganas", brief: "Badai keliling dan gurita raksasa", body: <><ul className="rp-kabar-list">
-        <li><SeaPic id="badai" /><div><b>Badai</b><p>Bergeser satu petak tiap putaran. Jalur laut di dalamnya butuh tambahan 1 kayu, dan kolam ikannya tidak bisa dijala.</p></div></li>
-        <li><SeaPic id="gurita" /><div><b>Gurita raksasa</b><p>Muncul di putaran {KRAKEN_ROUND} dengan {KRAKEN_HP} nyawa tiap pemain. Dia mengejar yang poinnya paling banyak, dan tiap putaran merenggut 1 barang dari semua yang kampung atau jalurnya menempel di petaknya.</p></div></li></ul>
+        <li><SeaPic id="harta" /><div><b>Harta hanyut<Lit id="hanyut" extra={extra} /></b><p>Buat yang duluan membangun jalur laut di tepi petaknya. Isinya kejutan: {LOOT_GOODS} barang acak ({LOOT_ODDS.barang}%), kartu kabar ({100 - LOOT_ODDS.barang - LOOT_ODDS.mutiara}%), atau mutiara senilai 1 poin ({LOOT_ODDS.mutiara}%).</p></div></li>
+        <li><SeaPic id="arus" /><div><b>Arus<Lit id="arus" extra={extra} /></b><p>Jalur laut di tepi petak berpanah cuma butuh 1 kayu.</p></div></li>
+        <li><SeaPic id="badai" /><div><b>Badai keliling<Lit id="topan" extra={extra} /></b><p>Bergeser satu petak tiap putaran. Jalur laut di dalamnya butuh tambahan 1 kayu, dan kolam ikannya tidak bisa dijala.</p></div></li>
+        <li><SeaPic id="gurita" /><div><b>Gurita raksasa<Lit id="gurita" extra={extra} /></b><p>Muncul di putaran {KRAKEN_ROUND} dengan {KRAKEN_HP} nyawa tiap pemain. Dia mengejar yang poinnya paling banyak, dan tiap putaran merenggut 1 barang dari semua yang kampung atau jalurnya menempel di petaknya.</p></div></li></ul>
         <div className="rg-order"><SeaPic id="gurita" /><Pile goods={HARPOON} /><b>+{HARPOON_COINS} koin</b></div>
         <ul><li>Kalau kampung atau jalurmu ada di petak gurita atau di sebelahnya, sekali tiap giliran kamu boleh menombaknya.</li><li>Kerusakannya acak, 1 sampai {HARPOON_MAX}. Yang menumbangkannya dapat {KRAKEN_POINTS} poin.</li></ul></> },
     ] : []),
-    { id: "cards", name: "Kartu tambahan", brief: "Kartu baru dan kartu gratis", body: <><Free size={size} /><p>Yang ikut masuk tumpukan di peta {z.name}:</p><Cards size={size} more only /></> },
-    { id: "fog", name: "Kabut", brief: "Petak luar baru kelihatan kalau didatangi", body: <><Fog /><ul><li>Di peta {z.name} berempat, {hidden} petak tertutup di awal.</li><li>Kampung awal cuma di daerah yang sudah terbuka.</li><li>Perompak tidak bisa masuk kabut.</li></ul></> },
-    { id: "orders", name: "Pesanan raja", brief: "Rebutan setor barang untuk 1 poin", body: <><div className="rg-order"><Royal /><Pile goods={size === "kecil" || size === "sedang" ? [3, 0, 2, 0, 0] : [3, 0, 3, 0, 0]} /><b>+1 poin</b></div><ul><li>Satu pesanan untuk semua orang: {ORDER_SIZE[size]} barang dari dua jenis.</li><li>Yang duluan menyetor di gilirannya dapat 1 poin, dan poin itu tidak bisa hilang.</li><li>Pesanan baru datang di awal putaran. Kalau {ORDER_LAST} putaran tidak ada yang sanggup, pesanannya diganti.</li></ul></> },
-    { id: "events", name: "Peristiwa", brief: `Kejadian baru tiap ${HAP_EVERY} putaran`, body: <><p>Berlaku untuk semua orang selama satu putaran penuh, dan diumumkan satu putaran sebelumnya. <b>Angka petak juga bisa bergeser</b>: yang merah bisa jadi hitam, dan sebaliknya. Ini yang bisa muncul di peta {z.name}:</p><ul className="rp-kabar-list">{HAP_POOL[size].map((id) => { const h = { id, good: id === "musim" ? 3 : id === "kemarau" ? 2 : -1 }; return <li key={id}><Pic hap={id} /><div><b>{hapName(h)} <Rare of={HAPS[id].rarity} pct={hapChance(id, size)} /></b><p>{hapAbout(h)}{h.good >= 0 && " Barangnya diacak."}</p></div></li>; })}</ul></> },
-    { id: "quests", name: "Misi rahasia", brief: `Tugas pribadi senilai ${QUEST_POINTS} poin`, body: <><p>Tiap pemain dapat satu misi yang berbeda di awal. Lawan baru tahu misimu setelah tuntas, dan poinnya tidak bisa hilang.</p><ul className="rp-kabar-list">{questsOf(size).map((id) => <li key={id}><Pic quest={id} /><div><b>{QUESTS[id].name}</b><p>{QUESTS[id].about(questGoal(id, size))}</p></div></li>)}</ul></> },
-    { id: "team", name: "Main tim", brief: "2 lawan 2 atau 3 lawan 3, poin digabung", body: <ul>
+    { id: "gratis", rules: all, name: "Kartu tambahan", brief: "Kartu baru dan kartu gratis", body: <><Free size={size} /><p>Tiap kartu dinyalakan sendiri di lobby. Yang ada di peta {z.name}, dengan peluangnya kalau semuanya menyala:</p><Cards size={size} more={all} only /></> },
+    { id: "kabut", rules: ["kabut"], name: "Kabut", brief: "Petak luar baru kelihatan kalau didatangi", body: <><Fog /><ul><li>Di peta {z.name} berempat, {hidden} petak tertutup di awal.</li><li>Kampung awal cuma di daerah yang sudah terbuka.</li><li>Perompak tidak bisa masuk kabut.</li></ul></> },
+    { id: "pesanan", rules: ["pesanan"], name: "Pesanan raja", brief: "Rebutan setor barang untuk 1 poin", body: <><div className="rg-order"><Royal /><Pile goods={size === "kecil" || size === "sedang" ? [3, 0, 2, 0, 0] : [3, 0, 3, 0, 0]} /><b>+1 poin</b></div><ul><li>Satu pesanan untuk semua orang: {ORDER_SIZE[size]} barang dari dua jenis.</li><li>Yang duluan menyetor di gilirannya dapat 1 poin, dan poin itu tidak bisa hilang.</li><li>Pesanan baru datang di awal putaran. Kalau {ORDER_LAST} putaran tidak ada yang sanggup, pesanannya diganti.</li></ul></> },
+    { id: "gunung", rules: ["capek", "gunung", "tikus"], name: "Tanah", brief: "Petak capek, gunung, dan tikus", body: <ul className="rp-kabar-list">
+      <li><LandPic id="capek" /><div><b>Capek dan pulih<Lit id="capek" extra={extra} /></b><p>Petak yang sudah {wearOf(4)} kali panen turun satu tingkat{z.seats > 4 && ` (${wearOf(6)} kali kalau pemainnya lebih dari 4)`}. Titik jingga di samping angka menghitungnya. Angka yang {idleOf(4, size)} putaran tidak keluar naik satu tingkat{z.seats > 4 && ` (${idleOf(6, size)} putaran kalau lebih dari 4 pemain)`}.</p></div></li>
+      <li><LandPic id="gunung" /><div><b>Gunung meletus<Lit id="gunung" extra={extra} /></b><p>Tiap {SMOKE_EVERY} putaran ada gunung yang berasap, lalu meletus putaran berikutnya. Petaknya dan semua yang di sebelahnya gagal panen satu putaran, setelah itu naik satu tingkat.</p></div></li>
+      <li><LandPic id="tikus" /><div><b>Tikus<Lit id="tikus" extra={extra} /></b><p>Petak yang didatangi tidak panen, dan tikusnya pindah tiap putaran. Kalau kampungmu menempel di situ, bayar 1 padi untuk mengusirnya ke petak sebelah. Sekali tiap giliran.</p></div></li></ul> },
+    { id: "harga", rules: ["harga", "demam", "peti"], name: "Pasar", brief: "Harga naik turun, demam, dan peti asing", body: <ul className="rp-kabar-list">
+      <li><LandPic id="harga" /><div><b>Pasar hidup<Lit id="harga" extra={extra} /></b><p>Tiap barang punya harga {PRICE_MIN} sampai {PRICE_MAX} koin, mulai dari {COIN_PRICE}. Beli 1 menaikkan harganya, jual 1 menurunkannya, dan harganya sama buat semua pemain.</p><p>Menjual dibayar separuh harga, dibulatkan ke bawah. Di harga {PRICE_MIN} barangnya tidak laku. Barang yang baru dibeli tidak bisa dijual di giliran yang sama, begitu juga sebaliknya. Dompet muat {PURSE} koin, dan tiap putaran harganya bergeser 1 ke arah {COIN_PRICE}.</p></div></li>
+      <li><LandPic id="demam" /><div><b>Demam rempah<Lit id="demam" extra={extra} /></b><p>Tiap {FEVER_EVERY} putaran satu barang jadi rebutan. Yang paling banyak menjualnya ke pasar dapat 1 poin, minimal {FEVER_MIN} barang. Kalau seri, tidak ada yang dapat.</p></div></li>
+      <li><LandPic id="peti" /><div><b>Peti pedagang asing<Lit id="peti" extra={extra} /></b><p>{CHEST} koin di menu Tukar, satu tiap giliran. Isinya 1 barang ({CHEST_ODDS.satu}%), 2 barang ({CHEST_ODDS.dua}%), 3 barang ({CHEST_ODDS.tiga}%), kartu kabar ({CHEST_ODDS.kartu}%), atau kosong ({100 - CHEST_ODDS.satu - CHEST_ODDS.dua - CHEST_ODDS.tiga - CHEST_ODDS.kartu}%).</p></div></li></ul> },
+    { id: "putar", rules: HAP_POOL[size], name: "Peristiwa", brief: `Kejadian baru tiap ${HAP_EVERY} putaran`, body: <><p>Berlaku untuk semua orang selama satu putaran penuh, dan diumumkan satu putaran sebelumnya. <b>Angka petak juga bisa bergeser</b>: yang merah bisa jadi hitam, dan sebaliknya. Cuma yang dinyalakan host yang muncul:</p><ul className="rp-kabar-list">{HAP_POOL[size].map((id) => { return <li key={id}><Pic hap={id} /><div><b>{ruleText(id).name} <Rare of={HAPS[id].rarity} pct={hapChance(id, haps.includes(id) ? haps : HAP_POOL[size])} /><Lit id={id} extra={extra} /></b><p>{ruleText(id).about}</p></div></li>; })}</ul></> },
+    { id: "misi", rules: ["misi"], name: "Misi rahasia", brief: `Tugas pribadi senilai ${QUEST_POINTS} poin`, body: <><p>Tiap pemain dapat satu misi yang berbeda di awal. Lawan baru tahu misimu setelah tuntas, dan poinnya tidak bisa hilang.</p><ul className="rp-kabar-list">{questsOf(size).map((id) => <li key={id}><Pic quest={id} /><div><b>{QUESTS[id].name}</b><p>{QUESTS[id].about(questGoal(id, size))}</p></div></li>)}</ul></> },
+    { id: "tim", rules: ["tim"], name: "Main tim", brief: "2 lawan 2 atau 3 lawan 3, poin digabung", body: <ul>
       <li>Target satu tim di peta {z.name}: {teamGoal(z.goals[0], 2)} poin untuk 2 lawan 2{z.seats > 4 && `, ${teamGoal(z.goals[0], 3)} poin untuk 3 lawan 3`}. Menangnya di giliran salah satu anggota.</li>
       <li>Teman setim duduk selang-seling dengan lawan.</li>
       <li>Sekali tiap giliran boleh mengirim sampai {SEND_MAX} barang ke teman, gratis. Tekan <b>Tukar</b>, lalu <b>Kirim ke teman</b>.</li>
@@ -174,8 +185,8 @@ const Extras = ({ size, extra }: { size: SizeId; extra: Extra }) => {
       <li>Perompak dan Upeti tidak merampas teman, dan kampung teman tidak memutus jalurmu.</li>
     </ul> },
   ];
-  return <div className="rg-extras">{[...list].sort((a, b) => Number(extra[b.id]) - Number(extra[a.id])).map((x) => (
-    <details key={x.id}><summary><i style={{ background: EXTRA_ART[x.id].tint }}><Pin>{EXTRA_ART[x.id].art}</Pin></i><span><b>{x.name}</b><small>{x.brief}</small></span>{extra[x.id] && <em>Menyala</em>}</summary><div>{x.body}</div></details>
+  return <div className="rg-extras">{[...list].map((x) => ({ ...x, n: x.rules.filter((id) => extra.includes(id)).length, look: ruleArt(x.id) })).sort((a, b) => Number(b.n > 0) - Number(a.n > 0)).map((x) => (
+    <details key={x.id}><summary><i style={{ background: x.look.tint }}><Pin>{x.look.art}</Pin></i><span><b>{x.name}</b><small>{x.brief}</small></span>{x.n > 0 && <em>{x.rules.length > 1 ? `${x.n} menyala` : "Menyala"}</em>}</summary><div>{x.body}</div></details>
   ))}</div>;
 };
 
@@ -186,10 +197,11 @@ const Points = ({ size, extra }: { size: SizeId; extra: Extra }) => {
     [<Pic hap="patroli" />, 2, "Laksamana", `Paling banyak pakai Kapal Jaga, minimal ${GUARD_MIN}. Bisa direbut`],
     [<CardPic id="pusaka" />, 1, "Kartu Pusaka", "Rahasia, cuma kamu yang tahu"],
     ...(SIZES[size].shapes[0].isles.length > 1 ? [[<Pic quest="pulau" />, 1, "Perintis", "Kampung pertamamu di pulau baru, setelah penempatan awal"] as [ReactNode, number, string, string]] : []),
-    ...(extra.orders ? [[<Royal />, 1, "Pesanan raja", "Tiap pesanan yang kamu setor"] as [ReactNode, number, string, string]] : []),
-    ...(extra.sea ? [[<SeaPic id="harta" />, 1, "Mutiara", "Kalau beruntung dari harta hanyut"] as [ReactNode, number, string, string]] : []),
-    ...(extra.wild ? [[<SeaPic id="gurita" />, KRAKEN_POINTS, "Gurita raksasa", "Untuk tombakan terakhirnya"] as [ReactNode, number, string, string]] : []),
-    ...(extra.quests ? [[<Pin>{EXTRA_ART.quests.art}</Pin>, QUEST_POINTS, "Misi rahasia", "Kalau tuntas"] as [ReactNode, number, string, string]] : []),
+    ...(extra.includes("pesanan") ? [[<Royal />, 1, "Pesanan raja", "Tiap pesanan yang kamu setor"] as [ReactNode, number, string, string]] : []),
+    ...(extra.includes("demam") ? [[<LandPic id="demam" />, 1, "Demam rempah", "Paling banyak menjual barang yang demam"] as [ReactNode, number, string, string]] : []),
+    ...(extra.includes("hanyut") ? [[<SeaPic id="harta" />, 1, "Mutiara", "Kalau beruntung dari harta hanyut"] as [ReactNode, number, string, string]] : []),
+    ...(extra.includes("gurita") ? [[<SeaPic id="gurita" />, KRAKEN_POINTS, "Gurita raksasa", "Untuk tombakan terakhirnya"] as [ReactNode, number, string, string]] : []),
+    ...(extra.includes("misi") ? [[<Pin>{ruleArt("misi").art}</Pin>, QUEST_POINTS, "Misi rahasia", "Kalau tuntas"] as [ReactNode, number, string, string]] : []),
   ];
   return <ul className="rg-points">{list.map(([art, n, name, about]) => <li key={name}><i>{art}</i><em>+{n}</em><b>{name}</b>{about && <small>{about}</small>}</li>)}</ul>;
 };
@@ -199,7 +211,7 @@ const DICE = <><g transform="rotate(-10 16 28)"><rect x="4" y="16" width="24" he
 
 const TABS: { id: string; name: string; line: string; art: ReactNode; body: (goal: number, size: SizeId, extra: Extra) => ReactNode }[] = [
   { id: "dasar", name: "Dasar", line: "Panen, dagang, bangun", art: <Pin>{DICE}</Pin>, body: (goal, _, extra) => <>
-    <div className="rg-goal"><Home big /><div><span>Yang duluan sampai</span><strong>{goal} poin</strong><span>{extra.team ? "satu tim digabung, menang" : "di gilirannya sendiri, menang"}</span></div></div>
+    <div className="rg-goal"><Home big /><div><span>Yang duluan sampai</span><strong>{goal} poin</strong><span>{extra.includes("tim") ? "satu tim digabung, menang" : "di gilirannya sendiri, menang"}</span></div></div>
     <Box title="Dari mana barangnya?" tint="sea"><p>Dadu keluar angka petak, petaknya panen. <b>Semua</b> yang punya kampung di sudutnya dapat barang, bukan cuma yang melempar.</p><Harvest /></Box>
     <Box title="Satu giliran"><Steps items={[[<Pin>{DICE}</Pin>, "Lempar dadu", "Hasil panen langsung masuk ke tangan."], [<Home />, "Dagang dan bangun", "Sebanyak yang kamu sanggup, urutannya bebas."], [<Pin><path d="M9 25l10 10 20-22" fill="none" stroke="var(--good)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /></Pin>, "Tekan Selesai", "Pemain berikutnya jalan."]]} /></Box>
     <Box title="Pembukaan" tint="leaf"><p>Semua menaruh <b>2 kampung dan 2 jalur gratis</b>. Urutannya maju, lalu balik:</p>
@@ -230,12 +242,12 @@ const TABS: { id: string; name: string; line: string; art: ReactNode; body: (goa
       <More><li>Paling banyak 3 tawaran tiap giliran.</li><li>Cuma pemain yang sedang jalan yang boleh menawar.</li></More></Box>
   </> },
   { id: "bahaya", name: "Kartu", line: "Dadu 7 dan kartu kabar", art: <Pin box="-.5 -.5 1 1"><Pirate x={0} y={0} /></Pin>, body: (_, size, extra) => <>
-    <Box title="Kalau dadunya 7" tint="clove"><Steps items={[[<Pin>{EXTRA_ART.events.art}</Pin>, "Buang barang", `Yang memegang lebih dari ${SAFE} membuang separuhnya.`], [<Pin box="-.5 -.5 1 1"><Pirate x={0} y={0} /></Pin>, "Pindahkan perompak", "Petak yang didatangi berhenti panen selama dia di sana."], [<Pic quest="rampas" />, "Rampas 1 barang", "Acak, dari satu pemain di petak itu."]]} /></Box>
+    <Box title="Kalau dadunya 7" tint="clove"><Steps items={[[<Pin>{ruleArt("badai").art}</Pin>, "Buang barang", `Yang memegang lebih dari ${SAFE} membuang separuhnya.`], [<Pin box="-.5 -.5 1 1"><Pirate x={0} y={0} /></Pin>, "Pindahkan perompak", "Petak yang didatangi berhenti panen selama dia di sana."], [<Pic quest="rampas" />, "Rampas 1 barang", "Acak, dari satu pemain di petak itu."]]} /></Box>
     <Box title="Aman nggak?"><Loot /></Box>
-    <Box title="Kartu kabar" tint="sun"><p>Mainkan <b>satu kartu tiap giliran</b>, sebelum atau sesudah lempar dadu. Kartu baru beli menunggu giliran berikutnya.</p>{extra.cards && <Free size={size} />}</Box>
-    <Cards size={size} more={extra.cards} />
+    <Box title="Kartu kabar" tint="sun"><p>Mainkan <b>satu kartu tiap giliran</b>, sebelum atau sesudah lempar dadu. Kartu baru beli menunggu giliran berikutnya.</p>{extra.includes("gratis") && <Free size={size} />}</Box>
+    <Cards size={size} more={extra} />
   </> },
-  { id: "tambahan", name: "Ekstra", line: "Bumbu opsional", art: <Pin>{EXTRA_ART.quests.art}</Pin>, body: (_, size, extra) => <>
+  { id: "tambahan", name: "Ekstra", line: "Bumbu opsional", art: <Pin>{ruleArt("misi").art}</Pin>, body: (_, size, extra) => <>
     <p>{isPlain(extra) ? <>Meja ini pakai <b>mode normal</b>, jadi semuanya mati. Host bisa menyalakannya di lobby.</> : "Yang menyala di meja ini ada di atas. Ketuk untuk membukanya."}</p><Extras size={size} extra={extra} />
   </> },
   { id: "tips", name: "Tips", line: "Biar nggak gampang kalah", art: <Pin>{Bulb}</Pin>, body: () => <>

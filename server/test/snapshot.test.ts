@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Game } from "../src/game.js";
 import { GAMES } from "../src/games.js";
 import { Recap } from "../src/recap.js";
+import { rempahMode, rulesOf, SIZE_IDS, SIZES } from "../src/rempah-map.js";
 import { maxFor } from "../src/seats.js";
 import { decode, encode, stale, type Round } from "../src/snapshot.js";
 import type { GameId } from "../src/protocol.js";
@@ -18,7 +19,9 @@ const look = (g: Game, ids: string[]) => JSON.stringify([g.turn, g.winner, g.act
 
 for (const [id, entry] of Object.entries(GAMES) as [GameId, (typeof GAMES)[GameId]][]) {
   describe(id, () => {
-    const modes = entry.modes.length > 6 ? entry.modes.filter((_, i) => i % Math.ceil(entry.modes.length / 6) === 0) : entry.modes.length ? entry.modes : [""];
+    const modes = entry.modes.length > 6 ? entry.modes.filter((_, i) => i % Math.ceil(entry.modes.length / 6) === 0) : entry.modes.length ? [...entry.modes] : [""];
+    // Daftar modenya cuma berisi yang polos; di sini semua aturan tambahannya ikut diuji
+    if (id === "rempah") modes.push(...SIZE_IDS.map((s) => rempahMode(s, SIZES[s].goals[0], rulesOf(s))));
     it.each(modes)("mode '%s' diteruskan persis sama", (mode) => {
       const ids = Array.from({ length: maxFor(id, mode) }, (_, i) => `p${i}`);
       // Dihitung supaya salinannya mulai dari titik acak yang sama

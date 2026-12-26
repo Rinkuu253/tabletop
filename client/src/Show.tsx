@@ -27,6 +27,7 @@ const LOUD: [RegExp, string, string][] = [
   [/ membuka bom/, "Bom!", "red"], [/ menjinakkan bom/, "Jinak!", "green"], [/ meledak!/, "Duar!", "red"], [/ meretur kartu/, "Retur!", "violet"], [/ oper shift,/, "Oper shift!", "gold"],
   [/ bilang OGAH /, "Ogah!", "violet"], [/ melengkapi lapak/, "Lengkap!", "gold"], [/ memborong lapak /, "Diborong!", "red"], [/ bikin pasar ramai/, "Pasar ramai!", "gold"],
   [/ harta hanyut: mutiara/, "Mutiara!", "gold"], [/ menemukan harta hanyut/, "Harta!", "gold"], [/^Gurita raksasa muncul/, "Gurita!", "red"], [/ menumbangkan gurita/, "Tumbang!", "gold"],
+  [/^Gunung meletus/, "Meletus!", "red"], [/ menang taruhan/, "Tebakan jitu!", "gold"], [/ raja demam /, "Raja demam!", "gold"], [/ menang lelang /, "Terjual!", "gold"],
   [/ memenuhi pesanan/, "Pesanan!", "gold"],
   [/ memotong siasat /, "Potong!", "red"], [/ menahan serangan /, "Tahan!", "blue"], [/ menembus tangkisan /, "Tembus!", "violet"],
   [/ merebut pesanan kilat/, "Kilat!", "gold"], [/^Peluit terakhir/, "Peluit terakhir!", "red"],

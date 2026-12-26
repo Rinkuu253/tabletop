@@ -17,6 +17,7 @@ import type { Perk, Pile } from "./permata-cards.js";
 import type { Bekal } from "./bohong-cards.js";
 import type { CardId, Extra, Goods, Hap, QuestId, RempahMap } from "./rempah-map.js";
 import type { Ocean } from "./rempah-laut.js";
+import type { Land } from "./rempah-darat.js";
 import type { SurakartaMove } from "./surakarta-board.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang"
@@ -635,6 +636,15 @@ export interface RempahView extends BaseView {
   /** Pesanan raja yang terbuka; left = sisa putaran sebelum diganti */
   order: { want: Goods; left: number; can: boolean } | null;
   /** Isi laut kalau Laut hidup atau Laut ganas menyala. hit = kamu bisa memukul gurita sekarang */
+  /** Petak yang sekarang tidak menghasilkan: kejadian, abu gunung, atau tikus */
+  dry: number[];
+  /** Tanah hidup */
+  land: Omit<Land, "idle"> | null;
+  /** Demam rempah: barangnya, sisa putarannya, dan yang sudah dijual tiap pemain */
+  fair: { hot: number; left: number; sold: number[] } | null;
+  /** Suara per barang di Musyawarah pulau, tawaran tertinggi di Lelang tanah, dan taruhanku yang masih jalan */
+  /** Pasar hidup: harga tiap barang, null kalau tidak menyala */ prices: number[] | null; /** Per barang di giliran ini: 1 sudah dibeli, -1 sudah dijual */ dealt: number[];
+  poll: number[] | null; bid: { p: string; n: number } | null; bet: { n: number; left: number } | null;
   ocean: (Ocean & { hit: boolean }) | null;
   hand: Goods;
   cards: { id: CardId; ready: boolean }[];
@@ -643,10 +653,10 @@ export interface RempahView extends BaseView {
   /** Berapa barang sejenis untuk 1 barang lain di pasar */
   rates: Goods;
   /** Tempat yang sah, walau barangnya belum cukup */
-  spots: { town: number[]; city: number[]; route: number[]; /** Petakku yang bisa dipanen lagi pakai ikan */ feast: number[]; /** Petak yang boleh kupilih untuk pupuk atau sengketa */ tend: number[]; expedition: number[] };
+  spots: { town: number[]; city: number[]; route: number[]; /** Petakku yang bisa dipanen lagi pakai ikan */ feast: number[]; /** Petak yang boleh kupilih untuk pupuk atau sengketa */ tend: number[]; /** Petak tujuan mengusir tikus */ rat: number[]; expedition: number[] };
   /** Sisa jalur gratis dari kartu Mandor Jalan */
   free: number;
-  can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean; /** Mengirim barang ke teman setim */ send: boolean };
+  can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean; /** Mengirim barang ke teman setim */ /** Musyawarah atau taruhan bisa diisi sekarang */ pick: boolean; chest: boolean; send: boolean };
   /** Aturan tambahan di ronde ini */
   extra: Extra;
   /** Mode tim: teman setimmu, dengan isi tangan, kartu, dan misinya. Pemain ke-i ada di tim i % 2. Kosong kalau main sendiri-sendiri */

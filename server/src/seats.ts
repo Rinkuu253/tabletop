@@ -22,4 +22,4 @@ export const seatsText = (id: GameId) => { const [a, b] = SEATS[id]; return a ==
 /** Kursi terbanyak di mode ini; peta Jalur Rempah yang kecil tidak muat enam orang */
 export const maxFor = (id: GameId, mode: string) => (id === "rempah" ? SIZES[readRempah(mode).size].seats : SEATS[id][1]);
 /** Pemain paling sedikit untuk mulai. Tim Jalur Rempah harus sama besar, jadi berempat atau berenam */
-export const minFor = (id: GameId, mode: string, seated: number) => (id === "rempah" && readRempah(mode).extra.team ? (seated > 4 ? 6 : 4) : SEATS[id][0]);
+export const minFor = (id: GameId, mode: string, seated: number) => (id === "rempah" && readRempah(mode).extra.includes("tim") ? (seated > 4 ? 6 : 4) : SEATS[id][0]);

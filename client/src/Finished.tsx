@@ -41,7 +41,7 @@ function why(view: RoomView, game: GameView): string {
   if (game.kind === "front") return `Poin wilayahnya paling banyak di giliran ke-${game.round}.`;
   if (game.kind === "kereta") return `Poinnya paling banyak setelah ${game.round} putaran.`;
   if (game.kind === "bola") return game.bestOf > 1 ? `Menang ${Math.max(...game.sets)} babak.` : `Skor akhir ${[...game.score].sort((a, b) => b - a).join("-")}.`;
-  if (game.kind === "rempah" && game.extra.team) return `Poin gabungannya ${game.players.reduce((a, p) => a + (game.winners.includes(p.id) ? p.points : 0), 0)} di putaran ke-${game.round}.`;
+  if (game.kind === "rempah" && game.extra.includes("tim")) return `Poin gabungannya ${game.players.reduce((a, p) => a + (game.winners.includes(p.id) ? p.points : 0), 0)} di putaran ke-${game.round}.`;
   if (game.kind === "rempah") return `Mengumpulkan ${game.players.find((p) => p.id === game.winner)?.points ?? game.goal} poin di putaran ke-${game.round}.`;
   if (game.kind === "xox") return game.target > 1 ? `Skor akhir ${[...game.score].sort((a, b) => b - a).join("-")}.` : "Lima berjajar duluan.";
   return WHY[game.kind] ?? "";
@@ -54,7 +54,7 @@ export function Finished({ view, onTable, children }: { view: RoomView; onTable:
   const [reason] = useState(() => why(view, game));
   const head = useRef<HTMLHeadingElement>(null);
   useEffect(() => { head.current?.focus({ preventScroll: true }); }, []);
-  const team = game.kind === "werewolf" || game.kind === "truf" || (game.kind === "rempah" && game.extra.team) ? game.winners : null;
+  const team = game.kind === "werewolf" || game.kind === "truf" || (game.kind === "rempah" && game.extra.includes("tim")) ? game.winners : null;
   const won = team ? team.includes(view.you) : w === view.you, host = view.host === view.you;
   const called = (id: string, fallback = "Pemain") => (id === view.you ? "Kamu" : recap?.players.find((p) => p.id === id)?.name ?? fallback);
   const title = game.kind === "truf" || (team && game.kind === "rempah") ? (won ? "Timmu menang!" : `${team!.map((id) => called(id)).join(" & ")} menang`) : team ? `${w === "warga" ? "Warga" : "Serigala"} menang${won ? "!" : ""}` : won ? "Kamu menang!" : w === "house" ? "Bandar menang" : w === "draw" ? "Seri" : `${called(w)} menang`;

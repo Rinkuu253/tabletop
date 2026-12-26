@@ -7,6 +7,7 @@ import { Die } from "./Die";
 import { calm } from "./parts";
 import { viewOf, type Box, type XY } from "./RempahCamera";
 import { Homes } from "./RempahGrow";
+import { LandLife } from "./RempahDarat";
 import { SeaLife } from "./RempahLaut";
 
 /** Tanpa sentuhan selama ini, semua gerakan suasana berhenti supaya baterai tidak terbuang */
@@ -174,6 +175,7 @@ export function Life({ game, u, hit, asleep, seatOf, nameOf }: { game: RempahVie
       <Homes view={view} game={game} u={u} seatOf={seatOf} />
       {paths.map(({ p, path }) => path.sea.length > 0 && <Trader key={p} view={view} path={path} seat={seatOf(p)} u={u} asleep={asleep} />)}
       {!calm() && paths.map(({ p, path }) => path.sea.length > 4 && <Trader key={`2${p}`} view={view} path={path} seat={seatOf(p)} u={u} asleep={asleep} second />)}
+      <LandLife view={view} game={game} u={u} />
       <SeaLife view={view} game={game} u={u} hit={hit} />
       <Banners view={view} game={game} u={u} seatOf={seatOf} nameOf={nameOf} />
     </div>

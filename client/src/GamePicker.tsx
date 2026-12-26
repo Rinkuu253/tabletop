@@ -35,12 +35,12 @@ import { MacananGuide, SurakartaGuide } from "./JawaGuides";
 import { readMacanan } from "../../server/src/macanan";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
 import { BalikGuide, LabirinGuide } from "./DuaGuides";
-import { HAP_EVERY, QUEST_POINTS, hasSea, readRempah, rempahMode, SEND_MAX, SIZE_IDS, SIZES, teamGoal, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { GROUPS, groupOf, readRempah, rempahMode, rulesOf as mapRules, ruleText, SIZE_IDS, SIZES, teamGoal, type RuleId as MapRule, type SizeId } from "../../server/src/rempah-map";
 import { KampungGuide } from "./KampungGuide";
 import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
 import { ARM_ART } from "./kapalart";
-import { EXTRA_ART } from "./RempahKabar";
-import { RuleTiles, UNO_ART } from "./RuleTiles";
+import { ruleArt } from "./RempahKabar";
+import { RuleGroups, RuleTiles, UNO_ART } from "./RuleTiles";
 import { RempahGuide } from "./RempahGuide";
 
 interface Option { id: string; name: string; about: string }
@@ -269,20 +269,9 @@ function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
   const long = SIZES[size].long, about = (n: number) => (long.includes(n) ? (n === long[0] ? "Main panjang. Kampung, bandar, jalur, dan kartunya ditambah." : "Maraton. Siapkan waktu yang lama sekali.") : n === goals[0] ? "Target yang pas untuk ukuran ini." : n < goals[0] ? "Lebih singkat." : "Lebih lama, cukup waktu untuk menguasai peta.");
   return <>
     <Choice legend="Ukuran peta" name="map-size" options={SIZE_IDS.map((id) => ({ id, name: SIZES[id].name, about: SIZES[id].about }))} value={size} disabled={disabled} onPick={(x) => setMode(rempahMode(x as SizeId, SIZES[x as SizeId].goals[0], extra))} />
-    <Choice legend="Target" name="map-goal" options={[...goals, ...long].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: extra.team ? `Tim berdua butuh ${teamGoal(n, 2)} poin${SIZES[size].seats > 4 ? `, tim bertiga ${teamGoal(n, 3)} poin` : ""}.` : about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => setMode(rempahMode(size, Number(x), extra))} />
-    <RuleTiles legend="Aturan tambahan" none="Mode normal" disabled={disabled} onFlip={(id) => setMode(rempahMode(size, goal, { ...extra, [id]: !extra[id as keyof Extra] }))} rules={[
-      { id: "cards", name: "Kartu tambahan", on: extra.cards, ...EXTRA_ART.cards, about: "Kartu baru yang beda tiap ukuran peta, dan kartu gratis dari kejadian tertentu, misalnya membangun bandar." },
-      { id: "events", name: "Peristiwa", on: extra.events, ...EXTRA_ART.events, about: `Tiap ${HAP_EVERY} putaran ada kejadian untuk semua orang, misalnya angka petak bergeser atau pupuk gratis. Diumumkan satu putaran sebelumnya.` },
-      { id: "quests", name: "Misi rahasia", on: extra.quests, ...EXTRA_ART.quests, about: `Tiap pemain dapat satu misi berbeda yang dirahasiakan. Yang menuntaskannya dapat ${QUEST_POINTS} poin.` },
-      { id: "fog", name: "Kabut", on: extra.fog, ...EXTRA_ART.fog, about: "Petak luar tertutup kabut sampai ada jalur yang sampai ke sana. Yang menyingkapnya dapat 1 barang dari petak itu." },
-      { id: "orders", name: "Pesanan raja", on: extra.orders, ...EXTRA_ART.orders, about: "Ada satu pesanan barang untuk semua orang. Yang duluan menyetor dapat 1 poin." },
-      { id: "team", name: "Main tim", on: extra.team, ...EXTRA_ART.team, about: `${SIZES[size].seats > 4 ? "2 lawan 2 atau 3 lawan 3" : "2 lawan 2"}. Poin digabung, dan tiap giliran boleh mengirim sampai ${SEND_MAX} barang ke teman.` },
-      ...(hasSea(size) ? [
-        { id: "sea", name: "Laut hidup", on: extra.sea, ...EXTRA_ART.sea, about: "Laut jadi berisi: kolam ikan buat bekal menangkal rampasan atau panen lagi, harta hanyut untuk yang duluan sampai, dan arus yang bikin jalur lebih murah." },
-        { id: "wild", name: "Laut ganas", on: extra.wild, ...EXTRA_ART.wild, about: "Badai yang berpindah tiap putaran bikin jalur lebih mahal, dan gurita raksasa merenggut barang sampai ditumbangkan bersama." },
-      ] : []),
-    ]} />
-    {extra.team && <Pairs view={view} disabled={disabled} mix />}
+    <Choice legend="Target" name="map-goal" options={[...goals, ...long].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: extra.includes("tim") ? `Tim berdua butuh ${teamGoal(n, 2)} poin${SIZES[size].seats > 4 ? `, tim bertiga ${teamGoal(n, 3)} poin` : ""}.` : about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => setMode(rempahMode(size, Number(x), extra))} />
+    <RuleGroups legend="Aturan tambahan" none="Mode normal" disabled={disabled} onSet={(ids, on) => setMode(rempahMode(size, goal, on ? [...extra, ...(ids as MapRule[])] : extra.filter((id) => !ids.includes(id))))} rules={mapRules(size).map((id) => ({ id, ...ruleText(id), ...ruleArt(id), on: extra.includes(id), group: GROUPS[groupOf(id)] }))} />
+    {extra.includes("tim") && <Pairs view={view} disabled={disabled} mix />}
   </>;
 }
 

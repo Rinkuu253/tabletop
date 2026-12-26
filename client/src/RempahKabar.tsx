@@ -1,12 +1,14 @@
 // Peristiwa dan misi rahasia Jalur Rempah: gambarnya, bilah di atas papan, lembar penjelasan, dan pengumumannya.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { RempahView, RoomView } from "../../server/src/protocol";
-import { CARDS, GOODS, HAP_EVERY, HAPS, ORDER_LAST, RARITY, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type CardId, type HapId, type QuestId } from "../../server/src/rempah-map";
+import { CARDS, GOODS, HAP_EVERY, HAPS, ORDER_LAST, RARITY, RULES, isHap, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type RuleId, type CardId, type HapId, type QuestId } from "../../server/src/rempah-map";
 import { KRAKEN_POINTS } from "../../server/src/rempah-laut";
 import { Modal } from "./Modal";
 import { act } from "./net";
 import { FogTile, GoodIcon, Pile } from "./rempahart";
 import { nameIn, useNewEvents } from "./parts";
+import { LAND_ART, LandPic } from "./RempahDarat";
+import { FEVER_MIN } from "../../server/src/rempah-darat";
 import { SEA_ART, SeaPic } from "./RempahLaut";
 import { play } from "./sound";
 
@@ -20,6 +22,10 @@ const HAP_ART: Record<HapId, ReactNode> = {
   bawah: <><Num x={15} y={13} n={5} /><Num x={33} y={13} n={6} red /><Arrow x={24} up /></>,
   pupuk: <><path d="M9 18h30l3 26H6z" fill="#7fae5b" {...INK} /><path d="M11 18c3-4 2-8-1-12h28c-3 4-4 8-1 12z" fill="#a9cc7c" {...INK} /><path d="M24 41V29M24 33c-6 0-8-3-8-8 5 0 8 3 8 8zM24 31c6 0 8-3 8-8-5 0-8 3-8 8z" fill="#e8f5d0" {...INK} /></>,
   sengketa: <><path d="M9 44V12M39 44V12" {...INK} strokeWidth="5" stroke="#8a5427" /><path d="M4 15h40v15H4z" fill="#ffd34d" {...INK} /><path d="M10 30l8-15M20 30l8-15M30 30l8-15" {...INK} strokeWidth="4" /><path d="M24 34v10M19 40l5 5 5-5" fill="none" {...INK} stroke="#d9412f" strokeWidth="3.600" /></>,
+  musyawarah: <><path d="M4 7h26v17H16l-7 7v-7H4z" fill="#fff" {...INK} /><path d="M22 20h22v15h-4v7l-7-7H22z" fill="#ffd34d" {...INK} /><path d="M10 15l4 4 8-8M28 27l3 3 7-7" fill="none" {...INK} stroke="#2f9a57" strokeWidth="3.200" /></>,
+  rotasi: <><Num x={13} y={14} n={4} /><Num x={35} y={34} n={6} red /><path d="M27 10c8 0 11 4 11 11M21 38c-8 0-11-4-11-11" fill="none" {...INK} stroke="#2f9a57" strokeWidth="3.800" /><path d="M33 17l5 5 5-5M5 31l5-5 5 5" fill="none" {...INK} stroke="#2f9a57" strokeWidth="3.400" /></>,
+  lelang: <><path d="M20 5l14 14-7 7-14-14z" fill="#a4682f" {...INK} /><path d="M24 19L6 37" {...INK} strokeWidth="6" /><path d="M24 19L6 37" stroke="#c4843f" strokeWidth="3" strokeLinecap="round" /><path d="M24 38h20v6H24z" fill="#8a5427" {...INK} /><path d="M17 8l-7 7M37 22l-7 7" {...INK} strokeWidth="3.400" /></>,
+  taruhan: <><rect x="5" y="8" width="24" height="24" rx="6" fill="#fff" {...INK} /><circle cx="12" cy="15" r="2.400" /><circle cx="22" cy="25" r="2.400" /><circle cx="17" cy="20" r="2.400" /><circle cx="34" cy="34" r="10" fill="#f2b92e" {...INK} /><path d="M31.500 31.500h5v5h-5z" fill="#8a5a10" {...INK} /></>,
   wereng: <><path d="M10 45V18M10 26c-5 0-7-3-7-8M10 30c5 0 7-3 7-8" fill="none" {...INK} stroke="#a08a3c" strokeWidth="3.600" /><ellipse cx="31" cy="26" rx="8" ry="12" fill="#7fae5b" {...INK} /><path d="M31 15v23M23 21l-6-5M23 28h-6M24 34l-5 5M39 21l6-5M39 28h6M38 34l5 5" fill="none" {...INK} /><circle cx="31" cy="12" r="5" fill="#4d7a3a" {...INK} /></>,
   lelah: <><path d="M3 32c8-6 34-6 42 0v12H3z" fill="#b98a5a" {...INK} /><path d="M12 44l4-7-3-5M32 44l-3-6 5-6" fill="none" {...INK} /><Num x={16} y={19} n={8} red /><path d="M29 6h8l-8 9h8M39 15h5l-5 6h5" fill="none" {...INK} stroke="#2f6fd0" strokeWidth="2.800" /></>,
   musim: <><path d="M24 44V20M24 34c-7 0-11-4-11-10 7 0 11 4 11 10zM24 34c7 0 11-4 11-10-7 0-11 4-11 10z" fill="#5fa04a" {...INK} /><circle cx="24" cy="12" r="7" fill="#ffd34d" {...INK} /><path d="M10 7v8M6 11h8M39 5v8M35 9h8" fill="none" {...INK} strokeWidth="2.600" /></>,
@@ -73,27 +79,45 @@ const ROYAL = <><path d="M9 16h30v24c0 3-2 4-4 4H13c-2 0-4-1-4-4z" fill="#fff3d0
 export const Royal = () => <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true">{ROYAL}</svg>;
 /** Ubin aturan di lobby */
 const Head = ({ x, c }: { x: number; c: string }) => <><path d={`M${x - 8} 40c0-9 3-13 8-13s8 4 8 13z`} fill={c} {...INK} /><circle cx={x} cy="20" r="6" fill="#f0b98c" {...INK} /></>;
-export const EXTRA_ART = {
-  team: { tint: "#d5efdc", art: <><Head x={13} c="#2f6fd0" /><Head x={35} c="#2f6fd0" /><path d="M18 33h12" fill="none" {...INK} strokeWidth="6.500" /><path d="M18 33h12" fill="none" stroke="#f0b98c" strokeWidth="3.600" strokeLinecap="round" /><path d="M24 4l1.800 3.800 4.200.500-3.100 2.800.900 4.100-3.800-2.100-3.800 2.100.900-4.100L18 8.300l4.200-.5z" fill="#ffd34d" {...INK} strokeWidth="1.400" /></> },
-  events: { tint: "#d9e4f7", art: HAP_ART.badai },
-  fog: { tint: "#cfe0e8", art: <g transform="translate(24 24) scale(21)" strokeWidth=".08"><FogTile x={0} y={0} /></g> },
-  orders: { tint: "#f6dfe0", art: ROYAL },
-  cards: { tint: "#e9dffb", art: <><g transform="rotate(-14 17 28)"><rect x="6" y="11" width="21" height="31" rx="4" fill="#bfe0ff" {...INK} /></g><g transform="rotate(9 31 24)"><rect x="19" y="7" width="23" height="34" rx="4" fill="#ffd34d" {...INK} /><path d="M30.500 16v16M22.500 24h16" fill="none" {...INK} strokeWidth="4.500" /></g></> },
-  sea: { tint: "#c9eef2", art: <><g transform="translate(9 -1) scale(.8)">{SEA_ART.harta}</g><g transform="translate(-1 25) scale(.5)">{SEA_ART.ikan}</g><path d="M23 41c4-4 7 4 11 0s7 4 11 0" fill="none" stroke="#1d9ab0" strokeWidth="3.600" strokeLinecap="round" /></> },
-  wild: { tint: "#f3d3dd", art: SEA_ART.gurita },
-  quests: { tint: "#fbe6bd", art: <><path d="M12 8h26v28c0 4-2 6-5 6H12z" fill="#fff3d0" {...INK} /><path d="M12 42c-4 0-6-2-6-6h22c0 4 2 6 5 6zM12 8c-3 0-5 2-5 5h5" fill="#e6cf97" {...INK} /><path d="M18 16h13M18 22h13" fill="none" {...INK} /><circle cx="36" cy="33" r="7" fill="#d9412f" {...INK} /><path d="M33 33l2.200 2.200L39 31" fill="none" {...INK} stroke="#fff" strokeWidth="2.400" /></> },
+const RULE_ART: Record<keyof typeof RULES, { tint: string; art: ReactNode }> = {
+  tim: { tint: "#d5efdc", art: <><Head x={13} c="#2f6fd0" /><Head x={35} c="#2f6fd0" /><path d="M18 33h12" fill="none" {...INK} strokeWidth="6.500" /><path d="M18 33h12" fill="none" stroke="#f0b98c" strokeWidth="3.600" strokeLinecap="round" /><path d="M24 4l1.800 3.800 4.200.500-3.100 2.800.900 4.100-3.800-2.100-3.800 2.100.900-4.100L18 8.300l4.200-.5z" fill="#ffd34d" {...INK} strokeWidth="1.400" /></> },
+  misi: { tint: "#fbe6bd", art: <><path d="M12 8h26v28c0 4-2 6-5 6H12z" fill="#fff3d0" {...INK} /><path d="M12 42c-4 0-6-2-6-6h22c0 4 2 6 5 6zM12 8c-3 0-5 2-5 5h5" fill="#e6cf97" {...INK} /><path d="M18 16h13M18 22h13" fill="none" {...INK} /><circle cx="36" cy="33" r="7" fill="#d9412f" {...INK} /><path d="M33 33l2.200 2.200L39 31" fill="none" {...INK} stroke="#fff" strokeWidth="2.400" /></> },
+  pesanan: { tint: "#f6dfe0", art: ROYAL },
+  kabut: { tint: "#cfe0e8", art: <g transform="translate(24 24) scale(21)" strokeWidth=".08"><FogTile x={0} y={0} /></g> },
+  capek: { tint: "#f6dcc4", art: LAND_ART.capek },
+  gunung: { tint: "#f6dcc4", art: LAND_ART.gunung },
+  tikus: { tint: "#f6dcc4", art: LAND_ART.tikus },
+  harga: { tint: "#e6def8", art: LAND_ART.harga },
+  demam: { tint: "#e6def8", art: LAND_ART.demam },
+  peti: { tint: "#e6def8", art: LAND_ART.peti },
+  ikan: { tint: "#c9eef2", art: SEA_ART.ikan },
+  hanyut: { tint: "#c9eef2", art: SEA_ART.harta },
+  arus: { tint: "#c9eef2", art: SEA_ART.arus },
+  topan: { tint: "#c9eef2", art: SEA_ART.badai },
+  gurita: { tint: "#c9eef2", art: SEA_ART.gurita },
+  gratis: { tint: "#e9dffb", art: <><g transform="rotate(-14 17 28)"><rect x="6" y="11" width="21" height="31" rx="4" fill="#bfe0ff" {...INK} /></g><g transform="rotate(9 31 24)"><rect x="19" y="7" width="23" height="34" rx="4" fill="#ffd34d" {...INK} /><path d="M30.500 16v16M22.500 24h16" fill="none" {...INK} strokeWidth="4.500" /></g></> },
 };
+/** Gambar satu aturan untuk ubin di lobby dan panduan */
+export const ruleArt = (id: RuleId): { tint: string; art: ReactNode } => (id in RULE_ART ? RULE_ART[id as keyof typeof RULES] : isHap(id) ? { tint: "#d9e4f7", art: HAP_ART[id] } : { tint: "#e9dffb", art: CARD_ART[id as CardId] });
 
 const wait = (round: number) => HAP_EVERY - 1 - (round % HAP_EVERY);
+/** Keterangan demam rempah: siapa yang memimpin */
+export function Fever({ view, game }: { view: RoomView; game: RempahView }) {
+  const { hot, left, sold } = game.fair!, me = game.players.findIndex((p) => p.id === view.you), top = Math.max(...sold), lead = game.players.filter((_, i) => sold[i] === top);
+  return <p className="rp-fever"><GoodIcon g={hot} /><span><b>Demam {GOODS[hot].toLowerCase()}, {left} putaran lagi.</b> Jual ke pasar paling banyak (minimal {FEVER_MIN}) dapat 1 poin. Kamu sudah {sold[me] ?? 0}{top > 0 && `, terbanyak ${lead.length > 1 ? "seri" : lead[0].id === view.you ? "kamu" : nameIn(view, lead[0].id)} dengan ${top}`}.</span></p>;
+}
 /** Bilah tipis: peristiwa di kiri, misi di kanan. Ditekan untuk membaca penjelasannya */
 export function KabarBar({ game, onOpen }: { game: RempahView; onOpen: () => void }) {
   const { now, next, quest } = game, hap = now ?? next;
   const { order } = game;
-  if (!game.extra.events && !quest && !game.extra.orders) return null;
+  const haps = game.extra.some(isHap), orders = game.extra.includes("pesanan");
+  const count = Number(haps) + Number(orders) + Number(!!quest) + Number(!!game.fair);
+  if (!count) return null;
   return (
-    <button type="button" className={`rp-kabar ${game.extra.events && game.extra.orders && quest ? "tri" : ""}`} onClick={onOpen} aria-label="Peristiwa, pesanan, dan misi">
-      {game.extra.events && <span className={now ? "hap-now" : next ? "next" : ""}>{hap && <Pic hap={hap.id} />}<span>{hap ? <><small>{now ? "Putaran ini" : "Putaran depan"}</small><b>{hapName(hap)}</b></> : <><small>Peristiwa</small><b>{game.round ? `${wait(game.round) + 1} putaran lagi` : "Belum mulai"}</b></>}</span></span>}
-      {game.extra.orders && <span className={order?.can ? "ready" : ""}><Royal /><span><small>{order ? `Pesanan (${order.left})` : "Pesanan raja"}</small>{order ? <b className="want">{order.want.map((n, g) => n > 0 && <i key={g}>{n}<GoodIcon g={g} /></i>)}</b> : <b>Putaran depan</b>}</span></span>}
+    <button type="button" className={`rp-kabar ${count > 3 ? "tri quad" : count > 2 ? "tri" : ""}`} onClick={onOpen} aria-label="Peristiwa, pesanan, dan misi">
+      {haps && <span className={now ? "hap-now" : next ? "next" : ""}>{hap && <Pic hap={hap.id} />}<span>{hap ? <><small>{now ? "Putaran ini" : "Putaran depan"}</small><b>{hapName(hap)}</b></> : <><small>Peristiwa</small><b>{game.round ? `${wait(game.round) + 1} putaran lagi` : "Belum mulai"}</b></>}</span></span>}
+      {orders && <span className={order?.can ? "ready" : ""}><Royal /><span><small>{order ? `Pesanan (${order.left})` : "Pesanan raja"}</small>{order ? <b className="want">{order.want.map((n, g) => n > 0 && <i key={g}>{n}<GoodIcon g={g} /></i>)}</b> : <b>Putaran depan</b>}</span></span>}
+      {game.fair && <span><LandPic id="demam" /><span><small>Demam ({game.fair.left})</small><b className="want"><i><GoodIcon g={game.fair.hot} />{GOODS[game.fair.hot]}</i></b></span></span>}
       {quest && <span className={quest.done ? "done" : ""}><Pic quest={quest.id} /><span><small>Misimu {quest.done ? "tuntas" : `${Math.min(quest.have, quest.n)}/${quest.n}`}</small><b>{QUESTS[quest.id].name}</b></span></span>}
     </button>
   );
@@ -101,21 +125,22 @@ export function KabarBar({ game, onOpen }: { game: RempahView; onOpen: () => voi
 
 const Row = ({ pic, title, tag, children }: { pic: ReactNode; title: string; tag: string; children: ReactNode }) => <li>{pic}<div><small>{tag}</small><b>{title}</b><p>{children}</p></div></li>;
 export function KabarSheet({ view, game, onClose }: { view: RoomView; game: RempahView; onClose: () => void }) {
-  const { quest, extra } = game, haps: [string, Hap | null][] = [["Berlaku putaran ini", game.now], ["Mulai putaran depan", game.next]];
+  const { quest, extra } = game, events = extra.some(isHap), orders = extra.includes("pesanan"), haps: [string, Hap | null][] = [["Berlaku putaran ini", game.now], ["Mulai putaran depan", game.next]];
   const done = game.players.filter((p) => p.id !== view.you && p.quest?.done && !game.mates.some((m) => m.id === p.id));
   return (
     <Modal label="Peristiwa dan misi" onClose={onClose} className="info rp-sheet">
-      <h2>{[extra.events && "Peristiwa", extra.orders && "Pesanan raja", quest && "Misi rahasia"].filter(Boolean).join(", ").replace(/, (.)/g, (_, c) => `, ${c.toLowerCase()}`)}</h2>
+      <h2>{[events && "Peristiwa", orders && "Pesanan raja", game.fair && "Demam rempah", quest && "Misi rahasia"].filter(Boolean).join(", ").replace(/, (.)/g, (_, c) => `, ${c.toLowerCase()}`)}</h2>
       <ul className="rp-kabar-list">
         {haps.map(([tag, h]) => h && <Row key={tag} pic={<Pic hap={h.id} />} title={hapName(h)} tag={tag}>{hapAbout(h)}</Row>)}
         {game.order && <Row pic={<Royal />} title="Pesanan raja" tag={`Diganti ${game.order.left} putaran lagi`}><Pile goods={game.order.want} have={game.hand} /> Yang duluan menyetor dapat 1 poin.</Row>}
+        {game.fair && <li><LandPic id="demam" /><div><small>Pasar</small><Fever view={view} game={game} /></div></li>}
         {quest && <Row pic={<Pic quest={quest.id} />} title={QUESTS[quest.id].name} tag={quest.done ? "Misimu, sudah tuntas" : `Misimu, baru ${quest.have} dari ${quest.n}`}>{QUESTS[quest.id].about(quest.n)} Nilainya {QUEST_POINTS} poin. {quest.done ? "Poinnya tidak bisa hilang lagi." : "Lawan baru tahu setelah tuntas."}</Row>}
         {game.mates.map((m) => m.quest && <Row key={m.id} pic={<Pic quest={m.quest.id} />} title={QUESTS[m.quest.id].name} tag={`Misi ${nameIn(view, m.id)}, ${m.quest.done ? "sudah tuntas" : `baru ${m.quest.have} dari ${m.quest.n}`}`}>{QUESTS[m.quest.id].about(m.quest.n)}</Row>)}
         {done.map((p) => <Row key={p.id} pic={<Pic quest={p.quest!.id} />} title={QUESTS[p.quest!.id].name} tag={`Dituntaskan ${nameIn(view, p.id)}`}>{QUESTS[p.quest!.id].about(questGoal(p.quest!.id, game.map.size))}</Row>)}
       </ul>
       {game.order?.can && <button className="btn primary" onClick={() => { act({ t: "order" }); onClose(); }}>Setor sekarang, dapat 1 poin</button>}
-      {extra.orders && <p className="muted">Setor pesanan di giliranmu, setelah lempar dadu. Pesanan baru datang di awal putaran, paling lama bertahan {ORDER_LAST} putaran.</p>}
-      {extra.events && <p className="muted">Peristiwa baru berlaku tiap {HAP_EVERY} putaran, selama satu putaran penuh, dan diumumkan satu putaran sebelumnya.</p>}
+      {orders && <p className="muted">Setor pesanan di giliranmu, setelah lempar dadu. Pesanan baru datang di awal putaran, paling lama bertahan {ORDER_LAST} putaran.</p>}
+      {events && <p className="muted">Peristiwa baru berlaku tiap {HAP_EVERY} putaran, selama satu putaran penuh, dan diumumkan satu putaran sebelumnya.</p>}
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>
   );
@@ -128,9 +153,12 @@ export function KabarSplash({ view, game, busy, close }: { view: RoomView; game:
     ...(game.next ? [{ key: `next${game.round}`, pic: <Pic hap={game.next.id} />, tag: `Putaran depan, ${RARITY[HAPS[game.next.id].rarity].name.toLowerCase()}`, title: hapName(game.next), about: hapAbout(game.next) }] : []),
     ...(game.now ? [{ key: `now${game.round}`, pic: <Pic hap={game.now.id} />, tag: "Mulai sekarang", title: hapName(game.now), about: hapAbout(game.now) }] : []),
     ...(game.order ? [{ key: `order${game.round - ORDER_LAST + game.order.left}`, pic: <Royal />, tag: "Pesanan raja", title: "Rebutan 1 poin", about: `${game.order.want.flatMap((n, g) => (n ? [`${n} ${GOODS[g].toLowerCase()}`] : [])).join(" dan ")}. Yang duluan menyetor yang dapat.` }] : []),
-    ...(game.ocean?.kraken ? [{ key: "gurita", pic: <SeaPic id="gurita" />, tag: "Laut ganas", title: "Gurita raksasa!", about: `Nyawanya ${game.ocean.kraken.max}. Tombak ramai-ramai, yang menumbangkan dapat ${KRAKEN_POINTS} poin.` }] : []),
+    ...(game.land?.volcano ? [{ key: `gunung${game.land.volcano.at}${game.land.volcano.ash}`, pic: <LandPic id="gunung" />, tag: "Tanah", title: game.land.volcano.ash ? "Gunung meletus!" : "Gunung berasap", about: game.land.volcano.ash ? "Petak di sekitarnya gagal panen putaran ini, lalu angkanya naik." : "Meletus putaran depan. Petak di sekitarnya gagal panen dulu, lalu angkanya naik." }] : []),
+    ...(game.land && game.land.rat >= 0 ? [{ key: "tikus", pic: <LandPic id="tikus" />, tag: "Tanah", title: "Tikus datang", about: "Petak yang didatangi tidak panen. Usir dari petakmu ke sebelahnya, ongkosnya 1 padi." }] : []),
+    ...(game.fair ? [{ key: `demam${game.fair.hot}`, pic: <LandPic id="demam" />, tag: "Pasar", title: `Demam ${GOODS[game.fair.hot].toLowerCase()}`, about: "Yang paling banyak menjualnya ke pasar dalam 3 putaran dapat 1 poin." }] : []),
+    ...(game.ocean?.kraken ? [{ key: "gurita", pic: <SeaPic id="gurita" />, tag: "Laut", title: "Gurita raksasa!", about: `Nyawanya ${game.ocean.kraken.max}. Tombak ramai-ramai, yang menumbangkan dapat ${KRAKEN_POINTS} poin.` }] : []),
     ...game.players.flatMap((p, seat) => (p.quest?.done ? [{ key: `quest${p.id}`, pic: <Pic quest={p.quest.id} />, tag: p.id === view.you ? "Misimu tuntas" : `Misi ${nameIn(view, p.id)} tuntas`, title: QUESTS[p.quest.id].name, about: `Dapat ${QUEST_POINTS} poin.`, seat }] : [])),
-    ...close.map((c) => { const who = c.p === view.you ? "Kamu" : nameIn(view, c.p); return { key: `near${c.p}`, pic: <Flag />, tag: "Hampir menang", title: game.extra.team ? `${c.seat % 2 === game.players.findIndex((p) => p.id === view.you) % 2 ? "Timmu" : "Tim lawan"} tinggal ${c.left} poin` : `${who} tinggal ${c.left} poin`, about: c.p === view.you ? "Sedikit lagi. Cari poin terakhirmu!" : "Cegat sebelum terlambat: tahan barangnya atau kirim perompak.", seat: c.seat }; }),
+    ...close.map((c) => { const who = c.p === view.you ? "Kamu" : nameIn(view, c.p); return { key: `near${c.p}`, pic: <Flag />, tag: "Hampir menang", title: game.extra.includes("tim") ? `${c.seat % 2 === game.players.findIndex((p) => p.id === view.you) % 2 ? "Timmu" : "Tim lawan"} tinggal ${c.left} poin` : `${who} tinggal ${c.left} poin`, about: c.p === view.you ? "Sedikit lagi. Cari poin terakhirmu!" : "Cegat sebelum terlambat: tahan barangnya atau kirim perompak.", seat: c.seat }; }),
   ];
   const known = useRef<Set<string> | null>(null), keys = all.map((x) => x.key).join();
   // Kartu yang baru masuk tangan ikut diumumkan, dengan warna sesuai langkanya

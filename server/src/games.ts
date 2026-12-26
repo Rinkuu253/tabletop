@@ -44,7 +44,7 @@ import type { Color, GameEvent, GameId, SatuMatch, XoxMode } from "./protocol.js
 import { Receh } from "./receh.js";
 import { Remi } from "./remi.js";
 import { Rempah } from "./rempah.js";
-import { readRempah, REMPAH_MODES } from "./rempah-map.js";
+import { isRempah, readRempah, REMPAH_MODES } from "./rempah-map.js";
 import {
   apply, botAction, canCall, canCatch, canDare, canDraw, canJump, fewest, leaves, nextTurn, canPass, canPlay, newGame, spoils, topCard, type State,
 } from "./satu.js";
@@ -61,6 +61,8 @@ import { Xox } from "./xox.js";
 interface Entry {
   /** Pilihan pertama jadi bawaan */
   modes: string[];
+  /** Untuk game yang gabungan aturannya terlalu banyak untuk didaftar; modes cukup berisi bawaannya */
+  fits?: (mode: string) => boolean;
   /** Sebutan pemain yang ditunjuk dadu pembuka; kosong = aturan gamenya sendiri yang menentukan */
   opener?: string | ((mode: string) => string | undefined);
   /** Untuk game yang kartunya sendiri menunjuk siapa yang mulai: alasannya */
@@ -75,7 +77,7 @@ export const GAMES: Record<GameId, Entry> = {
   capsa: { modes: [], why: "Pemegang kartu terkecil jalan duluan", create: (ids, _m, _r, rng) => new Capsa(newCapsa(ids, rng), rng) },
   blackjack: { modes: [], create: (ids, _m, _r, rng) => new Blackjack(ids, rng) },
   juragan: { modes: Object.keys(THEMES).flatMap((t) => LENGTHS.map((l) => `${t}-${l}`)), opener: "jalan duluan", create: (ids, mode, first, rng) => new Juragan(ids, mode.split("-")[0] as ThemeId, first, rng, mode.split("-")[1] as Length) },
-  rempah: { modes: REMPAH_MODES, rev: 4, opener: "jalan duluan", create: (ids, mode, first, rng) => { const { size, goal, extra } = readRempah(mode); return new Rempah(ids, goal, first, rng, size, extra); } },
+  rempah: { modes: REMPAH_MODES, fits: isRempah, rev: 4, opener: "jalan duluan", create: (ids, mode, first, rng) => { const { size, goal, extra } = readRempah(mode); return new Rempah(ids, goal, first, rng, size, extra); } },
   mahjong: { modes: [], opener: "jadi bandar", create: (ids, _m, first, rng) => new Mahjong(ids, first, rng) },
   gaple: { modes: [], why: "Pemegang balak tertinggi jalan duluan", create: (ids, _m, _r, rng) => new Gaple(ids, rng) },
   remi: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Remi(ids, first, rng) },
@@ -111,6 +113,9 @@ export const GAMES: Record<GameId, Entry> = {
   labirin: { modes: ["normal", "kilat"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Labirin(ids, mode, first, rng) },
   balik: { modes: ["8", "6"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Balik(ids, mode, first, rng) },
 };
+
+/** Mode ini ada di game itu */
+export const hasMode = (id: GameId, mode: unknown): mode is string => typeof mode === "string" && (GAMES[id].fits?.(mode) ?? GAMES[id].modes.includes(mode));
 
 const indexOf = (players: { id: string }[], id: string) => {
   const p = players.findIndex((x) => x.id === id);

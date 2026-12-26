@@ -1,7 +1,7 @@
-// Isi laut Jalur Rempah, cuma untuk peta kepulauan. "Laut hidup": kolam ikan, harta hanyut, arus. "Laut ganas": badai keliling dan gurita raksasa.
+// Isi laut Jalur Rempah, cuma untuk peta kepulauan: kolam ikan, harta hanyut, arus, badai keliling, dan gurita raksasa. Masing-masing bisa dinyalakan sendiri.
 // Dipakai server dan client, supaya harga jalur di layar selalu sama dengan yang ditagih.
 import type { Rng } from "./game.js";
-import { costOf, gridOf, type Goods, type Hap, type RempahMap } from "./rempah-map.js";
+import { costOf, gridOf, type Extra, type Goods, type Hap, type RempahMap } from "./rempah-map.js";
 
 /** Ikan dari satu kolam yang panen, dan simpanan paling banyak. 1 ikan menahan satu rampasan, atau membuat satu petakmu panen lagi */
 export const FISH = 1, FISH_MAX = 5;
@@ -49,11 +49,10 @@ export function openSea(map: RempahMap): number[] {
   return cells.flatMap((c, i) => (wet(map, i) && c.x > x0 - 0.1 && c.x < x1 + 0.1 && c.y > y0 - 0.1 && c.y < y1 + 0.1 && map.ports.every((p) => Math.hypot(p.x - c.x, p.y - c.y) > 0.75) ? [i] : []));
 }
 
-export function makeOcean(rng: Rng, map: RempahMap, alive: boolean, wild: boolean): Ocean {
+export function makeOcean(rng: Rng, map: RempahMap, on: Extra): Ocean {
   const { cells } = gridOf(map.size), all = openSea(map), pick = (xs: number[]) => xs[Math.floor(rng() * xs.length)];
-  const sea: Ocean = { fish: [], loot: [], flow: [], storm: wild ? pick(all) : -1, kraken: null };
-  if (!alive) return sea;
-  const want = AMOUNT[map.size === "kerajaan" ? "kerajaan" : "besar"];
+  const sea: Ocean = { fish: [], loot: [], flow: [], storm: on.includes("topan") ? pick(all) : -1, kraken: null };
+  const most = AMOUNT[map.size === "kerajaan" ? "kerajaan" : "besar"], want = { flow: on.includes("arus") ? most.flow : 0, fish: on.includes("ikan") ? most.fish : 0, loot: on.includes("hanyut") ? most.loot : 0 };
   // Arus: rangkaian petak laut yang menyambung. Dari beberapa percobaan diambil yang terpanjang
   for (let k = 0; k < 12 && sea.flow.length < want.flow; k++) {
     const path = [pick(all)];
