@@ -874,4 +874,10 @@ describe("keraton", () => {
     g.act(id, { t: "palace", v: home[0] }); g.players[p].goods = [9, 9, 9, 9, 9]; g.act(id, { t: "palace", v: home[1] }); g.players[p].goods = [9, 9, 9, 9, 9];
     expect(g.view(id).spots.palace).toEqual([]); expect(() => g.act(id, { t: "palace", v: far })).toThrow();
   });
+  it("punya baris sendiri di rincian akhir, tidak ikut terhitung bandar", () => {
+    const { g, p, home, far, id } = rich(), row = (x: Rempah, label: string) => x.recap([id]).rows.find((r) => r.label === label)?.v;
+    g.towns.set(far, { p, big: true }); g.act(id, { t: "palace", v: home[0] });
+    expect([row(g, "Bandar"), row(g, "Keraton")]).toEqual([[2], [1]]);
+    expect(row(rich([]).g, "Keraton")).toBeUndefined();
+  });
 });

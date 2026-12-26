@@ -1372,9 +1372,11 @@ export class Rempah implements Game {
   }
   recap(ids: string[]) {
     const at = ids.map((id) => this.at(id)), often = this.rolls.indexOf(Math.max(...this.rolls));
+    const tops = (p: number) => [...this.towns.values()].filter((t) => t.p === p && t.top).length;
     return {
       rows: [
-        { label: "Kampung", v: at.map((p) => this.count(p, false)) }, { label: "Bandar", v: at.map((p) => this.count(p, true)) },
+        { label: "Kampung", v: at.map((p) => this.count(p, false)) }, { label: "Bandar", v: at.map((p) => this.count(p, true) - tops(p)) },
+        ...(this.on("keraton") ? [{ label: "Keraton", v: at.map(tops) }] : []),
         { label: "Jalur terpanjang", v: at.map((p) => this.length(p)) }, { label: "Kapal jaga", v: at.map((p) => this.players[p].guards) },
         { label: "Pulau baru dirintis", v: at.map((p) => this.players[p].bonus) }, { label: "Kartu pusaka", v: at.map((p) => this.points(p) - this.open(p)) },
         { label: "Barang dihasilkan", v: at.map((p) => this.players[p].got) }, { label: "Barang dirampas", v: at.map((p) => this.players[p].stolen) }, { label: "Barter", v: at.map((p) => this.players[p].deals) },
