@@ -1,3 +1,4 @@
+import { Box, Slide, Story, Tips } from "../../../panduan";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as Touch } from "react";
 import { angka, buzz, finish, Frame, fx, load, play as sound, Result, RUN, save, stats } from "../../kit";
 import { fits, fresh, N, okRun, play, put, SHAPES, size, spots, stuck, type Piece, type Run } from "./rules";
@@ -10,23 +11,19 @@ const Blocks = ({ p }: { p: Piece }) => {
 };
 const Pic = ({ rows }: { rows: string[] }) => <div className="bl-pic" style={{ gridTemplateColumns: `repeat(${rows[0].length}, 26px)` }} aria-hidden="true">{[...rows.join("")].map((c, i) => <i key={i} className={c === "." ? "" : `bl b${c}`} />)}</div>;
 const GUIDE = [
-  { id: "main", name: "Cara main", body: <>
-    <p><b>Seret</b> balok dari bawah ke papan. Baris atau kolom yang penuh langsung hilang.</p>
-    <Pic rows={["11.33322", "1444.2.2", "55556666"]} />
-    <p>Tiga balok habis, dapat tiga lagi. Selesai kalau tidak ada balok yang muat. Balok tidak bisa diputar.</p>
+  { id: "main", name: "Cara main", line: "Penuhi baris, hilang", body: <>
+    <Box title="Seret balok ke papan" tint="sea"><Story steps={[
+      { art: <Pic rows={["11.33322", "1444.2.2", "5555.666"]} />, say: <><b>Seret</b> balok dari bawah ke papan. Baris bawah kurang satu petak.</>, tap: "Isi lubangnya" },
+      { art: <Pic rows={["11.33322", "1444.2.2", "55556666"]} />, say: "Barisnya penuh!", tap: "Lihat hasilnya", sound: "build" },
+      { art: <Pic rows={["........", "11.33322", "1444.2.2"]} />, say: "Baris atau kolom yang penuh langsung hilang.", sound: "coin" },
+    ]} /></Box>
+    <Tips items={[["gift", "Tiga balok", "Habis, dapat tiga lagi."], ["no", "Tidak bisa diputar", "Selesai kalau tidak ada balok yang muat."]]} />
   </> },
-  { id: "poin", name: "Poin", body: <>
-    <p>Tiap petak yang kamu taruh bernilai 1 poin. Garis yang hilang jauh lebih besar:</p>
-    <dl>{[["1 garis", 10], ["2 sekaligus", 30], ["3 sekaligus", 60], ["4 sekaligus", 100]].map(([a, b]) => <div className="g-row" key={a}><dt>{a}</dt><dd>{b} poin</dd></div>)}</dl>
-    <p><b>Kombo</b>: tiap balok yang menghilangkan garis menaikkan pengali poinnya. Kombo putus setelah tiga balok berturut-turut tanpa garis.</p>
-    <p>Papan bersih total: bonus 200 poin.</p>
+  { id: "poin", name: "Poin", line: "Borong garis sekaligus", body: <>
+    <Box title="Berapa garis sekaligus?" tint="sun"><Slide label={(n) => <><b>{n} garis</b> hilang sekali taruh</>} min={1} max={4} start={2}>{(n) => <div className="rg-facts wide"><span><b>{[10, 30, 60, 100][n - 1]}</b>poin</span></div>}</Slide></Box>
+    <Tips items={[["bolt", "Kombo", "Tiap balok yang menghilangkan garis menaikkan pengali. Putus setelah tiga balok berturut-turut tanpa garis."], ["star", "Papan bersih total", "Bonus 200 poin."], ["coin", "Tiap petak", "Yang kamu taruh bernilai 1 poin."]]} />
   </> },
-  { id: "tips", name: "Tips", body: <ul>
-    <li>Selalu sisakan ruang 3x3 dan satu jalur lurus 5 petak.</li>
-    <li>Lihat ketiga balok dulu sebelum menaruh yang pertama. Hampir selalu ada urutan yang memuat semuanya.</li>
-    <li>Jangan bikin lubang satu petak di tengah.</li>
-    <li>Tidak mau menyeret? Ketuk baloknya, lalu ketuk petak di papan.</li>
-  </ul> },
+  { id: "tips", name: "Tips", line: "Sisakan ruang", body: <Tips items={[["grid", "Jaga ruang", "Selalu sisakan 3x3 dan satu jalur lurus 5 petak."], ["eye", "Lihat ketiganya", "Sebelum menaruh yang pertama. Hampir selalu ada urutan yang memuat semua."], ["warn", "Jangan bolong", "Lubang satu petak di tengah itu racun."], ["goal", "Tidak mau menyeret?", "Ketuk baloknya, lalu ketuk petaknya."]]} /> },
 ];
 
 export default function Main() {

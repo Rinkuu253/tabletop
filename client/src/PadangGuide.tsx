@@ -1,7 +1,9 @@
 // Panduan Nasi Padang. Angkanya diambil dari server supaya tidak pernah beda dengan hitungannya.
 import { billOf, DISH_IDS, DISHES, DRY, ESTEH, HOT_COST, HOT_OK, KAKAP_SHARED, PER_RICE, SAMBAL_PLUS, STACK, TRAY, VEG, type Dish } from "../../server/src/padang-cards";
 import { Mine } from "./Padang";
-import { Book } from "./Papan";
+import { useState } from "react";
+import { Book, Box, Goal, Grid, Ic, Slide, Steps, Tips } from "./panduan";
+import { play } from "./sound";
 import { DishFace } from "./padangart";
 import "./guides.css";
 import "./padang.css";
@@ -20,29 +22,30 @@ export function tell(k: Dish): string {
 }
 const SAMPLE: Dish[] = ["rendang", "ayam", "nasi", "dendeng", "sambal", "singkong", "timun", "kerupuk"];
 
-export const PadangGuide = (p: { onClose: () => void; alert?: string }) => <Book {...p} title="Panduan Nasi Padang" chapters={[
-  { id: "dasar", name: "Dasar", body: <>
-    <p>Isi piringmu dengan kombinasi hidangan yang paling mantap. <b>Poin terbanyak setelah semua babak menang.</b></p>
-    <h3>Jalannya babak</h3>
-    <ol>
-      <li><b>Semua orang memegang satu baki</b> berisi {Math.min(...Object.values(TRAY))} sampai {Math.max(...Object.values(TRAY))} hidangan.</li>
-      <li><b>Pilih satu, semuanya bersamaan.</b> Selama masih ada yang memilih, pilihanmu boleh diganti.</li>
-      <li><b>Pilihan dibuka</b> dan masuk ke piring masing-masing. Sisa bakinya digeser ke sebelah.</li>
-      <li>Begitu baki habis, piringnya dihitung lalu dikosongkan untuk babak berikutnya.</li>
-    </ol>
-    <p>Angka di pojok kartu adalah tambahan poinnya kalau kamu ambil sekarang.</p>
-    <h3>Tambuah</h3>
-    <p>Sekali sepanjang permainan, tekan Tambuah untuk mengambil dua hidangan sekaligus.</p>
-    <h3>Kalau seri</h3>
-    <p>Yang cabainya paling sedikit menang, lalu yang nilai babak terakhirnya paling tinggi.</p>
+/** Isi piring sendiri dan lihat poinnya */
+function Plate() {
+  const menu: Dish[] = ["rendang", "nasi", "sambal", "singkong", "perkedel", "esteh"];
+  const [plate, setPlate] = useState<Dish[]>(["rendang"]), bill = billOf(plate, false);
+  return (
+    <div className="rg-play">
+      <div className="pd-sample"><Mine p={{ plate: plate.map((kind, i) => ({ id: `${i}`, kind })), bill }} fresh={0} /></div>
+      <div className="rg-facts wide"><span><b>{bill.total}</b>poin piring ini</span></div>
+      <div className="rg-answers">{menu.map((k) => <button type="button" key={k} disabled={plate.length >= 8} onClick={() => { setPlate([...plate, k]); play("card"); }}>+ {DISHES[k].name}</button>)}</div>
+      <button type="button" className="btn" onClick={() => setPlate([])}>Kosongkan piring</button>
+    </div>
+  );
+}
+
+export const PadangGuide = (p: { onClose: () => void; alert?: string }) => <Book {...p} title="Panduan Nasi Padang" color="#9a3412" chapters={[
+  { id: "dasar", name: "Dasar", line: "Ambil satu, geser sisanya", body: <>
+    <Goal art={<Ic n="trophy" />} top="Menang dengan" big="piring paling mantap" bottom="setelah semua babak" />
+    <Box title="Satu babak" tint="sun"><Steps items={[["cards", "Semua pegang satu baki", `Isinya ${Math.min(...Object.values(TRAY))} sampai ${Math.max(...Object.values(TRAY))} hidangan.`], ["goal", "Pilih satu, bersamaan", "Selama masih ada yang memilih, boleh diganti."], ["swap", "Dibuka, baki digeser", "Hidanganmu masuk piring, sisanya ke sebelah."], ["coin", "Baki habis, hitung", "Piring dikosongkan untuk babak berikutnya."]]} /></Box>
+    <Tips items={[["star", "Angka di pojok", "Tambahan poin kalau kartu itu kamu ambil sekarang."], ["gift", "Tambuah", "Sekali sepanjang permainan, ambil dua hidangan sekaligus."], ["swap", "Seri?", "Cabai paling sedikit menang, lalu nilai babak terakhir."]]} />
   </> },
-  { id: "nasi", name: "Nasi dan pedas", body: <>
-    <h3>Lauk butuh nasi</h3>
-    <p>Satu nasi cukup untuk {PER_RICE} lauk, dan semua orang mulai dengan satu nasi. Lauk yang tidak kebagian cuma bernilai {DRY}. Nasinya otomatis dipakai lauk yang paling mahal.</p>
-    <div className="pd-sample"><Mine p={{ plate: SAMPLE.map((kind, i) => ({ id: `${i}`, kind })), bill: billOf(SAMPLE, false) }} fresh={0} /></div>
-    <p>Piring ini bernilai {billOf(SAMPLE, false).total} poin.</p>
-    <h3>Kepedasan</h3>
-    <p>Kamu kuat sampai {HOT_OK} cabai. Tiap cabai lebihnya mengurangi {HOT_COST} poin. Es teh menghapus {-DISHES.esteh.hot} cabai.</p>
+  { id: "nasi", name: "Nasi", line: "Lauk butuh nasi", art: <span className="rg-dish"><DishFace kind="nasi" /></span>, body: <>
+    <Box title="Coba isi piring" tint="leaf"><Plate /></Box>
+    <Box tint="sun"><p>Satu nasi cukup untuk <b>{PER_RICE} lauk</b>, dan semua mulai dengan satu nasi. Lauk tanpa nasi cuma bernilai {DRY}. Nasi otomatis dipakai lauk termahal.</p></Box>
+    <Box title="Kepedasan" tint="clove"><Slide label={(n) => <>Cabai di piringmu: <b>{n}</b></>} min={0} max={HOT_OK + 4} start={HOT_OK}>{(n) => <p className="rg-say">{n > HOT_OK ? <><b>Kepedasan!</b> Poin berkurang {(n - HOT_OK) * HOT_COST}.</> : <><b>Aman.</b> Kamu kuat sampai {HOT_OK} cabai.</>}</p>}</Slide><p>Es teh menghapus {-DISHES.esteh.hot} cabai.</p></Box>
   </> },
-  { id: "menu", name: "Hidangan", body: <ul className="gd-list">{DISH_IDS.map((k) => <li key={k}><DishFace kind={k} /><div><b>{DISHES[k].name}</b><span>{tell(k)}</span><small className="muted">{DISHES[k].n} kartu</small></div></li>)}</ul> },
+  { id: "menu", name: "Menu", line: "Daftar hidangan", art: <Ic n="book" />, body: <Grid items={DISH_IDS.map((k) => ({ art: <DishFace kind={k} />, name: DISHES[k].name, about: <>{tell(k)} ({DISHES[k].n} kartu)</> }))} /> },
 ]} />;

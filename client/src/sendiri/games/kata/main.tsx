@@ -1,3 +1,4 @@
+import { Box, Goal, Ic, Pick, Tips } from "../../../panduan";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { buzz, calm, Frame, fx, load, oops, play, Result, RUN, save, shareText as share } from "../../kit";
 import { answerOf, dayOf, FIRST, judge, known, LEN, letters, noStats, over, practice, record, shareText, solved, streakNow, TRIES, type Mark, type Stats } from "./rules";
@@ -10,18 +11,15 @@ const NAME: Record<Mark, string> = { pas: "tepat", ada: "salah tempat", nihil: "
 
 const Row = ({ w, m }: { w: string; m: (Mark | "")[] }) => <div className="kt-demo" role="img" aria-label={`${w}: ${m.map((x, i) => (x ? `${w[i]} ${NAME[x]}` : "")).filter(Boolean).join(", ")}`}>{[...w].map((c, i) => <i key={i} className={m[i]}>{c}</i>)}</div>;
 const GUIDE = [
-  { id: "main", name: "Cara main", body: <>
-    <p>Tebak kata Indonesia <b>lima huruf</b> dalam <b>enam kesempatan</b>. Setelah tiap tebakan, warnanya memberi petunjuk:</p>
-    <Row w="pagar" m={["pas", "", "", "", ""]} /><p><b>Hijau:</b> P ada dan tempatnya sudah tepat.</p>
-    <Row w="tikus" m={["", "", "ada", "", ""]} /><p><b>Kuning:</b> K ada, tapi tempatnya bukan di situ.</p>
-    <Row w="melon" m={["", "", "", "nihil", ""]} /><p><b>Abu-abu:</b> O tidak ada di kata ini.</p>
+  { id: "main", name: "Cara main", line: "Tebak lima huruf", body: <>
+    <Goal art={<Ic n="goal" />} top="Kata Indonesia 5 huruf," big="6 tebakan" />
+    <Box title="Warna itu petunjuk" tint="leaf"><Pick label="Warna" items={[
+      { name: "Hijau", art: <Row w="pagar" m={["pas", "", "", "", ""]} />, say: <><b>Hijau:</b> P ada dan tempatnya sudah tepat.</> },
+      { name: "Kuning", art: <Row w="tikus" m={["", "", "ada", "", ""]} />, say: <><b>Kuning:</b> K ada, tapi tempatnya bukan di situ.</> },
+      { name: "Abu-abu", art: <Row w="melon" m={["", "", "", "nihil", ""]} />, say: <><b>Abu-abu:</b> O tidak ada di kata ini.</> },
+    ]} /></Box>
   </> },
-  { id: "harian", name: "Harian", body: <ul>
-    <li>Kata hari ini sama untuk semua orang dan berganti tengah malam. Bagikan hasilnya ke teman, hurufnya tidak ikut terlihat.</li>
-    <li>Menang tiap hari menambah <b>rentetan</b>. Bolong sehari, mulai lagi dari nol.</li>
-    <li>Mau main terus? Pindah ke <b>Latihan</b>. Katanya acak dan tidak masuk hitungan.</li>
-    <li>Huruf bisa muncul dua kali, seperti K di KAKAK.</li>
-  </ul> },
+  { id: "harian", name: "Harian", line: "Satu kata tiap hari", body: <Tips items={[["clock", "Kata hari ini", "Sama untuk semua orang, ganti tengah malam."], ["chat", "Bagikan", "Hurufnya tidak ikut terlihat."], ["bolt", "Rentetan", "Menang tiap hari menambahnya. Bolong sehari, mulai dari nol."], ["turn", "Latihan", "Katanya acak dan tidak masuk hitungan."], ["warn", "Huruf kembar", "Bisa muncul dua kali, seperti K di KAKAK."]]} /> },
 ];
 
 const until = () => { const n = new Date(), m = Math.ceil((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).getTime() - n.getTime()) / 60000); return m > 60 ? `${Math.round(m / 60)} jam` : `${m} menit`; };

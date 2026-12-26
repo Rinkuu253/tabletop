@@ -1,46 +1,34 @@
 // Panduan Garis Depan. Angkanya diambil dari server supaya tidak pernah beda dengan aturannya.
 import { DOMINATE, NATIONS, ROCKET, UNITS, VP } from "../../server/src/front-map";
 import { UnitIcon } from "./frontart";
-import { Book } from "./Papan";
+import { Book, Box, Goal, Grid, Ic, More, Pick, Slide, Steps, Story, Tips } from "./panduan";
 import "./front.css";
 
-export const FrontGuide = (p: { onClose: () => void; alert?: string }) => <Book {...p} title="Panduan Garis Depan" chapters={[
-  { id: "dasar", name: "Dasar", body: <>
-    <p>Enam negara berebut satu benua. <b>Menang</b> kalau menguasai {Math.round(DOMINATE * 100)}% poin peta atau 4 ibu kota, atau poinnya terbanyak di giliran terakhir.</p>
-    <h3>Satu giliran</h3>
-    <ol>
-      <li><b>Susun perintah.</b> Semua orang bersamaan dan rahasia: buat pasukan, gerakkan, dan bom.</li>
-      <li><b>Kirim.</b> Begitu semua mengirim (atau waktu habis), semua perintah dibuka serentak.</li>
-      <li><b>Baca laporan</b>, lalu tekan Lanjut.</li>
-    </ol>
-    <h3>Cara memberi perintah</h3>
-    <p>Ketuk wilayahmu, atur jumlah pasukannya, tekan Gerakkan, lalu ketuk petak tujuan. Peta bisa dicubit dan digeser.</p>
-    <p>Poin: ibu kota {VP.ibukota}, Benteng Pusat {VP.benteng}, kota {VP.kota}, ladang minyak {VP.minyak}, wilayah lain {VP.dataran}.</p>
+export const FrontGuide = (p: { onClose: () => void; alert?: string }) => <Book {...p} title="Panduan Garis Depan" color="#4a5a2a" chapters={[
+  { id: "dasar", name: "Dasar", line: "Enam negara, satu benua", body: <>
+    <Goal art={<Ic n="flag" />} top="Menang dengan" big={`${Math.round(DOMINATE * 100)}% poin peta`} bottom="atau 4 ibu kota, atau poin terbanyak di giliran terakhir" />
+    <Box title="Satu giliran" tint="leaf"><Story steps={[
+      { art: <Ic n="hide" />, say: <><b>Susun perintah.</b> Semua bersamaan dan rahasia: buat pasukan, gerakkan, bom.</>, tap: "Kirim" },
+      { art: <Ic n="bolt" />, say: <><b>Dibuka serentak</b> begitu semua mengirim atau waktu habis.</>, tap: "Lihat hasilnya", sound: "bad" },
+      { art: <Ic n="book" />, say: <><b>Baca laporan</b>, lalu tekan Lanjut.</> },
+    ]} /></Box>
+    <Box title="Cara memerintah"><Steps items={[["map", "Ketuk wilayahmu", "Peta bisa dicubit dan digeser."], ["people", "Atur jumlah pasukan", "Lalu tekan Gerakkan."], ["goal", "Ketuk tujuannya", "Selesai."]]} /></Box>
+    <Box title="Harga wilayah" tint="sun"><Grid items={[["Ibu kota", VP.ibukota], ["Benteng Pusat", VP.benteng], ["Kota", VP.kota], ["Ladang minyak", VP.minyak], ["Wilayah lain", VP.dataran]].map(([name, v]) => ({ art: "star" as const, name, tag: v }))} /></Box>
   </> },
-  { id: "pasukan", name: "Pasukan", body: <>
-    <ul className="fr-kinds">{UNITS.map((u, k) => <li key={u.name}><UnitIcon k={k} /><div><b>{u.name}</b> <em>{u.cost} industri{u.oil ? ` + ${u.oil} minyak` : ""} · serang {u.atk}/6 · bertahan {u.def}/6 · babak {u.act}</em><span>{u.about}</span></div></li>)}</ul>
-    <p><b>Roket</b> (babak 3): {ROCKET.cost} industri, menghancurkan sampai {ROCKET.kills} pasukan, sejauh {ROCKET.range} petak dari kota atau ibu kotamu.</p>
+  { id: "pasukan", name: "Pasukan", line: "Pilih anak buahmu", art: <UnitIcon k={0} />, body: <>
+    <Pick label="Pasukan" items={UNITS.map((u, k) => ({ name: u.name, art: <><ul className="fr-kinds"><li><UnitIcon k={k} /></li></ul><div className="rg-facts wide"><span><b>{u.cost}</b>industri</span>{u.oil > 0 && <span><b>{u.oil}</b>minyak</span>}<span><b>{u.atk}/6</b>serang</span><span><b>{u.def}/6</b>bertahan</span><span><b>{u.act}</b>babak</span></div></>, say: u.about }))} />
+    <Box title="Roket (babak 3)" tint="clove"><p>{ROCKET.cost} industri, menghancurkan sampai {ROCKET.kills} pasukan, sejauh {ROCKET.range} petak dari kota atau ibu kotamu.</p></Box>
   </> },
-  { id: "perang", name: "Perang", body: <>
-    <p>Tiap pasukan melempar dadu; angka serang atau bertahan adalah peluang kenanya. Paling lama 4 putaran, yang murah gugur duluan. Kalau penjaganya belum habis, penyerang mundur.</p>
-    <ul>
-      <li>Bertahan lebih kuat di hutan, pegunungan, kota, dan terutama ibu kota.</li>
-      <li>Meriam menembak sekali lebih dulu.</li>
-      <li>Menyeberang laut (ke petak berjarak 2 di seberang air) butuh minyak, dan menyerang dari laut lebih lemah.</li>
-      <li><b>Terkepung:</b> wilayah yang tidak tersambung ke ibu kotamu tidak menghasilkan apa-apa, dan pasukannya berkurang sepertiga tiap giliran.</li>
-    </ul>
+  { id: "perang", name: "Perang", line: "Lempar dadu, adu nasib", art: <Ic n="attack" />, body: <>
+    <Box title="Peluang kena" tint="sun"><Slide label={(n) => <>Angka serang atau bertahan: <b>{n}</b></>} min={1} max={6} start={3}>{(n) => <div className="rg-facts wide"><span><b>{Math.round((n / 6) * 100)}%</b>tiap lemparan</span></div>}</Slide><p>Paling lama 4 putaran, yang murah gugur duluan. Penjaga belum habis? Penyerang mundur.</p></Box>
+    <Tips items={[["shield", "Tempat enak bertahan", "Hutan, pegunungan, kota, dan terutama ibu kota."], ["bolt", "Meriam duluan", "Menembak sekali lebih dulu."], ["move", "Menyeberang laut", "Ke petak berjarak 2 di seberang air. Butuh minyak, dan serangannya lebih lemah."], ["warn", "Terkepung", "Tidak tersambung ke ibu kota: tidak menghasilkan, pasukan berkurang sepertiga tiap giliran."]]} />
   </> },
-  { id: "diplomasi", name: "Diplomasi", body: <>
-    <p>Tekan <b>Diplomasi</b> (atau nama negara) untuk menawarkan pakta dan mengirim pesan rahasia. Sekutu paling banyak 2.</p>
-    <p>Kamu boleh <b>berkhianat</b> kapan saja, tapi beberapa giliran dicap pengkhianat: industri berkurang dan tidak bisa membuat pakta. Mengakhiri pakta baik-baik baru berlaku giliran depan.</p>
-    <p>Kalau semua wilayahmu jatuh, kamu belum selesai: pilih wilayah tanpa penjaga untuk <b>memberontak</b>.</p>
+  { id: "diplomasi", name: "Diplomasi", line: "Teman, atau musuh?", art: <Ic n="chat" />, body: <>
+    <Tips items={[["chat", "Tekan Diplomasi", "Atau nama negara: tawarkan pakta dan kirim pesan rahasia. Sekutu paling banyak 2."], ["attack", "Berkhianat", "Boleh kapan saja. Tapi beberapa giliran dicap pengkhianat: industri berkurang dan tidak bisa berpakta."], ["yes", "Pisah baik-baik", "Baru berlaku giliran depan."], ["flag", "Memberontak", "Semua wilayah jatuh? Pilih wilayah tanpa penjaga dan bangkit lagi."]]} />
   </> },
-  { id: "negara", name: "Negara", body: <>
-    <p>Negaramu dibagikan acak di awal.</p>
-    <ul>{NATIONS.map((n) => <li key={n.name}><b>{n.name}.</b> {n.perk}</li>)}</ul>
-  </> },
-  { id: "lama", name: "Jeda", body: <>
-    <p>Perang ini panjang. Tekan <b>Jeda</b> (di bawah) untuk menghentikan waktu, lalu main yang lain. Kembali lewat <b>Meja aktif</b> di halaman depan. Paling banyak 3 meja aktif, dan meja yang dijeda disimpan 3 hari.</p>
-    <p>Kalau keluar tanpa menjeda, kursimu dimainkan bot sampai kamu kembali.</p>
+  { id: "negara", name: "Negara", line: "Dibagikan acak", art: <Ic n="people" />, body: <Grid wide items={NATIONS.map((n) => ({ art: "flag" as const, name: n.name, about: n.perk }))} /> },
+  { id: "lama", name: "Jeda", line: "Perangnya panjang", art: <Ic n="clock" />, body: <>
+    <Tips items={[["clock", "Jeda", "Tombol di bawah. Waktu berhenti, silakan main yang lain."], ["turn", "Balik lagi", "Lewat Meja aktif di halaman depan."], ["bot", "Keluar tanpa jeda", "Kursimu dimainkan bot sampai kamu kembali."]]} />
+    <More><li>Paling banyak 3 meja aktif, dan meja yang dijeda disimpan 3 hari.</li></More>
   </> },
 ]} />;

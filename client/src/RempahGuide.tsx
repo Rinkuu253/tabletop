@@ -3,6 +3,7 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, hasSea, ORDER_LAST, ORDER_SIZE, cardChance, hapChance, HAPS, RARITY, GOODS, GUARD_MIN, HAP_EVERY, HAP_POOL, hapAbout, hapName, isPlain, fogOf, gridOf, makeMap, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
+import { Box, More, Steps } from "./panduan";
 import { Die } from "./Die";
 import { calm } from "./parts";
 import { CardPic, EXTRA_ART, Pic, Royal } from "./RempahKabar";
@@ -22,10 +23,6 @@ type Pt = { x: number; y: number };
 const GOOD = GOODS.map((g) => g.toLowerCase());
 const Draw = ({ children, box, label, className = "" }: { children: ReactNode; box: string; label: string; className?: string }) => <svg className={`rg-board ${className}`} viewBox={box} role="img" aria-label={label}>{children}</svg>;
 const Isle = ({ at }: { at: Pt[] }) => <><g className="rp-shoal">{at.map((c) => <polygon key={`${c.x},${c.y}`} points={hex(c.x, c.y, 1.16)} />)}</g><g className="rp-sand">{at.map((c) => <polygon key={`${c.x},${c.y}`} points={hex(c.x, c.y, 1.02)} />)}</g></>;
-/** Kotak berwarna dengan judul: satu gagasan satu kotak */
-const Box = ({ title, tint, children }: { title?: string; tint?: "sea" | "sun" | "leaf" | "clove"; children: ReactNode }) => <section className={`rg-box ${tint ?? ""}`}>{title && <h3>{title}</h3>}{children}</section>;
-const More = ({ children }: { children: ReactNode }) => <details className="rg-more"><summary>Aturan lengkapnya</summary><ul>{children}</ul></details>;
-const Steps = ({ items }: { items: [ReactNode, string, string][] }) => <ol className="rg-steps">{items.map(([art, name, about], i) => <li key={name}><i>{art}</i><div><b>{i + 1}. {name}</b><span>{about}</span></div></li>)}</ol>;
 const Pin = ({ children, box = "0 0 48 48" }: { children: ReactNode; box?: string }) => <svg viewBox={box} aria-hidden="true">{children}</svg>;
 const Home = ({ big = false }: { big?: boolean }) => <Pin box={big ? "-.6 -.85 1.2 1.2" : "-.45 -.45 .9 .9"}><Town x={0} y={0} seat={0} big={big} /></Pin>;
 const Rare = ({ of, pct }: { of: keyof typeof RARITY; pct: number }) => <small className={`rp-rare ${of}`}>{RARITY[of].name}, {Math.round(pct * 100)}%</small>;

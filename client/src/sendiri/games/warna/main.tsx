@@ -1,3 +1,4 @@
+import { Box, Story, Tips } from "../../../panduan";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useSize } from "../../ukuran";
 import { buzz, calm, finish, Frame, fx, load, Modal, oops, play, Result, RUN, save } from "../../kit";
@@ -27,19 +28,14 @@ const Glass = ({ t, hid = 0, mark = false, gone = [], fresh = 0 }: { t: number[]
   </span>
 );
 const GUIDE = [
-  { id: "main", name: "Cara main", body: <>
-    <p>Tuang cairan antar tabung sampai <b>tiap tabung berisi satu warna</b>.</p>
-    <div className="wr-demo" aria-hidden="true"><Glass t={[1, 0, 0]} /><b>→</b><Glass t={[2, 2, 0]} /></div>
-    <p>Ketuk tabung asal, lalu ketuk tujuannya. Cairan hanya bisa dituang ke atas <b>warna yang sama</b> atau ke <b>tabung kosong</b>, selama masih muat. Lapisan sewarna di atas ikut tertuang sekaligus.</p>
+  { id: "main", name: "Cara main", line: "Satu tabung, satu warna", body: <>
+    <Box title="Coba tuang" tint="sea"><Story steps={[
+      { art: <div className="wr-demo" aria-hidden="true"><Glass t={[2, 1, 1]} /><b>→</b><Glass t={[1]} /></div>, say: <>Ketuk tabung asal, lalu tujuannya.</>, tap: "Tuang" },
+      { art: <div className="wr-demo" aria-hidden="true"><Glass t={[2]} /><b>→</b><Glass t={[1, 1, 1]} /></div>, say: "Lapisan sewarna di atas ikut tertuang sekaligus.", sound: "coin" },
+    ]} /></Box>
+    <Tips items={[["yes", "Boleh", "Ke warna yang sama, atau ke tabung kosong, selama muat."], ["no", "Tidak boleh", "Menimpa warna lain."]]} />
   </> },
-  { id: "bantuan", name: "Bantuan", body: <ul>
-    <li><b>Urungkan</b> sebanyak yang kamu mau.</li>
-    <li><b>Petunjuk</b> menunjukkan tuangan berikutnya yang pasti menuju selesai.</li>
-    <li><b>Tabung</b> menambah satu tabung kosong, sekali tiap level.</li>
-    <li>Mulai level 15, tiap level kelipatan lima adalah <b>misteri</b>: warna bertanda ? baru terbuka setelah yang di atasnya dituang.</li>
-    <li>Warnanya susah dibedakan? Nyalakan <b>tanda bentuk</b> di daftar level.</li>
-    <li>Semua {COUNT} level sudah dicek dan pasti bisa selesai tanpa tabung tambahan.</li>
-  </ul> },
+  { id: "bantuan", name: "Bantuan", line: "Kalau mentok", body: <Tips items={[["turn", "Urungkan", "Sebanyak yang kamu mau."], ["tips", "Petunjuk", "Tuangan berikutnya yang pasti menuju selesai."], ["gift", "Tabung", "Tambah satu tabung kosong, sekali tiap level."], ["hide", "Level misteri", "Mulai level 15, tiap kelipatan lima. Warna ? terbuka setelah yang di atasnya dituang."], ["eye", "Susah bedakan warna?", "Nyalakan tanda bentuk di daftar level."], ["shield", "Pasti bisa", `Semua ${COUNT} level bisa selesai tanpa tabung tambahan.`]]} /> },
 ];
 
 export default function Main() {

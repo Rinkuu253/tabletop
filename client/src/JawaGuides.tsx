@@ -4,7 +4,7 @@ import { QUIET as MC_QUIET } from "../../server/src/macanan";
 import { at, SETUP } from "../../server/src/macanan-board";
 import { TRACKS } from "../../server/src/surakarta-board";
 import { Batu, Macan, MacananLines, Orang, SurakartaLines, trace } from "./jawaart";
-import { Book } from "./Papan";
+import { Book, Box, Goal, Ic, Pick, Steps, Story, Tips } from "./panduan";
 import "./jawa.css";
 
 type Props = { onClose: () => void; alert?: string };
@@ -14,49 +14,41 @@ const Board = ({ label, children }: { label: string; children: ReactNode }) => (
   <svg className="mc-board g-pic" viewBox="-.6 -2.6 5.200 9.200" style={{ maxWidth: 190 }} role="img" aria-label={label}><rect x="-.55" y="-2.55" width="5.100" height="9.100" rx=".3" className="jw-slab" /><MacananLines />{children}</svg>
 );
 
-export const MacananGuide = (p: Props) => <Book {...p} title="Panduan Macanan" chapters={[
-  { id: "dasar", name: "Dasar", body: <>
-    <p>Macanan adalah permainan papan dari Jawa. Satu pemain memegang <b>macan</b>, satu lagi memimpin <b>orang-orang</b> yang mengepungnya.</p>
-    <Board label="Susunan awal dengan satu macan">
-      {[1, 2, 3].flatMap((y) => [1, 2, 3].map((x) => <g key={`${x}${y}`} transform={xy(x, y)}><Orang /></g>))}<g transform={xy(2, -1)}><Macan /></g>
-    </Board>
-    <h3>Tujuan</h3>
-    <ul>
-      <li><b>Orang</b> menang kalau semua macan terkepung dan tidak bisa bergerak maupun menerkam.</li>
-      <li><b>Macan</b> menang kalau orangnya tinggal terlalu sedikit untuk mengepung.</li>
-    </ul>
-    <h3>Jalannya giliran</h3>
-    <ol>
-      <li>Macan mulai dengan menaruh bidaknya di titik kosong mana saja.</li>
-      <li>Orang menurunkan satu orang tiap giliran. Setelah semuanya turun, baru boleh menggeser satu orang.</li>
-      <li>Semua bidak bergeser satu titik mengikuti garis.</li>
-    </ol>
+const Jump = ({ men, eaten = false }: { men: number; eaten?: boolean }) => (
+  <Board label={eaten ? "Macan sudah mendarat di seberang" : `Macan di depan ${men} orang`}>
+    {!eaten && Array.from({ length: men }, (_, i) => <g key={i} transform={xy(i + 1, 2)}><Orang /></g>)}<g transform={xy(eaten ? men + 1 : 0, 2)}><Macan /></g>
+    {!eaten && <circle cx={men + 1} cy="2" r=".22" className="jw-aim" />}
+  </Board>
+);
+const Face = ({ children }: { children: ReactNode }) => <svg viewBox="-.5 -.5 1 1" aria-hidden="true">{children}</svg>;
+
+export const MacananGuide = (p: Props) => <Book {...p} title="Panduan Macanan" color="#7a4a12" chapters={[
+  { id: "dasar", name: "Dasar", line: "Macan lawan warga", art: <Face><Macan /></Face>, body: <>
+    <Box title="Pilih pihakmu" tint="sun"><Pick label="Pihak" items={[
+      { name: "Orang", art: <Face><Orang /></Face>, say: "Menang kalau semua macan terkepung dan tidak bisa bergerak maupun menerkam." },
+      { name: "Macan", art: <Face><Macan /></Face>, say: "Menang kalau orangnya tinggal terlalu sedikit untuk mengepung." },
+    ]} /></Box>
+    <Box><Board label="Susunan awal dengan satu macan">{[1, 2, 3].flatMap((y) => [1, 2, 3].map((x) => <g key={`${x}${y}`} transform={xy(x, y)}><Orang /></g>))}<g transform={xy(2, -1)}><Macan /></g></Board></Box>
+    <Box title="Giliran"><Steps items={[[<Face><Macan /></Face>, "Macan mulai", "Menaruh bidaknya di titik kosong mana saja."], [<Face><Orang /></Face>, "Orang turun satu-satu", "Setelah semua turun, baru boleh menggeser."], ["move", "Geser satu titik", "Mengikuti garis."]]} /></Box>
   </> },
-  { id: "terkam", name: "Menerkam", body: <>
-    <p>Hanya macan yang bisa makan. Ia melompati deretan orang dalam satu garis lurus, lalu mendarat di titik kosong tepat sesudahnya. Semua yang dilompati keluar.</p>
-    <Board label="Macan melompati tiga orang sekaligus">
-      {[1, 2, 3].map((x) => <g key={x} transform={xy(x, 2)}><Orang /></g>)}<g transform={xy(0, 2)}><Macan /></g>
-      <path d="M0 2Q2 .4 4 2" className="jw-route" /><circle cx="4" cy="2" r=".22" className="jw-aim" />
-    </Board>
-    <ul>
-      <li>Dengan <b>1 macan</b>, deretannya harus <b>ganjil</b>: 1, 3, atau 5 orang. Dua berjejer aman.</li>
-      <li>Dengan <b>2 macan</b>, deretannya harus <b>genap</b>: 2 atau 4 orang. Satu orang sendirian aman.</li>
-    </ul>
-    <p>Satu giliran cuma satu terkaman.</p>
+  { id: "terkam", name: "Terkam", line: "Cuma macan yang makan", art: <Ic n="attack" />, body: <>
+    <Box title="Lihat macannya lompat" tint="clove"><Story steps={[
+      { art: <Jump men={3} />, say: "Tiga orang sebaris, dan titik di belakangnya kosong.", tap: "Terkam!" },
+      { art: <Jump men={3} eaten />, say: "Semua yang dilompati keluar. Satu giliran cuma satu terkaman.", sound: "bad" },
+    ]} /></Box>
+    <Box title="Aman atau tidak?" tint="leaf"><Pick label="Jumlah macan" items={[
+      { name: "1 macan", art: <Jump men={1} />, say: <>Deretannya harus <b>ganjil</b>: 1, 3, atau 5 orang. Dua berjejer aman.</> },
+      { name: "2 macan", art: <Jump men={2} />, say: <>Deretannya harus <b>genap</b>: 2 atau 4 orang. Satu orang sendirian aman.</> },
+    ]} /></Box>
   </> },
-  { id: "mode", name: "Dua cara main", body: <>
-    <h3>1 macan lawan {SETUP[1].men} orang</h3>
-    <p>Sembilan orang sudah berkumpul di tengah, sisanya turun satu-satu. Macan menang kalau orangnya tinggal {SETUP[1].low} atau kurang.</p>
-    <h3>2 macan lawan {SETUP[2].men} orang</h3>
-    <p>Papan mulai kosong, dan kedua pihak bergantian menaruh bidak. Macan menang kalau orangnya tinggal {SETUP[2].low}.</p>
-    <p>Kalau semua orang sudah turun dan {MC_QUIET / 2} giliran berlalu tanpa terkaman, hasilnya seri.</p>
+  { id: "mode", name: "Mode", line: "Dua cara main", art: <Ic n="turn" />, body: <>
+    <Pick label="Mode" items={[
+      { name: `1 macan lawan ${SETUP[1].men}`, art: <Face><Macan /></Face>, say: `Sembilan orang sudah berkumpul di tengah, sisanya turun satu-satu. Macan menang kalau orangnya tinggal ${SETUP[1].low} atau kurang.` },
+      { name: `2 macan lawan ${SETUP[2].men}`, art: <div className="rg-facts wide"><span><Face><Macan /></Face></span><span><Face><Macan /></Face></span></div>, say: `Papan mulai kosong, kedua pihak bergantian menaruh bidak. Macan menang kalau orangnya tinggal ${SETUP[2].low}.` },
+    ]} />
+    <p>Semua orang sudah turun dan {MC_QUIET / 2} giliran berlalu tanpa terkaman? Seri.</p>
   </> },
-  { id: "tips", name: "Tips", body: <ul>
-    <li><b>Orang:</b> maju rapat. Jangan biarkan deretan yang bisa dilompati dengan titik kosong di belakangnya.</li>
-    <li><b>Orang:</b> giring macan ke segitiga atau sudut, di sana jalannya sedikit.</li>
-    <li><b>Macan:</b> bertahan di tengah, garisnya paling banyak di sana.</li>
-    <li><b>Macan:</b> cari posisi yang mengancam dua terkaman sekaligus.</li>
-  </ul> },
+  { id: "tips", name: "Tips", line: "Kepung atau terkam", body: <Tips items={[[<Face><Orang /></Face>, "Orang: maju rapat", "Jangan sisakan titik kosong di belakang deretan yang bisa dilompati."], [<Face><Orang /></Face>, "Orang: giring ke sudut", "Di segitiga atau sudut, jalan macan sedikit."], [<Face><Macan /></Face>, "Macan: di tengah", "Garisnya paling banyak di sana."], [<Face><Macan /></Face>, "Macan: ancam ganda", "Cari posisi dengan dua terkaman sekaligus."]]} /> },
 ]} />;
 
 /** Contoh makan: dari kolom kiri, lewat lingkaran sudut, ke baris atas */
@@ -73,31 +65,23 @@ function sample() {
 
 export const SurakartaGuide = (p: Props) => {
   const s = sample(), pos = (q: number) => xy(q % 6, Math.floor(q / 6));
-  return <Book {...p} title="Panduan Surakarta" chapters={[
-    { id: "dasar", name: "Dasar", body: <>
-      <p>Permainan papan yang dinamai dari kota Surakarta. Tiap pemain punya 12 bidak di dua baris terdekatnya.</p>
-      <svg className="sk-board g-pic" viewBox="-2.400 -2.400 9.800 9.800" role="img" aria-label="Susunan awal Surakarta"><rect x="-2.350" y="-2.350" width="9.700" height="9.700" rx=".5" className="jw-slab" /><SurakartaLines />{Array.from({ length: 36 }, (_, q) => (q < 12 || q >= 24) && <g key={q} transform={pos(q)}><Batu side={q < 12 ? 2 : 1} /></g>)}</svg>
-      <h3>Tujuan</h3>
-      <p>Habiskan bidak lawan.</p>
-      <h3>Jalannya giliran</h3>
-      <p>Pilih satu: <b>geser</b> bidakmu satu titik ke arah mana pun (lurus atau serong) ke titik kosong, atau <b>makan</b> bidak lawan.</p>
+  const Sk = ({ label, children }: { label: string; children: ReactNode }) => <svg className="sk-board g-pic" viewBox="-2.400 -2.400 9.800 9.800" style={{ maxWidth: 270 }} role="img" aria-label={label}><rect x="-2.350" y="-2.350" width="9.700" height="9.700" rx=".5" className="jw-slab" /><SurakartaLines />{children}</svg>;
+  const route = <path d={`M${trace(s.route).map((q) => q.join(" ")).join("L")}`} className="jw-route" />;
+  return <Book {...p} title="Panduan Surakarta" color="#8a3324" chapters={[
+    { id: "dasar", name: "Dasar", line: "Habiskan bidak lawan", body: <>
+      <Goal art={<Ic n="goal" />} top="Tiap pemain punya 12 bidak." big="Habiskan" bottom="bidak lawanmu" />
+      <Box><Sk label="Susunan awal Surakarta">{Array.from({ length: 36 }, (_, q) => (q < 12 || q >= 24) && <g key={q} transform={pos(q)}><Batu side={q < 12 ? 2 : 1} /></g>)}</Sk></Box>
+      <Box title="Tiap giliran pilih satu" tint="sun"><Steps items={[["move", "Geser", "Satu titik ke arah mana pun, lurus atau serong, ke titik kosong."], ["attack", "Makan", "Bidak lawan, lewat lingkaran sudut."]]} /></Box>
     </> },
-    { id: "makan", name: "Cara makan", body: <>
-      <p>Bidak yang makan <b>meluncur di sepanjang garis</b>, memutar lewat <b>paling sedikit satu lingkaran sudut</b>, lalu mendarat di bidak lawan.</p>
-      <svg className="sk-board g-pic" viewBox="-2.400 -2.400 9.800 9.800" role="img" aria-label="Contoh makan lewat lingkaran sudut"><rect x="-2.350" y="-2.350" width="9.700" height="9.700" rx=".5" className="jw-slab" /><SurakartaLines /><path d={`M${trace(s.route).map((q) => q.join(" ")).join("L")}`} className="jw-route" /><g transform={pos(s.from)}><Batu side={1} /></g><g transform={pos(s.to)}><Batu side={2} /></g><circle cx={s.to % 6} cy={Math.floor(s.to / 6)} r=".46" className="jw-eat" /></svg>
-      <ul>
-        <li>Jalurnya harus kosong. Tidak boleh melompati bidak siapa pun.</li>
-        <li>Boleh meluncur sejauh apa pun, bahkan lewat beberapa lingkaran.</li>
-        <li>Tanpa lingkaran, tidak bisa makan, walaupun lawannya bersebelahan.</li>
-        <li>Bidak di empat titik pojok tidak bisa makan dan tidak bisa dimakan.</li>
-      </ul>
-      <p>Saat kamu memilih bidak, jalur makannya digambar putus-putus.</p>
+    { id: "makan", name: "Makan", line: "Meluncur lewat lingkaran", art: <Ic n="attack" />, body: <>
+      <Box title="Lihat caranya" tint="sea"><Story steps={[
+        { art: <Sk label="Bidakmu dan bidak lawan"><g transform={pos(s.from)}><Batu side={1} /></g><g transform={pos(s.to)}><Batu side={2} /></g></Sk>, say: "Bidak lawan jauh di sana. Bisa dimakan?", tap: "Lihat jalurnya" },
+        { art: <Sk label="Jalur makan lewat lingkaran sudut">{route}<g transform={pos(s.from)}><Batu side={1} /></g><g transform={pos(s.to)}><Batu side={2} /></g><circle cx={s.to % 6} cy={Math.floor(s.to / 6)} r=".46" className="jw-eat" /></Sk>, say: <>Meluncur di garis, memutar lewat <b>paling sedikit satu lingkaran</b>.</>, tap: "Makan!" },
+        { art: <Sk label="Bidakmu sudah di tempat lawan"><g transform={pos(s.to)}><Batu side={1} /></g></Sk>, say: "Mendarat di tempat bidak lawan. Saat memilih bidak, jalur makannya digambar putus-putus.", sound: "coin" },
+      ]} /></Box>
+      <Tips items={[["no", "Tidak boleh melompat", "Jalurnya harus kosong."], ["yes", "Sejauh apa pun", "Bahkan lewat beberapa lingkaran."], ["warn", "Tanpa lingkaran", "Tidak bisa makan, walaupun lawannya bersebelahan."], ["shield", "Empat pojok", "Bidak di situ tidak bisa makan dan tidak bisa dimakan."]]} />
     </> },
-    { id: "seri", name: "Kalau buntu", body: <p>Kalau 30 giliran berlalu tanpa ada yang makan, yang bidaknya lebih banyak menang. Kalau sama banyak, seri.</p> },
-    { id: "tips", name: "Tips", body: <ul>
-      <li>Kuasai dua lintasan: merah untuk lingkaran kecil, biru untuk lingkaran besar.</li>
-      <li>Sebelum jalan, telusuri dulu: ada lawan yang bisa meluncur ke titik tujuanmu?</li>
-      <li>Titik pojok aman, tapi bidak di sana tidak membantu menyerang.</li>
-    </ul> },
+    { id: "seri", name: "Buntu", line: "Kalau tidak selesai-selesai", art: <Ic n="clock" />, body: <Box tint="sun"><p>30 giliran tanpa ada yang makan: yang bidaknya <b>lebih banyak menang</b>. Kalau sama banyak, seri.</p></Box> },
+    { id: "tips", name: "Tips", line: "Kuasai lintasan", body: <Tips items={[["map", "Dua lintasan", "Merah untuk lingkaran kecil, biru untuk lingkaran besar."], ["eye", "Telusuri dulu", "Ada lawan yang bisa meluncur ke titik tujuanmu?"], ["shield", "Pojok aman", "Tapi bidak di sana tidak membantu menyerang."]]} /> },
   ]} />;
 };

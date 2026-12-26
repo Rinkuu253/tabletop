@@ -2,7 +2,9 @@
 import { SIZES, type LabirinMode } from "../../server/src/labirin-board";
 import { Keping } from "./balikart";
 import { Pagar, Pion } from "./labirinart";
-import { Book } from "./Papan";
+import { useState } from "react";
+import { Book, Box, Goal, Ic, More, Pick, Quiz, Story, Tips } from "./panduan";
+import { play } from "./sound";
 import "./balik.css";
 import "./labirin.css";
 
@@ -21,30 +23,25 @@ const Dot = ({ x, y }: { x: number; y: number }) => <g className="aim"><circle c
 
 export function LabirinGuide({ mode, ...p }: Props & { mode: string }) {
   const size = SIZES[mode as LabirinMode] ?? SIZES.normal;
-  return <Book {...p} title="Panduan Pagar Labirin" chapters={[
-    { id: "main", name: "Cara main", body: <>
-      <h3>Tujuan</h3>
-      <p>Sampaikan pionmu ke <b>baris paling seberang</b> sebelum lawan sampai ke baris di sisimu. Baris tujuan diberi warna pemiliknya.</p>
-      <h3>Tiap giliran pilih satu</h3>
-      <p><b>Melangkah</b> satu petak ke atas, bawah, kiri, atau kanan. Kalau lawan menghadang tepat di depan, pionmu melompatinya.</p>
-      <Kebun label="Pion merah melompati pion biru"><Man x={1} y={2} c={0} /><Man x={1} y={1} c={1} /><Dot x={1} y={0} /><Dot x={0} y={2} /><Dot x={2} y={2} /></Kebun>
-      <p><b>Memasang pagar</b> sepanjang dua petak untuk memaksa lawan memutar. Ketuk sela di antara petak, putar kalau perlu, lalu tekan Pasang.</p>
-      <Kebun label="Pagar melintang menutup jalan pion biru"><Man x={1} y={0} c={1} /><Man x={1} y={2} c={0} /><g transform="translate(1 1)"><Pagar h c={0} /></g></Kebun>
+  return <Book {...p} title="Panduan Pagar Labirin" color="#2f6b3c" chapters={[
+    { id: "main", name: "Cara main", line: "Balapan ke seberang", body: <>
+      <Goal art={<Ic n="flag" />} top="Sampai duluan di" big="baris seberang" bottom="yang diberi warnamu" />
+      <Box title="Tiap giliran pilih satu" tint="leaf"><Pick label="Aksi" items={[
+        { name: "Melangkah", art: <Kebun label="Pion merah bisa melangkah ke atas, kiri, atau kanan"><Man x={1} y={2} c={0} /><Dot x={1} y={1} /><Dot x={0} y={2} /><Dot x={2} y={2} /></Kebun>, say: "Satu petak ke atas, bawah, kiri, atau kanan." },
+        { name: "Melompat", art: <Kebun label="Pion merah melompati pion biru"><Man x={1} y={2} c={0} /><Man x={1} y={1} c={1} /><Dot x={1} y={0} /><Dot x={0} y={2} /><Dot x={2} y={2} /></Kebun>, say: "Lawan menghadang tepat di depan? Lompati dia." },
+        { name: "Pasang pagar", art: <Kebun label="Pagar melintang menutup jalan pion biru"><Man x={1} y={0} c={1} /><Man x={1} y={2} c={0} /><g transform="translate(1 1)"><Pagar h c={0} /></g></Kebun>, say: "Sepanjang dua petak, supaya lawan memutar. Ketuk sela antar petak, putar kalau perlu, lalu Pasang." },
+      ]} /></Box>
     </> },
-    { id: "aturan", name: "Aturan lain", body: <ul>
-      <li>Tiap orang punya <b>{size.fences} pagar</b> di papan {size.n}×{size.n}. Pagar yang sudah dipasang tidak bisa dipindah.</li>
-      <li>Pagar tidak boleh menimpa atau menyilang pagar lain.</li>
-      <li>Jalan ke seberang tidak boleh ditutup total, untuk kamu maupun lawan. Selalu harus ada satu jalan.</li>
-      <li>Kalau lompatanmu terhalang pagar atau tepi papan, pionmu boleh menyerong ke samping lawan.</li>
-      <li>Kalau sudah 80 giliran tiap orang belum ada yang sampai, yang paling dekat menang.</li>
-      <li>Kalau waktunya habis, pionmu melangkah sendiri.</li>
-    </ul> },
-    { id: "tips", name: "Tips", body: <ul>
-      <li>Angka <b>langkah lagi</b> di daftar pemain menunjukkan siapa yang sedang unggul.</li>
-      <li>Jangan boros di awal. Satu pagar yang membuat lawan memutar jauh lebih berharga daripada tiga yang menambah satu langkah.</li>
-      <li>Simpan satu dua pagar untuk saat lawan hampir sampai.</li>
-      <li>Pagar juga bisa menjadi pelindung: pasang supaya lawan tidak bisa menutup jalanmu.</li>
-    </ul> },
+    { id: "aturan", name: "Pagar", line: "Aturan pagar", art: <Ic n="lock" />, body: <>
+      <Goal art={<Ic n="lock" />} top="Tiap orang punya" big={`${size.fences} pagar`} bottom={`di papan ${size.n}×${size.n}`} />
+      <Box title="Boleh nggak?" tint="sun"><Quiz questions={[
+        { art: <Ic n="lock" />, ask: "Menutup total jalan lawan ke seberang.", options: [{ name: "Boleh", why: "Selalu harus ada satu jalan, untuk kamu maupun lawan." }, { name: "Tidak", ok: true, why: "Lawan harus selalu punya jalan, walau memutar jauh." }] },
+        { art: <Ic n="move" />, ask: "Lompatanmu terhalang pagar. Menyerong ke samping lawan?", options: [{ name: "Boleh", ok: true, why: "Begitu juga kalau terhalang tepi papan." }, { name: "Tidak", why: "Boleh, justru itu jalan keluarnya." }] },
+        { art: <Ic n="swap" />, ask: "Memindahkan pagar yang sudah dipasang.", options: [{ name: "Boleh", why: "Pagar yang sudah dipasang menetap." }, { name: "Tidak", ok: true, why: "Dan pagar tidak boleh menimpa atau menyilang pagar lain." }] },
+      ]} /></Box>
+      <More><li>Kalau sudah 80 giliran tiap orang belum ada yang sampai, yang paling dekat menang.</li><li>Kalau waktunya habis, pionmu melangkah sendiri.</li></More>
+    </> },
+    { id: "tips", name: "Tips", line: "Biar lawan tersesat", body: <Tips items={[["eye", "Lihat langkah lagi", "Angka di daftar pemain menunjukkan siapa yang unggul."], ["clock", "Jangan boros", "Satu pagar yang membuat lawan memutar jauh lebih berharga dari tiga yang menambah satu langkah."], ["lock", "Simpan dua", "Untuk saat lawan hampir sampai."], ["shield", "Pagar pelindung", "Pasang supaya lawan tidak bisa menutup jalanmu."]]} /> },
   ]} />;
 }
 
@@ -55,27 +52,16 @@ const Jepit = ({ row, label }: { row: (number | null)[]; label: string }) => (
   </svg>
 );
 
-export const BalikGuide = (p: Props) => <Book {...p} title="Panduan Balik Warna" chapters={[
-  { id: "main", name: "Cara main", body: <>
-    <h3>Tujuan</h3>
-    <p>Punya keping <b>paling banyak</b> sewarnamu saat permainan berakhir.</p>
-    <h3>Menjepit</h3>
-    <p>Taruh keping sehingga keping lawan terapit di antara keping barumu dan kepingmu yang lain.</p>
-    <Jepit label="Kunyit, dua nila, lalu petak kosong" row={[0, 1, 1, null]} />
-    <p>Semua yang terjepit <b>berbalik menjadi warnamu</b>.</p>
-    <Jepit label="Empat-empatnya jadi kunyit" row={[0, 0, 0, 0]} />
+export const BalikGuide = (p: Props) => <Book {...p} title="Panduan Balik Warna" color="#2c3f7c" chapters={[
+  { id: "main", name: "Cara main", line: "Jepit, lalu balik", body: <>
+    <Goal art={<Ic n="swap" />} top="Saat selesai, punya" big="keping terbanyak" bottom="sewarnamu" />
+    <Box title="Coba jepit" tint="sea"><Story steps={[
+      { art: <Jepit label="Kunyit, dua nila, lalu petak kosong" row={[0, 1, 1, null]} />, say: "Kamu kunyit. Petak paling kanan masih kosong.", tap: "Taruh di situ" },
+      { art: <Jepit label="Keping kunyit baru menjepit dua keping nila" row={[0, 1, 1, 0]} />, say: "Dua keping lawan terapit kepingmu.", tap: "Balik!" },
+      { art: <Jepit label="Empat-empatnya jadi kunyit" row={[0, 0, 0, 0]} />, say: "Semua yang terjepit berbalik jadi warnamu.", sound: "coin" },
+    ]} /></Box>
     <p>Jepitan berlaku mendatar, tegak, dan menyilang, bisa ke banyak arah sekaligus.</p>
   </> },
-  { id: "aturan", name: "Aturan lain", body: <ul>
-    <li>Kamu hanya boleh menaruh di petak yang menjepit minimal satu keping. Petaknya ditandai titik.</li>
-    <li>Kalau tidak ada petak seperti itu, giliranmu dilewati otomatis.</li>
-    <li>Permainan berakhir saat tidak ada yang bisa jalan, biasanya ketika papan penuh. Sama banyak berarti seri.</li>
-    <li>Kalau waktunya habis, kepingmu ditaruhkan di petak acak yang sah.</li>
-  </ul> },
-  { id: "tips", name: "Tips", body: <ul>
-    <li><b>Pojok</b> tidak bisa dibalik lagi. Rebut kalau ada kesempatan.</li>
-    <li>Hati-hati menaruh di petak sebelah pojok yang masih kosong, itu membuka jalan lawan ke pojok.</li>
-    <li>Di awal jangan rakus. Keping sedikit memberi lawan lebih sedikit pilihan.</li>
-    <li>Jumlah keping baru penting di akhir, dan bisa berbalik di langkah terakhir.</li>
-  </ul> },
+  { id: "aturan", name: "Aturan", line: "Yang perlu tahu", body: <Tips items={[["goal", "Harus menjepit", "Cuma boleh di petak yang menjepit minimal satu keping, ditandai titik."], ["turn", "Buntu?", "Giliranmu dilewati otomatis."], ["trophy", "Selesai", "Saat tidak ada yang bisa jalan, biasanya papan penuh. Sama banyak berarti seri."], ["clock", "Waktu habis", "Kepingmu ditaruhkan di petak acak yang sah."]]} /> },
+  { id: "tips", name: "Tips", line: "Main sabar", body: <Tips items={[["star", "Rebut pojok", "Keping pojok tidak bisa dibalik lagi."], ["warn", "Awas sebelah pojok", "Menaruh di situ saat pojoknya kosong membuka jalan lawan."], ["hide", "Jangan rakus", "Di awal, keping sedikit memberi lawan lebih sedikit pilihan."], ["swap", "Hitung di akhir", "Keadaan bisa berbalik di langkah terakhir."]]} /> },
 ]} />;

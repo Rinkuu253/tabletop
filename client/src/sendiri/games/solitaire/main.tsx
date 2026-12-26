@@ -1,3 +1,4 @@
+import { Box, Goal, Ic, Tips } from "../../../panduan";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as Press, type ReactNode } from "react";
 import type { Suit } from "../../../../../server/src/protocol";
 import { Face, name } from "../../../faces";
@@ -20,19 +21,12 @@ const nameOf = (c: number) => name(face(c));
 
 const Card = ({ c, x = 0, y = 0 }: { c: number; x?: number; y?: number }) => <span className="card" style={{ left: x, top: y }}><Face card={face(c)} /></span>;
 const GUIDE = [
-  { id: "main", name: "Cara main", body: <>
-    <p>Naikkan semua kartu ke <b>empat tumpukan di kiri atas</b>, satu lambang satu tumpukan, urut dari As sampai Raja.</p>
-    <div className="sl-demo" aria-hidden="true"><Card c={9 * 4 + 1} /><Card c={8 * 4 + 2} y={26} /><Card c={7 * 4 + 3} y={52} /></div>
-    <p>Di tujuh kolom bawah, susun kartu <b>mengecil</b> dan <b>warnanya berselang</b> merah dan hitam. Kolom kosong hanya bisa diisi Raja.</p>
-    <p>Mentok? Buka kartu baru dari tumpukan di kanan atas. Kalau habis, ketuk lagi untuk membaliknya.</p>
+  { id: "main", name: "Cara main", line: "Susun sampai habis", body: <>
+    <Goal art={<Ic n="cards" />} top="Naikkan semua kartu ke" big="4 tumpukan" bottom="di kiri atas, satu lambang satu, dari As sampai Raja" />
+    <Box title="Menyusun di kolom" tint="leaf"><div className="sl-demo" aria-hidden="true"><Card c={9 * 4 + 1} /><Card c={8 * 4 + 2} y={26} /><Card c={7 * 4 + 3} y={52} /></div><p>Kartu <b>mengecil</b> dan <b>warnanya berselang</b> merah dan hitam.</p></Box>
+    <Tips items={[["star", "Kolom kosong", "Hanya bisa diisi Raja."], ["turn", "Mentok?", "Buka kartu baru dari tumpukan kanan atas. Kalau habis, ketuk lagi untuk membaliknya."]]} />
   </> },
-  { id: "kendali", name: "Kendali", body: <ul>
-    <li><b>Ketuk</b> kartu untuk mengirimnya ke tempat terbaik, atau <b>seret</b> ke tempat yang kamu mau.</li>
-    <li>Ketuk kartu di tengah barisan untuk memindahkan barisan itu sekaligus.</li>
-    <li><b>Urungkan</b> sebanyak yang kamu mau.</li>
-    <li><b>Petunjuk</b> mencari jalan sampai menang, lalu menunjukkan langkah pertamanya.</li>
-    <li>Semua kocokan di sini sudah dicek dan <b>pasti bisa dimenangkan</b>. Kalau sudah buntu, kamu bisa ditarik mundur ke titik terakhir yang masih bisa menang.</li>
-  </ul> },
+  { id: "kendali", name: "Kendali", line: "Jari sakti", art: <Ic n="move" />, body: <Tips items={[["goal", "Ketuk", "Kartu dikirim ke tempat terbaik. Atau seret sesukamu."], ["cards", "Sebarisan", "Ketuk kartu di tengah barisan untuk memindahkannya sekaligus."], ["turn", "Urungkan", "Sebanyak yang kamu mau."], ["tips", "Petunjuk", "Mencari jalan sampai menang, lalu menunjukkan langkah pertamanya."], ["shield", "Pasti bisa menang", "Semua kocokan sudah dicek. Buntu? Kamu bisa ditarik mundur ke titik yang masih bisa menang."]]} /> },
 ];
 
 /** Tempat satu kartu di papan */

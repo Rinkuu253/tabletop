@@ -1,7 +1,6 @@
 // Kerangka yang sama untuk Catur, Perang Kapal, dan Halma: papan besar, daftar pemain, kabar, dan tombol. Gayanya di papan.css.
 import { useEffect, useState, type ReactNode } from "react";
 import type { GameView, RoomView } from "../../server/src/protocol";
-import { Modal } from "./Modal";
 import { Frame, nameIn, presence, sayLog, Timer, TopBar, useViewport } from "./parts";
 import "./papan.css";
 
@@ -48,21 +47,7 @@ export function Papan({ view, game, room, rows, board, title, hint, side, tools,
   );
 }
 
-export interface Chapter { id: string; name: string; body: ReactNode }
-/** Buku panduan berbab. `alert`: meja sedang menunggu pemain, padahal panduan menutupi papannya */
-export function Book({ title, chapters, onClose, alert = "", done = "Tutup" }: { title: string; chapters: Chapter[]; onClose: () => void; alert?: string; done?: string }) {
-  const [tab, setTab] = useState(chapters[0].id);
-  return (
-    <Modal label={title} onClose={onClose} className="guide">
-      <header>
-        <h2>{title}</h2>
-        <div className="chips" role="group" aria-label="Bab">{chapters.map((t) => <button key={t.id} aria-pressed={t.id === tab} onClick={() => setTab(t.id)}>{t.name}</button>)}</div>
-      </header>
-      <div className="g-body" key={tab} tabIndex={0}>{chapters.find((t) => t.id === tab)!.body}</div>
-      <footer><button className={`btn${alert || done !== "Tutup" ? " primary" : ""}`} onClick={onClose}>{alert ? `${alert} Kembali ke meja` : done}</button></footer>
-    </Modal>
-  );
-}
+export { Book, type Chapter } from "./panduan";
 
 /** Pilihan yang dibatalkan begitu `key` berganti, supaya tidak terbawa ke giliran berikutnya */
 export function usePick<T>(key: unknown, empty: T) {

@@ -1,3 +1,4 @@
+import { Box as Kotak, Goal, Ic, Story, Tips } from "../../../panduan";
 import { useEffect, useRef, useState } from "react";
 import { angka, buzz, finish, Frame, fx, load, Result, RUN, save, stats, useSwipe, type Dir } from "../../kit";
 import { fresh, okRun, slide, spawn, stuck, type Run, type Tile } from "./rules";
@@ -10,17 +11,16 @@ const Box = ({ t, cls = "" }: { t: Tile; cls?: string }) => (
 
 const Demo = ({ tiles }: { tiles: [number, number][] }) => <div className="tk-demo" aria-hidden="true">{[0, 1, 2, 3].map((i) => { const t = tiles.find(([at]) => at === i); return <div key={i} className={t ? `tk-tile v${t[1]}` : ""}>{t && <span>{t[1]}</span>}</div>; })}</div>;
 const GUIDE = [
-  { id: "main", name: "Cara main", body: <>
-    <p>Geser jari ke satu arah, dan <b>semua kotak</b> ikut meluncur ke sana. Dua angka yang sama melebur jadi satu.</p>
-    <Demo tiles={[[0, 2], [2, 2], [3, 4]]} /><p>Digeser ke kiri jadi:</p><Demo tiles={[[0, 4], [1, 4]]} />
-    <p>Tiap geseran memunculkan kotak baru. Kejar angka <b>2048</b>, lalu lanjut setinggi mungkin. Selesai kalau papan penuh dan tidak ada yang bisa digabung.</p>
+  { id: "main", name: "Cara main", line: "Geser dan lebur", body: <>
+    <Goal art={<Ic n="star" />} top="Kejar angka" big="2048" bottom="lalu lanjut setinggi mungkin" />
+    <Kotak title="Coba geser ke kiri" tint="sun"><Story steps={[
+      { art: <Demo tiles={[[0, 2], [2, 2], [3, 4]]} />, say: <><b>Semua kotak</b> meluncur ke arah geseranmu.</>, tap: "Geser kiri" },
+      { art: <Demo tiles={[[0, 4], [1, 4]]} />, say: "Dua angka yang sama melebur jadi satu.", tap: "Geser kiri lagi", sound: "coin" },
+      { art: <Demo tiles={[[0, 8]]} />, say: <>Jadi <b>8</b>!</>, sound: "coin" },
+    ]} /></Kotak>
+    <p>Tiap geseran memunculkan kotak baru. Selesai kalau papan penuh dan tidak ada yang bisa digabung.</p>
   </> },
-  { id: "tips", name: "Tips", body: <ul>
-    <li>Kunci angka terbesar di satu pojok, dan jangan geser ke arah yang mengeluarkannya.</li>
-    <li>Susun angka mengecil menjauh dari pojok itu, supaya gampang beruntun.</li>
-    <li>Kepeleset? <b>Batalkan</b> mengembalikan satu langkah. Jatahnya 3 tiap permainan.</li>
-    <li>Di laptop pakai tombol panah.</li>
-  </ul> },
+  { id: "tips", name: "Tips", line: "Jaga pojokmu", body: <Tips items={[["lock", "Kunci di pojok", "Angka terbesar di satu pojok, jangan geser ke arah yang mengeluarkannya."], ["move", "Susun mengecil", "Menjauh dari pojok itu, supaya gampang beruntun."], ["turn", "Kepeleset?", "Batalkan mengembalikan satu langkah. Jatahnya 3 tiap permainan."], ["grid", "Di laptop", "Pakai tombol panah."]]} /> },
 ];
 
 export default function Main() {

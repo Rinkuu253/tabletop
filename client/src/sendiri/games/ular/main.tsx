@@ -1,3 +1,4 @@
+import { Goal, Grid, Ic, Pick, Tips } from "../../../panduan";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { angka, buzz, finish, Frame, fx, load, play as sound, Result, RUN, save, stats, useSwipe } from "../../kit";
 import { useTheme } from "../../../theme";
@@ -17,14 +18,18 @@ const ABOUT: Record<Bonus, [string, ReactNode]> = {
   bintang: ["Bintang", "Sebentar tembus badan sendiri dan batu."], cabai: ["Cabai", "Poin buah dobel, tapi ularnya ngebut."],
 };
 const GUIDE = [
-  { id: "main", name: "Cara main", body: <>
-    <p><b>Geser jari</b> ke arah mana saja di layar untuk belok. Tidak perlu diangkat, boleh belok terus.</p>
-    <div className="ul-row"><Icon draw={(c) => fruit(c, 0)} /><p>Makan buah supaya panjang dan dapat poin. Makin banyak makan, makin cepat.</p></div>
-    <div className="ul-row"><Icon draw={rock} /><p>Jangan menabrak badan sendiri atau batu. Tempat batu jatuh diberi tanda merah dulu.</p></div>
-    <p>Tepi papan <b>tembus</b>: keluar di kanan, muncul di kiri.</p>
+  { id: "main", name: "Cara main", line: "Makan, jangan nabrak", body: <>
+    <Goal art={<Ic n="move" />} top="Untuk belok" big="geser jari" bottom="ke arah mana saja, boleh belok terus" />
+    <Tips items={[[<Icon draw={(c) => fruit(c, 0)} />, "Makan buah", "Tambah panjang dan poin. Makin banyak, makin cepat."], [<Icon draw={rock} />, "Jangan nabrak", "Badan sendiri atau batu. Tempat batu jatuh diberi tanda merah dulu."], ["swap", "Tepi tembus", "Keluar di kanan, muncul di kiri."]]} />
   </> },
-  { id: "bonus", name: "Bonus", body: <><p>Muncul tiap 5 buah, dan hilang kalau lingkaran putihnya habis.</p>{BONUS.map((b) => <div className="ul-row" key={b}><Icon draw={(c) => bonus(c, b)} /><p><b>{ABOUT[b][0]}.</b> {ABOUT[b][1]}</p></div>)}</> },
-  { id: "tempo", name: "Tempo", body: <><dl>{PACES.map((p) => <div className="g-row" key={p}><dt>{PACE[p].name}</dt><dd>{PACE[p].about}. Buah {10 * PACE[p].x} poin.</dd></div>)}</dl><p>Rekor tiap tempo dicatat sendiri-sendiri.</p><p>Di laptop pakai tombol panah, dan spasi untuk jeda.</p></> },
+  { id: "bonus", name: "Bonus", line: "Buruan, sebelum hilang", body: <>
+    <p>Muncul tiap 5 buah, dan hilang kalau lingkaran putihnya habis.</p>
+    <Grid wide items={BONUS.map((b) => ({ art: <Icon draw={(c) => bonus(c, b)} />, name: ABOUT[b][0], about: ABOUT[b][1] }))} />
+  </> },
+  { id: "tempo", name: "Tempo", line: "Pilih kecepatan", body: <>
+    <Pick label="Tempo" items={PACES.map((p) => ({ name: PACE[p].name, art: <div className="rg-facts wide"><span><b>{10 * PACE[p].x}</b>poin tiap buah</span></div>, say: `${PACE[p].about}.` }))} />
+    <p>Rekor tiap tempo dicatat sendiri. Di laptop pakai tombol panah, spasi untuk jeda.</p>
+  </> },
 ];
 
 export default function Main() {
