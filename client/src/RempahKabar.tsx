@@ -36,13 +36,29 @@ const QUEST_ART: Record<QuestId, ReactNode> = {
 };
 export const Pic = ({ hap, quest }: { hap?: HapId; quest?: QuestId }) => <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true">{hap ? HAP_ART[hap] : quest && QUEST_ART[quest]}</svg>;
 
-const CardPic = ({ id }: { id: CardId }) => (
-  <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="4" width="30" height="40" rx="5" fill={CARDS[id].rarity === "langka" ? "#ffd34d" : CARDS[id].rarity === "jarang" ? "#c3b3f2" : "#bfe0ff"} {...INK} /><path d="M24 14l3.200 6.800 7.300.800-5.500 5 1.600 7.400L24 30l-6.600 4 1.600-7.400-5.500-5 7.300-.8z" fill="#fff" {...INK} /></svg>
+/** Lambang di tengah kartu kabar, dalam kotak 48 */
+const CARD_ART: Record<CardId, ReactNode> = {
+  jaga: HAP_ART.patroli,
+  muson: <path d="M4 17h25a6.500 6.500 0 1 0-6-9M4 26h34a6 6 0 1 1-5 9M4 35h17a5 5 0 1 1-4 8" fill="none" {...INK} strokeWidth="4" />,
+  panen: <><path d="M12 25C10 12 14 6 18 3c3 6 3 12 1 20M24 24V4c6 4 7 11 4 20M31 25c0-9 4-15 9-17 1 8-2 13-5 18" fill="#f4c430" {...INK} /><path d="M5 23h38l-5 21H10z" fill="#c98f52" {...INK} /><path d="M7 31h34M9 38h30" fill="none" {...INK} /></>,
+  upeti: <><ellipse cx="17" cy="38" rx="12" ry="5" fill="#f2b92e" {...INK} /><ellipse cx="17" cy="31" rx="12" ry="5" fill="#f2b92e" {...INK} /><ellipse cx="17" cy="24" rx="12" ry="5" fill="#ffd34d" {...INK} /><path d="M37 42V10M29 18l8-9 8 9" fill="none" {...INK} strokeWidth="4" /></>,
+  harta: <><path d="M5 22c0-10 5-15 12-15h14c7 0 12 5 12 15z" fill="#a4682f" {...INK} /><path d="M5 22h38v20H5z" fill="#8a5427" {...INK} /><path d="M14 8v34M34 8v34" fill="none" {...INK} stroke="#f2b92e" strokeWidth="4" /><rect x="19" y="18" width="10" height="11" rx="2" fill="#ffd34d" {...INK} /></>,
+  mandor: QUEST_ART.jalur,
+  ekspedisi: QUEST_ART.pulau,
+  lumbung: QUEST_ART.gudang,
+  guling: <><path d="M8 21C10 10 24 4 35 12M40 27c-2 11-16 17-27 9" fill="none" {...INK} strokeWidth="5" /><path d="M39 3v14H25zM9 45V31h14z" fill="#e5533a" {...INK} /></>,
+  gembok: <><path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" {...INK} strokeWidth="5" /><rect x="7" y="21" width="34" height="24" rx="5" fill="#f2b92e" {...INK} /><circle cx="24" cy="31" r="3.500" /><path d="M24 32v6" {...INK} strokeWidth="3.500" /></>,
+  bantuan: HAP_ART.rezeki,
+  telik: <><path d="M2 24C10 11 38 11 46 24 38 37 10 37 2 24z" fill="#fff" {...INK} /><circle cx="24" cy="24" r="9" fill="#2f9a57" {...INK} /><circle cx="24" cy="24" r="4" /><path d="M8 11l4 4M24 5v5M40 11l-4 4" {...INK} strokeWidth="3" /></>,
+  pusaka: <><path d="M6 40L3 13l12 9 9-16 9 16 12-9-3 27z" fill="#fff3d0" {...INK} /><path d="M7 34h34" {...INK} /><circle cx="24" cy="27" r="4" fill="#d9412f" {...INK} /></>,
+};
+export const CardPic = ({ id }: { id: CardId }) => (
+  <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="2" width="34" height="44" rx="5" fill={CARDS[id].rarity === "langka" ? "#ffd34d" : CARDS[id].rarity === "jarang" ? "#c3b3f2" : "#bfe0ff"} {...INK} /><g transform="translate(11.500 11.500) scale(.52)">{CARD_ART[id]}</g></svg>
 );
 const Flag = () => <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 45V5" fill="none" {...INK} strokeWidth="3.400" /><path d="M13 7c9-5 15 5 27 0v20c-12 5-18-5-27 0z" fill="#e5533a" {...INK} /><path d="M26 11l2 4.200 4.600.600-3.400 3.100.900 4.600-4.100-2.300-4.100 2.300.900-4.600-3.400-3.100 4.600-.6z" fill="#ffd34d" {...INK} strokeWidth="1.300" /></svg>;
 /** Gulungan bermahkota: pesanan raja */
 const ROYAL = <><path d="M9 16h30v24c0 3-2 4-4 4H13c-2 0-4-1-4-4z" fill="#fff3d0" {...INK} /><path d="M15 30h18M15 36h12" fill="none" {...INK} /><path d="M12 22L9 5l8 6 7-8 7 8 8-6-3 17z" fill="#ffd34d" {...INK} /><circle cx="24" cy="15" r="2.400" fill="#d9412f" {...INK} strokeWidth="1.200" /></>;
-const Royal = () => <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true">{ROYAL}</svg>;
+export const Royal = () => <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true">{ROYAL}</svg>;
 /** Ubin aturan di lobby */
 const Head = ({ x, c }: { x: number; c: string }) => <><path d={`M${x - 8} 40c0-9 3-13 8-13s8 4 8 13z`} fill={c} {...INK} /><circle cx={x} cy="20" r="6" fill="#f0b98c" {...INK} /></>;
 export const EXTRA_ART = {
