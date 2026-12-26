@@ -60,7 +60,7 @@ describe("peta", () => {
     for (const m of REMPAH_MODES) expect([isRempah(m), readRempah(m).extra]).toEqual([true, []]);
     expect(rempahMode("sedang", 10, ["ikan", "gurita", "ekspedisi"])).toBe("sedang-10");
     expect(readRempah("10")).toEqual({ size: "sedang", goal: 10, extra: [] });
-    for (const m of ["", "sedang", "sedang-11", "sedang-10-", "sedang-10-gurita", "sedang-10-misi.misi", "sedang-10-pasar", "sedang-10-misi-tim", "sedang-10-jaga"]) expect(isRempah(m), m).toBe(false);
+    for (const m of ["", "sedang", "sedang-11", "sedang-10-", "sedang-10-gempa", "sedang-10-misi.misi", "sedang-10-pasar", "sedang-10-misi-tim", "sedang-10-jaga"]) expect(isRempah(m), m).toBe(false);
     // Tiap aturan bisa dinyalakan sendirian, namanya unik, dan tidak tertukar dengan huruf mode lama
     for (const size of SIZE_IDS) {
       const goal = SIZES[size].goals[0], all = rulesOf(size);
@@ -72,10 +72,13 @@ describe("peta", () => {
       }
     }
     expect(hasMode("rempah", 5)).toBe(false);
+    // Ancaman laut pindah ke Jagat Rempah: meja lama yang memilihnya tetap diterima, tapi tidak ikut menyala
+    for (const size of SIZE_IDS) expect(rulesOf(size).filter((id) => ["arus", "topan", "gurita"].includes(id))).toEqual([]);
+    expect([isRempah("besar-14-ikan.gurita"), readRempah("besar-14-ikan.gurita").extra]).toEqual([true, ["ikan"]]);
   });
   it("mode dan ronde dari sebelum aturannya dipisah tetap dikenali", () => {
     expect(readRempah("kerajaan-26-pm").extra).toEqual(rulesOf("kerajaan").filter((id) => id === "misi" || isHap(id)));
-    expect(readRempah("besar-14-lg").extra).toEqual(["ikan", "hanyut", "arus", "topan", "gurita"]);
+    expect(readRempah("besar-14-lg").extra).toEqual(["ikan", "hanyut"]);
     expect(isRempah("sedang-10-pmtkrs")).toBe(true);
     const g: any = new Rempah(ids.slice(0, 4), 10, 0, seeded(1));
     // Ronde lama tidak punya semua yang baru, dan tetap boleh diteruskan setelah server diperbarui
@@ -539,7 +542,7 @@ describe("jalur rempah: laut", () => {
   });
   it("isi laut lengkap dan tidak pernah di darat", () => {
     for (const size of ["besar", "kerajaan"] as const) for (let k = 0; k < 40; k++) {
-      const m = makeMap(seeded(k), size), sea = makeOcean(seeded(k), m, rulesOf(size)), all = [...sea.fish.map((f) => f.c), ...sea.loot, ...sea.flow];
+      const m = makeMap(seeded(k), size), sea = makeOcean(seeded(k), m, [...rulesOf(size), "arus", "topan", "gurita"]), all = [...sea.fish.map((f) => f.c), ...sea.loot, ...sea.flow];
       expect(all.every((c) => m.island[c] < 0)).toBe(true);
       expect(new Set(all).size).toBe(all.length);
       expect(new Set(sea.fish.map((f) => f.n)).size).toBe(sea.fish.length);

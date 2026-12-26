@@ -1,0 +1,26 @@
+/* Jagat Rempah: tambahan di atas tampilan Jalur Rempah */
+.rp-hand.two-rows { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.rp-hand.two-rows small { display: none; }
+.rp-hand.two-rows > :is(span, button) { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 0; }
+.rp-hand.two-rows .rp-good { width: 22px; height: 22px; }
+.jg-layer { pointer-events: none; }
+.jg-hero, .jg-beast { transition: transform .6s ease; }
+.jg-out { opacity: .45; }
+.jg-bar { position: relative; z-index: 3; flex: none; display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 3px 10px; border: 0; border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.portrait .jg-bar { margin: 5px 8px 0; }
+.jg-bar .hp { font-style: normal; color: #e0432c; margin-left: 6px; letter-spacing: -1px; }
+.jg-bar .hp u { text-decoration: none; opacity: .28; }
+.jg-bar .more { margin-left: auto; font-weight: 700; }
+.jg-bar .more.bazaar { background: #ffd34d; color: #1b1512; border-radius: 6px; padding: 0 8px; }
+.jg-sheet h3 { margin: 14px 0 6px; font-size: 16px; }
+.jg-sheet h3 small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 6px; }
+.jg-me .btn { margin-left: 8px; }
+.jg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; text-align: left; }
+.jg-list li { display: flex; align-items: center; gap: 8px; }
+.jg-list li > span { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.jg-list small { color: var(--muted); font-size: 12px; flex-basis: 100%; }
+.jg-list .rp-good { width: 18px; height: 18px; vertical-align: middle; }
+.rp-pickgood div.seven { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.rp-route.bridge .planks { stroke: #e8c48a; stroke-width: .17; stroke-dasharray: .05 .07; stroke-linecap: butt; fill: none; }
+.rp-route.bridge.besi .planks { stroke: #eef3f8; stroke-width: .1; stroke-dasharray: .16 .04; }
+.jg-risk { fill: none; stroke: #ff5a4d; stroke-width: .07; stroke-dasharray: .14 .1; pointer-events: none; }

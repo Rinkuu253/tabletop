@@ -18,6 +18,7 @@ import type { BuildId, Haul, PlaceId } from "./nelayan-data.js";
 import type { Bekal } from "./bohong-cards.js";
 import type { CardId, Extra, Goods, Hap, QuestId, RempahMap, Season } from "./rempah-map.js";
 import type { Ocean } from "./rempah-laut.js";
+import type { Beast, Job } from "./jagat-data.js";
 import type { Land } from "./rempah-darat.js";
 import type { SurakartaMove } from "./surakarta-board.js";
 
@@ -29,7 +30,7 @@ export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "truf" | "empatsatu"
   | "pasar" | "bohong" | "receh"
   | "padang" | "permata" | "kereta" | "front"
-  | "macanan" | "surakarta" | "gundu" | "labirin" | "balik" | "duel" | "nelayan";
+  | "macanan" | "surakarta" | "gundu" | "labirin" | "balik" | "duel" | "nelayan" | "jagat";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -620,6 +621,8 @@ export interface EmpatSatuView extends BaseView {
 /** Barang selalu berupa 5 angka, urutannya sama dengan GOODS di rempah-map.ts */
 export interface RempahView extends BaseView {
   kind: "rempah";
+  /** Cuma ada di Jagat Rempah, yang memakai papan dan tampilan yang sama */
+  jagat?: JagatView;
   /** town dan route = menaruh kampung dan jalur awal; discard = yang kelebihan barang membuang separuh */
   phase: "town" | "route" | "roll" | "discard" | "pirate" | "main" | "trade";
   goal: number;
@@ -630,7 +633,7 @@ export interface RempahView extends BaseView {
   /** Petak yang ditempati perompak, -1 = belum datang */
   pirate: number;
   deck: number;
-  towns: { v: number; p: string; big: boolean; /** Sudah jadi keraton */ top: boolean }[];
+  towns: { v: number; p: string; big: boolean; /** Sudah jadi keraton */ top: boolean; /** Jurusan kampung di Jagat Rempah */ job?: Job }[];
   routes: { e: number; p: string }[];
   /** points tanpa kartu pusaka, kecuali permainannya sudah selesai */
   players: { id: string; goods: number; coins: number; fish: number; cards: number; guards: number; points: number; bonus: number; length: number; longest: boolean; admiral: boolean; /** Misinya, terbuka begitu tuntas atau permainan selesai */ quest: { id: QuestId; done: boolean } | null; /** Banyaknya barang yang masih harus dibuang */ owes: number; /** Gudang Rahasia sedang berlaku */ safe: boolean }[];
@@ -678,6 +681,23 @@ export interface RempahView extends BaseView {
   wind: boolean;
   /** wait = yang belum menjawab. Kalau kosong, penawar memilih salah satu dari yes */
   trade: { by: string; give: Goods; get: Goods; yes: string[]; no: string[]; wait: string[] } | null;
+}
+
+export interface JagatView {
+  heroes: { p: string; at: number; hp: number; max: number; atk: number; move: number; level: number; xp: number; /** Pengalaman untuk level berikutnya, 0 = sudah mentok */ next: number; out: boolean; weapon: number; armor: number; potion: number }[];
+  monsters: { id: number; kind: Beast; at: number; hp: number; max: number; atk: number }[];
+  /** Yang terlihat semua orang */
+  kits: { p: string; metals: number[]; noble: number; wares: number; orders: number; hunted: number }[];
+  /** Logamku (besi, perunggu, perak, emas), barang jualan, gelar, harga jual sekarang, dan pesanan */
+  metals: number[]; wares: number[]; noble: number; prices: number[]; asks: number[][];
+  /** Putaran sampai bazaar berikutnya, 0 = sedang buka */
+  bazaar: number;
+  /** Jembatan berbesi, jembatan yang sedang kena badai, dan jembatanku yang bisa diperkuat sekarang */
+  iron: number[]; risk: number[]; braces: number[];
+  /** Berapa kali lagi bengkelku bisa bekerja giliran ini, dan banyaknya bengkelku */
+  forge: number; workshops: number;
+  /** Tujuan jagoan, monster yang bisa diserang, dan kampung yang bisa diberi jurusan */
+  moves: number[]; targets: number[]; jobs: Record<Job, number[]>;
 }
 
 /** Satu baris obrolan; p kosong = moderator. {q} diganti nama pemain di client */

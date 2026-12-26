@@ -110,7 +110,7 @@ export const themeArt = (id: ThemeId): { tint: string; art: ReactNode } => ({
   pasar: { tint: "#e6def8", art: scene(art("harga"), art("pesanan")) },
   tanah: { tint: "#d5efc8", art: scene(art("rotasi"), art("lelang")) },
   jelajah: { tint: "#cfe0e8", art: scene(art("kabut"), art("mandor")) },
-  bajak: { tint: "#b9e4ee", art: scene(art("gurita"), art("hanyut")) },
+  bajak: { tint: "#b9e4ee", art: scene(art("ikan"), art("hanyut")) },
   kabar: { tint: "#f8d8ee", art: scene(art("gratis"), art("harta")) },
 })[id];
 

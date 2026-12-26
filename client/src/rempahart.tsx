@@ -1,9 +1,9 @@
 // Gambar Jalur Rempah: ikon barang, petak, kampung, dan kapal. Semua digambar sendiri dalam satuan sisi segi enam = 1.
 import type { ReactNode } from "react";
-import { chance, GOODS, type Goods } from "../../server/src/rempah-map";
+import { chance, goodName, type Goods } from "../../server/src/rempah-map";
 
 /** Warna petak dan tintanya, urutannya sama dengan GOODS */
-export const LAND = ["#3f7d54", "#d9e6ec", "#c3cf5a", "#c4573f", "#eba63c"];
+export const LAND = ["#3f7d54", "#d9e6ec", "#c3cf5a", "#c4573f", "#eba63c", "#7d7a85", "#9a7a66", "#9fb0c0", "#8c6f3a"];
 const ART: ReactNode[] = [
   // Kayu: dua gelondong
   <><rect x="2" y="12" width="17" height="8" rx="4" fill="#8a5427" /><circle cx="18" cy="16" r="4" fill="#e6bd83" /><circle cx="18" cy="16" r="1.600" fill="none" /><rect x="4" y="4" width="15" height="8" rx="4" fill="#a4682f" /><circle cx="18" cy="8" r="4" fill="#e6bd83" /><circle cx="18" cy="8" r="1.600" fill="none" /></>,
@@ -15,9 +15,11 @@ const ART: ReactNode[] = [
   <><path d="M10.500 11h3l-.7 11h-1.600z" fill="#8b2f1d" /><path d="M7 9l-4-3 5-.5L9 1l3 3.500L15 1l1 4.500 5 .5-4 3-2 3.500H9z" fill="#b8442b" /><circle cx="12" cy="6.500" r="2.900" fill="#f0a08a" /></>,
   // Pala: buah terbelah dengan fuli merah
   <><path d="M12 2c6 0 10 4.500 10 10.500S17.500 22 12 22 2 18.500 2 12.500 6 2 12 2z" fill="#f7d584" /><ellipse cx="12" cy="13" rx="5.500" ry="6.500" fill="#6b3a1e" /><path d="M8 9c2 2 1 4 2.500 6M12.500 6.800c0 3 1.500 5 .5 8M16 9c-1 2 0 4-1.500 7" fill="none" stroke="#e2402c" strokeWidth="1.900" /></>,
+  // Logam: batang tempa, beda warna (cuma di Jagat Rempah)
+  ...[["#8f9aa6", "#c9d3dc", "#a9b4bf"], ["#a8602c", "#e0a06a", "#c27c43"], ["#b9c7d6", "#ffffff", "#dbe4ee"], ["#d99a0b", "#ffe57a", "#f5c22c"]].map(([dark, shine, mid]) => <><path d="M1.500 20.500L5 13h10l3.500 7.500z" fill={dark} /><path d="M5 13h10l-1 2.500H6z" fill={shine} /><path d="M8 12.500L11.500 5h8l3.500 7.500z" fill={mid} /><path d="M11.500 5h8l-1 2.500h-6z" fill={shine} /></>),
 ];
 const Ink = ({ g }: { g: number }) => <g stroke="#2a1c12" strokeWidth="1.300" strokeLinejoin="round" strokeLinecap="round">{ART[g]}</g>;
-export const GoodIcon = ({ g, label = false }: { g: number; label?: boolean }) => <svg className="rp-good" viewBox="0 0 24 24" {...(label ? { role: "img", "aria-label": GOODS[g] } : { "aria-hidden": true })}><Ink g={g} /></svg>;
+export const GoodIcon = ({ g, label = false }: { g: number; label?: boolean }) => <svg className="rp-good" viewBox="0 0 24 24" {...(label ? { role: "img", "aria-label": goodName(g) } : { "aria-hidden": true })}><Ink g={g} /></svg>;
 export const Koin = () => <svg className="rp-good" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM9 9h6v6H9z" fill="#c98f2c" fillRule="evenodd" stroke="#4a2f08" strokeWidth="1.400" /></svg>;
 /** "2 padi, 1 garam" sebagai ikon */
 export const Pile = ({ goods, have }: { goods: Goods; /** Kalau diisi, barang yang belum dipunya diredupkan */ have?: Goods }) => (
@@ -53,6 +55,8 @@ const SCENE: ReactNode[] = [
   <>{[-0.42, -0.2, 0.02, 0.24, 0.46].map((y, i) => <path key={y} d={`M${-0.76} ${y}q.19-.1.38 0t.38 0 .38 0 .38 0`} fill="none" stroke={i % 2 ? "#e0e58a" : "#94a63a"} strokeWidth=".06" />)}{[[-0.63, -0.08], [-0.5, 0.18], [0.62, -0.1], [0.5, 0.16], [-0.6, 0.4], [0.62, 0.4]].map(([x, y]) => <path key={`${x}${y}`} d={`M${x} ${y}V${y - 0.15}M${x} ${y}L${x - 0.07} ${y - 0.12}M${x} ${y}L${x + 0.07} ${y - 0.12}`} fill="none" stroke="#5d7422" strokeWidth=".035" />)}</>,
   <>{GROVE.map(([x, y, s]) => <Tree key={x} x={x} y={y} s={s} crown="#4f7a3a" fruit="#ff6b57" />)}</>,
   <>{GROVE.map(([x, y, s]) => <Tree key={x} x={x} y={y} s={s * 1.05} crown="#7d8f34" fruit="#ffd35c" />)}</>,
+  // Tambang: gunung batu dengan mulut terowongan, bongkahannya sewarna logamnya
+  ...[["#5b5763", "#c9d3dc"], ["#6b4a3a", "#e08a4a"], ["#5d6b7a", "#ffffff"], ["#5a4a28", "#ffd23a"]].map(([rock, lump]) => <><path d="M-.82.02L-.52-.46-.36-.24-.14-.56.16-.02z" fill={rock} /><path d="M-.6-.33L-.52-.46-.43-.33zM-.23-.42L-.14-.56-.04-.39z" fill="#eef1f5" /><path d="M.3.06L.56-.4.82.06z" fill={rock} /><path d="M-.72.44V.26Q-.6.08-.48.26V.44z" fill="#1f1b24" stroke="#c9a15a" strokeWidth=".05" />{[[0.52, 0.38], [0.68, 0.28], [0.64, 0.46], [-0.62, -0.06]].map(([x, y]) => <circle key={x + y} cx={x} cy={y} r=".07" fill={lump} stroke="#2b2733" strokeWidth=".022" />)}</>),
 ];
 const Mist = ({ x, y }: { x: number; y: number }) => (
   <g transform={`translate(${x} ${y})`}>
@@ -79,10 +83,14 @@ export function Tile({ x, y, good, num, id, bare = false }: { x: number; y: numb
 }
 export const Crop = ({ x, y, good }: { x: number; y: number; good: number }) => <g transform={`translate(${x - 0.31} ${y - 0.72}) scale(.0258)`}><Ink g={good} /></g>;
 /** Kampung panggung; bandar punya atap bertingkat dan bendera */
-export function Town({ x, y, seat, big = false, top = false, ghost = false, fresh = false }: { x: number; y: number; seat: number; big?: boolean; /** Keraton */ top?: boolean; ghost?: boolean; fresh?: boolean }) {
+export function Town({ x, y, seat, big = false, top = false, ghost = false, fresh = false, job }: { x: number; y: number; seat: number; big?: boolean; /** Keraton */ top?: boolean; /** Jurusan kampung di Jagat Rempah */ job?: "bengkel" | "benteng"; ghost?: boolean; fresh?: boolean }) {
   return (
     <g className={`rp-town${ghost ? " ghost" : ""}${fresh ? " fresh" : ""}`} transform={`translate(${x} ${y}) scale(.86)`} style={{ fill: `var(--s${seat})` }}>
-      <g className="body">{top ? <>
+      <g className="body">{job === "benteng" ? <>
+        <path d="M-.28.3V-.36H-.2V-.26H-.08V-.36H.08V-.26H.2V-.36H.28V.3z" /><path className="door" d="M-.08.3V.08Q0-.04.08.08V.3zM-.04-.17H.04V-.05H-.04z" /><path className="mast" d="M0-.36V-.66M0-.66L.22-.59 0-.52" />
+      </> : job === "bengkel" ? <>
+        <path d="M-.34.28V-.04H.34V.28z" /><path d="M-.44 0L-.2-.3H.2L.44 0z" /><path d="M.14-.24V-.52H.28V-.1z" /><path className="door" d="M-.22.22H.14L.08.14H.02V.07H.16V.01H-.14Q-.16.07-.24.08L-.1.11V.14H-.16z" /><circle className="gold" cx=".21" cy="-.62" r=".07" />
+      </> : top ? <>
         <path d="M-.56.32V.02H.56V.32z" /><path d="M-.68.05C-.46-.05-.38-.14-.34-.26H.34C.38-.14.46-.05.68.05z" /><path d="M-.3-.24V-.36H.3V-.24z" /><path d="M-.42-.34C-.24-.44-.1-.62 0-.84.1-.62.24-.44.42-.34z" className="gold" />
         <path className="door" d="M-.1.32V.1H.1V.32zM-.4.24V.12H-.26V.24zM.26.24V.12H.4V.24z" /><path className="mast" d="M0-.84V-1.04" /><circle className="gold" cy="-1.06" r=".07" />
       </> : big ? <>
@@ -95,11 +103,11 @@ export function Town({ x, y, seat, big = false, top = false, ghost = false, fres
   );
 }
 /** Jalur di darat berupa jalan, di laut berupa lintasan perahu */
-export function Route({ a, b, seat, sea, ghost = false, fresh = false, boat = false }: { a: { x: number; y: number }; b: { x: number; y: number }; seat: number; sea: boolean; ghost?: boolean; fresh?: boolean; boat?: boolean }) {
+export function Route({ a, b, seat, sea, ghost = false, fresh = false, boat = false, bridge }: { /** Jagat Rempah: jalur laut berupa jembatan */ bridge?: "kayu" | "besi"; a: { x: number; y: number }; b: { x: number; y: number }; seat: number; sea: boolean; ghost?: boolean; fresh?: boolean; boat?: boolean }) {
   const p = (t: number) => `${(a.x + (b.x - a.x) * t).toFixed(3)} ${(a.y + (b.y - a.y) * t).toFixed(3)}`, d = `M${p(0.17)}L${p(0.83)}`;
   return (
-    <g className={`rp-route${sea ? " sea" : ""}${ghost ? " ghost" : ""}${fresh ? " fresh" : ""}`} style={{ stroke: `var(--s${seat})` }}>
-      <path className="edge" d={d} /><path d={d} />
+    <g className={`rp-route${sea ? " sea" : ""}${sea && bridge ? ` bridge ${bridge}` : ""}${ghost ? " ghost" : ""}${fresh ? " fresh" : ""}`} style={{ stroke: `var(--s${seat})` }}>
+      <path className="edge" d={d} /><path d={d} />{sea && bridge && <path className="planks" d={d} />}
       {sea && boat && <g transform={`translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2})`}><path className="boat" d="M-.24.04H.24L.14.18H-.14zM.02 0V-.3L.2-.02z" style={{ fill: `var(--s${seat})` }} /></g>}
     </g>
   );

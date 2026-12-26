@@ -37,13 +37,15 @@ import { MacananGuide, SurakartaGuide } from "./JawaGuides";
 import { readMacanan } from "../../server/src/macanan";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
 import { BalikGuide, LabirinGuide } from "./DuaGuides";
-import { carry, flipTheme, GROUPS, groupOf, themeRules, THEMES as MAP_THEMES, SEASON_CLASH, themesOf, themesOn, type ThemeId as MapTheme, readRempah, rempahMode, rulesOf as mapRules, ruleText, SIZE_IDS, SIZES, teamGoal, type RuleId as MapRule, type SizeId } from "../../server/src/rempah-map";
+import { carry, flipTheme, GROUPS, groupOf, themeRules, THEMES as MAP_THEMES, SEASON_CLASH, themesOf, themesOn, type ThemeId as MapTheme, readRempah, rempahMode, rulesOf as mapRules, ruleText, SIZE_IDS, SIZES, teamGoal, hasSea, type RuleId as MapRule, type SizeId } from "../../server/src/rempah-map";
 import { KampungGuide } from "./KampungGuide";
 import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
 import { ARM_ART } from "./kapalart";
 import { ruleArt, themeArt } from "./RempahKabar";
 import { RuleGroups, RuleTiles, UNO_ART } from "./RuleTiles";
 import { RempahGuide } from "./RempahGuide";
+import { JagatGuide } from "./JagatGuide";
+import { JAGAT_GOALS, JAGAT_SIZES, jagatMode, mineCount, readJagat, type JagatSize } from "../../server/src/jagat-data";
 
 interface Option { id: string; name: string; about: string }
 /** Tema sekeluarga (WNI Simulator) jadi satu pilihan; modenya dipilih di bawahnya */
@@ -62,6 +64,7 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
   { id: "capsa", name: "Capsa", about: "Capsa banting, 3 wajik jalan duluan." },
   { id: "blackjack", name: "Blackjack", about: "Lawan bandar. 8 tangan, chip terbanyak menang." },
   { id: "juragan", name: "Monopoly", about: "Beli petak, tagih sewa, jadi yang paling kaya." },
+  { id: "jagat", name: "Jagat Rempah", about: "Jalur Rempah versi petualangan: tambang logam, bengkel, perhiasan, jagoan yang naik level, dan monster." },
   { id: "rempah", name: "Jalur Rempah", about: "Panen, barter, dan bangun kampung. Petanya diacak tiap ronde, dari pulau kecil sampai kerajaan." },
   { id: "mahjong", name: "Mahjong", about: "Kursi kosong diisi bot. Aturan sederhana." },
   { id: "gaple", name: "Gaple", about: "Domino, 7 batu, yang tidak punya otomatis lewat." },
@@ -127,7 +130,12 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
 ];
 
 export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
-  const g = GAMES.find((x) => x.id === (v.game?.kind ?? v.gameId))!;
+  const jagat = v.game?.kind === "rempah" ? !!v.game.jagat : v.gameId === "jagat";
+  const g = GAMES.find((x) => x.id === (jagat ? "jagat" : v.game?.kind ?? v.gameId))!;
+  if (jagat) {
+    const { size, goal } = v.game?.kind === "rempah" ? { size: v.game.map.size, goal: v.game.goal } : readJagat(v.mode);
+    return `${g.name} · ${SIZES[size].name}, ${goal} poin`;
+  }
   if (g.id === "juragan") return `${g.name} · ${THEMES[v.game?.kind === "juragan" ? v.game.theme : (v.mode.split("-")[0] as ThemeId)].name}`;
   if (g.id === "rempah") {
     const { size, goal } = v.game?.kind === "rempah" ? { size: v.game.map.size, goal: v.game.goal } : readRempah(v.mode);
@@ -267,6 +275,15 @@ function Pairs({ view, disabled, mix = false }: { view: RoomView; disabled: bool
   );
 }
 
+/** Jagat Rempah: cuma ukuran peta dan target */
+function JagatPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
+  const { size, goal } = readJagat(view.mode);
+  return <>
+    <Choice legend="Ukuran peta" name="jagat-size" options={JAGAT_SIZES.map((id) => ({ id, name: SIZES[id].name, about: `${SIZES[id].per * 5} petak, ${mineCount(id)} di antaranya tambang. ${hasSea(id) ? "Kepulauan dengan ikan, harta, badai, dan gurita." : "Satu daratan, paling ringkas."} Sampai ${SIZES[id].seats} pemain.` }))} value={size} disabled={disabled} onPick={(x) => setMode(jagatMode(x as JagatSize))} />
+    <Choice legend="Target" name="jagat-goal" options={[...JAGAT_GOALS[size]].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: n === JAGAT_GOALS[size][0] ? "Target yang pas untuk ukuran ini." : n < JAGAT_GOALS[size][0] ? "Lebih singkat." : "Lebih lama, sempat menempa dan berburu sampai puas." }))} value={`${goal}`} disabled={disabled} onPick={(x) => setMode(jagatMode(size, Number(x)))} />
+  </>;
+}
+
 /** Jalur Rempah: ukuran peta, dan target poin yang cocok untuk ukuran itu */
 function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
   const { mode } = view, { size, goal, extra } = readRempah(mode), goals = SIZES[size].goals, themes = themesOn(size, extra), themed = themes.flatMap((id) => themeRules(id, size)), loose = extra.filter((id) => !themed.includes(id)).length;
@@ -378,6 +395,9 @@ export function GamePicker({ view: real, art = true }: { view: RoomView; art?: b
       {guide && g.id === "duel" && <DuelGuide onClose={() => setGuide(false)} />}
       {g.id === "permata" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {guide && g.id === "permata" && <PermataGuide onClose={() => setGuide(false)} />}
+      {g.id === "jagat" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
+      {guide && g.id === "jagat" && <JagatGuide {...readJagat(view.mode)} onClose={() => setGuide(false)} />}
+      {g.id === "jagat" && <JagatPicker view={view} disabled={disabled} />}
       {g.id === "rempah" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {(g.id === "truf" || g.id === "empatsatu") && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {guide && g.id === "truf" && <TrufGuide onClose={() => setGuide(false)} />}

@@ -45,6 +45,8 @@ import type { Color, GameEvent, GameId, SatuMatch, XoxMode } from "./protocol.js
 import { Receh } from "./receh.js";
 import { Remi } from "./remi.js";
 import { Rempah } from "./rempah.js";
+import { Jagat } from "./jagat.js";
+import { JAGAT_MODES, readJagat } from "./jagat-data.js";
 import { isRempah, readRempah, REMPAH_MODES } from "./rempah-map.js";
 import {
   apply, botAction, canCall, canCatch, canDare, canDraw, canJump, fewest, leaves, nextTurn, canPass, canPlay, newGame, spoils, topCard, type State,
@@ -79,6 +81,7 @@ export const GAMES: Record<GameId, Entry> = {
   blackjack: { modes: [], create: (ids, _m, _r, rng) => new Blackjack(ids, rng) },
   juragan: { modes: Object.keys(THEMES).flatMap((t) => LENGTHS.map((l) => `${t}-${l}`)), opener: "jalan duluan", create: (ids, mode, first, rng) => new Juragan(ids, mode.split("-")[0] as ThemeId, first, rng, mode.split("-")[1] as Length) },
   rempah: { modes: REMPAH_MODES, fits: isRempah, rev: 4, opener: "jalan duluan", create: (ids, mode, first, rng) => { const { size, goal, extra } = readRempah(mode); return new Rempah(ids, goal, first, rng, size, extra); } },
+  jagat: { modes: JAGAT_MODES, opener: "jalan duluan", create: (ids, mode, first, rng) => { const { size, goal } = readJagat(mode); return new Jagat(ids, goal, first, rng, size); } },
   mahjong: { modes: [], opener: "jadi bandar", create: (ids, _m, first, rng) => new Mahjong(ids, first, rng) },
   gaple: { modes: [], why: "Pemegang balak tertinggi jalan duluan", create: (ids, _m, _r, rng) => new Gaple(ids, rng) },
   remi: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Remi(ids, first, rng) },
@@ -292,4 +295,4 @@ class Capsa implements Game {
 }
 
 /** Semua class game, supaya ronde yang disimpan bisa dibaca lagi (snapshot.ts) */
-export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Kampung, Truf, EmpatSatu, Pasar, Bohong, Receh, Padang, Permata, Kereta, Front, Macanan, Surakarta, Gundu, Labirin, Balik, Duel, Nelayan];
+export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Jagat, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Kampung, Truf, EmpatSatu, Pasar, Bohong, Receh, Padang, Permata, Kereta, Front, Macanan, Surakarta, Gundu, Labirin, Balik, Duel, Nelayan];

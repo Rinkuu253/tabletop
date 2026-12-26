@@ -74,7 +74,7 @@ export function Finished({ view, onTable, children }: { view: RoomView; onTable:
           <svg viewBox="0 0 48 36" width="76" height="57" aria-hidden="true"><path d="M5 32h38l4-24-13 9L24 2 14 17 1 8z" fill="#f2b01e" stroke="#7a5600" strokeWidth="2.500" strokeLinejoin="round" /></svg>
           <h1 ref={head} tabIndex={-1}>{title}</h1>
           {reason && <p>{reason}</p>}
-          <small>{gameTitle({ ...view, gameId: game.kind })}{recap && `, ${time(recap.ms)}`}</small>
+          <small>{gameTitle({ ...view, gameId: game.kind === "rempah" && game.jagat ? "jagat" : game.kind })}{recap && `, ${time(recap.ms)}`}</small>
         </header>
         {view.prize && <PrizeCard prize={view.prize} />}
         {children && <section className="fin-card fin-show">{children}</section>}

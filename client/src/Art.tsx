@@ -358,6 +358,18 @@ const Rempah = () => <>
   <Pulau x={186} y={186} c={YELLOW} d="#9a6a04"><path d="M-10 4V-16M0 4V-20M10 4V-16" stroke="#7a4a08" strokeWidth="5" strokeLinecap="round" /></Pulau>
 </>;
 
+/* ---------- Jagat Rempah: naga di atas pulau tambang, jagoan bertombak ---------- */
+const Jagat = () => <>
+  <circle cx="46" cy="50" r="30" fill="#ffd98a" /><path d="M0 120H200V200H0z" fill="#2b2350" />
+  <Mv to="translate(-6px, -8px)" o="140px 70px">
+    <path d="M118 66C96 34 112 20 128 40 130 14 156 16 152 44 172 26 192 44 168 66 186 70 184 92 160 90L146 106 120 92z" fill="#3f8f5a" />
+    <path d="M128 40L140 56M152 44L150 60M168 66L154 70" stroke="#1f5a36" strokeWidth="5" strokeLinecap="round" /><circle cx="134" cy="72" r="6" fill="#ffe14d" /><circle cx="135" cy="72" r="2.500" fill={INK} /><path d="M118 92L128 100 132 92 140 102 146 96" stroke={PAPER} strokeWidth="4" fill="none" />
+  </Mv>
+  <Pulau x={46} y={146} c="#7d7a85" d="#45424e"><path d="M-18 8L-6-18 2-4 10-14 20 8z" fill="#4a4654" /><path d="M-5 8V0Q0-6 5 0V8z" fill="#1f1b24" /></Pulau>
+  <Pulau x={108} y={182} c={GREEN} d="#174f2b"><path d="M-12 6V-4L0-16 12-4V6z" fill={RED} stroke="#f7e3b1" strokeWidth="3" /></Pulau>
+  <Pulau x={170} y={146} c="#e0852a" d="#8f4c0e"><circle cy="-14" r="8" fill="#ffe3c2" /><path d="M-10 14Q-10-4 0-4T10 14z" fill="#2458c4" /><path d="M14 18L20-24" stroke="#f7e3b1" strokeWidth="4" /><path d="M16-26L22-36 25-23z" fill="#dfe4ee" /></Pulau>
+</>;
+
 /* ---------- Werewolf: topeng warga terlepas dari muka serigala ---------- */
 const Werewolf = () => <>
   <circle cx="126" cy="78" r="70" fill="#ffe9a8" /><g fill="#f0d27e"><circle cx="164" cy="50" r="12" /><circle cx="176" cy="88" r="8" /><circle cx="140" cy="26" r="7" /></g>
@@ -457,6 +469,7 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   capsa: { g: "#14503a", b: "#0c3425", t: "#fff", Draw: Capsa },
   blackjack: { g: "#16213f", b: "#f2b01e", t: INK, Draw: Blackjack },
   juragan: { g: "#8ecfe0", b: "#154a5a", t: "#fff", Draw: Juragan },
+  jagat: { g: "#8d6fd6", room: "#2a2255", b: "#1d1840", t: "#fff", Draw: Jagat },
   rempah: { g: "#f2a65e", room: "#14607f", b: "#0d3f55", t: "#fff", Draw: Rempah },
   mahjong: { g: "#2f8f63", b: "#fffdf7", t: INK, Draw: Mahjong },
   gaple: { g: "#e09a2b", room: "#a4541c", b: "#6b3115", t: "#fff", Draw: Gaple },

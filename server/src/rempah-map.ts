@@ -7,6 +7,10 @@ const W = Math.sqrt(3);
 /** Barang dagangan; nomornya dipakai di mana-mana */
 export const GOODS = ["Kayu", "Garam", "Padi", "Cengkih", "Pala"];
 export type Goods = number[];
+/** Logam: cuma ada di Jagat Rempah, dari petak tambangnya sendiri. Nomornya menyambung sesudah barang dagangan */
+export const METALS = ["Besi", "Perunggu", "Perak", "Emas"];
+export const ORE = GOODS.length;
+export const goodName = (g: number): string => (g >= ORE ? METALS[g - ORE] : GOODS[g]);
 
 export type SizeId = "kecil" | "sedang" | "besar" | "kerajaan";
 export interface Size {
@@ -401,9 +405,11 @@ export function ruleText(id: RuleId): { name: string; about: string } {
   if (isHap(id)) return { name: id === "musim" ? "Musim panen" : id === "kemarau" ? "Gagal panen" : HAPS[id].name(""), about: HAPS[id].about("satu barang acak") };
   return isCard(id) ? CARDS[id] : RULES[id];
 }
+/** Ancaman laut pindah ke Jagat Rempah. Tidak bisa dinyalakan lagi di Jalur Rempah, tapi ronde yang sedang jalan tetap memakainya sampai selesai */
+export const MOVED: string[] = ["arus", "topan", "gurita"];
 /** Semua aturan yang bisa dinyalakan di ukuran ini, dengan urutan tetap */
 export const rulesOf = (size: SizeId): Extra => [
-  ...(Object.keys(RULES) as (keyof typeof RULES)[]).filter((id) => RULES[id].group !== "laut" || hasSea(size)).filter((id) => id !== "keraton" || size === "kerajaan"),
+  ...(Object.keys(RULES) as (keyof typeof RULES)[]).filter((id) => RULES[id].group !== "laut" || hasSea(size)).filter((id) => id !== "keraton" || size === "kerajaan").filter((id) => !MOVED.includes(id)),
   ...(Object.keys(CARDS) as CardId[]).filter((c) => CARDS[c].more && (!CARDS[c].sizes || CARDS[c].sizes!.includes(size))),
   ...HAP_POOL[size],
 ];
@@ -424,15 +430,17 @@ export const renew = (x: object, size: SizeId) => fromOld(Object.entries({ event
 /** Aturan yang sudah dihapus. Meja dan ronde lama yang masih memakainya tetap jalan, tanpa aturan itu */
 const GONE = ["peti", "taruhan", "wabah"];
 export const kept = (x: string[]) => x.filter((id) => !GONE.includes(id));
+/** Nama aturan dari mode lobby lama, tanpa yang sudah tidak bisa dipilih */
+const lobby = (x: string[]) => kept(x).filter((id) => !MOVED.includes(id));
 export function isRempah(mode: string) {
   const [size, goal, keys, more] = mode.split("-");
   if (more !== undefined || !REMPAH_MODES.includes(`${size}-${goal}`)) return false;
   const all = rulesOf(size as SizeId) as string[];
-  return keys === undefined || /^[pmtkrslg]+$/.test(keys) || (kept(keys.split(".")).every((id) => all.includes(id)) && new Set(keys.split(".")).size === keys.split(".").length);
+  return keys === undefined || /^[pmtkrslg]+$/.test(keys) || (lobby(keys.split(".")).every((id) => all.includes(id)) && new Set(keys.split(".")).size === keys.split(".").length);
 }
 export function readRempah(mode: string): { size: SizeId; goal: number; extra: Extra } {
   const [size, goal, keys = ""] = (isRempah(mode) ? mode : REMPAH_MODES[0]).split("-") as [SizeId, string, string?];
-  return { size, goal: Number(goal), extra: /^[pmtkrslg]*$/.test(keys) ? fromOld(keys, size) : settle(kept(keys.split(".")) as Extra) };
+  return { size, goal: Number(goal), extra: /^[pmtkrslg]*$/.test(keys) ? fromOld(keys, size) : settle(lobby(keys.split(".")) as Extra) };
 }
 
 // ---------- tema ----------
@@ -444,8 +452,8 @@ export const THEMES = {
   paceklik: { name: "Paceklik", about: "Panen sering gagal dan hama di mana-mana. Barang jadi mahal, simpan baik-baik.", has: ["capek", "tikus", "kemarau", "wereng"] },
   pasar: { name: "Pasar Ramai", about: "Harga naik turun dan semua orang jualan. Cocok buat yang suka dagang.", has: ["pesanan", "harga", "demam", "saudagar", "obral"] },
   tanah: { name: "Rebutan Tanah", about: "Pemain sendiri yang mengubah angka petak. Banyak keputusan, lebih sedikit hoki.", has: ["misi", "pupuk", "sengketa", "rotasi", "musyawarah", "lelang"] },
-  jelajah: { name: "Penjelajah", about: "Peta tertutup kabut, dan yang berani keluar duluan dapat hadiah.", has: ["kabut", "ikan", "hanyut", "arus", "harta", "mandor", "ekspedisi", "gotong", "rezeki"] },
-  bajak: { name: "Bajak Laut", about: "Laut jadi pusat permainan: badai, gurita, dan harta yang diperebutkan.", has: ["misi", "ikan", "hanyut", "topan", "gurita", "badai", "patroli"] },
+  jelajah: { name: "Penjelajah", about: "Peta tertutup kabut, dan yang berani keluar duluan dapat hadiah.", has: ["kabut", "ikan", "hanyut", "harta", "mandor", "ekspedisi", "gotong", "rezeki"] },
+  bajak: { name: "Bajak Laut", about: "Laut jadi pusat permainan: ikan, harta yang diperebutkan, badai, dan patroli.", has: ["misi", "ikan", "hanyut", "badai", "patroli"] },
   kabar: { name: "Kabar Angin", about: "Kartu kabar lebih banyak jenisnya dan bisa didapat gratis. Penuh kejutan.", has: ["gratis", "harta", "mandor", "ekspedisi", "lumbung", "guling", "gembok", "bantuan", "telik", "obral"] },
 } as const satisfies Record<string, { name: string; about: string; has: readonly RuleId[] }>;
 export type ThemeId = keyof typeof THEMES;
