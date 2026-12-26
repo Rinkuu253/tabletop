@@ -36,7 +36,7 @@ import { MacananGuide, SurakartaGuide } from "./JawaGuides";
 import { readMacanan } from "../../server/src/macanan";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
 import { BalikGuide, LabirinGuide } from "./DuaGuides";
-import { carry, flipTheme, GROUPS, groupOf, themeRules, THEMES as MAP_THEMES, themesOf, themesOn, type ThemeId as MapTheme, readRempah, rempahMode, rulesOf as mapRules, ruleText, SIZE_IDS, SIZES, teamGoal, type RuleId as MapRule, type SizeId } from "../../server/src/rempah-map";
+import { carry, flipTheme, GROUPS, groupOf, themeRules, THEMES as MAP_THEMES, SEASON_CLASH, themesOf, themesOn, type ThemeId as MapTheme, readRempah, rempahMode, rulesOf as mapRules, ruleText, SIZE_IDS, SIZES, teamGoal, type RuleId as MapRule, type SizeId } from "../../server/src/rempah-map";
 import { KampungGuide } from "./KampungGuide";
 import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
 import { ARM_ART } from "./kapalart";
@@ -274,7 +274,7 @@ function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
     <RuleTiles tight legend="Tema" disabled={disabled} state={themes.length ? `${themes.length} tema${loose ? `, ${loose} tambahan` : ""}` : loose ? "Racikan sendiri" : "Mode normal"} hint="Tema menyalakan beberapa aturan sekaligus, dan boleh digabung. Isinya bisa diubah di bawah."
       onFlip={(id) => setMode(rempahMode(size, goal, flipTheme(size, extra, id as MapTheme)))}
       rules={themesOf(size).map((id) => ({ id, ...themeArt(id), name: MAP_THEMES[id].name, about: `${MAP_THEMES[id].about} Isinya: ${themeRules(id, size).map((r) => ruleText(r).name).join(", ")}.`, on: themes.includes(id) }))} />
-    <RuleGroups legend="Aturan tambahan" none="Mode normal" disabled={disabled} onSet={(ids, on) => setMode(rempahMode(size, goal, on ? [...extra, ...(ids as MapRule[])] : extra.filter((id) => !ids.includes(id))))} rules={mapRules(size).map((id) => ({ id, ...ruleText(id), ...ruleArt(id), on: extra.includes(id), group: GROUPS[groupOf(id)] }))} />
+    <RuleGroups legend="Aturan tambahan" none="Mode normal" disabled={disabled} onSet={(ids, on) => setMode(rempahMode(size, goal, on ? [...extra, ...(ids as MapRule[])] : extra.filter((id) => !ids.includes(id))))} rules={mapRules(size).map((id) => ({ id, ...ruleText(id), ...ruleArt(id), on: extra.includes(id), ...(extra.includes("iklim") && SEASON_CLASH.includes(id as never) ? { off: "Sedang digantikan Empat musim, supaya panennya tidak bertabrakan. Matikan Empat musim kalau mau memakainya." } : {}), group: GROUPS[groupOf(id)] }))} />
     {extra.includes("tim") && <Pairs view={view} disabled={disabled} mix />}
   </>;
 }

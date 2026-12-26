@@ -4,6 +4,7 @@ import { Modal } from "./Modal";
 import { CHOICES, fpsChoice } from "./pace";
 import { autoRoll } from "./RollButton";
 import { play, sound, volume } from "./sound";
+import { stillness } from "./still";
 import { setTheme, useTheme } from "./theme";
 import { forgetTips } from "./Tips";
 
@@ -19,7 +20,7 @@ function Volume({ label, dial, onMove }: { label: string; dial: (typeof volume)[
 /** Tombol roda gigi: pengaturan tampilan untuk perangkat ini */
 export function Settings() {
   const [open, setOpen] = useState(false);
-  const fps = useSyncExternalStore(fpsChoice.watch, fpsChoice.get), loud = useSyncExternalStore(sound.watch, sound.get), theme = useTheme(), rolls = useSyncExternalStore(autoRoll.watch, autoRoll.get), buzz = useSyncExternalStore(buzzer.watch, buzzer.get);
+  const fps = useSyncExternalStore(fpsChoice.watch, fpsChoice.get), loud = useSyncExternalStore(sound.watch, sound.get), theme = useTheme(), rolls = useSyncExternalStore(autoRoll.watch, autoRoll.get), quiet = useSyncExternalStore(stillness.watch, stillness.get), buzz = useSyncExternalStore(buzzer.watch, buzzer.get);
   const [reset, setReset] = useState(false);
   return (
     <>
@@ -33,6 +34,11 @@ export function Settings() {
           <fieldset className="volumes" disabled={!loud}><legend>Volume</legend><Volume label="Musik" dial={volume.music} /><Volume label="Efek suara" dial={volume.effects} onMove={() => play("step")} /></fieldset>
           {buzzer.can() && <fieldset className="modes"><legend>Getar saat giliranmu</legend><div className="chips">{[true, false].map((x) => <label key={String(x)} className={buzz === x ? "on" : ""}><input type="radio" name="buzz" checked={buzz === x} onChange={() => buzzer.set(x)} />{x ? "Nyala" : "Mati"}</label>)}</div></fieldset>}
           <fieldset className="modes"><legend>Tema</legend><div className="chips">{(["light", "dark"] as const).map((x) => <label key={x} className={theme === x ? "on" : ""}><input type="radio" name="look" checked={theme === x} onChange={() => setTheme(x)} />{x === "light" ? "Terang" : "Gelap"}</label>)}</div></fieldset>
+          <fieldset className="modes">
+            <legend>Gerakan latar</legend>
+            <div className="chips">{[false, true].map((x) => <label key={String(x)} className={quiet === x ? "on" : ""}><input type="radio" name="still" checked={quiet === x} onChange={() => stillness.set(x)} />{x ? "Diam" : "Bergerak"}</label>)}</div>
+            <p>Hujan, salju, ombak, dan awan di Jalur Rempah. Pilih Diam kalau bikin pusing.</p>
+          </fieldset>
           <fieldset className="modes">
             <legend>Lempar dadu</legend>
             <div className="chips">{[false, true].map((x) => <label key={String(x)} className={rolls === x ? "on" : ""}><input type="radio" name="dice" checked={rolls === x} onChange={() => autoRoll.set(x)} />{x ? "Otomatis" : "Tekan sendiri"}</label>)}</div>

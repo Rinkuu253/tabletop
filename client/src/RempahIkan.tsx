@@ -1,6 +1,6 @@
 // Gunanya ikan di Jalur Rempah: lembar singkat yang terbuka kalau ikan di tangan atau kolamnya diketuk. Contohnya memakai petak pemain sendiri.
 import { FISH as CATCH, FISH_MAX } from "../../server/src/rempah-laut";
-import { chance, GOODS, gridOf } from "../../server/src/rempah-map";
+import { chance, GOODS, gridOf, seasonCrop } from "../../server/src/rempah-map";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { Modal } from "./Modal";
 import { GoodIcon, Pirate, Tile } from "./rempahart";
@@ -9,7 +9,7 @@ import { Fish, SEA_ART } from "./RempahLaut";
 /** Barang yang kudapat kalau petak ini dipanen pakai ikan sekarang; sama dengan `reap` di server */
 export function feastGain(game: RempahView, you: string, tile: number) {
   const { now, map } = game, cell = gridOf(map.size).cells[tile];
-  const crop = game.dry.includes(tile) ? 0 : (now?.id === "musim" && now.good === map.good[tile] ? 2 : 1) * (now?.id === "hujan" && [2, 3, 11, 12].includes(map.num[tile]) ? 2 : 1);
+  const crop = game.dry.includes(tile) ? 0 : seasonCrop(game.season?.id ?? null, map.good[tile]) * (now?.id === "musim" && now.good === map.good[tile] ? 2 : 1) * (now?.id === "hujan" && [2, 3, 11, 12].includes(map.num[tile]) ? 2 : 1);
   return game.towns.reduce((a, t) => a + (t.p === you && cell.verts.includes(t.v) ? (t.big ? (now?.id === "festival" ? 3 : 2) : 1) * crop : 0), 0);
 }
 

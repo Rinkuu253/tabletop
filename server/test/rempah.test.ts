@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Rempah } from "../src/rempah.js";
 import { GAMES, hasMode } from "../src/games.js";
-import { carry, drawable, flipTheme, themeRules, themesOf, themesOn, GROUPS, HOLD, groupOf, isHap, isRempah, PRICE_MAX, PRICE_MIN, RULES, rulesOf, ruleText, sellPrice, chance, coinPrice, COST, costOf, faults, GOODS, gridOf, GIFTS, HAP_POOL, cardCount, hapChance, sizeFor, fogOf, makeOrder, ORDER_LAST, ORDER_SIZE, PLAIN, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total, barren, poorer, richer, shifted, hasSea, type Extra, type SizeId } from "../src/rempah-map.js";
+import { settle, SEASON_CLASH, SEASON_IDS, SEASONS, seasonAt, seasonCrop, seasonLen, suits, carry, drawable, flipTheme, themeRules, themesOf, themesOn, GROUPS, HOLD, groupOf, isHap, isRempah, PRICE_MAX, PRICE_MIN, RULES, rulesOf, ruleText, sellPrice, chance, coinPrice, COST, costOf, faults, GOODS, gridOf, GIFTS, HAP_POOL, cardCount, hapChance, sizeFor, fogOf, makeOrder, ORDER_LAST, ORDER_SIZE, PLAIN, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total, barren, poorer, richer, shifted, hasSea, type Extra, type SizeId } from "../src/rempah-map.js";
 import { encode, stale } from "../src/snapshot.js";
 import { idleOf } from "../src/rempah-darat.js";
 import { makeOcean, routeCost } from "../src/rempah-laut.js";
@@ -67,7 +67,7 @@ describe("peta", () => {
       expect(new Set(all.map((id) => ruleText(id).name)).size).toBe(all.length);
       for (const x of [...all.map((id) => [id]), all]) {
         const m = rempahMode(size, goal, x), g = GAMES.rempah.create(ids.slice(0, 4), m, 0, seeded(1)) as Rempah;
-        expect([hasMode("rempah", m), readRempah(m).extra, g.extra, g.map.size]).toEqual([true, x, x, size]);
+        expect([hasMode("rempah", m), readRempah(m).extra, g.extra, g.map.size]).toEqual([true, settle(x), settle(x), size]);
         expect(g.goal).toBe(x.includes("tim") ? teamGoal(goal, 2) : goal);
       }
     }
@@ -769,5 +769,62 @@ describe("jalur rempah: tanah, pasar, dan peristiwa pilihan", () => {
       expect(sellPrice([Math.min(PRICE_MAX, k + 1)], 0)).toBeLessThanOrEqual(coinPrice(now, [k]));
       expect(sellPrice([k], 0)).toBeLessThanOrEqual(coinPrice(now, [Math.max(PRICE_MIN, k - 1)]));
     }
+  });
+});
+
+describe("empat musim", () => {
+  const year = (size: SizeId = "sedang", at = 0, extra: Extra = ["iklim"]) => { const g = new Rempah(ids.slice(0, 3), 99, 0, seeded(8), size, extra); g["yearAt"] = at; while (!g.round) g.bot(g.actors[0]); return g; };
+  it("urutannya tetap, lamanya ikut ukuran peta, dan musim pertamanya diacak", () => {
+    expect([1, 3, 4, 7, 10, 13].map((r) => seasonAt(0, r, "sedang").id)).toEqual(["semi", "semi", "panas", "gugur", "salju", "semi"]);
+    expect([1, 4, 5].map((r) => seasonAt(3, r, "besar"))).toEqual([{ id: "salju", next: "semi", left: 4 }, { id: "salju", next: "semi", left: 1 }, { id: "semi", next: "panas", left: 4 }]);
+    expect(new Set(Array.from({ length: 30 }, (_, i) => new Rempah(["a", "b"], 10, 0, seeded(i), "sedang", ["iklim"]).view("a").season!.id)).size).toBe(4);
+    expect(start().view("a").season).toBeNull();
+  });
+  it("tiap barang punya satu musim dobel dan satu musim mati", () => {
+    for (const g of GOODS.keys()) { const all = SEASON_IDS.map((id) => seasonCrop(id, g)); expect([all.filter((n) => n === 2).length, all.filter((n) => n === 0).length]).toEqual([1, 1]); }
+  });
+  it("peristiwa panen tidak pernah menyala bersama musim, di lobby maupun di ronde", () => {
+    for (const size of SIZE_IDS) {
+      const { extra } = readRempah(rempahMode(size, SIZES[size].goals[0], rulesOf(size)));
+      expect(extra).toContain("iklim"); expect(extra.filter((id) => SEASON_CLASH.includes(id as never))).toEqual([]);
+      // Walau dipaksa menyala semua
+      const g = year(size, 1, rulesOf(size).filter((x) => x !== "tim")), len = seasonLen(size); let seen = 0;
+      for (let round = 0; round < len * 5 && !g.winner;) {
+        g.bot(g.actors[0]); if (g.round === round) continue; round = g.round;
+        const v = g.view("a"), s = v.season!;
+        if (s.left !== 2) expect(v.now).toBeNull();
+        if (v.now) { seen++; expect(suits(v.now.id, s.id)).toBe(true); }
+      }
+      expect(seen).toBeGreaterThan(1);
+    }
+    // Tema yang isinya digantikan tetap menyala, dan isinya kembali kalau musimnya dimatikan
+    const both = flipTheme("sedang", flipTheme("sedang", [], "paceklik"), "musiman");
+    expect(themesOn("sedang", both)).toEqual(expect.arrayContaining(["musiman", "paceklik"])); expect(both).not.toContain("kemarau");
+    expect(flipTheme("sedang", both, "musiman").sort()).toEqual([...themeRules("paceklik", "sedang")].sort());
+  });
+  it("Panen Akbar: petak barang jaya panen tanpa dadu dan tidak ikut dobel; yang tidak kebagian dapat koin", () => {
+    for (const at of [0, 1, 2, 3]) {
+      const g = year("sedang", at); g.round = 3; g.pirate = -1; for (const p of g.players) { p.goods = [0, 0, 0, 0, 0]; p.coins = 0; }
+      const { double } = SEASONS[g.view("a").season!.id], want = g.players.map((_, p) => GOODS.map((_, good) => [...g.towns].reduce((a, [v, t]) => a + (t.p === p && double.includes(good) ? GRID.verts[v].cells.filter((c) => g.map.good[c] === good).length * (t.big ? 2 : 1) : 0), 0)));
+      g["dawn"]([]);
+      expect(g.players.map((p) => p.goods)).toEqual(want); expect(g.players.map((p) => p.coins)).toEqual(want.map((x) => (total(x) ? 0 : 2)));
+      // Tikus dan perompak tetap menghentikan petaknya
+      const farm = g.map.good.findIndex((x, c) => double.includes(x) && GRID.cells[c].verts.some((v) => g.towns.has(v)));
+      if (farm >= 0) { const ev: GameEvent[] = []; g.pirate = farm; g["turnSeason"](ev); expect(ev.flatMap((e) => (e.t === "yield" ? e.got : [])).some((x) => x.tile === farm)).toBe(false); }
+    }
+  });
+  it("akibat tiap musim: harga, pasar, perompak, dan koin", () => {
+    expect([costOf("kampung", null, "semi"), costOf("jalur", null, "salju"), costOf("jalur", null, "gugur")]).toEqual([[1, 0, 2, 0, 0], [1, 0, 0, 0, 0], COST.jalur]);
+    const m = makeMap(seeded(2), "besar"), edges = gridOf("besar").edges.map((_, e) => e), wet = (e: number) => gridOf("besar").edges[e].cells.every((c) => m.island[c] < 0), sea = edges.find(wet)!, land = edges.find((e) => !wet(e))!;
+    expect([routeCost(m, null, null, sea, "panas"), routeCost(m, null, null, land, "panas"), routeCost(m, null, null, sea, "salju"), routeCost(m, null, null, land, "salju")]).toEqual([[1, 0, 0, 0, 0], COST.jalur, COST.jalur, [1, 0, 0, 0, 0]]);
+    expect(year("sedang", 1).rate(0, 1)).toBe(2);
+    for (const [at, n] of [[2, 2], [0, 1]]) {
+      const g = main(year("sedang", at)), p = g.cur, foe = (p + 1) % 3; for (const x of g.players) x.goods = [0, 0, 0, 0, 0]; g.players[foe].goods = [5, 0, 0, 0, 0];
+      const v = [...g.towns].find(([, t]) => t.p === foe)![0], tile = GRID.verts[v].cells.find((c) => g.map.good[c] >= 0 && c !== g.pirate)!;
+      g.phase = "pirate"; g.act(g.turn, { t: "pirate", tile, from: g.players[foe].id }); expect(total(g.players[p].goods)).toBe(n);
+    }
+  });
+  it("ronde yang disimpan sebelum ada musim tetap jalan tanpa musim", () => {
+    const g = start(); delete (g as any).yearAt; g.mend(); expect(g.view("a").season).toBeNull();
   });
 });

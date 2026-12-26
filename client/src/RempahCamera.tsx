@@ -28,7 +28,7 @@ export function viewOf(map: RempahMap): Box {
 }
 
 /** `spots`: tempat yang sedang bisa dipilih, null kalau tidak sedang memilih. `stay`: jangan mundur ke seluruh peta walau tidak sedang memilih */
-export function Camera({ view, spots, stay, over, zoom: { touch: TOUCH_U, near: NEAR_U, max: MAX_U, pad = 0 } = HEX, children }: { view: Box; zoom?: Zoom; spots: XY[] | null; stay: boolean; over?: ReactNode; children: (u: number) => ReactNode }) {
+export function Camera({ view, spots, stay, over, head = 0, zoom: { touch: TOUCH_U, near: NEAR_U, max: MAX_U, pad = 0 } = HEX, children }: { view: Box; zoom?: Zoom; spots: XY[] | null; stay: boolean; over?: ReactNode; /** Tinggi penanda di pojok atas: selama ada tempat, papannya turun supaya tidak tertutup */ head?: number; children: (u: number) => ReactNode }) {
   const stage = useRef<HTMLDivElement>(null), el = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 }), [cam, setCam] = useState<Cam | null>(null);
   /** Yang sedang terlihat; selama jari bergerak ini mendahului `cam` */
@@ -52,11 +52,12 @@ export function Camera({ view, spots, stay, over, zoom: { touch: TOUCH_U, near: 
     const u = Math.min(Math.max(c.u, home.u), Math.max(MAX_U, home.u));
     // Setelah diperbesar, petak ujung boleh digeser sampai dekat tengah layar. Ruangnya tumbuh pelan-pelan supaya tidak melompat saat dicubit
     const room = 0.62 * Math.min(1, (u / home.u - 1) * 3);
-    const keep = (v: number, start: number, len: number, half: number) => {
-      const mid = start + len / 2, slack = Math.max(0, len / 2 - half) + half * room;
+    const keep = (v: number, start: number, len: number, half: number, down = 0) => {
+      const mid = start + len / 2 - down, slack = Math.max(0, len / 2 - half) + half * room;
       return Math.min(Math.max(v, mid - slack), mid + slack);
     };
-    return { u, cx: keep(c.cx, view.x, view.w, size.w / 2 / u), cy: keep(c.cy, view.y, view.h, size.h / 2 / u) };
+    const spare = Math.max(0, (size.h - view.h * u) / 2), down = Math.min(spare, Math.max(0, head - spare)) / u;
+    return { u, cx: keep(c.cx, view.x, view.w, size.w / 2 / u), cy: keep(c.cy, view.y, view.h, size.h / 2 / u, down) };
   };
   /** Letak bidang yang digambar pada ukuran `drawn` supaya terlihat seperti kamera c */
   const css = (c: Cam, drawn: number) => `translate(${size.w / 2 - (c.cx - view.x) * c.u}px, ${size.h / 2 - (c.cy - view.y) * c.u}px) scale(${c.u / drawn})`;
@@ -72,7 +73,7 @@ export function Camera({ view, spots, stay, over, zoom: { touch: TOUCH_U, near: 
     ro.observe(stage.current!);
     return () => ro.disconnect();
   }, []);
-  useLayoutEffect(() => { if (size.w && size.h) go(cam && cam.u > home.u * 1.02 ? cam : home, false); }, [size.w, size.h, view]);
+  useLayoutEffect(() => { if (size.w && size.h) go(cam && cam.u > home.u * 1.02 ? cam : home, false); }, [size.w, size.h, view, head]);
   useLayoutEffect(() => {
     if (!cam || !el.current) return;
     glide.current?.cancel();
@@ -132,7 +133,7 @@ export function Camera({ view, spots, stay, over, zoom: { touch: TOUCH_U, near: 
     setCam({ ...live.current });
   };
   const click = (e: MouseEvent) => {
-    if ((e.target as Element).closest(".rp-zoom")) return;
+    if ((e.target as Element).closest(".rp-zoom, .rp-musim")) return;
     // Habis digeser atau dicubit, sentuhannya bukan pilihan. Papan yang masih kecil didekatkan dulu
     if (moved.current) { e.stopPropagation(); moved.current = false; return; }
     if (!e.detail || !cam || cam.u >= TOUCH_U) return;

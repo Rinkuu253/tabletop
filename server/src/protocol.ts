@@ -15,7 +15,7 @@ import type { GoodsId, PasarAct, PasarCard, Stall } from "./pasar-cards.js";
 import type { SchoolId } from "./duel-cards.js";
 import type { Perk, Pile } from "./permata-cards.js";
 import type { Bekal } from "./bohong-cards.js";
-import type { CardId, Extra, Goods, Hap, QuestId, RempahMap } from "./rempah-map.js";
+import type { CardId, Extra, Goods, Hap, QuestId, RempahMap, Season } from "./rempah-map.js";
 import type { Ocean } from "./rempah-laut.js";
 import type { Land } from "./rempah-darat.js";
 import type { SurakartaMove } from "./surakarta-board.js";
@@ -638,6 +638,8 @@ export interface RempahView extends BaseView {
   /** Isi laut kalau Laut hidup atau Laut ganas menyala. hit = kamu bisa memukul gurita sekarang */
   /** Petak yang sekarang tidak menghasilkan: kejadian, abu gunung, atau tikus */
   dry: number[];
+  /** Empat musim, null kalau tidak menyala */
+  season: Season | null;
   /** Tanah hidup */
   land: Omit<Land, "idle"> | null;
   /** Demam rempah: barangnya, sisa putarannya, dan yang sudah dijual tiap pemain */

@@ -1,4 +1,6 @@
 // Peta Jalur Rempah: kisi segi enam tiap ukuran, dan pengacak pulau, barang, angka, serta pelabuhannya. Dipakai server dan client.
+import { SEASON_CLASH, seasonCost, type SeasonId } from "./rempah-musim.js";
+export * from "./rempah-musim.js";
 import type { Rng } from "./game.js";
 
 const W = Math.sqrt(3);
@@ -293,8 +295,6 @@ export const cardCount = (c: CardId, size: SizeId, on: Extra, decks = SIZES[size
 export type HapId = "musim" | "kemarau" | "badai" | "pasar" | "gotong" | "patroli" | "saudagar" | "rezeki" | "hujan" | "festival" | "obral" | "putar" | "atas" | "bawah" | "wereng" | "lelah" | "pupuk" | "sengketa" | "musyawarah" | "lelang" | "rotasi";
 /** good hanya dipakai musim dan kemarau; selain itu -1 */
 export interface Hap { id: HapId; good: number }
-/** Peristiwa berlaku satu putaran penuh tiap sekian putaran, dan diumumkan satu putaran sebelumnya */
-export const HAP_EVERY = 3;
 export const HAPS: Record<HapId, { rarity: Rarity; name: (good: string) => string; about: (good: string) => string }> = {
   musim: { rarity: "sering", name: (g) => `Musim ${g}`, about: (g) => `Semua panen ${g} jadi dua kali lipat.` },
   kemarau: { rarity: "jarang", name: (g) => `${g[0].toUpperCase()}${g.slice(1)} gagal panen`, about: (g) => `Petak ${g} tidak menghasilkan apa-apa.` },
@@ -350,7 +350,7 @@ export const richer = (n: number) => (n === 6 || n === 8 ? n : n < 7 ? n + 1 : n
 export const poorer = (n: number) => (n === 2 || n === 12 ? n : n < 7 ? n - 1 : n + 1);
 /** Angka baru semua petak setelah kejadian yang menggeser angka */
 export const shifted = (id: HapId, n: number) => (id === "putar" ? { 6: 5, 5: 6, 8: 9, 9: 8 }[n] ?? n : id === "atas" && n > 7 ? (n === 8 ? 10 : n - 1) : id === "bawah" && n > 0 && n < 7 ? (n === 6 ? 4 : n + 1) : n);
-export const costOf = (what: Build, now: Hap | null): Goods => (what === "jalur" && now?.id === "gotong" ? [1, 0, 0, 0, 0] : what === "kartu" && now?.id === "obral" ? [0, 0, 0, 1, 1] : COST[what]);
+export const costOf = (what: Build, now: Hap | null, season: SeasonId | null = null): Goods => seasonCost(season, what) ?? (what === "jalur" && now?.id === "gotong" ? [1, 0, 0, 0, 0] : what === "kartu" && now?.id === "obral" ? [0, 0, 0, 1, 1] : COST[what]);
 /** Pasar hidup: harga tiap barang dalam koin, dan dompetnya lebih besar */
 export const PRICE_MIN = 1, PRICE_MAX = 6, PURSE = 10;
 /** Harga beli satu barang dalam koin. Tanpa Pasar hidup semuanya sama */
@@ -365,6 +365,7 @@ export const RULES = {
   tim: { group: "main", name: "Main tim", about: `2 lawan 2, atau 3 lawan 3 kalau berenam. Poin digabung, dan tiap giliran boleh mengirim sampai ${SEND_MAX} barang ke teman.` },
   misi: { group: "main", name: "Misi rahasia", about: "Tiap pemain dapat satu misi berbeda yang dirahasiakan. Yang menuntaskannya dapat 2 poin." },
   pesanan: { group: "main", name: "Pesanan raja", about: "Ada satu pesanan barang untuk semua orang. Yang duluan menyetor dapat 1 poin." },
+  iklim: { group: "main", name: "Empat musim", about: "Semi, panas, gugur, salju. Tiap musim ada barang yang panennya dobel dan ada yang mati, lalu ditutup Panen Akbar: semua petak barang jayanya panen tanpa dadu. Menggantikan peristiwa yang mengatur panen, jadi tidak pernah bertabrakan." },
   kabut: { group: "main", name: "Kabut", about: "Petak luar tertutup kabut sampai ada jalur yang sampai ke sana. Yang menyingkapnya dapat 1 barang dari petak itu." },
   capek: { group: "tanah", name: "Petak capek", about: "Petak yang sering panen turun angkanya, yang lama tidak keluar pulih lagi." },
   gunung: { group: "tanah", name: "Gunung meletus", about: "Gunung berasap dulu satu putaran, lalu meletus. Petak di sekitarnya gagal panen, setelah itu angkanya naik." },
@@ -400,8 +401,10 @@ export const rulesOf = (size: SizeId): Extra => [
   ...(Object.keys(CARDS) as CardId[]).filter((c) => CARDS[c].more && (!CARDS[c].sizes || CARDS[c].sizes!.includes(size))),
   ...HAP_POOL[size],
 ];
+/** Empat musim menggantikan peristiwa yang mengatur panen: yang bentrok tidak ikut menyala */
+export const settle = (x: Extra): Extra => (x.includes("iklim") ? x.filter((id) => !SEASON_CLASH.includes(id as HapId)) : x);
 /** Mode di lobby: ukuran, target poin, lalu nama aturan yang menyala: "sedang-10", "besar-14-misi.gunung.putar" */
-export function rempahMode(size: SizeId, goal: number, x: Extra = PLAIN) { const on = rulesOf(size).filter((id) => x.includes(id)); return `${size}-${goal}${on.length ? `-${on.join(".")}` : ""}`; }
+export function rempahMode(size: SizeId, goal: number, x: Extra = PLAIN) { const on = settle(rulesOf(size).filter((id) => x.includes(id))); return `${size}-${goal}${on.length ? `-${on.join(".")}` : ""}`; }
 /** Mode normal semua ukuran dan target; yang pertama jadi bawaan */
 export const REMPAH_MODES = [...SIZE_IDS].sort((a, b) => Number(b === "sedang") - Number(a === "sedang")).flatMap((s) => [...SIZES[s].goals, ...SIZES[s].long].map((g) => rempahMode(s, g)));
 /** Sebelum aturannya dipisah satu-satu, mode ditulis dengan huruf dan satu huruf berisi beberapa aturan. Meja lama masih memakainya */
@@ -423,14 +426,14 @@ export function isRempah(mode: string) {
 }
 export function readRempah(mode: string): { size: SizeId; goal: number; extra: Extra } {
   const [size, goal, keys = ""] = (isRempah(mode) ? mode : REMPAH_MODES[0]).split("-") as [SizeId, string, string?];
-  return { size, goal: Number(goal), extra: /^[pmtkrslg]*$/.test(keys) ? fromOld(keys, size) : (kept(keys.split(".")) as Extra) };
+  return { size, goal: Number(goal), extra: /^[pmtkrslg]*$/.test(keys) ? fromOld(keys, size) : settle(kept(keys.split(".")) as Extra) };
 }
 
 // ---------- tema ----------
 
 /** Tema: gabungan aturan siap pakai. Beberapa tema boleh menyala bersama, dan isinya tetap bisa diubah satu-satu. Yang tidak ada di ukuran petanya dilewati */
 export const THEMES = {
-  musiman: { name: "Musiman", about: "Musim berganti terus. Angka petak ikut bergeser, jadi petak bagus hari ini belum tentu bagus besok.", has: ["musim", "kemarau", "hujan", "festival", "putar", "atas", "bawah", "rotasi"] },
+  musiman: { name: "Musiman", about: "Empat musim berganti dan angka petak ikut bergeser, jadi petak bagus hari ini belum tentu bagus besok.", has: ["iklim", "putar", "atas", "bawah", "rotasi"] },
   gunung: { name: "Gunung Berapi", about: "Gunung meletus dan tanah bisa capek, tapi abunya menyuburkan petak di sekitarnya.", has: ["capek", "gunung", "lelah", "hujan", "kemarau", "putar", "pupuk"] },
   paceklik: { name: "Paceklik", about: "Panen sering gagal dan hama di mana-mana. Barang jadi mahal, simpan baik-baik.", has: ["capek", "tikus", "kemarau", "wereng"] },
   pasar: { name: "Pasar Ramai", about: "Harga naik turun dan semua orang jualan. Cocok buat yang suka dagang.", has: ["pesanan", "harga", "demam", "saudagar", "obral"] },
@@ -445,16 +448,17 @@ export const themeRules = (id: ThemeId, size: SizeId): Extra => { const has: rea
 /** Bajak Laut butuh laut */
 export const themesOf = (size: SizeId) => (Object.keys(THEMES) as ThemeId[]).filter((id) => id !== "bajak" || hasSea(size));
 /** Tema yang menyala: semua isinya menyala */
-export const themesOn = (size: SizeId, x: Extra) => themesOf(size).filter((id) => themeRules(id, size).every((r) => x.includes(r)));
+export const themesOn = (size: SizeId, x: Extra) => themesOf(size).filter((id) => themeRules(id, size).every((r) => x.includes(r) || !settle([...x, r]).includes(r)));
 /** Menyalakan atau mematikan satu tema. Isi yang juga dipakai tema lain yang menyala tidak ikut mati */
 export function flipTheme(size: SizeId, x: Extra, id: ThemeId): Extra {
   const on = themesOn(size, x), mine = themeRules(id, size);
-  if (!on.includes(id)) return [...new Set([...x, ...mine])];
+  if (!on.includes(id)) return settle([...new Set([...x, ...mine])]);
   const keep = on.filter((o) => o !== id).flatMap((o) => themeRules(o, size));
-  return x.filter((r) => !mine.includes(r) || keep.includes(r));
+  // Isi tema lain yang tadinya digantikan musim ikut kembali
+  return settle([...new Set([...x.filter((r) => !mine.includes(r)), ...keep])]);
 }
 /** Aturan yang terbawa saat ukuran petanya diganti: tema yang menyala dilengkapi dengan isinya di ukuran baru */
-export const carry = (from: SizeId, to: SizeId, x: Extra): Extra => { const all = [...x, ...themesOn(from, x).flatMap((id) => themeRules(id, to))]; return rulesOf(to).filter((r) => all.includes(r)); };
+export const carry = (from: SizeId, to: SizeId, x: Extra): Extra => { const all = [...x, ...themesOn(from, x).flatMap((id) => themeRules(id, to))]; return settle(rulesOf(to).filter((r) => all.includes(r))); };
 
 // ---------- misi rahasia ----------
 

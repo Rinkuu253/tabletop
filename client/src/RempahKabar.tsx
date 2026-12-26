@@ -1,8 +1,9 @@
 // Peristiwa dan misi rahasia Jalur Rempah: gambarnya, bilah di atas papan, lembar penjelasan, dan pengumumannya.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { RempahView, RoomView } from "../../server/src/protocol";
-import { CARDS, GOODS, HAP_EVERY, HAPS, ORDER_LAST, RARITY, RULES, isHap, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type RuleId, type ThemeId, type CardId, type HapId, type QuestId } from "../../server/src/rempah-map";
+import { CARDS, GOODS, HAP_EVERY, hapWait, HAPS, seasonLen, SEASONS, ORDER_LAST, RARITY, RULES, isHap, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type RuleId, type ThemeId, type CardId, type HapId, type QuestId } from "../../server/src/rempah-map";
 import { KRAKEN_POINTS } from "../../server/src/rempah-laut";
+import { SeasonPic, seasonNews, YEAR_ART } from "./RempahMusim";
 import { Modal } from "./Modal";
 import { act } from "./net";
 import { FogTile, GoodIcon, Pile } from "./rempahart";
@@ -81,6 +82,7 @@ const RULE_ART: Record<keyof typeof RULES, { tint: string; art: ReactNode }> = {
   tim: { tint: "#d5efdc", art: <><Head x={13} c="#2f6fd0" /><Head x={35} c="#2f6fd0" /><path d="M18 33h12" fill="none" {...INK} strokeWidth="6.500" /><path d="M18 33h12" fill="none" stroke="#f0b98c" strokeWidth="3.600" strokeLinecap="round" /><path d="M24 4l1.800 3.800 4.200.500-3.100 2.800.900 4.100-3.800-2.100-3.800 2.100.900-4.100L18 8.300l4.200-.5z" fill="#ffd34d" {...INK} strokeWidth="1.400" /></> },
   misi: { tint: "#fbe6bd", art: <><path d="M12 8h26v28c0 4-2 6-5 6H12z" fill="#fff3d0" {...INK} /><path d="M12 42c-4 0-6-2-6-6h22c0 4 2 6 5 6zM12 8c-3 0-5 2-5 5h5" fill="#e6cf97" {...INK} /><path d="M18 16h13M18 22h13" fill="none" {...INK} /><circle cx="36" cy="33" r="7" fill="#d9412f" {...INK} /><path d="M33 33l2.200 2.200L39 31" fill="none" {...INK} stroke="#fff" strokeWidth="2.400" /></> },
   pesanan: { tint: "#f6dfe0", art: ROYAL },
+  iklim: { tint: "#fff1c9", art: YEAR_ART },
   kabut: { tint: "#cfe0e8", art: <g transform="translate(24 24) scale(21)" strokeWidth=".08"><FogTile x={0} y={0} /></g> },
   capek: { tint: "#f6dcc4", art: LAND_ART.capek },
   gunung: { tint: "#f6dcc4", art: LAND_ART.gunung },
@@ -101,7 +103,7 @@ export const ruleArt = (id: RuleId): { tint: string; art: ReactNode } => (id in 
 const scene = (back: ReactNode, a: ReactNode, b?: ReactNode) => <><g transform="translate(-1 -3) scale(.86)">{back}</g><g transform="translate(24 23) scale(.54)">{a}</g>{b && <g transform="translate(-4 25) scale(.48)">{b}</g>}</>;
 const art = (id: RuleId) => ruleArt(id).art;
 export const themeArt = (id: ThemeId): { tint: string; art: ReactNode } => ({
-  musiman: { tint: "#ffe9a8", art: scene(art("musim"), art("hujan"), art("putar")) },
+  musiman: { tint: "#ffe9a8", art: scene(art("iklim"), art("putar")) },
   gunung: { tint: "#ffc9b0", art: scene(art("gunung"), art("pupuk")) },
   paceklik: { tint: "#e8d3b0", art: scene(art("kemarau"), art("tikus")) },
   pasar: { tint: "#e6def8", art: scene(art("harga"), art("pesanan")) },
@@ -111,7 +113,6 @@ export const themeArt = (id: ThemeId): { tint: string; art: ReactNode } => ({
   kabar: { tint: "#f8d8ee", art: scene(art("gratis"), art("harta")) },
 })[id];
 
-const wait = (round: number) => HAP_EVERY - 1 - (round % HAP_EVERY);
 /** Keterangan demam rempah: siapa yang memimpin */
 export function Fever({ view, game }: { view: RoomView; game: RempahView }) {
   const { hot, left, sold } = game.fair!, me = game.players.findIndex((p) => p.id === view.you), top = Math.max(...sold), lead = game.players.filter((_, i) => sold[i] === top);
@@ -126,7 +127,7 @@ export function KabarBar({ game, onOpen }: { game: RempahView; onOpen: () => voi
   if (!count) return null;
   return (
     <button type="button" className={`rp-kabar ${count > 3 ? "tri rp-four" : count > 2 ? "tri" : ""}`} onClick={onOpen} aria-label="Peristiwa, pesanan, dan misi">
-      {haps && <span className={now ? "hap-now" : next ? "next" : ""}>{hap && <Pic hap={hap.id} />}<span>{hap ? <><small>{now ? "Putaran ini" : "Putaran depan"}</small><b>{hapName(hap)}</b></> : <><small>Peristiwa</small><b>{game.round ? `${wait(game.round) + 1} putaran lagi` : "Belum mulai"}</b></>}</span></span>}
+      {haps && <span className={now ? "hap-now" : next ? "next" : ""}>{hap && <Pic hap={hap.id} />}<span>{hap ? <><small>{now ? "Putaran ini" : "Putaran depan"}</small><b>{hapName(hap)}</b></> : <><small>Peristiwa</small><b>{game.round ? `${hapWait(game.round, game.season, game.map.size)} putaran lagi` : "Belum mulai"}</b></>}</span></span>}
       {orders && <span className={order?.can ? "ready" : ""}><Royal /><span><small>{order ? `Pesanan (${order.left})` : "Pesanan raja"}</small>{order ? <b className="want">{order.want.map((n, g) => n > 0 && <i key={g}>{n}<GoodIcon g={g} /></i>)}</b> : <b>Putaran depan</b>}</span></span>}
       {game.fair && <span><LandPic id="demam" /><span><small>Demam ({game.fair.left})</small><b className="want"><i><GoodIcon g={game.fair.hot} />{GOODS[game.fair.hot]}</i></b></span></span>}
       {quest && <span className={quest.done ? "done" : ""}><Pic quest={quest.id} /><span><small>Misimu {quest.done ? "tuntas" : `${Math.min(quest.have, quest.n)}/${quest.n}`}</small><b>{QUESTS[quest.id].name}</b></span></span>}
@@ -151,7 +152,7 @@ export function KabarSheet({ view, game, onClose }: { view: RoomView; game: Remp
       </ul>
       {game.order?.can && <button className="btn primary" onClick={() => { act({ t: "order" }); onClose(); }}>Setor sekarang, dapat 1 poin</button>}
       {orders && <p className="muted">Setor pesanan di giliranmu, setelah lempar dadu. Pesanan baru datang di awal putaran, paling lama bertahan {ORDER_LAST} putaran.</p>}
-      {events && <p className="muted">Peristiwa baru berlaku tiap {HAP_EVERY} putaran, selama satu putaran penuh, dan diumumkan satu putaran sebelumnya.</p>}
+      {events && <p className="muted">Peristiwa baru berlaku tiap {game.season ? seasonLen(game.map.size) : HAP_EVERY} putaran, selama satu putaran penuh, dan diumumkan satu putaran sebelumnya.</p>}
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>
   );
@@ -161,6 +162,7 @@ export function KabarSheet({ view, game, onClose }: { view: RoomView; game: Remp
 export function KabarSplash({ view, game, busy, close }: { view: RoomView; game: RempahView; busy: boolean; close: { p: string; left: number; seat: number }[] }) {
   const [list, setList] = useState<{ key: string; pic: ReactNode; tag: string; title: string; about: string; seat?: number; rare?: string }[]>([]);
   const all = [
+    ...(game.season && game.round ? [{ key: `musim${game.round + game.season.left}`, pic: <SeasonPic id={game.season.id} />, tag: "Musim berganti", title: `Musim ${SEASONS[game.season.id].name.toLowerCase()}`, about: seasonNews(game.season.id, game.map.size) }, ...(game.season.left === 1 ? [{ key: `akbar${game.round}`, pic: <SeasonPic id={game.season.id} />, tag: `Penutup musim ${SEASONS[game.season.id].name.toLowerCase()}`, title: "Panen Akbar!", about: `Semua petak ${SEASONS[game.season.id].double.map((g) => GOODS[g].toLowerCase()).join(" dan ")} panen tanpa dadu. Putaran depan musim ${SEASONS[game.season.next].name.toLowerCase()}.` }] : [])] : []),
     ...(game.next ? [{ key: `next${game.round}`, pic: <Pic hap={game.next.id} />, tag: `Putaran depan, ${RARITY[HAPS[game.next.id].rarity].name.toLowerCase()}`, title: hapName(game.next), about: hapAbout(game.next) }] : []),
     ...(game.now ? [{ key: `now${game.round}`, pic: <Pic hap={game.now.id} />, tag: "Mulai sekarang", title: hapName(game.now), about: hapAbout(game.now) }] : []),
     ...(game.order ? [{ key: `order${game.round - ORDER_LAST + game.order.left}`, pic: <Royal />, tag: "Pesanan raja", title: "Rebutan 1 poin", about: `${game.order.want.flatMap((n, g) => (n ? [`${n} ${GOODS[g].toLowerCase()}`] : [])).join(" dan ")}. Yang duluan menyetor yang dapat.` }] : []),

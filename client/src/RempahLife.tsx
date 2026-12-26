@@ -4,7 +4,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties 
 import type { RempahView } from "../../server/src/protocol";
 import { gridOf, type RempahMap } from "../../server/src/rempah-map";
 import { Die } from "./Die";
-import { calm } from "./parts";
+import { still } from "./still";
 import { viewOf, type Box, type XY } from "./RempahCamera";
 import { Homes } from "./RempahGrow";
 import { LandLife } from "./RempahDarat";
@@ -87,14 +87,14 @@ function Trader({ view, path, seat, u, asleep, second = false }: { view: Box; pa
       t += EDGE_MS + (i === n - 1 || i === 2 * n - 1 ? REST_MS : 0);
     });
     for (const k of [move, turn, sail, roll]) k.push({ ...k.at(-1)!, offset: 1 });
-    const opt = { duration: total, iterations: calm() ? 1 : Infinity, iterationStart: second ? 0.5 : 0 };
+    const opt = { duration: total, iterations: still() ? 1 : Infinity, iterationStart: second ? 0.5 : 0 };
     runs.current = ([[box, move], [face, turn], [boat, sail], [cart, roll]] as const).map(([el, k]) => el.current!.animate(k, opt));
-    if (calm()) runs.current.forEach((r) => { r.pause(); r.currentTime = EDGE_MS / 2; });
+    if (still()) runs.current.forEach((r) => { r.pause(); r.currentTime = EDGE_MS / 2; });
     // Papannya diperbesar di tengah jalan: lanjutkan dari tempat yang sama
     else if (left.current?.key === key) runs.current.forEach((r) => { r.currentTime = left.current!.t; });
     return () => { left.current = { key, t: Number(runs.current[0].currentTime ?? 0) }; runs.current.forEach((r) => r.cancel()); };
   }, [key, u]);
-  useEffect(() => { if (!calm()) runs.current.forEach((r) => (asleep ? r.pause() : r.play())); }, [asleep, key, u]);
+  useEffect(() => { if (!still()) runs.current.forEach((r) => (asleep ? r.pause() : r.play())); }, [asleep, key, u]);
   return (
     <div className="rp-trader" ref={box} style={{ "--pc": `var(--s${seat})`, "--u": `${u}px` } as CSSProperties}><div ref={face}>
       <i ref={boat}><svg viewBox="0 0 40 40"><path className="hull" d="M3 25h34l-6 10H10z" /><path className="sail" d="M19 23V3c10 4 14 12 13 20zM16 23V9C9 12 6 18 7 23z" /></svg></i>
@@ -114,7 +114,7 @@ type Kind = keyof typeof CRITTERS;
 function Critters({ view, map, u, asleep }: { view: Box; map: RempahMap; u: number; asleep: boolean }) {
   const [now, setNow] = useState<{ n: number; kind: Kind; x: number; y: number } | null>(null);
   useEffect(() => {
-    if (asleep || calm()) { setNow(null); return; }
+    if (asleep || still()) { setNow(null); return; }
     const sea = gridOf(map.size).cells.filter((c, i) => map.island[i] < 0 && c.x > view.x && c.x < view.x + view.w && c.y > view.y && c.y < view.y + view.h && map.ports.every((p) => Math.hypot(p.x - c.x, p.y - c.y) > 0.8));
     if (!sea.length) return;
     let t = 0;
@@ -174,7 +174,7 @@ export function Life({ game, u, hit, asleep, seatOf, nameOf }: { game: RempahVie
       <Critters view={view} map={game.map} u={u} asleep={asleep} />
       <Homes view={view} game={game} u={u} seatOf={seatOf} />
       {paths.map(({ p, path }) => path.sea.length > 0 && <Trader key={p} view={view} path={path} seat={seatOf(p)} u={u} asleep={asleep} />)}
-      {!calm() && paths.map(({ p, path }) => path.sea.length > 4 && <Trader key={`2${p}`} view={view} path={path} seat={seatOf(p)} u={u} asleep={asleep} second />)}
+      {!still() && paths.map(({ p, path }) => path.sea.length > 4 && <Trader key={`2${p}`} view={view} path={path} seat={seatOf(p)} u={u} asleep={asleep} second />)}
       <LandLife view={view} game={game} u={u} />
       <SeaLife view={view} game={game} u={u} hit={hit} />
       <Banners view={view} game={game} u={u} seatOf={seatOf} nameOf={nameOf} />

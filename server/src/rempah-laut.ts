@@ -1,7 +1,7 @@
 // Isi laut Jalur Rempah, cuma untuk peta kepulauan: kolam ikan, harta hanyut, arus, badai keliling, dan gurita raksasa. Masing-masing bisa dinyalakan sendiri.
 // Dipakai server dan client, supaya harga jalur di layar selalu sama dengan yang ditagih.
 import type { Rng } from "./game.js";
-import { costOf, gridOf, type Extra, type Goods, type Hap, type RempahMap } from "./rempah-map.js";
+import { costOf, gridOf, type Extra, type Goods, type Hap, type RempahMap, type SeasonId } from "./rempah-map.js";
 
 /** Ikan dari satu kolam yang panen, dan simpanan paling banyak. 1 ikan menahan satu rampasan, atau membuat satu petakmu panen lagi */
 export const FISH = 1, FISH_MAX = 5;
@@ -31,10 +31,11 @@ export const wet = (map: RempahMap, c: number) => map.island[c] < 0;
 export const seaEdge = (map: RempahMap, e: number) => gridOf(map.size).edges[e].cells.every((c) => wet(map, c));
 /** Petak laut yang tertutup badai: pusatnya dan semua laut di sebelahnya */
 export const stormy = (map: RempahMap, sea: Ocean): number[] => (sea.storm < 0 ? [] : [sea.storm, ...gridOf(map.size).cells[sea.storm].near.filter((c) => wet(map, c))]);
-/** Harga satu ruas jalur di sisi ini: di arus cukup 1 kayu, di badai tambah 1 kayu */
-export function routeCost(map: RempahMap, sea: Ocean | null | undefined, now: Hap | null, e: number): Goods {
-  const base = costOf("jalur", now);
-  if (!sea || !seaEdge(map, e)) return base;
+/** Harga satu ruas jalur di sisi ini. Musim salju cuma memurahkan yang di darat, musim panas yang di laut; di arus cukup 1 kayu, di badai tambah 1 kayu */
+export function routeCost(map: RempahMap, sea: Ocean | null | undefined, now: Hap | null, e: number, season: SeasonId | null = null): Goods {
+  if (!seaEdge(map, e)) return costOf("jalur", now, season);
+  const base: Goods = season === "panas" ? [1, 0, 0, 0, 0] : costOf("jalur", now);
+  if (!sea) return base;
   const { cells } = gridOf(map.size).edges[e], storm = stormy(map, sea);
   if (cells.some((c) => storm.includes(c))) return base.map((n, g) => n + Number(g === 0));
   return cells.some((c) => sea.flow.includes(c)) ? [1, 0, 0, 0, 0] : base;
