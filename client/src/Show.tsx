@@ -26,6 +26,7 @@ const LOUD: [RegExp, string, string][] = [
   [/ dapat (?:1[2-9]|[2-9]\d) dari (?:kampung|jalan|balai)/, "Panen!", "gold"], [/ memotong dengan truf/, "Motong!", "red"], [/ pas menebak$/, "Pas!", "green"], [/ MENUTUP ronde/, "Tutup!", "red"], [/ 41 pas!/, "41!", "gold"],
   [/ membuka bom/, "Bom!", "red"], [/ menjinakkan bom/, "Jinak!", "green"], [/ meledak!/, "Duar!", "red"], [/ meretur kartu/, "Retur!", "violet"], [/ oper shift,/, "Oper shift!", "gold"],
   [/ bilang OGAH /, "Ogah!", "violet"], [/ melengkapi lapak/, "Lengkap!", "gold"], [/ memborong lapak /, "Diborong!", "red"], [/ bikin pasar ramai/, "Pasar ramai!", "gold"],
+  [/ harta hanyut: mutiara/, "Mutiara!", "gold"], [/ menemukan harta hanyut/, "Harta!", "gold"], [/^Gurita raksasa muncul/, "Gurita!", "red"], [/ menumbangkan gurita/, "Tumbang!", "gold"],
   [/ memenuhi pesanan/, "Pesanan!", "gold"],
   [/ memotong siasat /, "Potong!", "red"], [/ menahan serangan /, "Tahan!", "blue"], [/ menembus tangkisan /, "Tembus!", "violet"],
   [/ merebut pesanan kilat/, "Kilat!", "gold"], [/^Peluit terakhir/, "Peluit terakhir!", "red"],
@@ -71,7 +72,7 @@ const soundOf = (e: GameEvent, view: RoomView): SoundId | undefined => {
   if (e.t === "log" && view.game?.kind === "rempah" && /^(?:Hujan berkah|Badai)!/.test(e.text)) return "splash";
   if (e.t === "log" && view.game?.kind === "rempah" && /^(?:Hama gudang|\S+ gagal panen)!/.test(e.text)) return "bad";
   if (e.t === "log" && view.game?.kind === "rempah" && /^(?:Pasar malam|Festival bandar|Rezeki nomplok|Musim \S+)!/.test(e.text)) return "news";
-  if (e.t === "log") return / bangkrut| pinjam,| diusir | tidak bangun |^Panah| gusur | digigit | kehilangan | rampas /.test(e.text) ? "bad" : / bangun .* di | bangun (?:kampung|bandar)| buka jalur/.test(e.text) ? "build" : / menang \d| ambil \d+$| ambil \d+,/.test(e.text) ? "coin" : / main \d-\d/.test(e.text) ? "card" : LOUD.some(([re]) => re.test(e.text)) ? "shout" : undefined;
+  if (e.t === "log") return / bangkrut| pinjam,| diusir | tidak bangun |^Panah| gusur | digigit | kehilangan | rampas |^Gurita merenggut/.test(e.text) ? "bad" : / bangun .* di | bangun (?:kampung|bandar)| buka jalur/.test(e.text) ? "build" : / menang \d| ambil \d+$| ambil \d+,/.test(e.text) ? "coin" : / main \d-\d/.test(e.text) ? "card" : LOUD.some(([re]) => re.test(e.text)) ? "shout" : undefined;
   if (e.t === "place") return e.take ? "hit" : "step";
   return NOISE[e.t];
 };

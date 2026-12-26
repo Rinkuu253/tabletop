@@ -2,10 +2,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { CARDS, GOODS, HAP_EVERY, HAPS, ORDER_LAST, RARITY, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type CardId, type HapId, type QuestId } from "../../server/src/rempah-map";
+import { KRAKEN_POINTS } from "../../server/src/rempah-laut";
 import { Modal } from "./Modal";
 import { act } from "./net";
 import { FogTile, GoodIcon, Pile } from "./rempahart";
 import { nameIn, useNewEvents } from "./parts";
+import { SEA_ART, SeaPic } from "./RempahLaut";
 import { play } from "./sound";
 
 const INK = { stroke: "#1b1512", strokeWidth: 1.8, strokeLinejoin: "round", strokeLinecap: "round" } as const;
@@ -67,6 +69,8 @@ export const EXTRA_ART = {
   fog: { tint: "#cfe0e8", art: <g transform="translate(24 24) scale(21)" strokeWidth=".08"><FogTile x={0} y={0} /></g> },
   orders: { tint: "#f6dfe0", art: ROYAL },
   cards: { tint: "#e9dffb", art: <><g transform="rotate(-14 17 28)"><rect x="6" y="11" width="21" height="31" rx="4" fill="#bfe0ff" {...INK} /></g><g transform="rotate(9 31 24)"><rect x="19" y="7" width="23" height="34" rx="4" fill="#ffd34d" {...INK} /><path d="M30.500 16v16M22.500 24h16" fill="none" {...INK} strokeWidth="4.500" /></g></> },
+  sea: { tint: "#c9eef2", art: <><g transform="translate(9 -1) scale(.8)">{SEA_ART.harta}</g><g transform="translate(-1 25) scale(.5)">{SEA_ART.ikan}</g><path d="M23 41c4-4 7 4 11 0s7 4 11 0" fill="none" stroke="#1d9ab0" strokeWidth="3.600" strokeLinecap="round" /></> },
+  wild: { tint: "#f3d3dd", art: SEA_ART.gurita },
   quests: { tint: "#fbe6bd", art: <><path d="M12 8h26v28c0 4-2 6-5 6H12z" fill="#fff3d0" {...INK} /><path d="M12 42c-4 0-6-2-6-6h22c0 4 2 6 5 6zM12 8c-3 0-5 2-5 5h5" fill="#e6cf97" {...INK} /><path d="M18 16h13M18 22h13" fill="none" {...INK} /><circle cx="36" cy="33" r="7" fill="#d9412f" {...INK} /><path d="M33 33l2.200 2.200L39 31" fill="none" {...INK} stroke="#fff" strokeWidth="2.400" /></> },
 };
 
@@ -114,6 +118,7 @@ export function KabarSplash({ view, game, busy, close }: { view: RoomView; game:
     ...(game.next ? [{ key: `next${game.round}`, pic: <Pic hap={game.next.id} />, tag: `Putaran depan, ${RARITY[HAPS[game.next.id].rarity].name.toLowerCase()}`, title: hapName(game.next), about: hapAbout(game.next) }] : []),
     ...(game.now ? [{ key: `now${game.round}`, pic: <Pic hap={game.now.id} />, tag: "Mulai sekarang", title: hapName(game.now), about: hapAbout(game.now) }] : []),
     ...(game.order ? [{ key: `order${game.round - ORDER_LAST + game.order.left}`, pic: <Royal />, tag: "Pesanan raja", title: "Rebutan 1 poin", about: `${game.order.want.flatMap((n, g) => (n ? [`${n} ${GOODS[g].toLowerCase()}`] : [])).join(" dan ")}. Yang duluan menyetor yang dapat.` }] : []),
+    ...(game.ocean?.kraken ? [{ key: "gurita", pic: <SeaPic id="gurita" />, tag: "Laut ganas", title: "Gurita raksasa!", about: `Nyawanya ${game.ocean.kraken.max}. Tombak ramai-ramai, yang menumbangkan dapat ${KRAKEN_POINTS} poin.` }] : []),
     ...game.players.flatMap((p, seat) => (p.quest?.done ? [{ key: `quest${p.id}`, pic: <Pic quest={p.quest.id} />, tag: p.id === view.you ? "Misimu tuntas" : `Misi ${nameIn(view, p.id)} tuntas`, title: QUESTS[p.quest.id].name, about: `Dapat ${QUEST_POINTS} poin.`, seat }] : [])),
     ...close.map((c) => { const who = c.p === view.you ? "Kamu" : nameIn(view, c.p); return { key: `near${c.p}`, pic: <Flag />, tag: "Hampir menang", title: game.extra.team ? `${c.seat % 2 === game.players.findIndex((p) => p.id === view.you) % 2 ? "Timmu" : "Tim lawan"} tinggal ${c.left} poin` : `${who} tinggal ${c.left} poin`, about: c.p === view.you ? "Sedikit lagi. Cari poin terakhirmu!" : "Cegat sebelum terlambat: tahan barangnya atau kirim perompak.", seat: c.seat }; }),
   ];

@@ -1,0 +1,86 @@
+// Isi laut Jalur Rempah, cuma untuk peta kepulauan. "Laut hidup": kolam ikan, harta hanyut, arus. "Laut ganas": badai keliling dan gurita raksasa.
+// Dipakai server dan client, supaya harga jalur di layar selalu sama dengan yang ditagih.
+import type { Rng } from "./game.js";
+import { costOf, gridOf, type Goods, type Hap, type RempahMap } from "./rempah-map.js";
+
+/** Kepeng dari satu kolam yang panen */
+export const FISH_COINS = 2;
+/** Gurita datang di putaran ini, dan nyawanya sekian tiap pemain */
+export const KRAKEN_ROUND = 3, KRAKEN_HP = 3;
+/** Satu pukulan ke gurita: harganya, kerusakan terbesarnya, upahnya, dan poin untuk yang menumbangkan */
+export const HARPOON: Goods = [1, 0, 0, 0, 0], HARPOON_MAX = 3, HARPOON_COINS = 2, KRAKEN_POINTS = 2;
+/** Harta hanyut: peluang tiap isinya dari 100. Sisanya kartu kabar */
+export const LOOT_GOODS = 3, LOOT_ODDS = { barang: 50, mutiara: 20 };
+const AMOUNT = { besar: { flow: 6, fish: 5, loot: 4 }, kerajaan: { flow: 8, fish: 7, loot: 6 } };
+const FISH_NUMS = [5, 9, 4, 10, 6, 8, 3];
+
+export interface Ocean {
+  /** Kolam ikan: petak dan angka dadunya */
+  fish: { c: number; n: number }[];
+  /** Petak yang masih ada hartanya */
+  loot: number[];
+  /** Petak arus, berurutan dari hulu ke hilir */
+  flow: number[];
+  /** Pusat badai, -1 = tidak ada */
+  storm: number;
+  kraken: { at: number; hp: number; max: number } | null;
+}
+
+export const wet = (map: RempahMap, c: number) => map.island[c] < 0;
+/** Sisi yang dua-duanya laut. Sisi pantai masih terhitung darat */
+export const seaEdge = (map: RempahMap, e: number) => gridOf(map.size).edges[e].cells.every((c) => wet(map, c));
+/** Petak laut yang tertutup badai: pusatnya dan semua laut di sebelahnya */
+export const stormy = (map: RempahMap, sea: Ocean): number[] => (sea.storm < 0 ? [] : [sea.storm, ...gridOf(map.size).cells[sea.storm].near.filter((c) => wet(map, c))]);
+/** Harga satu ruas jalur di sisi ini: di arus cukup 1 kayu, di badai tambah 1 kayu */
+export function routeCost(map: RempahMap, sea: Ocean | null | undefined, now: Hap | null, e: number): Goods {
+  const base = costOf("jalur", now);
+  if (!sea || !seaEdge(map, e)) return base;
+  const { cells } = gridOf(map.size).edges[e], storm = stormy(map, sea);
+  if (cells.some((c) => storm.includes(c))) return base.map((n, g) => n + Number(g === 0));
+  return cells.some((c) => sea.flow.includes(c)) ? [1, 0, 0, 0, 0] : base;
+}
+/** Kolam ini sedang tidak bisa dijala */
+export const shut = (map: RempahMap, sea: Ocean, c: number) => sea.kraken?.at === c || stormy(map, sea).includes(c);
+
+/** Petak laut di antara pulau-pulau: yang di pojok peta dan yang tertutup papan pelabuhan tidak dipakai */
+export function openSea(map: RempahMap): number[] {
+  const { cells } = gridOf(map.size), land = cells.filter((_, c) => !wet(map, c)), xs = land.map((c) => c.x), ys = land.map((c) => c.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  return cells.flatMap((c, i) => (wet(map, i) && c.x > x0 - 0.1 && c.x < x1 + 0.1 && c.y > y0 - 0.1 && c.y < y1 + 0.1 && map.ports.every((p) => Math.hypot(p.x - c.x, p.y - c.y) > 0.75) ? [i] : []));
+}
+
+export function makeOcean(rng: Rng, map: RempahMap, alive: boolean, wild: boolean): Ocean {
+  const { cells } = gridOf(map.size), all = openSea(map), pick = (xs: number[]) => xs[Math.floor(rng() * xs.length)];
+  const sea: Ocean = { fish: [], loot: [], flow: [], storm: wild ? pick(all) : -1, kraken: null };
+  if (!alive) return sea;
+  const want = AMOUNT[map.size === "kerajaan" ? "kerajaan" : "besar"];
+  // Arus: rangkaian petak laut yang menyambung. Dari beberapa percobaan diambil yang terpanjang
+  for (let k = 0; k < 12 && sea.flow.length < want.flow; k++) {
+    const path = [pick(all)];
+    while (path.length < want.flow) {
+      const next = cells[path.at(-1)!].near.filter((c) => all.includes(c) && !path.includes(c) && cells[c].near.filter((d) => path.includes(d)).length === 1);
+      if (!next.length) break;
+      path.push(pick(next));
+    }
+    if (path.length > sea.flow.length) sea.flow = path;
+  }
+  const land = (c: number) => cells[c].near.filter((d) => !wet(map, d)).length;
+  // Harta agak lepas dari pantai supaya harus dikejar, kolam justru menempel di pantai
+  const left = all.filter((c) => !sea.flow.includes(c)), key = new Map(left.map((c) => [c, rng()]));
+  for (const c of [...left].sort((a, b) => Number(land(a) > 2) - Number(land(b) > 2) || key.get(a)! - key.get(b)!)) if (sea.loot.length < want.loot && sea.loot.every((d) => !cells[c].near.includes(d))) sea.loot.push(c);
+  const nums = [...FISH_NUMS];
+  for (const c of [...left].sort((a, b) => key.get(a)! - key.get(b)!)) if (sea.fish.length < want.fish && land(c) && !sea.loot.includes(c) && sea.fish.every((f) => !cells[c].near.includes(f.c))) sea.fish.push({ c, n: nums.shift()! });
+  return sea;
+}
+
+/** Satu langkah gurita ke petak sasaran terdekat, lewat laut. Jaraknya dihitung dari sasaran */
+export function swim(map: RempahMap, at: number, aims: number[], steps: number): number {
+  const { cells } = gridOf(map.size), far = new Map(aims.map((c) => [c, 0])), queue = [...far.keys()];
+  for (const c of queue) for (const d of cells[c].near) if (wet(map, d) && !far.has(d)) { far.set(d, far.get(c)! + 1); queue.push(d); }
+  for (let k = 0; k < steps; k++) {
+    const next = cells[at].near.filter((d) => wet(map, d) && (far.get(d) ?? 99) < (far.get(at) ?? 99))[0];
+    if (next === undefined) break;
+    at = next;
+  }
+  return at;
+}

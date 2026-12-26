@@ -16,6 +16,7 @@ import type { SchoolId } from "./duel-cards.js";
 import type { Perk, Pile } from "./permata-cards.js";
 import type { Bekal } from "./bohong-cards.js";
 import type { CardId, Extra, Goods, Hap, QuestId, RempahMap } from "./rempah-map.js";
+import type { Ocean } from "./rempah-laut.js";
 import type { SurakartaMove } from "./surakarta-board.js";
 
 export type Color = "cabai" | "kunyit" | "pandan" | "telang"
@@ -115,6 +116,9 @@ export type GameEvent =
   | { t: "scene"; what: "serang" | "sembur" | "pintu" | "monster" | "jebakan" | "peti"; p: string; tile: number; good: boolean; n: number; hurt: number; hp: number; crit: boolean }
   /** Jalur Rempah: hasil panen satu lemparan; dry = yang tidak dapat apa-apa dan menerima 1 kepeng */
   | { t: "yield"; got: { p: string; good: number; n: number; tile: number }[]; dry: string[] }
+  /** Jalur Rempah: kolam ikan yang panen, dan pukulan p ke gurita */
+  | { t: "ikan"; got: { p: string; tile: number; n: number }[] }
+  | { t: "gurita"; p: string; tile: number; hit: number; hp: number }
   /** Catur: satu buah berpindah; take = memakan */
   | { t: "place"; p: string; take: boolean }
   /** Perang Kapal: tembakan p ke laut lawan */
@@ -630,6 +634,8 @@ export interface RempahView extends BaseView {
   fog: number[];
   /** Pesanan raja yang terbuka; left = sisa putaran sebelum diganti */
   order: { want: Goods; left: number; can: boolean } | null;
+  /** Isi laut kalau Laut hidup atau Laut ganas menyala. hit = kamu bisa memukul gurita sekarang */
+  ocean: (Ocean & { hit: boolean }) | null;
   hand: Goods;
   cards: { id: CardId; ready: boolean }[];
   /** Poin dari kartu pusakamu, dan milik teman setim */

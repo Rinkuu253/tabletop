@@ -35,7 +35,7 @@ import { MacananGuide, SurakartaGuide } from "./JawaGuides";
 import { readMacanan } from "../../server/src/macanan";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
 import { BalikGuide, LabirinGuide } from "./DuaGuides";
-import { HAP_EVERY, QUEST_POINTS, readRempah, rempahMode, SEND_MAX, SIZE_IDS, SIZES, teamGoal, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { HAP_EVERY, QUEST_POINTS, hasSea, readRempah, rempahMode, SEND_MAX, SIZE_IDS, SIZES, teamGoal, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { KampungGuide } from "./KampungGuide";
 import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
 import { ARM_ART } from "./kapalart";
@@ -277,6 +277,10 @@ function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
       { id: "fog", name: "Kabut", on: extra.fog, ...EXTRA_ART.fog, about: "Petak luar tertutup kabut sampai ada jalur yang sampai ke sana. Yang menyingkapnya dapat 1 barang dari petak itu." },
       { id: "orders", name: "Pesanan raja", on: extra.orders, ...EXTRA_ART.orders, about: "Ada satu pesanan barang untuk semua orang. Yang duluan menyetor dapat 1 poin." },
       { id: "team", name: "Main tim", on: extra.team, ...EXTRA_ART.team, about: `${SIZES[size].seats > 4 ? "2 lawan 2 atau 3 lawan 3" : "2 lawan 2"}. Poin digabung, dan tiap giliran boleh mengirim sampai ${SEND_MAX} barang ke teman.` },
+      ...(hasSea(size) ? [
+        { id: "sea", name: "Laut hidup", on: extra.sea, ...EXTRA_ART.sea, about: "Laut jadi berisi: kolam ikan yang panen lewat dadu, harta hanyut untuk yang duluan sampai, dan arus yang bikin jalur lebih murah." },
+        { id: "wild", name: "Laut ganas", on: extra.wild, ...EXTRA_ART.wild, about: "Badai yang berpindah tiap putaran bikin jalur lebih mahal, dan gurita raksasa merenggut barang sampai ditumbangkan bersama." },
+      ] : []),
     ]} />
     {extra.team && <Pairs view={view} disabled={disabled} mix />}
   </>;

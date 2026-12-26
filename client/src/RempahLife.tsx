@@ -7,6 +7,7 @@ import { Die } from "./Die";
 import { calm } from "./parts";
 import { viewOf, type Box, type XY } from "./RempahCamera";
 import { Homes } from "./RempahGrow";
+import { SeaLife } from "./RempahLaut";
 
 /** Tanpa sentuhan selama ini, semua gerakan suasana berhenti supaya baterai tidak terbuang */
 const SLEEP_MS = 120_000;
@@ -163,7 +164,7 @@ export const Dice = ({ roll }: { roll: Throw }) => (
   </div>
 );
 
-export function Life({ game, u, asleep, seatOf, nameOf }: { game: RempahView; u: number; asleep: boolean; seatOf: (id: string) => number; nameOf: (id: string) => string }) {
+export function Life({ game, u, hit, asleep, seatOf, nameOf }: { game: RempahView; u: number; /** Pukulan terakhir ke gurita */ hit: { n: number; d: number } | null; asleep: boolean; seatOf: (id: string) => number; nameOf: (id: string) => string }) {
   const view = viewOf(game.map), routes = game.routes.map((r) => `${r.e}${r.p}`).join() + game.towns.map((t) => t.v).join();
   const [paths, setPaths] = useState<{ p: string; path: ReturnType<typeof pathOf> }[]>([]);
   useEffect(() => { setPaths(game.round > 0 ? game.players.map((x) => ({ p: x.id, path: pathOf(game, x.id) })) : []); }, [routes, game.round > 0]);
@@ -173,6 +174,7 @@ export function Life({ game, u, asleep, seatOf, nameOf }: { game: RempahView; u:
       <Homes view={view} game={game} u={u} seatOf={seatOf} />
       {paths.map(({ p, path }) => path.sea.length > 0 && <Trader key={p} view={view} path={path} seat={seatOf(p)} u={u} asleep={asleep} />)}
       {!calm() && paths.map(({ p, path }) => path.sea.length > 4 && <Trader key={`2${p}`} view={view} path={path} seat={seatOf(p)} u={u} asleep={asleep} second />)}
+      <SeaLife view={view} game={game} u={u} hit={hit} />
       <Banners view={view} game={game} u={u} seatOf={seatOf} nameOf={nameOf} />
     </div>
   );

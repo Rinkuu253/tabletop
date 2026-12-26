@@ -61,11 +61,12 @@ export const SIZES: Record<SizeId, Size> = {
 };
 export const SIZE_IDS = Object.keys(SIZES) as SizeId[];
 /** Aturan tambahan yang boleh dinyalakan host */
-export interface Extra { events: boolean; quests: boolean; /** Dua tim, duduk selang-seling */ team: boolean; /** Petak luar tertutup sampai didatangi */ fog: boolean; /** Pesanan raja: rebutan setor barang */ orders: boolean; /** Kartu tambahan (`more` di CARDS) dan kartu gratis (GIFTS) */ cards: boolean }
+export interface Extra { events: boolean; quests: boolean; /** Dua tim, duduk selang-seling */ team: boolean; /** Petak luar tertutup sampai didatangi */ fog: boolean; /** Pesanan raja: rebutan setor barang */ orders: boolean; /** Kartu tambahan (`more` di CARDS) dan kartu gratis (GIFTS) */ cards: boolean; /** Laut hidup dan Laut ganas (rempah-laut.ts), cuma di peta kepulauan */ sea: boolean; wild: boolean }
 /** Mode normal: aturan dasar saja */
-export const PLAIN: Extra = { events: false, quests: false, team: false, fog: false, orders: false, cards: false };
+export const PLAIN: Extra = { events: false, quests: false, team: false, fog: false, orders: false, cards: false, sea: false, wild: false };
 export const isPlain = (x: Extra) => !Object.values(x).some(Boolean);
-/** Target poin gabungan satu tim yang isinya n orang */
+/** Peta kepulauan, jadi ada laut yang bisa dilewati */
+export const hasSea = (size: SizeId) => SIZES[size].shapes[0].isles.length > 1;
 /** Aturan ukuran untuk target ini. Di atas target biasa, buah dan batas putarannya diperbanyak sebanding, supaya targetnya bisa dicapai */
 export function sizeFor(size: SizeId, goal = 0): Size {
   const z = SIZES[size];
@@ -76,14 +77,15 @@ export function sizeFor(size: SizeId, goal = 0): Size {
 export const teamGoal = (goal: number, n: number) => Math.round(goal * (n > 2 ? 2.4 : 1.7));
 /** Paling banyak barang yang dikirim ke teman setim dalam satu giliran */
 export const SEND_MAX = 3;
-/** Mode di lobby: ukuran, target poin, lalu huruf aturan tambahan. "sedang-10", atau "besar-14-pmtkrs" dengan peristiwa, misi, tim, kabut, pesanan raja, dan kartu tambahan */
-export const rempahMode = (size: SizeId, goal: number, x: Extra = PLAIN) => { const keys = `${x.events ? "p" : ""}${x.quests ? "m" : ""}${x.team ? "t" : ""}${x.fog ? "k" : ""}${x.orders ? "r" : ""}${x.cards ? "s" : ""}`; return `${size}-${goal}${keys && `-${keys}`}`; };
+/** Mode di lobby: ukuran, target poin, lalu huruf aturan tambahan. "sedang-10", atau "besar-14-pmtkrslg" dengan peristiwa, misi, tim, kabut, pesanan raja, kartu tambahan, laut hidup, dan laut ganas */
+export const rempahMode = (size: SizeId, goal: number, x: Extra = PLAIN) => { const keys = `${x.events ? "p" : ""}${x.quests ? "m" : ""}${x.team ? "t" : ""}${x.fog ? "k" : ""}${x.orders ? "r" : ""}${x.cards ? "s" : ""}${x.sea && hasSea(size) ? "l" : ""}${x.wild && hasSea(size) ? "g" : ""}`; return `${size}-${goal}${keys && `-${keys}`}`; };
 const ONOFF = [false, true];
-const EXTRAS: Extra[] = ONOFF.flatMap((cards) => ONOFF.flatMap((orders) => ONOFF.flatMap((fog) => ONOFF.flatMap((team) => ONOFF.flatMap((quests) => ONOFF.map((events) => ({ events, quests, team, fog, orders, cards })))))));
-export const REMPAH_MODES = EXTRAS.flatMap((x) => [...SIZE_IDS].sort((a, b) => Number(b === "sedang") - Number(a === "sedang")).flatMap((s) => [...SIZES[s].goals, ...SIZES[s].long].map((g) => rempahMode(s, g, x))));
+/** Semua gabungan aturan tambahan; yang pertama mode normal */
+const EXTRAS: Extra[] = (Object.keys(PLAIN) as (keyof Extra)[]).reduce<Extra[]>((all, k) => ONOFF.flatMap((on) => all.map((x) => ({ ...x, [k]: on }))), [PLAIN]);
+export const REMPAH_MODES = EXTRAS.flatMap((x) => [...SIZE_IDS].sort((a, b) => Number(b === "sedang") - Number(a === "sedang")).filter((s) => hasSea(s) || !(x.sea || x.wild)).flatMap((s) => [...SIZES[s].goals, ...SIZES[s].long].map((g) => rempahMode(s, g, x))));
 export function readRempah(mode: string): { size: SizeId; goal: number; extra: Extra } {
   const [size, goal, keys = ""] = (REMPAH_MODES.includes(mode) ? mode : REMPAH_MODES[0]).split("-");
-  return { size: size as SizeId, goal: Number(goal), extra: { events: keys.includes("p"), quests: keys.includes("m"), team: keys.includes("t"), fog: keys.includes("k"), orders: keys.includes("r"), cards: keys.includes("s") } };
+  return { size: size as SizeId, goal: Number(goal), extra: { events: keys.includes("p"), quests: keys.includes("m"), team: keys.includes("t"), fog: keys.includes("k"), orders: keys.includes("r"), cards: keys.includes("s"), sea: keys.includes("l"), wild: keys.includes("g") } };
 }
 
 export interface Cell { x: number; y: number; verts: number[]; edges: number[]; /** Petak yang berbagi sisi */ near: number[] }

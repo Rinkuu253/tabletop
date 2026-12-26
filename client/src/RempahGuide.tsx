@@ -1,12 +1,14 @@
 // Panduan Jalur Rempah. Angkanya diambil dari server/src/rempah-map.ts supaya tidak pernah beda dengan aturannya.
 // Isinya sengaja sedikit teks: tiap bab punya peraga yang bisa ditekan, dan rinciannya dilipat di "Aturan lengkapnya".
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, ORDER_LAST, ORDER_SIZE, cardChance, hapChance, HAPS, RARITY, GOODS, GUARD_MIN, HAP_EVERY, HAP_POOL, hapAbout, hapName, isPlain, fogOf, gridOf, makeMap, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, hasSea, ORDER_LAST, ORDER_SIZE, cardChance, hapChance, HAPS, RARITY, GOODS, GUARD_MIN, HAP_EVERY, HAP_POOL, hapAbout, hapName, isPlain, fogOf, gridOf, makeMap, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
 import { Die } from "./Die";
 import { calm } from "./parts";
 import { CardPic, EXTRA_ART, Pic, Royal } from "./RempahKabar";
 import { FogTile, GoodIcon, hex, Kepeng, Pile, Pirate, Route, Tile, Token, Town, Unfog } from "./rempahart";
+import { SeaPic } from "./RempahLaut";
+import { FISH_COINS, HARPOON, HARPOON_COINS, HARPOON_MAX, KRAKEN_HP, KRAKEN_POINTS, KRAKEN_ROUND, LOOT_GOODS, LOOT_ODDS } from "../../server/src/rempah-laut";
 import { play } from "./sound";
 
 const H = Math.sqrt(3) / 2;
@@ -150,6 +152,17 @@ const Free = ({ size }: { size: SizeId }) => <p>Di peta {SIZES[size].name}, kart
 const Extras = ({ size, extra }: { size: SizeId; extra: Extra }) => {
   const z = SIZES[size], hidden = useMemo(() => fogOf(makeMap(Math.random, size), 4).length, [size]);
   const list: { id: keyof Extra; name: string; brief: string; body: ReactNode }[] = [
+    ...(hasSea(size) ? [
+      { id: "sea" as const, name: "Laut hidup", brief: "Kolam ikan, harta hanyut, dan arus", body: <><ul className="rp-kabar-list">
+        <li><SeaPic id="ikan" /><div><b>Kolam ikan</b><p>Petak laut yang punya angka dadu. Kalau angkanya keluar, semua yang punya kampung atau jalur di tepinya dapat {FISH_COINS} kepeng.</p></div></li>
+        <li><SeaPic id="harta" /><div><b>Harta hanyut</b><p>Buat yang duluan membangun jalur laut di tepi petaknya. Isinya kejutan: {LOOT_GOODS} barang acak ({LOOT_ODDS.barang}%), kartu kabar ({100 - LOOT_ODDS.barang - LOOT_ODDS.mutiara}%), atau mutiara senilai 1 poin ({LOOT_ODDS.mutiara}%).</p></div></li>
+        <li><SeaPic id="arus" /><div><b>Arus</b><p>Jalur laut di tepi petak berpanah cuma butuh 1 kayu.</p></div></li></ul></> },
+      { id: "wild" as const, name: "Laut ganas", brief: "Badai keliling dan gurita raksasa", body: <><ul className="rp-kabar-list">
+        <li><SeaPic id="badai" /><div><b>Badai</b><p>Bergeser satu petak tiap putaran. Jalur laut di dalamnya butuh tambahan 1 kayu, dan kolam ikannya tidak bisa dijala.</p></div></li>
+        <li><SeaPic id="gurita" /><div><b>Gurita raksasa</b><p>Muncul di putaran {KRAKEN_ROUND} dengan {KRAKEN_HP} nyawa tiap pemain. Dia mengejar yang poinnya paling banyak, dan tiap putaran merenggut 1 barang dari semua yang kampung atau jalurnya menempel di petaknya.</p></div></li></ul>
+        <div className="rg-order"><SeaPic id="gurita" /><Pile goods={HARPOON} /><b>+{HARPOON_COINS} kepeng</b></div>
+        <ul><li>Kalau kampung atau jalurmu ada di petak gurita atau di sebelahnya, sekali tiap giliran kamu boleh menombaknya.</li><li>Kerusakannya acak, 1 sampai {HARPOON_MAX}. Yang menumbangkannya dapat {KRAKEN_POINTS} poin.</li></ul></> },
+    ] : []),
     { id: "cards", name: "Kartu tambahan", brief: "Kartu baru dan kartu gratis", body: <><Free size={size} /><p>Yang ikut masuk tumpukan di peta {z.name}:</p><Cards size={size} more only /></> },
     { id: "fog", name: "Kabut", brief: "Petak luar baru kelihatan kalau didatangi", body: <><Fog /><ul><li>Di peta {z.name} berempat, {hidden} petak tertutup di awal.</li><li>Kampung awal cuma di daerah yang sudah terbuka.</li><li>Perompak tidak bisa masuk kabut.</li></ul></> },
     { id: "orders", name: "Pesanan raja", brief: "Rebutan setor barang untuk 1 poin", body: <><div className="rg-order"><Royal /><Pile goods={size === "kecil" || size === "sedang" ? [3, 0, 2, 0, 0] : [3, 0, 3, 0, 0]} /><b>+1 poin</b></div><ul><li>Satu pesanan untuk semua orang: {ORDER_SIZE[size]} barang dari dua jenis.</li><li>Yang duluan menyetor di gilirannya dapat 1 poin, dan poin itu tidak bisa hilang.</li><li>Pesanan baru datang di awal putaran. Kalau {ORDER_LAST} putaran tidak ada yang sanggup, pesanannya diganti.</li></ul></> },
@@ -176,6 +189,8 @@ const Points = ({ size, extra }: { size: SizeId; extra: Extra }) => {
     [<CardPic id="pusaka" />, 1, "Kartu Pusaka", "Rahasia, cuma kamu yang tahu"],
     ...(SIZES[size].shapes[0].isles.length > 1 ? [[<Pic quest="pulau" />, 1, "Perintis", "Kampung pertamamu di pulau baru, setelah penempatan awal"] as [ReactNode, number, string, string]] : []),
     ...(extra.orders ? [[<Royal />, 1, "Pesanan raja", "Tiap pesanan yang kamu setor"] as [ReactNode, number, string, string]] : []),
+    ...(extra.sea ? [[<SeaPic id="harta" />, 1, "Mutiara", "Kalau beruntung dari harta hanyut"] as [ReactNode, number, string, string]] : []),
+    ...(extra.wild ? [[<SeaPic id="gurita" />, KRAKEN_POINTS, "Gurita raksasa", "Untuk tombakan terakhirnya"] as [ReactNode, number, string, string]] : []),
     ...(extra.quests ? [[<Pin>{EXTRA_ART.quests.art}</Pin>, QUEST_POINTS, "Misi rahasia", "Kalau tuntas"] as [ReactNode, number, string, string]] : []),
   ];
   return <ul className="rg-points">{list.map(([art, n, name, about]) => <li key={name}><i>{art}</i><em>+{n}</em><b>{name}</b>{about && <small>{about}</small>}</li>)}</ul>;
@@ -222,7 +237,7 @@ const TABS: { id: string; name: string; line: string; art: ReactNode; body: (goa
     <Box title="Kartu kabar" tint="sun"><p>Mainkan <b>satu kartu tiap giliran</b>, sebelum atau sesudah lempar dadu. Kartu baru beli menunggu giliran berikutnya.</p>{extra.cards && <Free size={size} />}</Box>
     <Cards size={size} more={extra.cards} />
   </> },
-  { id: "tambahan", name: "Ekstra", line: "Enam bumbu opsional", art: <Pin>{EXTRA_ART.quests.art}</Pin>, body: (_, size, extra) => <>
+  { id: "tambahan", name: "Ekstra", line: "Bumbu opsional", art: <Pin>{EXTRA_ART.quests.art}</Pin>, body: (_, size, extra) => <>
     <p>{isPlain(extra) ? <>Meja ini pakai <b>mode normal</b>, jadi semuanya mati. Host bisa menyalakannya di lobby.</> : "Yang menyala di meja ini ada di atas. Ketuk untuk membukanya."}</p><Extras size={size} extra={extra} />
   </> },
   { id: "tips", name: "Tips", line: "Biar nggak gampang kalah", art: <Pin>{Bulb}</Pin>, body: () => <>
