@@ -1,6 +1,7 @@
 // Mekanik khas tiap tema Monopoly: angka, hitungan murni, dan bentuk yang dikirim ke layar.
 // Tanpa import runtime selain data papan, karena client juga memakainya. Jalannya ada di juragan.ts bagian "mekanik khas".
 import { SIZE, type Theme, type ThemeId, type Tile } from "./juragan-data.js";
+import type { NagaView } from "./juragan-naga.js";
 
 const five = (n: number) => Math.round(n / 5) * 5;
 
@@ -59,15 +60,6 @@ export function springs(board: Tile[]) {
   return [...out];
 }
 
-// ---------- Dungeon ----------
-export type RelicId = "pedang" | "sepatu" | "lentera";
-export const RELIC_PRICE = 200, LANTERN = 40;
-export const RELICS: Record<RelicId, { name: string; about: string }> = {
-  pedang: { name: "Pedang Api", about: "Dadu melawan monster +1, dan luka ke naga +2." },
-  sepatu: { name: "Sepatu Maling", about: "Kebal semua jebakan." },
-  lentera: { name: "Lentera Penjelajah", about: `Dapat ${LANTERN} tiap membuka petak tertutup yang kamu injak.` },
-};
-
 // ---------- Bajak Laut ----------
 export const BOUNTY_MAX = 3, /** Tambahan rampasan tiap bintang milik perampok, dan milik korban */ BOUNTY_UP = 10, BOUNTY_HEAD = 20;
 
@@ -109,9 +101,8 @@ export interface KhasView {
   staked: boolean;
   /** Petakmu yang bisa dipasangi tanggul sekarang */
   dam: number[];
-  relics: { id: string; relic: RelicId }[];
-  /** Relik yang dijual di toko tempat pemain ini berhenti */
-  ware: RelicId | null;
+  /** Dungeon: perlengkapan semua pemain dan pertarungan melawan naga */
+  naga: NagaView | null;
   bounty: { id: string; n: number }[];
   nest: number[];
   /** Kamu bisa beli vaksin di klinik tempatmu berdiri */

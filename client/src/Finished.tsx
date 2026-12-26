@@ -27,6 +27,7 @@ function why(view: RoomView, game: GameView): string {
   if (game.kind === "werewolf") return game.winner === "warga" ? `Semua serigala tersingkir setelah ${game.day} malam.` : `Kampung jatuh setelah ${game.day} malam.`;
   if (game.kind === "truf") return `Skor akhir ${Math.max(...game.score)} lawan ${Math.min(...game.score)}, setelah ${game.history.length} ronde.`;
   if (game.kind === "empatsatu") return game.rounds > 1 ? `Poinnya paling tinggi setelah ${game.rounds} ronde.` : `Nilai tangannya ${game.result?.hands[0].value}, paling tinggi di meja.`;
+  if (game.kind === "juragan" && game.khas.naga?.slayer) return `Menumbangkan naga di putaran ${game.round}.`;
   if (game.kind === "juragan") return game.players.filter((p) => !p.out).length === 1 ? "Semua lawan bangkrut." : `Paling kaya setelah ${game.round} putaran.`;
   if (game.kind === "satu" && game.match) return `Duluan sampai ${game.match.goal} poin, setelah ${game.match.round} ronde.`;
   if (game.kind === "satu" && game.out.length && game.out.length === (view.recap?.players.length ?? 0) - 1) return "Semua lawan tersingkir.";

@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ACTIONS, buildCost, CARD_MS, DRY, LANDMARK, levelName, PAY_MS, OPEN_TAKE, NEWS_EVERY, newsBuild, newsRent, newsText, JAIL, KILAT, kilatWorth, gateTo, liveTheme, SHOP_PRICE, TOUR_FEE, RAID, LOOT_GROW, BITE_FEE, MAX_LEVEL, rentOf, SIZE, stationRent, STEP, stepMs, THEMES, utilRent, type NewsFx, type Theme } from "../../server/src/juragan-data";
-import { areaBuild, areaRent, PINJOL, RELIC_PRICE, RELICS, taxOf, times } from "../../server/src/juragan-khas";
+import { ACTIONS, buildCost, CARD_MS, DRY, LANDMARK, levelName, PAY_MS, OPEN_TAKE, NEWS_EVERY, newsBuild, newsRent, newsText, JAIL, KILAT, kilatWorth, gateTo, liveTheme, TOUR_FEE, RAID, LOOT_GROW, BITE_FEE, MAX_LEVEL, rentOf, SIZE, stationRent, STEP, stepMs, THEMES, utilRent, type NewsFx, type Theme } from "../../server/src/juragan-data";
+import { areaBuild, areaRent, PINJOL, taxOf, times } from "../../server/src/juragan-khas";
+import { SCENE_MS } from "../../server/src/juragan-naga";
 import type { GameEvent, JuraganView, RoomView } from "../../server/src/protocol";
 import { Keliling, Loket, MiniGame } from "./Arkade";
 import { Die } from "./Die";
 import { flyCash, type Point } from "./fly";
+import type { Act } from "./dungeon3d";
 import type { JuraganFit, JuraganStage } from "./juragan3d";
 import { CELLS, spot } from "./juraganspot";
 import { KhasButtons, khasNow, khasRules, KpiButton, Marks, PinjolTerms, rentNow, TileNotes, tileMarks } from "./Khas";
 import { Modal } from "./Modal";
 import { AlertCard, CardGuide, ChanceCard, Defend, isFull, MyCard, NewsCard, newsOf, PickSite, Steps, SwapCard } from "./MonopolyCards";
+import { DragonLine, Fight, Smith } from "./Naga";
 import { act } from "./net";
 import { ABOUT, isSpecial, SPECIAL } from "./petak";
 import { calm, Frame, lastLine, nameIn, presence, sayLog, schedule, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
@@ -56,6 +59,10 @@ function usePlayback(view: RoomView, game: JuraganView) {
   /** Kartu yang sedang terbuka di tengah layar; close menutupnya lebih cepat */
   const close = useRef(() => {});
   const [reveal, setReveal] = useState<{ p: string; text: string; deck: number } | { news: number } | { title: string; note: string; good: boolean } | null>(null);
+  /** Dungeon: adegan yang sedang diputar, nyawa naga yang sudah terlihat, dan pintu yang baru terbuka setelah pionnya sampai */
+  const [scene, setScene] = useState<Act | null>(null), scenes = useRef(0);
+  const [hp, setHp] = useState(game.live?.boss?.hp ?? 0);
+  const [cells, setCells] = useState(game.live?.cells);
   const busy = useQueue(view, async (e: GameEvent) => {
     // Kamera yang mengikuti pion sampai dulu ke pemain ini, baru dadunya dilempar
     if ((e.t === "roll" || e.t === "move") && e.p !== shown.current) { turnTo(e.p); if (cameraChoice.get() === "ikut") await wait(GLIDE_MS); }
@@ -65,6 +72,12 @@ function usePlayback(view: RoomView, game: JuraganView) {
       await Promise.race([wait(CARD_MS), new Promise<void>((done) => { close.current = done; })]);
       setReveal(null);
       if (e.t === "card") setCard(e.text);
+    }
+    else if (e.t === "scene") {
+      if (e.what === "pintu") { const now = game.live?.cells[e.tile]; if (now) setCells((x) => ({ ...x, [e.tile]: now })); sound("card"); await wait(700); return; }
+      setScene({ ...e, id: ++scenes.current });
+      if (e.what === "sembur") sound("roar"); else if (e.what !== "serang") sound(e.good ? "coin" : "hit");
+      if (e.what === "serang") { await wait(420); setHp(e.hp); sound(e.hp ? "hit" : "roar"); await wait(SCENE_MS - 420); } else await wait(SCENE_MS);
     }
     else if (e.t === "pay") {
       flyCash(purseAt(e.p), purseAt(e.q), e.n);
@@ -80,19 +93,21 @@ function usePlayback(view: RoomView, game: JuraganView) {
       }
       if (!e.steps) await wait(300);
     }
-  }, () => { setPos(real()); setRolling(false); setCash(purse()); setReveal(null); });
+  }, () => { setPos(real()); setRolling(false); setCash(purse()); setReveal(null); setScene(null); setHp(game.live?.boss?.hp ?? 0); setCells(game.live?.cells); });
+  const flat = JSON.stringify(game.live?.cells);
+  useEffect(() => { if (!busy) { setCells(game.live?.cells); setHp(game.live?.boss?.hp ?? 0); } }, [busy, flat, game.live?.boss?.hp]);
   useEffect(() => {
     if (busy || shown.current === game.turn) return;
     const t = setTimeout(() => turnTo(game.turn), HOLD_MS);
     return () => clearTimeout(t);
   }, [busy, game.turn]);
-  return { who, pos, cash, reveal, dismiss: () => close.current(), busy, rolling, card: card ?? (busy ? null : game.card) };
+  return { scene, hp, cells, who, pos, cash, reveal, dismiss: () => close.current(), busy, rolling, card: card ?? (busy ? null : game.card) };
 }
 
 interface Shared {
   view: RoomView; game: JuraganView; theme: Theme; play: ReturnType<typeof usePlayback>;
   nameOf: (id: string) => string; seatNo: (id: string) => number; open: (i: number) => void; rules: () => void; /** Panduan kartu */ cards: () => void; pick: () => void; trade: () => void;
-  /** Buka loket tiket, atau daftar tujuan keliling */ shop: () => void; travel: () => void;
+  /** Buka loket tiket, atau daftar tujuan keliling */ shop: () => void; /** Buka lagi layar melawan naga */ fight: () => void; travel: () => void;
 }
 
 export function Juragan({ view, game }: { view: RoomView; game: JuraganView }) {
@@ -111,12 +126,16 @@ export function Juragan({ view, game }: { view: RoomView; game: JuraganView }) {
   const sites = game.turn === view.you ? game.offer?.sites.length ?? 0 : 0;
   useEffect(() => { if (!sites) setPicking(false); }, [sites]);
   const [counter, setCounter] = useState(false);
+  const [aside, setAside] = useState(false);
+  const [smith, setSmith] = useState(false);
   const [going, setGoing] = useState(false);
   useEffect(() => { if (!game.canRoll) { setCounter(false); setGoing(false); } }, [game.canRoll]);
-  const theme = { ...liveTheme(THEMES[game.theme], game.live?.cells), tax: taxOf(THEMES[game.theme], game.round) };
+  const theme = { ...liveTheme(THEMES[game.theme], game.theme === "dungeon" ? play.cells : game.live?.cells), tax: taxOf(THEMES[game.theme], game.round) };
+  const fighting = game.phase === "fight" && game.turn === view.you && !game.winner;
+  useEffect(() => { if (!fighting) setAside(false); }, [fighting]);
   const mini = game.phase === "mini" && game.turn === view.you && !play.busy ? game.players.find((x) => x.id === view.you)!.pos : null;
   const p: Shared = {
-    view, game, play, theme, shop: () => setCounter(true), travel: () => setGoing(true),
+    view, game, play, theme, shop: () => (game.theme === "dungeon" ? setSmith(true) : setCounter(true)), fight: () => setAside(false), travel: () => setGoing(true),
     nameOf: (id) => (id === view.you ? "Kamu" : view.seats.find((s) => s.id === id)?.name ?? "Pemain"),
     seatNo: (id) => game.players.findIndex((x) => x.id === id),
     open: setTile, rules: () => setRules(true), cards: () => { setTile(null); setRules(false); setCards(true); }, pick: () => (owing ? setHidden(false) : setPicking(true)), trade: () => setTrading(true),
@@ -132,6 +151,8 @@ export function Juragan({ view, game }: { view: RoomView; game: JuraganView }) {
       {game.attack && !play.busy && <Defend view={view} game={game} theme={p.theme} />}
       {trading && game.canTrade && <TradeSheet view={view} game={game} theme={p.theme} onClose={() => setTrading(false)} />}
       {game.trade?.to === view.you && !play.busy && <TradeAnswer view={view} game={game} theme={p.theme} />}
+      {fighting && !aside && !play.busy && <Fight game={game} theme={p.theme} onClose={() => setAside(true)} />}
+      {smith && game.khas.naga?.shop && !play.busy && <Smith game={game} you={view.you} onClose={() => setSmith(false)} />}
       {mini !== null && theme.board[mini].t === "mini" && <MiniGame key={`${game.round}-${mini}`} game={(theme.board[mini] as { game: number }).game} name={theme.tiles[mini]} staked={game.khas.staked} cash={game.players.find((x) => x.id === view.you)!.cash} />}
       {counter && game.canRoll && game.live && <Loket game={game} theme={p.theme} you={view.you} onClose={() => setCounter(false)} />}
       {going && game.live?.tour && <Keliling game={game} theme={p.theme} you={view.you} onClose={() => setGoing(false)} />}
@@ -173,13 +194,13 @@ function useSolid(p: Shared, portrait: boolean) {
   const me = Math.max(0, p.seatNo(view.you));
   const scene = {
     theme, warn: game.live?.warn ?? [], hot: game.live?.hot ?? [], sick: game.live?.sick ?? [], treasure: game.live?.treasure?.tile ?? -1, marks: tileMarks(game, theme),
-    own: game.own.map((o) => ({ tile: o.tile, level: o.level, rent: theme.board[o.tile].t === "util" ? rentText(theme, o) : `sewa ${o.rent}`, color: p.seatNo(o.p), skin: wornBy(view, o.p, "rumah"), name: view.seats.find((q) => q.id === o.p)?.name ?? "" })), pot: game.pot,
+    own: game.own.map((o) => ({ tile: o.tile, level: o.level, rent: theme.board[o.tile].t === "util" ? rentText(theme, o) : `sewa ${o.rent}`, color: p.seatNo(o.p), skin: wornBy(view, o.p, "rumah"), name: view.seats.find((q) => q.id === o.p)?.name ?? "" })), pot: game.pot, boss: game.live?.boss ? { hp: play.hp, max: game.live.boss.max } : null, act: play.scene,
     pawns: game.players.flatMap((x, color) => (x.out ? [] : [{ key: x.id, color, tile: play.pos[x.id] ?? x.pos, letter: (view.seats.find((q) => q.id === x.id)?.name[0] ?? "?").toUpperCase(), lit: x.id === play.who && !game.winner, skin: wornBy(view, x.id, "pion") }])),
     dieSkin: dieOf(view), dice: (game.dice ?? [1, 1]) as [number, number], rolling: play.rolling, offer: play.busy ? null : game.offer?.tile ?? null,
     money: [...game.players.slice(me), ...game.players.slice(0, me)].map((x) => ({ name: p.nameOf(x.id), cash: play.cash[x.id], color: p.seatNo(x.id), lit: x.id === play.who && !game.winner, out: x.out })),
     look: at, want: lens === "ikut" ? (portrait ? 68 : 92) : 0, free,
   };
-  useEffect(() => stage.current?.draw(scene), [JSON.stringify({ ...scene, theme: [game.live?.cells, theme.tax] }), on]);
+  useEffect(() => stage.current?.draw(scene), [JSON.stringify({ ...scene, theme: [theme.board, theme.tax] }), on]);
   const ids = [...game.players.slice(me), ...game.players.slice(0, me)].map((x) => x.id).join();
   useEffect(() => {
     onBoard = (id) => stage.current?.purse(id ? ids.split(",").indexOf(id) : null) ?? null;
@@ -309,7 +330,7 @@ function Board({ view, game, theme, play, seatNo, nameOf, open, cell, children }
 function gain(game: JuraganView, theme: Theme) {
   const o = game.offer!, { tile, build } = o, t = theme.board[tile], own = game.own.find((x) => x.tile === tile), price = priceOf(theme, tile);
   if (o.sites.length) return "Pilih satu petakmu untuk naik satu tingkat";
-  if (t.t === "shop") return game.khas.ware ? `Kartu aksi acak, atau ${RELICS[game.khas.ware].name}: ${RELICS[game.khas.ware].about}` : "Satu kartu aksi acak";
+  if (t.t === "shop") return "Pedang, zirah, dan enchant diskon 25%";
   if (t.t !== "prop") return "Makin banyak yang sejenis, makin mahal sewanya";
   const set = theme.board.flatMap((x, i) => (x.t === "prop" && x.group === t.group ? [i] : [])), mine = set.filter((i) => i === tile || game.own.find((x) => x.tile === i)?.p === game.turn), full = mine.length === theme.sizes[t.group];
   const level = own?.level ?? 0, next = rentNow(theme, game, rentOf(price, build || level, full), tile) * newsRent(theme, newsOf(game, theme), tile);
@@ -322,17 +343,18 @@ function Middle({ view, game, play, theme, nameOf, rules, solid = false, brief =
     : game.trade ? (game.trade.to === view.you ? "Ada tawaran buat kamu" : `Menunggu jawaban ${nameOf(game.trade.to)}`)
     : game.phase === "react" ? (game.attack ? "Kamu diserang!" : "Menunggu jawaban lawan")
     : !mine ? (who === view.you ? "Giliran kamu" : `Giliran ${turn}`)
-    : game.phase === "mini" ? "Ayo main!" : game.live?.tour ? "Lempar dadu, atau keliling"
+    : game.phase === "mini" ? "Ayo main!" : game.phase === "fight" ? "Lawan naganya!" : game.live?.tour ? "Lempar dadu, atau keliling"
     : game.debt ? "Uangmu tidak cukup" : game.rent ? "Kena sewa" : game.swap ? "Pilih kartu"
     : o ? (theme.board[o.tile].t === "shop" ? "Mau belanja?" : o.sites.length ? `Pas di ${theme.tiles[0]}, bonus bangun!` : o.build ? "Petakmu sendiri, mau bangun?" : o.from ? "Mau ambil alih?" : "Mau beli?") : "Giliran kamu";
+  const goal = game.live?.boss ? "tumbangkan naga atau jadi paling kaya" : "paling kaya menang";
   return (
     <div className={`middle${solid ? " only" : ""}`}>
       {!solid && <div className="dice">{(game.dice ?? [1, 1]).map((d, i) => <Die key={i} n={d} rolling={play.rolling} />)}</div>}
       <div className="say" aria-live="polite">
         <strong>{status}</strong>
         {game.trade && !play.busy ? <span>{tradeText(view, game, theme)}</span> : mine && game.debt ? <span>Tagihan {game.debt.n}, uangmu {game.players.find((x) => x.id === view.you)?.cash}</span> : mine && game.rent ? <span>Sewa {game.rent.n} ke {nameOf(game.rent.to)}</span> : mine && o ? <span>{gain(game, theme)}</span> : play.card ? <span className="fate">{play.card}</span> : <span>{play.busy ? "" : lastLine(view)}</span>}
-        <LiveLine game={game} view={view} theme={theme} />
-        {!brief && <button className="link jr-goal" onClick={rules}>{game.rounds ? (game.round >= game.rounds ? "Putaran terakhir, paling kaya menang" : `Putaran ${game.round} dari ${game.rounds}, paling kaya menang`) : `Putaran ${game.round}, main sampai lawan bangkrut${game.heat > 1 ? `. Sewa ${game.heat}x` : ""}`}</button>}
+        <LiveLine game={game} view={view} theme={theme} nameOf={nameOf} hp={play.hp} bare={solid && !brief} />
+        {!brief && <button className="link jr-goal" onClick={rules}>{game.rounds ? (game.round >= game.rounds ? `Putaran terakhir, ${goal}` : `Putaran ${game.round} dari ${game.rounds}, ${goal}`) : `Putaran ${game.round}, main sampai lawan bangkrut${game.heat > 1 ? `. Sewa ${game.heat}x` : ""}`}</button>}
         {!brief && game.news && !play.busy && <button className="jr-news" onClick={rules} title={newsText(theme.news[game.news.i].fx, theme)}><b>{theme.news[game.news.i].text}</b> {newsShort(theme.news[game.news.i].fx, theme)}, {game.news.until > game.round ? "sampai putaran depan" : "putaran ini saja"}</button>}
       </div>
     </div>
@@ -340,14 +362,14 @@ function Middle({ view, game, play, theme, nameOf, rules, solid = false, brief =
 }
 
 /** Tiket di arcade, nyawa naga di dungeon, peringatan lava di gunung */
-function LiveLine({ game, view, theme }: { game: JuraganView; view: RoomView; theme: Theme }) {
+function LiveLine({ game, view, theme, nameOf, hp, bare }: { game: JuraganView; view: RoomView; theme: Theme; nameOf: (id: string) => string; hp: number; bare: boolean }) {
   const live = game.live, now = khasNow(game, theme);
   if (!live) return now || game.khas.kpi ? <span className="jr-live">{now && <b>{now}</b>}<KpiButton game={game} theme={theme} /></span> : null;
   const mine = live.tickets.find((x) => x.id === view.you)?.n;
   return (
     <span className="jr-live">
       {game.theme === "arcade" && mine !== undefined && <b>Tiketmu {mine}</b>}
-      {live.boss && <><b>Naga {live.boss.hp}/{live.boss.max}</b><meter min={0} max={live.boss.max} value={live.boss.hp} aria-label="Nyawa naga" /></>}
+      {live.boss && <DragonLine game={game} theme={theme} you={view.you} nameOf={nameOf} hp={hp} bare={bare} />}
       {live.treasure && <b>Harta {live.treasure.n} di {game.live!.cells[live.treasure.tile]?.name ?? THEMES[game.theme].tiles[live.treasure.tile]}</b>}
       {game.theme === "zombie" && <b>{live.bitten.includes(view.you) ? "Kamu tergigit!" : `${live.sick.length} lahan tertular`}</b>}
       {live.warn.length > 0 && <b>Awas lava: petak berkedip</b>}
@@ -388,12 +410,13 @@ function Rules({ view, game, theme, cards, close }: Shared & { close: () => void
   return (
     <Sheet label="Cara menang" close={close}>
       <h2>Cara menang</h2>
+      {game.live?.boss && <p>Yang memberi <b>pukulan terakhir ke naga</b> langsung menang, sekaya apa pun lawannya. Kalau naganya masih hidup:</p>}
       {game.rounds ? <p>Permainan berhenti setelah <b>{game.rounds} putaran</b>. Yang total kekayaannya paling besar menang. Kalau semua lawan bangkrut duluan, langsung menang.{game.rounds === KILAT.rounds && <> Di mode Kilat semua mulai dengan kekayaan {kilatWorth(theme)}: {KILAT.deal.length} petak acak, sisanya uang.</>}</p>
         : <p>Main sampai <b>semua lawan bangkrut</b>. Mulai putaran {DRY} gaji berhenti dan sewa jadi 2x, lalu naik lagi tiap {STEP} putaran.</p>}
       <p>Total = uang + harga petak yang dimiliki + biaya bangunan. Jadi membeli petak tidak mengurangi totalmu.</p>
       <Standing view={view} game={game} />
       <ul className="tips">
-        {game.live && <li><b>{theme.name}:</b> {theme.about}{game.theme === "arcade" && " Tiket ditukar lewat tombol Loket di giliranmu. Tiap 3 putaran mesinnya pindah dan satu warna lagi ramai (sewa 2x)."}{game.theme === "gunung" && " Tiap 2 putaran petak yang berkedip ditelan lava. Pemiliknya diganti setengah harga."}{game.theme === "dungeon" && ` ${ABOUT.boss} Tiap 4 putaran beberapa ruangan bergeser dan tertutup lagi.`} {game.theme === "bajak" && ` Menyalip atau menyusul kapal lawan merampas ${RAID} darinya. Berhenti tepat di tanda X mengambil harta, yang bertambah ${LOOT_GROW} tiap putaran.`}{game.theme === "zombie" && ` Lahan tertular tidak menagih sewa. Berhenti di sana membuatmu tergigit dan bayar ${BITE_FEE}, kecuali pemiliknya, yang malah membersihkannya. Selagi tergigit, lahan berikutnya yang kamu injak tertular. Lewat Pos Vaksin menyembuhkan.`}{game.theme === "orbit" && " Petak, pemilik, dan bangunannya bergeser bersama. Pionmu diam di tempat."}{["arcade", "gunung", "dungeon"].includes(game.theme) && ` Petak bergambar dua panah adalah jalan pintas, dan petak bergambar bola dunia membolehkanmu keliling (ongkos ${TOUR_FEE}).`}</li>}
+        {game.live && <li><b>{theme.name}:</b> {theme.about}{game.theme === "arcade" && " Tiket ditukar lewat tombol Loket di giliranmu. Tiap 3 putaran mesinnya pindah dan satu warna lagi ramai (sewa 2x)."}{game.theme === "gunung" && " Tiap 2 putaran petak yang berkedip ditelan lava. Pemiliknya diganti setengah harga."}{game.theme === "bajak" && ` Menyalip atau menyusul kapal lawan merampas ${RAID} darinya. Berhenti tepat di tanda X mengambil harta, yang bertambah ${LOOT_GROW} tiap putaran.`}{game.theme === "zombie" && ` Lahan tertular tidak menagih sewa. Berhenti di sana membuatmu tergigit dan bayar ${BITE_FEE}, kecuali pemiliknya, yang malah membersihkannya. Selagi tergigit, lahan berikutnya yang kamu injak tertular. Lewat Pos Vaksin menyembuhkan.`}{game.theme === "orbit" && " Petak, pemilik, dan bangunannya bergeser bersama. Pionmu diam di tempat."}{["arcade", "gunung"].includes(game.theme) && ` Petak bergambar dua panah adalah jalan pintas, dan petak bergambar bola dunia membolehkanmu keliling (ongkos ${TOUR_FEE}).`}</li>}
         {khasRules(theme) && <li><b>Khas {theme.name}:</b> {khasRules(theme)}</li>}
         <li>Petak kosong bisa dibeli. Lawan yang berhenti di sana bayar sewa ke kamu.</li>
         <li><b>Membangun:</b> setiap kali berhenti di lahanmu sendiri, kamu boleh naik satu tingkat di petak itu: tanah, 1 sampai 3 {theme.house}, lalu {theme.landmark}. Satu giliran cuma satu tingkat.</li>
@@ -444,10 +467,17 @@ function Players({ view, game, play, nameOf, rules, slim = false }: Shared & { s
 function Actions(p: Shared) {
   return <div className="jr-side"><Tip view={p.view} game={p.game} theme={p.theme} busy={p.play.busy} /><MyCard view={p.view} game={p.game} theme={p.theme} busy={p.play.busy} /><div className="jr-btns"><Buttons {...p} /></div></div>;
 }
-function Buttons({ view, game, play, theme, nameOf, pick, trade, shop, travel }: Shared) {
+function Buttons({ view, game, play, theme, nameOf, pick, trade, shop, fight, travel }: Shared) {
   const mine = game.turn === view.you && !game.winner, o = mine ? game.offer : null, card = game.hand ? ACTIONS[game.hand].name : "";
   if (mine && play.busy) return <div className="jr-actions" />;
   if (mine && game.debt) return <div className="jr-actions one"><button className="btn danger hot" onClick={pick}>Bayar {game.debt.n}</button></div>;
+  if (mine && game.phase === "fight") return <div className="jr-actions one"><button className="btn danger hot" onClick={fight}>Lawan naga</button></div>;
+  if (o && theme.board[o.tile].t === "shop") return (
+    <div className="jr-actions">
+      <button className="btn" onClick={() => act({ t: "skip" })}>Lewati</button>
+      <button className="btn primary hot" onClick={shop}>Lihat barang</button>
+    </div>
+  );
   if (game.rent) return (
     <>
       {game.rent.card && game.rent.kasbon !== null && <button className="btn usecard" onClick={() => act({ t: "card" })}>Pakai {card}</button>}
@@ -467,10 +497,9 @@ function Buttons({ view, game, play, theme, nameOf, pick, trade, shop, travel }:
     <>
       {o.build > 0 && <Steps level={o.build - 1} next={o.build} theme={theme} />}
       {o.card && <button className="btn usecard" onClick={() => act({ t: "card" })}>Pakai kartu {card}{o.build ? `: langsung ${levelName(theme, o.build + 1)}` : ", tanpa bayar"}</button>}
-      {game.khas.ware && <button className="btn usecard" disabled={(game.players.find((x) => x.id === view.you)?.cash ?? 0) < RELIC_PRICE} onClick={() => act({ t: "relic" })}>Beli {RELICS[game.khas.ware].name} · {RELIC_PRICE}</button>}
       <div className={`jr-actions${o.price === null ? " one" : ""}`}>
         <button className="btn" onClick={() => act({ t: "skip" })}>Lewati</button>
-        {o.price !== null && <button className="btn primary hot" onClick={() => act({ t: "buy" })}>{theme.board[o.tile].t === "shop" ? "Beli kartu" : o.build ? `Bangun ${levelName(theme, o.build)}` : o.from ? `Ambil alih dari ${nameOf(o.from)}` : `Beli ${theme.tiles[o.tile]}`}{" ·\u00a0"}{o.price}</button>}
+        {o.price !== null && <button className="btn primary hot" onClick={() => act({ t: "buy" })}>{o.build ? `Bangun ${levelName(theme, o.build)}` : o.from ? `Ambil alih dari ${nameOf(o.from)}` : `Beli ${theme.tiles[o.tile]}`}{" ·\u00a0"}{o.price}</button>}
       </div>
     </>
   );
@@ -542,7 +571,6 @@ function TileSheet({ view, game, theme, nameOf, cards, i, close }: Shared & { i:
       {game.live?.treasure?.tile === i && <p><b>Harta karun {game.live.treasure.n}</b> dikubur di sini.</p>}
       <TileNotes game={game} theme={theme} nameOf={nameOf} i={i} />
       {t.t === "gate" && <p>Tujuan: <b>{theme.tiles[gateTo(theme.board, i)]}</b>.</p>}
-      {t.t === "shop" && <p>Kartu {SHOP_PRICE}, relik {RELIC_PRICE}.</p>}
       {game.live?.tour && game.players.find((x) => x.id === view.you)?.pos !== i && <button className="btn primary" onClick={() => { act({ t: "tour", tile: i }); close(); }}>Pergi ke sini · {TOUR_FEE}</button>}
       {rows.length > 0 && <table><tbody>{rows.map(([n, v]) => <tr key={n} className={own && (t.t === "prop" ? n === (own.level ? levelName(theme, own.level) : "Lahan kosong") : own.rent === show(v)) ? "on" : ""}><td>{n}</td><td>{Math.round(show(v) * 10) / 10}{t.t === "util" ? "x dadu" : ""}</td></tr>)}</tbody></table>}
       {t.t === "prop" && <p className="muted">{full ? "Satu warna sudah lengkap, jadi sewanya dobel. " : "Kalau satu warna lengkap, semua sewa ini dobel. "}Tiap pemiliknya berhenti di sini boleh naik satu tingkat: {cost(1)} per {theme.house}, {cost(LANDMARK)} untuk {theme.landmark}.</p>}

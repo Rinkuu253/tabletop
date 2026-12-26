@@ -7,6 +7,7 @@ import type { TileMarks } from "./Khas";
 import { isSpecial, SPECIAL } from "./petak";
 import { canvasTexture, FONT, kit, loop, paper } from "./kit3d";
 import { COLORS, die3d, textIn, troop } from "./pieces3d";
+import { dungeon3d, type Act } from "./dungeon3d";
 import { hasHome, homeShape } from "./skins3d";
 import { MOST, PILE, piles } from "./uang";
 import type { Fits } from "./useStage";
@@ -22,6 +23,8 @@ export interface JuraganScene {
   marks: TileMarks;
   own: { tile: number; level: number; /** Kosmetik rumah pemiliknya */ skin?: string; /** Tulisan sewanya */ rent: string; color: number; name: string }[];
   pot: number;
+  /** Dungeon: nyawa naga, dan adegan yang sedang diputar */
+  boss: { hp: number; max: number } | null; act: Act | null;
   pawns: { key: string; color: number; tile: number; letter: string; lit: boolean; skin?: string }[];
   dice: [number, number]; rolling: boolean; /** Kosmetik dadu yang melempar */ dieSkin: string | null;
   /** Uang tiap pemain, mulai dari kamu lalu searah jarum jam */
@@ -49,6 +52,41 @@ const OFF: [number, number][] = [[0.84, 0.62], [0.16, 0.62], [0.84, 0.3], [0.16,
 /** `far` = papan terlihat kecil: nama petak diganti angka dan gambar besar yang masih terbaca */
 function paint(g: CanvasRenderingContext2D, theme: Theme, s: JuraganScene, far: boolean) {
   g.fillStyle = FELT[theme.id]; g.fillRect(0, 0, CELLS, CELLS);
+  if (s.boss) lair(g, s.boss); else felt(g, theme);
+  // Jalan pintas digambar sebagai garis putus-putus melintasi tengah papan
+  theme.board.forEach((t, i) => {
+    if (t.t !== "gate") return;
+    const [ar, ac] = spot(i), [br, bc] = spot(gateTo(theme.board, i));
+    g.save(); g.strokeStyle = "rgb(120 255 200 / .55)"; g.lineWidth = 0.09; g.setLineDash([0.22, 0.16]); g.beginPath(); g.moveTo(ac + 0.5, ar + 0.5); g.quadraticCurveTo(CELLS / 2, CELLS / 2, bc + 0.5, br + 0.5); g.stroke(); g.restore();
+  });
+  squares(g, theme, s, far);
+}
+/** Lantai batu sarang naga: retakan membara, dan nyawanya di atas */
+function lair(g: CanvasRenderingContext2D, boss: { hp: number; max: number }) {
+  // Acak tapi selalu sama, supaya lantainya tidak berubah tiap digambar ulang
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = "#14141c"; g.fillRect(1, 1, 9, 9);
+  for (let r = 0; r < 12; r++) for (let c = -1; c < 9; c++) {
+    const x = 1 + c + (r % 2) * 0.5, y = 1 + r * 0.75, l = 24 + rnd() * 9;
+    g.fillStyle = `hsl(236 13% ${l}%)`; g.beginPath(); g.roundRect(Math.max(1.02, x + 0.03), y + 0.03, Math.min(0.94, 10 - x - 0.05, x + 0.97 - 1.02), 0.69, 0.1); g.fill();
+    g.fillStyle = "rgb(255 255 255 / .05)"; g.fillRect(Math.max(1.05, x + 0.1), y + 0.08, 0.5, 0.05);
+  }
+  g.save(); g.lineCap = g.lineJoin = "round";
+  for (let k = 0; k < 9; k++) {
+    const a = k * 0.7 + 0.3; let x = CELLS / 2 + Math.cos(a) * 2, y = 5 + Math.sin(a) * 1.9; const path = new Path2D(); path.moveTo(x, y);
+    for (let j = 0; j < 4; j++) { x += Math.cos(a) * 0.5 + (rnd() - 0.5) * 0.55; y += Math.sin(a) * 0.45 + (rnd() - 0.5) * 0.55; path.lineTo(Math.max(1.2, Math.min(9.8, x)), Math.max(2.5, Math.min(9.8, y))); }
+    g.strokeStyle = "rgb(255 90 20 / .28)"; g.lineWidth = 0.2; g.stroke(path); g.strokeStyle = "#ff8a2a"; g.lineWidth = 0.045; g.stroke(path);
+  }
+  g.restore();
+  const w = 6.6, x = (CELLS - w) / 2, y = 1.72, u = boss.hp / boss.max;
+  g.fillStyle = "#ffe9b0"; textIn(g, `NAGA ${boss.hp} / ${boss.max}`, CELLS / 2, 1.2, 7, 1, 0.5);
+  g.fillStyle = "#0c0c12"; g.beginPath(); g.roundRect(x - 0.07, y - 0.07, w + 0.14, 0.54, 0.2); g.fill();
+  g.fillStyle = "#4a1a1c"; g.beginPath(); g.roundRect(x, y, w, 0.4, 0.14); g.fill();
+  if (u > 0) { g.fillStyle = u > 0.5 ? "#e0432a" : "#ff8a1c"; g.beginPath(); g.roundRect(x, y, Math.max(0.28, w * u), 0.4, 0.14); g.fill(); g.fillStyle = "rgb(255 255 255 / .22)"; g.fillRect(x + 0.12, y + 0.06, Math.max(0.05, w * u - 0.24), 0.08); }
+  g.fillStyle = "#0c0c12"; for (const k of [0.25, 0.5, 0.75]) g.fillRect(x + w * k - 0.02, y, 0.04, 0.4);
+}
+function felt(g: CanvasRenderingContext2D, theme: Theme) {
   // Tengah papan: kain warna temanya dengan bingkai emas dan nama temanya
   g.strokeStyle = "#e9bd55"; g.lineWidth = 0.05; g.strokeRect(1.25, 1.25, CELLS - 2.5, CELLS - 2.5);
   g.save(); g.translate(CELLS / 2, CELLS / 2); g.fillStyle = "rgb(255 255 255 / .07)";
@@ -61,18 +99,17 @@ function paint(g: CanvasRenderingContext2D, theme: Theme, s: JuraganScene, far: 
     g.save(); g.translate(at[i][0], at[i][1]); g.rotate(at[i][2]); g.fillStyle = g.strokeStyle = "rgb(255 214 120 / .5)"; g.lineWidth = 0.05;
     g.strokeRect(-1.2, -0.3, 2.4, 0.6); textIn(g, text, 0, -0.16, 2.1, 1, 0.36); g.restore();
   });
-  // Jalan pintas digambar sebagai garis putus-putus melintasi tengah papan
-  theme.board.forEach((t, i) => {
-    if (t.t !== "gate") return;
-    const [ar, ac] = spot(i), [br, bc] = spot(gateTo(theme.board, i));
-    g.save(); g.strokeStyle = "rgb(120 255 200 / .55)"; g.lineWidth = 0.09; g.setLineDash([0.22, 0.16]); g.beginPath(); g.moveTo(ac + 0.5, ar + 0.5); g.quadraticCurveTo(CELLS / 2, CELLS / 2, bc + 0.5, br + 0.5); g.stroke(); g.restore();
-  });
+}
+function squares(g: CanvasRenderingContext2D, theme: Theme, s: JuraganScene, far: boolean) {
   theme.board.forEach((t, i) => {
     const [r, c] = spot(i), gripe = t.t === "card" && t.deck > 0, mark = theme.mark ?? "?", own = s.own.find((o) => o.tile === i), x = c + 0.5;
     g.save(); g.beginPath(); g.rect(c, r, 1, 1); g.clip();
     const bg = { start: "#c9efc6", jail: "#f7d2c6", gotojail: "#f7d2c6", card: gripe ? "#cdeae6" : "#e6d8f5", tax: "#f3e3c0", free: "#cfe4f7", station: "#dfe6ee", util: "#e3eef0", prop: "#fffaf0", ...Object.fromEntries(Object.entries(SPECIAL).map(([k, v]) => [k, v.bg])) }[t.t as "start"] as string;
     g.fillStyle = "#6d5b41"; g.fillRect(c, r, 1, 1);
     g.fillStyle = bg; g.fillRect(c + 0.012, r + 0.012, 0.976, 0.976);
+    if (s.boss) flagstone(g, r, c, i);
+    // Di Dungeon petak khusus ditempati bendanya sendiri dalam 3D, jadi cukup namanya
+    if (s.boss && isSpecial(t.t)) { if (!far) { g.fillStyle = SPECIAL[t.t].ink; textIn(g, theme.tiles[i], x, r + 0.07, 0.93, 2, 0.18); } edge(g, s, i, r, c); g.restore(); return; }
     if (isSpecial(t.t)) {
       const look = SPECIAL[t.t];
       if (far) symbol(g, look, x, r + 0.5, 0.72);
@@ -104,6 +141,13 @@ function paint(g: CanvasRenderingContext2D, theme: Theme, s: JuraganScene, far: 
   });
 }
 
+/** Bercak dan retak halus supaya petaknya terlihat seperti batu pahat */
+function flagstone(g: CanvasRenderingContext2D, r: number, c: number, i: number) {
+  g.save(); g.fillStyle = "rgb(60 45 25 / .1)";
+  for (let k = 0; k < 7; k++) g.fillRect(c + ((i * 37 + k * 53) % 90) / 100, r + ((i * 71 + k * 29) % 90) / 100, 0.05 + (k % 3) * 0.03, 0.03);
+  g.strokeStyle = "rgb(40 30 20 / .28)"; g.lineWidth = 0.05; g.strokeRect(c + 0.035, r + 0.035, 0.93, 0.93);
+  g.lineWidth = 0.014; const x = c + 0.15 + ((i * 13) % 60) / 100; g.beginPath(); g.moveTo(x, r + 1); g.lineTo(x + 0.06, r + 0.9); g.lineTo(x + 0.02, r + 0.82); g.stroke(); g.restore();
+}
 /** Ikon petak khusus dalam lingkaran */
 function symbol(g: CanvasRenderingContext2D, look: { dot: string; path: string }, x: number, y: number, size: number) {
   g.save(); g.translate(x, y); g.fillStyle = look.dot; g.beginPath(); g.arc(0, 0, size / 2, 0, 7); g.fill();
@@ -232,6 +276,7 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
   /** HP tegak: dua di bawah dan dua di atas papan, tetap searah jarum jam mulai dari kamu */
   const corner = (x: number, z: number): Side => ({ x, z, flat: true }), BL = corner(-5.6, 8.45), TL = corner(-5.6, -8.7), TR = corner(1.7, -8.7), BR = corner(1.7, 8.45);
   const sidesFor = (n: number) => shelves === "tall" ? (n <= 2 ? [BL, TR] : n === 3 ? [BL, TL, TR] : [BL, TL, TR, BR]) : (n <= 2 ? [B, T] : n === 3 ? [B, L, R] : [B, L, T, R]);
+  const deep = theme.live === "dungeon" ? dungeon3d(own, world, board, calm, () => run.wake()) : null;
   let counted = "";
   const lay = new Object3D();
   const showMoney = (list: JuraganScene["money"]) => {
@@ -281,7 +326,7 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
   const centre = () => { const q = canvas.getBoundingClientRect(), p = k.pick(q.left + q.width / 2, q.top + q.height / 2, 0, world); if (p) eye.set(p.x, 0, p.z); };
   const frame = (now: number) => {
     const walking = pawns.frame(now), a = dice[0].frame(now), b = dice[1].frame(now);
-    let moving = walking || a || b;
+    let moving = walking || a || b || !!deep?.frame(now);
     for (const x of built.values()) {
       const u = DROP ? Math.min(1, (now - x.t0) / DROP) : 1;
       // Jatuh lalu memantul sedikit
@@ -300,13 +345,21 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
     }
     k.look(eye, Math.max(1, zoom));
     const far = cell * zoom < (distantly ? 54 : 47);
-    if (far !== distantly) { distantly = far; if (last) { painted = ""; repaint(last); } }
+    if (far !== distantly) { distantly = far; if (last) { painted = ""; repaint(last); dress(last); } }
     placed = true; prev = now;
     k.render();
     return moving;
   };
-  const run = loop("juragan", frame);
-  const repaint = (s: JuraganScene) => { const key = JSON.stringify([s.own, s.pot, s.warn, s.hot, s.sick, s.treasure, s.marks, s.theme.tiles, s.theme.tax, distantly]); if (key !== painted) { painted = key; paint(g, s.theme, s, distantly); map.needsUpdate = true; } };
+  const run = loop("juragan", (now) => { const more = frame(now); if (!more) rest(); return more; });
+  // Obor dan napas naga: frame santai 12 kali sedetik selama papannya kelihatan, tanpa membebani HP yang lemah
+  let nap = 0, gone = false;
+  const rest = () => {
+    clearTimeout(nap);
+    if (!deep || calm || gone || k.weak) return;
+    nap = window.setTimeout(() => { if (document.hidden) return rest(); const now = performance.now(); if (now - prev < 60) return rest(); if (deep.frame(now)) return run.wake(); k.render(true); rest(); }, 83);
+  };
+  const repaint = (s: JuraganScene) => { const key = JSON.stringify([s.own, s.pot, s.warn, s.hot, s.sick, s.treasure, s.marks, s.theme.tiles, s.theme.tax, s.boss, distantly]); if (key !== painted) { painted = key; paint(g, s.theme, s, distantly); map.needsUpdate = true; } };
+  const dress = (s: JuraganScene) => { if (deep && s.boss) deep.draw({ board: s.theme.board, far: distantly, act: s.act, ...s.boss }); };
   const focus = (s: JuraganScene) => {
     const [r, col] = spot(s.look), tall = !!box?.[2];
     aim = s.want ? Math.max(1, s.want / cell) : 1;
@@ -316,6 +369,12 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
     stacks.position.z = big > 1 && theme.decks.length > 1 ? 2.8 : 0; // dadu besar menutupi tumpukan kedua
     const x = theme.decks.length > 1 ? 0 : tall ? 1 : 0.5, z = tall ? 0.6 : -0.3;
     dice[0].rest.x = x - 0.75 * big; dice[1].rest.x = x + 0.75 * big; dice[0].rest.z = z; dice[1].rest.z = z + 0.25;
+    if (deep) {
+      // Naga menempati tengah papan; dadu dan tumpukan kartu pindah ke depannya
+      deep.place(tall ? -0.7 : -1.45, tall ? 1.25 : 1.02);
+      for (const d of dice) d.rest.z += tall ? 3.3 : 2.35;
+      stacks.position.set(-1.05, 0, tall ? 3.9 : 2.2); stacks.scale.setScalar(0.72);
+    }
     for (const d of dice) { d.g.scale.setScalar(DIE * big); d.rest.y = REST * big; }
   };
   const self: JuraganStage = {
@@ -327,7 +386,7 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
       k.fit([-ex, ex].flatMap((x) => [-back, front].flatMap((z) => [-0.9, z < 0 ? 0.9 : 0].map((y) => new Vector3(x, y, z)))), portrait ? 1.12 : 1.05, width, height);
       const px = (x: number, z: number) => { const p = new Vector3(x, 0, z).project(k.camera); return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height]; };
       cell = px(S / 2, 0)[0] - px(-S / 2, 0)[0];
-      const [x, y] = px(0, 2.4);
+      const [x, y] = px(0, deep ? 4.3 : 2.4);
       if (last) { focus(last); counted = ""; showMoney(shelves === "none" ? [] : last.money); }
       if (!last?.free) placed = false;
       onFit({ cell, x, y });
@@ -356,6 +415,7 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
         b.position.set((col + 0.5) * S, 0, (r + 0.13) * S); board.add(b);
         built.set(o.tile, { key: `${o.level}/${o.color}/${o.skin ?? ""}`, g: b, t0: last ? now : 0 });
       }
+      dress(s);
       frameG.visible = s.offer !== null;
       if (s.offer !== null) { const [r, col] = spot(s.offer); frameG.position.set((col + 0.5) * S, 0, (r + 0.5) * S); }
       // Seluruh papan di layar kecil: pionnya dibesarkan supaya tetap kelihatan
@@ -371,7 +431,7 @@ export function juragan3d(canvas: HTMLCanvasElement, theme: Theme, calm: boolean
       if (wide && box) self.resize(...box);
       run.wake();
     },
-    dispose() { run.stop(); off.abort(); k.dispose(); },
+    dispose() { gone = true; clearTimeout(nap); run.stop(); off.abort(); k.dispose(); },
   };
 
   // Geser dengan satu jari, cubit untuk memperbesar; di laptop seret dan roda mouse.

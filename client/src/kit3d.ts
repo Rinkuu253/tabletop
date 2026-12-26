@@ -108,7 +108,10 @@ export function kit(canvas: HTMLCanvasElement, reach: number, redraw: () => void
       floor.constant = -y;
       return ray.ray.intersectPlane(floor, hit) ? space.worldToLocal(hit.clone()) : null;
     },
-    render() { watch(); gl.render(world, camera); },
+    /** Kualitas sudah diturunkan karena perangkatnya berat */
+    get weak() { return level >= 2; },
+    /** idle = frame santai di antara gerakan: tidak ikut menilai kecepatan perangkat, dan bayangannya tidak dihitung ulang */
+    render(idle = false) { if (idle) prev = 0; else watch(); gl.shadowMap.autoUpdate = !idle; gl.render(world, camera); },
     dispose() {
       canvas.removeEventListener("webglcontextrestored", redraw);
       for (const t of trash) t.dispose();

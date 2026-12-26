@@ -7,9 +7,13 @@ import {
   type ActionId, type Cells, type Effect, type Length, type PrizeId, type Theme, type ThemeId, type Tile,
 } from "./juragan-data.js";
 import {
-  areaBuild, areaRent, BOUNTY_FIX, BOUNTY_HEAD, BOUNTY_MAX, BOUNTY_UP, clinicsOf, DAM_FEE, DOWN_EVERY, DOWN_LAST, FEVER, FLOOD_EVERY, FLOOD_LAST, inflation, KASBON, kasbonOf, KPI_BONUS, KPI_EVERY, LANTERN, NEST_CLEAN, NEST_FEE,
-  PINJOL, RECORD_FEE, RELIC_PRICE, RELICS, STAKE, stakePay, taxOf, times, VACCINE, wade, type KhasView, type Kpi, type KpiId, type RelicId,
+  areaBuild, areaRent, BOUNTY_FIX, BOUNTY_HEAD, BOUNTY_MAX, BOUNTY_UP, clinicsOf, DAM_FEE, DOWN_EVERY, DOWN_LAST, FEVER, FLOOD_EVERY, FLOOD_LAST, inflation, KASBON, kasbonOf, KPI_BONUS, KPI_EVERY, NEST_CLEAN, NEST_FEE,
+  PINJOL, RECORD_FEE, STAKE, stakePay, taxOf, times, VACCINE, wade, type KhasView, type Kpi, type KpiId,
 } from "./juragan-khas.js";
+import {
+  ARMORS, bitten, bounty, BREATH, BREATH_EVERY, BUFFS, BURN, BURN_LAST, CHARMS, CRIT, damage, dragonHp, forecast, GEAR, gearName, gearPrice, HEX_LAST, HEXES, isCharm, MAX_COUPON, MOVES, newHero, SCENE_MS, SMITH_CUT,
+  type BuffId, type CharmId, type GearId, type Hero, type HexId, type MoveId, type NagaView,
+} from "./juragan-naga.js";
 import { slips } from "./ponder.js";
 import type { GameEvent, JuraganView, RecapView } from "./protocol.js";
 
@@ -57,13 +61,16 @@ interface Khas {
   free: boolean[]; warned: boolean[];
   /** Nama mesin → pemegang rekornya. Pakai nama karena mesinnya pindah-pindah */
   record: Record<string, number>; staked: boolean;
-  relic: (RelicId | null)[]; ware: RelicId | null;
+  /** Dungeon: perlengkapan tiap pemain, dan yang memberi pukulan terakhir ke naga */
+  heroes?: Hero[]; slayer?: number;
   bounty: number[];
   /** Tergigit dan belum menulari lahan mana pun */
   carry: boolean[];
   spin: 1 | -1;
 }
-const BOSS_HP = 20, ARCADE_EVERY = 3, GUNUNG_EVERY = 2, DUNGEON_EVERY = 4, MAX_MOLTEN = 6, ZOMBIE_EVERY = 3, MAX_SICK = 9, ORBIT_EVERY = 2, ORBIT_STEP = 3;
+/** Peluang disergap waktu membuka lahan yang tertutup */
+const AMBUSH = 0.3;
+const ARCADE_EVERY = 3, GUNUNG_EVERY = 2, MAX_MOLTEN = 6, ZOMBIE_EVERY = 3, MAX_SICK = 9, ORBIT_EVERY = 2, ORBIT_STEP = 3;
 /** Serangan yang bisa dibatalkan korbannya dengan kartu Tolak */
 interface Attack { kind: "takeover" | ActionId; victim: number; tile: number | null; cost: number }
 
@@ -166,7 +173,9 @@ export class Juragan implements Game {
   private hot(i: number) { const t = this.B[i]; return t.t === "prop" && t.group === this.live?.hot ? 2 : 1; }
   /** Pengali sewa saat ini */
   get heat() { return this.rounds === null ? heat(this.round) : 1; }
-  rent(i: number): number { return this.dead(i) ? 0 : times(this.lasting(i), Math.min(1, this.area(i))) * newsRent(this.T, this.newsFx, i); }
+  rent(i: number): number { return this.dead(i) ? 0 : times(this.lasting(i), Math.min(1, this.area(i)) * (this.cursed(i) ? 0.5 : 1)) * newsRent(this.T, this.newsFx, i); }
+  /** Dungeon: pemiliknya kena kutuk naga, sewanya setengah */
+  private cursed(i: number) { return !!this.own[i] && !!this.K.heroes?.[this.own[i].p]?.kutuk; }
   /** Tertular, server down, atau kebanjiran: tidak menagih sewa dan tidak bisa dibangun */
   private dead(i: number) { return !!this.live?.sick?.includes(i) || i in this.K.down; }
   private area(i: number) { return areaRent(this.theme, this.B, this.round, i); }
@@ -395,7 +404,7 @@ export class Juragan implements Game {
     const zero = this.players.map(() => 0);
     this.grid = this.T.board.slice();
     this.names = this.T.tiles.slice();
-    this.live = { hidden: hidden0(this.T), molten: {}, warn: [], hot: -1, tickets: zero.slice(), tour: zero.map(() => false), boss: { hp: BOSS_HP, max: BOSS_HP }, risen: 0, treasure: -1, loot: LOOT, sick: [], bitten: zero.map(() => false) };
+    this.live = { hidden: hidden0(this.T), molten: {}, warn: [], hot: -1, tickets: zero.slice(), tour: zero.map(() => false), boss: { hp: dragonHp(this.players.length, this.rounds), max: dragonHp(this.players.length, this.rounds) }, risen: 0, treasure: -1, loot: LOOT, sick: [], bitten: zero.map(() => false) };
     if (this.T.live === "bajak") this.bury();
     // Di dungeon isi petak selain lahan dan stasiun diacak tiap permainan
     if (this.T.live === "dungeon") this.shuffleRooms(this.live.hidden.filter((i) => !this.price(i)));
@@ -518,30 +527,111 @@ export class Juragan implements Game {
     this.ev.push({ t: "alert", title, text, good });
     this.lagMs += CARD_MS + 200;
   }
-  private strikeBoss(p: number, hit: number) {
-    const boss = this.live!.boss, me = this.players[p], dealt = Math.min(hit + (this.K.relic[p] === "pedang" ? 2 : 0), boss.hp);
-    boss.hp -= dealt;
-    this.ev.push(say(`{p} melukai naga ${dealt}, dapat ${dealt * 10}`, me.id));
-    this.flow(null, p, dealt * 10);
-    if (boss.hp) return;
-    // Pukulan terakhir: bonus dan kartu; kalau tangannya sudah penuh, bonusnya lebih besar
-    const bonus = me.card ? 500 : 300, relic = this.K.relic[p] ? null : this.loot(p);
-    if (!me.card) me.card = this.anyAction();
-    this.alert("Naga tumbang!", `Pukulan terakhir dapat ${bonus}${relic ? `, ${RELICS[relic].name}` : ""}${bonus === 300 ? ", dan satu kartu aksi" : ""}. Naga yang lebih besar bangun`, true);
-    this.ev.push(say(`{p} menumbangkan naga, bonus ${bonus}`, me.id));
-    this.flow(null, p, bonus);
-    boss.max += 10;
-    boss.hp = boss.max;
+  // Naga
+  /** Dibuat saat pertama dipakai; ronde lama yang naganya masih 20 nyawa disetarakan ke nyawa baru */
+  private get heroes(): Hero[] {
+    if (this.K.heroes) return this.K.heroes;
+    const boss = this.live!.boss, max = dragonHp(this.players.length, this.rounds);
+    if (boss.max < 100) { boss.hp = Math.max(1, Math.round((max * boss.hp) / boss.max)); boss.max = max; }
+    return this.K.heroes = this.players.map(newHero);
   }
-  private anyRelic(p: number) {
-    const all = (Object.keys(RELICS) as RelicId[]).filter((x) => x !== this.K.relic[p]);
-    return all[Math.floor(this.rng() * all.length)];
+  private scene(what: Extract<GameEvent, { t: "scene" }>["what"], p: number, good: boolean, more: { n?: number; hurt?: number; crit?: boolean } = {}) {
+    this.ev.push({ t: "scene", what, p: this.players[p]?.id ?? "", tile: this.players[p]?.pos ?? 0, good, n: 0, hurt: 0, crit: false, hp: this.live!.boss.hp, ...more });
+    this.lagMs += what === "pintu" ? 200 : SCENE_MS;
   }
-  private loot(p: number, relic = this.anyRelic(p)) {
-    this.K.relic[p] = relic;
-    this.ev.push(say(`{p} dapat relik ${RELICS[relic].name}`, this.players[p].id));
-    return relic;
+  private bless(p: number, buff: BuffId) {
+    this.heroes[p][buff] = true;
+    this.ev.push(say(`{p} dapat ${BUFFS[buff].name}`, this.players[p].id));
   }
+  private hex(p: number, kind = (["bakar", "beku", "kutuk"] as const)[Math.floor(this.rng() * 3)]): HexId | null {
+    const h = this.heroes[p];
+    if (h.charm === "suci") { this.ev.push(say("{p} kebal debuff berkat Enchant Suci", this.players[p].id)); return null; }
+    if (kind === "beku") h.beku = true; else h[kind] = kind === "bakar" ? BURN_LAST : HEX_LAST;
+    this.ev.push(say(`{p} kena ${HEXES[kind].name}`, this.players[p].id));
+    return kind;
+  }
+  /** Alat baru dipasang; yang lama diganti */
+  private equip(p: number, item: GearId) {
+    const h = this.heroes[p], name = gearName(h, item);
+    if (isCharm(item)) h.charm = item; else h[item]++;
+    this.ev.push(say(`{p} memakai ${name}`, this.players[p].id));
+    return name;
+  }
+  /** Di petak Pandai Besi harganya miring; di tempat lain perlu kupon, sebelum lempar dadu */
+  private get smithy() { return this.phase === "offer" && this.B[this.players[this.cur].pos].t === "shop"; }
+  private wares(p: number) {
+    if (!this.smithy && !(this.phase === "roll" && this.heroes[p].coupon)) return null;
+    return GEAR.flatMap((item) => { const price = gearPrice(this.heroes[p], item, this.smithy ? SMITH_CUT : 0); return price === null ? [] : [{ item, name: gearName(this.heroes[p], item), price }]; });
+  }
+  private buyGear(p: number, item: GearId) {
+    const it = this.T.live === "dungeon" ? this.wares(p)?.find((x) => x.item === item) : undefined;
+    need(it, "Alat itu belum bisa kamu beli");
+    need(this.players[p].cash >= it!.price, "Uangmu tidak cukup");
+    this.lagMs = 0;
+    if (!this.smithy) this.heroes[p].coupon--;
+    this.flow(p, null, it!.price);
+    this.equip(p, item);
+  }
+  /** Tiba di petak serangan */
+  private siege(p: number, kind: number) {
+    const h = this.heroes[p];
+    if (kind === 1) {
+      if (h.charm) this.bless(p, "kuat");
+      else this.equip(p, (Object.keys(CHARMS) as CharmId[])[Math.floor(this.rng() * 4)]);
+    }
+    this.phase = "fight";
+  }
+  private get spot() { const t = this.B[this.players[this.cur].pos]; return t.t === "boss" ? t.kind ?? 0 : 0; }
+  private fight(p: number, move: MoveId) {
+    const h = this.heroes[p], boss = this.live!.boss, me = this.players[p], kind = this.spot, d = () => 1 + Math.floor(this.rng() * 6);
+    this.phase = "roll";
+    if (move === "siaga") { this.ev.push(say("{p} memilih siaga", me.id)); this.bless(p, "kuat"); this.bless(p, "perisai"); return; }
+    const pips = d() + d(), crit = h.charm === "petir" && this.rng() < CRIT, n = Math.min(damage(h, kind, move, pips, crit), boss.hp), before = boss.hp, reply = bitten(h, kind, move, boss);
+    boss.hp -= n;
+    h.dealt += n;
+    h.kuat = h.beku = false;
+    const hurt = boss.hp ? reply : 0;
+    this.scene("serang", p, true, { n, crit, hurt });
+    this.ev.push(say(`{p} ${move === "nekat" ? "menyerang nekat" : "menyerang"}, dadu ${pips}${crit ? ", KRITIS" : ""}: naga luka ${n}`, me.id));
+    this.flow(null, p, bounty(h, n));
+    if (!boss.hp) {
+      this.K.slayer = p;
+      this.alert("Naga tumbang!", "Pukulan terakhir menentukan: permainan selesai", true);
+      this.ev.push(say("{p} menumbangkan naga dan menang", me.id));
+      return;
+    }
+    // Tiap seperempat nyawa hilang, sisik yang rontok memperkuat zirah penyerangnya
+    if (Math.ceil((before * 4) / boss.max) > Math.ceil((boss.hp * 4) / boss.max)) {
+      if (h.armor < ARMORS.length - 1) this.equip(p, "armor");
+      else this.flow(null, p, 150);
+      this.ev.push(say("Sisik naga rontok, {p} memungutnya", me.id));
+    }
+    if (h.perisai) { h.perisai = false; this.ev.push(say("Perisai {p} menahan balasan naga", me.id)); return; }
+    this.ev.push(say(`Naga membalas, {p} bayar ${hurt}`, me.id));
+    this.give(p, hurt, null);
+    if (this.rng() < MOVES[move].hex) this.hex(p);
+  }
+  /** Semua kena, dan yang paling banyak melukai naga jadi sasaran debuff */
+  private breath() {
+    const h = this.heroes, top = this.players.reduce((a, x, p) => (!x.out && h[p].dealt > (a < 0 ? 0 : h[a].dealt) ? p : a), -1);
+    this.scene("sembur", -1, false);
+    this.players.forEach((x, p) => {
+      if (x.out) return;
+      if (h[p].perisai) { h[p].perisai = false; this.ev.push(say("Perisai {p} menahan semburan", x.id)); return; }
+      const n = Math.round((BREATH * ARMORS[h[p].armor].take) / 5) * 5;
+      this.ev.push(say(`{p} kena semburan naga, bayar ${n}`, x.id));
+      this.give(p, n, null);
+      if (p === top) this.hex(p);
+    });
+  }
+  private ambush(p: number) {
+    const d = 1 + Math.floor(this.rng() * 6) + this.heroes[p].weapon, win = d >= 3, me = this.players[p];
+    this.scene("monster", p, win);
+    this.alert("Penyergapan!", win ? `Butuh 3, keluar ${d}. Menang, dapat 50` : `Butuh 3, keluar ${d}. Kalah, bayar ${this.softened(p, 40)}`, win);
+    this.ev.push(say(win ? "{p} mengalahkan penyergap, dapat 50" : `{p} kalah disergap, bayar ${this.softened(p, 40)}`, me.id));
+    if (win) this.flow(null, p, 50); else this.give(p, this.softened(p, 40), null);
+  }
+  private softened(p: number, n: number) { return Math.round((n * ARMORS[this.heroes[p].armor].take) / 5) * 5; }
   /** Dua lahan bersebelahan (urutan lahan) diberi tanda lava */
   private warnMore() {
     const live = this.live!, room = MAX_MOLTEN - Object.keys(live.molten).length - live.warn.length;
@@ -601,15 +691,13 @@ export class Juragan implements Game {
       this.alert("Mesin pindah!", `Sekarang lagi ramai, sewa 2x: ${busy}`, true);
       this.ev.push(say(`Mesin pindah. Sewa 2x di ${busy}`));
     }
-    if (this.T.live === "dungeon" && this.round % DUNGEON_EVERY === 1) {
+    if (this.T.live === "dungeon" && this.round % BREATH_EVERY === 1) {
       const open = this.B.flatMap((t, i) => (i % 10 && !this.price(i) && t.t !== "boss" && !live.hidden.includes(i) ? [i] : []));
       const moved = shuffle(open, this.rng).slice(0, 4);
       this.shuffleRooms(moved);
       live.hidden.push(...moved);
-      live.boss.max += 4;
-      live.boss.hp += 4;
-      this.alert("Lorong bergeser", moved.length ? `${moved.length} ruangan tertutup lagi dan naga makin kuat` : "Naga makin kuat", false);
-      this.ev.push(say("Lorong bergeser, naga makin kuat"));
+      this.alert("Naga menyembur api!", `Semua kena ${BREATH}, dikurangi zirah${moved.length ? `. ${moved.length} ruangan runtuh dan tertutup lagi` : ""}`, false);
+      this.breath();
     }
   }
   private tour(p: number, tile: number) {
@@ -653,7 +741,7 @@ export class Juragan implements Game {
   private get K(): Khas {
     if (this.khas) return this.khas;
     const fill = <T>(x: T) => this.players.map(() => x);
-    return this.khas = { down: {}, kasbon: fill(null), pinjol: fill(null), kpi: [], jailed: fill(0), laps: fill(0), free: fill(false), warned: fill(false), record: {}, staked: false, relic: fill(null), ware: null, bounty: fill(0), carry: fill(false), spin: 1 };
+    return this.khas = { down: {}, kasbon: fill(null), pinjol: fill(null), kpi: [], jailed: fill(0), laps: fill(0), free: fill(false), warned: fill(false), record: {}, staked: false, bounty: fill(0), carry: fill(false), spin: 1 };
   }
   /** Awal putaran: petak mati dan pulih, dan pinjol jatuh tempo */
   private dawn() {
@@ -778,9 +866,10 @@ export class Juragan implements Game {
   /** Aksi khas sebelum lempar dadu. true = pesannya sudah diurus, gilirannya masih jalan */
   private special(p: number, m: any): boolean {
     const me = this.players[p];
-    if (!["fix", "dam", "vaccine", "pinjol", "repay"].includes(m?.t)) return false;
+    if (!["fix", "dam", "vaccine", "pinjol", "repay", "gear"].includes(m?.t)) return false;
     this.lagMs = 0;
-    if (m.t === "fix") {
+    if (m.t === "gear") this.buyGear(p, m.item);
+    else if (m.t === "fix") {
       need(this.fixable(p).includes(m.tile), "Pilih petakmu yang sedang down");
       const n = this.fixCost(m.tile);
       need(me.cash >= n, "Uangmu tidak cukup");
@@ -828,9 +917,20 @@ export class Juragan implements Game {
       free: who(k.free), warned: who(k.warned),
       records: this.B.flatMap((t, tile) => (t.t === "mini" && k.record[this.N[tile]] !== undefined ? [{ tile, id: name(k.record[this.N[tile]]) }] : [])), staked: k.staked,
       dam: roll && cash >= DAM_FEE ? this.dammable(p) : [],
-      relics: k.relic.flatMap((relic, q) => (relic ? [{ id: name(q), relic }] : [])), ware: this.phase === "offer" && this.B[this.players[this.cur].pos].t === "shop" ? k.ware : null,
+      naga: this.T.live === "dungeon" ? this.nagaView(p) : null,
       bounty: k.bounty.flatMap((n, q) => (n ? [{ id: name(q), n }] : [])), nest: this.nests, vaccine: roll && this.canVaccine(p),
       spin: this.T.live === "orbit" ? { dir: k.spin, at: this.round + (this.round % 2 ? 2 : 1) } : null,
+    };
+  }
+
+  private nagaView(p: number): NagaView {
+    const h = this.heroes, kind = this.spot, boss = this.live!.boss;
+    return {
+      heroes: this.players.map((x, q) => ({ id: x.id, ...h[q] })),
+      fight: this.phase === "fight" ? { tile: this.players[this.cur].pos, kind, moves: (Object.keys(MOVES) as MoveId[]).map((id) => ({ id, ...forecast(h[this.cur], kind, id, boss) })) } : null,
+      shop: p === this.cur && !this.winner && !this.closing ? this.wares(p) : null,
+      breath: this.round + BREATH_EVERY - ((this.round - 1) % BREATH_EVERY),
+      slayer: this.K.slayer === undefined ? null : this.players[this.K.slayer].id,
     };
   }
 
@@ -852,6 +952,7 @@ export class Juragan implements Game {
       this.ev.push(say(`{p} lewat ${this.N[0]}, dapat ${pay}`, me.id));
       this.flow(null, p, pay);
     }
+    if (lap && this.T.live === "dungeon" && this.heroes[p].coupon < MAX_COUPON) this.heroes[p].coupon++;
     if (lap) this.collect(p);
     this.land(p);
   }
@@ -874,7 +975,8 @@ export class Juragan implements Game {
     const me = this.players[p], i = me.pos;
     if (this.live?.hidden.includes(i)) {
       this.reveal(i);
-      if (this.K.relic[p] === "lentera") { this.ev.push(say(`{p} menyalakan lentera, dapat ${LANTERN}`, me.id)); this.flow(null, p, LANTERN); }
+      this.scene("pintu", p, true);
+      if (this.T.live === "dungeon" && this.B[i].t === "prop" && this.rng() < AMBUSH) this.ambush(p);
     }
     const tile = this.B[i], name = this.N[i];
     if (this.T.live === "bajak" && i === this.live!.treasure) this.dig(p);
@@ -892,14 +994,17 @@ export class Juragan implements Game {
         return;
       case "lava": this.ev.push(say(`{p} kena lava, bayar ${LAVA_FEE}`, me.id)); return this.pay(p, LAVA_FEE, null);
       case "monster": {
-        const d = 1 + Math.floor(this.rng() * 6) + (this.K.relic[p] === "pedang" ? 1 : 0), win = d >= tile.power, n = tile.power * (win ? 40 : 30);
-        this.alert(name, `Butuh ${tile.power}, keluar ${d}. ${win ? `Menang, dapat ${n}` : `Kalah, bayar ${n}`}`, win);
+        const d = 1 + Math.floor(this.rng() * 6) + this.heroes[p].weapon, win = d >= tile.power, n = win ? tile.power * 40 : this.softened(p, tile.power * 30);
+        this.scene("monster", p, win);
+        this.alert(name, `Butuh ${tile.power}, keluar ${d}. ${win ? `Menang, dapat ${n} dan Kuat` : `Kalah, bayar ${n}`}`, win);
         this.ev.push(say(win ? `{p} mengalahkan ${name}, dapat ${n}` : `{p} dihajar ${name}, bayar ${n}`, me.id));
-        if (win) this.flow(null, p, n); else this.pay(p, n, null);
+        if (win) { this.flow(null, p, n); this.bless(p, "kuat"); } else this.pay(p, n, null);
         return;
       }
       case "trap": {
-        if (this.K.relic[p] === "sepatu") { this.ev.push(say(`{p} melompati ${name} dengan Sepatu Maling`, me.id)); return; }
+        const h = this.heroes[p];
+        this.scene("jebakan", p, h.perisai);
+        if (h.perisai) { h.perisai = false; this.ev.push(say(`Perisai {p} menahan ${name}`, me.id)); return; }
         const k = Math.floor(this.rng() * 3), what = ["bayar 100", "terpental mundur 3 petak", "giliran depan hangus"][k];
         this.alert(name, `Jebakan: ${what}`, false);
         this.ev.push(say(`{p} kena ${name}, ${what}`, me.id));
@@ -909,13 +1014,16 @@ export class Juragan implements Game {
         return;
       }
       case "chest": {
-        if (this.rng() < 0.65) { const n = 100 + 50 * Math.floor(this.rng() * 4); this.alert(name, `Isinya ${n} gold`, true); this.ev.push(say(`{p} buka peti, dapat ${n}`, me.id)); this.flow(null, p, n); }
-        else if (!this.K.relic[p] && this.rng() < 0.5) { const x = this.loot(p); this.alert(name, `Ada relik: ${RELICS[x].name}`, true); }
+        const luck = this.rng(), h = this.heroes[p];
+        this.scene("peti", p, true);
+        if (luck < 0.4) { const n = 100 + 50 * Math.floor(this.rng() * 4); this.alert(name, `Isinya ${n} gold`, true); this.ev.push(say(`{p} buka peti, dapat ${n}`, me.id)); this.flow(null, p, n); }
+        else if (luck < 0.65) { const item: GearId = h.weapon <= h.armor && h.weapon < 3 ? "weapon" : h.armor < 3 ? "armor" : h.charm === "api" ? "petir" : "api"; this.alert(name, `Ada ${this.equip(p, item)}`, true); }
+        else if (luck < 0.85) { this.alert(name, "Ramuan: Kuat dan Perisai", true); this.bless(p, "kuat"); this.bless(p, "perisai"); }
         else { this.alert(name, "Ada gulungan sakti di dalamnya", true); this.gain(p, this.anyAction()); }
         return;
       }
-      case "shop": if (me.cash >= SHOP_PRICE) { this.K.ware = this.anyRelic(p); this.phase = "offer"; } return;
-      case "boss": return this.strikeBoss(p, this.dice ? this.dice[0] + this.dice[1] : 7);
+      case "shop": this.phase = "offer"; return;
+      case "boss": return this.siege(p, tile.kind ?? 0);
       // Berhenti pas di Start: boleh membangun satu tingkat di lahan mana saja miliknya
       case "start": if (this.sites(p).length) this.phase = "offer"; return;
       // Angka kembar tidak berlaku lagi begitu berhenti di petak penjara
@@ -999,7 +1107,8 @@ export class Juragan implements Game {
     else if ("tickets" in fx) { this.live!.tickets[p] += fx.tickets; this.ev.push(say(`{p} dapat ${fx.tickets} tiket`, me.id)); }
     else if ("tour" in fx) this.live!.tour[p] = true;
     else if ("erupt" in fx) this.warnMore();
-    else if ("strike" in fx) this.strikeBoss(p, fx.strike);
+    else if ("hunt" in fx) { let k = 1; while (this.B[(me.pos + k) % SIZE].t !== "boss") k++; this.move(p, k); }
+    else if ("buff" in fx) this.bless(p, fx.buff);
     else if ("reveal" in fx) { for (let k = 0; k < fx.reveal && this.live!.hidden.length; k++) this.reveal(this.live!.hidden[Math.floor(this.rng() * this.live!.hidden.length)]); }
     else if ("vacant" in fx) { for (let k = 1; k < SIZE; k++) { const at = (me.pos + k) % SIZE; if (this.price(at) && !this.own[at]) return this.move(p, k); } }
     else if ("boost" in fx) { me.boost = true; this.ev.push(say("{p} sewanya dobel sampai giliran berikutnya", me.id)); }
@@ -1042,6 +1151,11 @@ export class Juragan implements Game {
     const [a, b] = this.dice, dbl = a === b;
     this.ev.push({ t: "roll", p: me.id, dice: this.dice });
     if (this.live?.bitten?.[p] && me.cash) { this.ev.push(say(`{p} demam karena gigitan, bayar ${Math.min(FEVER, me.cash)}`, me.id)); this.give(p, FEVER, null); }
+    if (this.T.live === "dungeon") {
+      const h = this.heroes[p];
+      if (h.bakar) { h.bakar--; if (me.cash) { this.ev.push(say(`{p} masih terbakar, bayar ${Math.min(BURN, me.cash)}`, me.id)); this.give(p, BURN, null); } }
+      if (h.kutuk && !--h.kutuk) this.ev.push(say("Kutukan {p} hilang", me.id));
+    }
     if (me.jailed) {
       this.again = false;
       if (dbl) { me.jailed = false; this.ev.push(say("{p} dapat angka kembar, bebas", me.id)); }
@@ -1055,7 +1169,6 @@ export class Juragan implements Game {
       this.again = dbl;
       if (dbl && ++this.doubles >= 3) { this.toJail(p); return this.settle(); }
     }
-    if (this.live && this.T.live === "dungeon" && dbl && !me.jailed) this.strikeBoss(p, a + b);
     if (this.live) this.live.tour[p] = false;
     this.walk(p, a + b);
     this.settle();
@@ -1068,7 +1181,7 @@ export class Juragan implements Game {
     for (const [i, o] of Object.entries(this.own)) if (this.players[o.p].out) delete this.own[+i];
     this.players.forEach((x, p) => { if (x.out) { x.card = null; this.writeOff(p); } });
     const alive = this.players.filter((x) => !x.out);
-    if (alive.length === 1) return this.finish();
+    if (alive.length === 1 || this.K.slayer !== undefined) return this.finish();
     const me = this.players[this.cur];
     if (me.out) this.phase = "roll";
     if (this.phase !== "roll") return;
@@ -1210,8 +1323,9 @@ export class Juragan implements Game {
   step(): GameEvent[] {
     this.seq++;
     // Berhenti karena batas putaran sudah tercatat waktu putarannya berganti
-    if (this.players.filter((x) => !x.out).length === 1) this.players.forEach((x, k) => this.worths[k].push(x.out ? 0 : this.worth(k)));
-    this.winner = this.players.map((x, i) => ({ x, w: x.out ? -Infinity : this.worth(i) })).reduce((a, b) => (b.w > a.w ? b : a)).x.id;
+    if (this.players.filter((x) => !x.out).length === 1 || this.K.slayer !== undefined) this.players.forEach((x, k) => this.worths[k].push(x.out ? 0 : this.worth(k)));
+    const slayer = this.K.slayer;
+    this.winner = slayer !== undefined ? this.players[slayer].id : this.players.map((x, i) => ({ x, w: x.out ? -Infinity : this.worth(i) })).reduce((a, b) => (b.w > a.w ? b : a)).x.id;
     return [{ t: "win", p: this.winner }];
   }
 
@@ -1276,6 +1390,11 @@ export class Juragan implements Game {
         return this.ev;
       }
       case "trade": this.answerDeal(m); return this.ev;
+      case "fight":
+        need(m?.t === "fight" && Object.hasOwn(MOVES, m.move), "Pilih gerakanmu melawan naga");
+        this.fight(p, m.move);
+        this.settle();
+        return this.ev;
     }
     if (m?.t === "trade") { this.lagMs = 0; this.propose(p, m); return this.ev; }
     if (m?.t === "card") { this.lagMs = 0; this.playCard(p, m); return this.ev; }
@@ -1289,13 +1408,12 @@ export class Juragan implements Game {
   /** Beli, bangun, ambil alih, atau lewati */
   private answer(p: number, i: number, m: any) {
     const me = this.players[p], o = this.own[i];
-    need(m?.t === "buy" || m?.t === "skip" || (m?.t === "relic" && this.B[i].t === "shop") || (m?.t === "card" && (this.cardTakes(p) || this.canRush(p))), "Pilih dulu: ambil atau lewati");
+    need(m?.t === "buy" || m?.t === "skip" || (m?.t === "gear" && this.smithy) || (m?.t === "card" && (this.cardTakes(p) || this.canRush(p))), "Pilih dulu: ambil atau lewati");
     if (this.B[i].t === "shop") {
-      const relic = this.K.ware;
-      if (m.t === "relic") need(relic && me.cash >= RELIC_PRICE, "Uangmu tidak cukup untuk reliknya");
+      if (m.t === "gear") this.buyGear(p, m.item);
+      if (m.t === "buy") { need(me.cash >= SHOP_PRICE, "Uangmu tidak cukup"); this.ev.push(say(`{p} beli gulungan di ${this.N[i]}`, me.id)); this.flow(p, null, SHOP_PRICE); }
       this.phase = "roll";
-      if (m.t === "relic") { this.flow(p, null, RELIC_PRICE); this.loot(p, relic!); }
-      if (m.t === "buy") { this.ev.push(say(`{p} belanja di ${this.N[i]}`, me.id)); this.flow(p, null, SHOP_PRICE); this.gain(p, this.anyAction()); }
+      if (m.t === "buy") this.gain(p, this.anyAction());
       this.settle();
       return this.ev;
     }
@@ -1358,6 +1476,7 @@ export class Juragan implements Game {
       case "react": return this.act(id, { t: "allow" });
       case "trade": return this.act(id, { t: "decline" });
       case "mini": return this.act(id, { t: "mini", score: 0 });
+      case "fight": return this.act(id, { t: "fight", move: "biasa" });
     }
     const ev: GameEvent[] = [];
     while (this.phase === "debt" && this.turn === id && !this.closing) {
@@ -1379,6 +1498,7 @@ export class Juragan implements Game {
     const spare = (n: number, keep: number) => me.cash - n >= keep;
     switch (this.phase) {
       case "trade": return { t: this.fair(this.deal!, st.sly ? 0.9 : 0.4) ? "accept" : "decline" };
+      case "fight": return { t: "fight", move: this.tactic(p, st) };
       case "react": {
         const a = this.attack!, level = a.tile === null ? 0 : this.own[a.tile].level;
         return { t: a.kind !== "takeover" || level > 0 || this.price(a.tile!) >= 200 ? "block" : "allow" };
@@ -1396,7 +1516,8 @@ export class Juragan implements Game {
         return { t: "keep", fresh: rank.indexOf(this.fresh!) < rank.indexOf(me.card!) };
       }
       case "offer": {
-        if (this.B[i].t === "shop" && !this.K.relic[p] && spare(RELIC_PRICE, 200)) return { t: "relic" };
+        const gear = this.B[i].t === "shop" ? this.craving(p, 200) : null;
+        if (gear) return { t: "gear", item: gear };
         if (this.B[i].t === "shop") return { t: !me.card && spare(SHOP_PRICE, 200) ? "buy" : "skip" };
         if (i === 0) {
           const best = this.sites(p).filter((x) => spare(this.cost(x, this.own[x].level + 1), st.build)).pop();
@@ -1430,9 +1551,22 @@ export class Juragan implements Game {
     return { t: "roll" };
   }
 
+  /** Alat yang bot mau beli: senjata dan zirah dinaikkan bergantian, enchant setelah punya pedang */
+  private craving(p: number, keep: number): GearId | null {
+    const h = this.heroes[p], can = (item: GearId) => this.wares(p)?.some((x) => x.item === item && this.players[p].cash - x.price >= keep);
+    return ([h.weapon <= h.armor ? "weapon" : "armor", ...(h.weapon && !h.charm ? ["api" as const] : []), "weapon", "armor"] as GearId[]).find(can) ?? null;
+  }
+  /** Kalau bisa menumbangkan naga, pakai gerakan yang peluangnya paling besar. Selain itu bot Sulit tidak mau menyisakan naga yang tinggal sekali pukul untuk lawan */
+  private tactic(p: number, st: Style): MoveId {
+    const h = this.heroes[p], boss = this.live!.boss, [a, b] = (["biasa", "nekat"] as const).map((x) => forecast(h, this.spot, x, boss));
+    if (Math.max(a.kill, b.kill) >= 0.25) return b.kill > a.kill ? "nekat" : "biasa";
+    if (st.sly && !h.kuat && boss.hp - (a.min + a.max) / 2 < 170) return "siaga";
+    return h.perisai || h.armor >= 2 ? "nekat" : "biasa";
+  }
   /** Bot memakai tiket dan petak keliling */
   private extra(p: number, st: Style): object | null {
-    const live = this.live!, me = this.players[p];
+    const live = this.live!, me = this.players[p], gear = this.T.live === "dungeon" ? this.craving(p, st.sly ? 250 : 350) : null;
+    if (gear) return { t: "gear", item: gear };
     const dearest = (xs: number[]) => xs.sort((a, b) => this.price(b) - this.price(a))[0];
     const empty = dearest(this.B.flatMap((t, i) => (t.t === "prop" && !this.own[i] ? [i] : [])));
     const mine = dearest(this.assetsOf(p).filter((i) => this.B[i].t === "prop" && this.own[i].level < MAX_LEVEL));
@@ -1483,10 +1617,13 @@ export class Juragan implements Game {
   recap(ids: string[]): Pick<RecapView, "chart" | "rows" | "facts"> {
     const at = ids.map((id) => this.players.findIndex((x) => x.id === id)), row = (label: string, v: number[]) => ({ label, v: at.map((p) => v[p]) });
     const best = Object.entries(this.income).sort((a, b) => b[1] - a[1])[0], holder = best && this.own[+best[0]], top = this.priciest;
+    const hunter = (this.K.heroes ?? []).reduce((a, h, p, all) => (h.dealt > (a < 0 ? 0 : all[a].dealt) ? p : a), -1);
     return {
       chart: { label: `Total kekayaan (${this.T.unit})`, x: "Putaran", lines: at.map((p) => this.worths[p]) },
       rows: [row("Uang di tangan", this.players.map((x) => x.cash)), row("Harga petak", this.players.map((x, p) => (x.out ? 0 : this.assets(p).land))), row("Nilai bangunan", this.players.map((x, p) => (x.out ? 0 : this.assets(p).build))), row("Sewa diterima", this.tally.got), row("Sewa dibayar", this.tally.paid), row("Tingkat dibangun", this.tally.built), row("Ambil alih", this.tally.taken), row("Tukar petak", this.tally.traded)],
       facts: [
+        ...(this.K.slayer === undefined ? [] : [{ label: "Penakluk naga", text: "{p} memberi pukulan terakhir", p: this.players[this.K.slayer].id, q: "" }]),
+        ...(hunter < 0 ? [] : [{ label: "Paling banyak melukai naga", text: `{p}, ${this.K.heroes![hunter].dealt} luka`, p: this.players[hunter].id, q: "" }]),
         ...(best ? [{ label: "Petak paling cuan", text: `${this.N[+best[0]]}, menghasilkan ${best[1]} dari sewa${holder ? ". Terakhir milik {p}" : ""}`, p: holder ? this.players[holder.p].id : "", q: "" }] : []),
         ...(top ? [{ label: "Sewa termahal", text: `{p} bayar ${top.n} ke {q} di ${this.N[top.tile]}`, p: this.players[top.from].id, q: this.players[top.to].id }] : []),
       ],

@@ -417,7 +417,9 @@ describe("mode Kilat", () => {
       const g = kilat(theme, 4, 7);
       for (let k = 0; !g.winner; k++) { if (k > 2000) throw new Error("macet"); if (g.actors.length) g.bot(g.actors[0]); else g.step(); }
       const lines = g.recap(["a", "b", "c", "d"]).chart!.lines;
-      expect([g.round, ...lines.map((l) => l[0]), lines[0].length]).toEqual([KILAT.rounds, ...lines.map(() => kilatWorth(THEMES[theme])), KILAT.rounds + 1]);
+      // Dungeon boleh selesai lebih cepat kalau naganya tumbang
+      const end = g.view("a").khas.naga?.slayer ? g.round : KILAT.rounds;
+      expect([g.round, ...lines.map((l) => l[0]), lines[0].length]).toEqual([end, ...lines.map(() => kilatWorth(THEMES[theme])), end + 1]);
     }
   });
   it("lobby menerima tema baru dan Kilat, dan bawaannya tetap 30 putaran", () => {
@@ -480,9 +482,11 @@ it("simulasi bot di semua tema selesai tanpa uang negatif", () => {
       if (g.players.some((p) => p.cash < 0 || !Number.isInteger(p.cash))) throw new Error("uang aneh");
       if (Object.values(g.own).some((o) => g.players[o.p].out)) throw new Error("milik pemain bangkrut");
     }
-    if (g.rounds) expect(g.round).toBeLessThanOrEqual(g.rounds); else expect(g.players.filter((p) => !p.out)).toHaveLength(1);
+    if (g.rounds) expect(g.round).toBeLessThanOrEqual(g.rounds); else if (!g.view("a").khas.naga?.slayer) expect(g.players.filter((p) => !p.out)).toHaveLength(1);
     const w = g.players.findIndex((p) => p.id === g.winner);
-    expect(g.worth(w)).toBe(Math.max(...g.players.map((p, k) => (p.out ? 0 : g.worth(k)))));
+    // Di Dungeon pukulan terakhir ke naga menang, sekaya apa pun lawannya
+    if (g.view("a").khas.naga?.slayer) { expect(g.winner).toBe(g.view("a").khas.naga!.slayer); expect(g.live!.boss.hp).toBe(0); }
+    else expect(g.worth(w)).toBe(Math.max(...g.players.map((p, k) => (p.out ? 0 : g.worth(k)))));
     rounds += g.round; ko += g.players.filter((p) => p.out).length; n++;
   }
   console.log("rata-rata putaran", rounds / n, "bangkrut per game", ko / n);

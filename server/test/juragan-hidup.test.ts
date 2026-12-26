@@ -53,16 +53,12 @@ describe("papan hidup", () => {
     step(g, 3);
     expect([view().board[3].t, g.view("a").offer.tile]).toEqual(["prop", 3]);
   });
-  it("dungeon: satu warna baru dobel kalau semua anggotanya dipunyai, naga tumbang memberi bonus", () => {
+  it("dungeon: satu warna baru dobel kalau semua anggotanya dipunyai", () => {
     const g = game("dungeon");
     g.own[1] = { p: 0, level: 0 };
     const single = g.rent(1);
     g.own[3] = { p: 0, level: 0 };
     expect(g.rent(1)).toBe(single * 2);
-    const cash = g.players[1].cash;
-    g.live.boss.hp = 5;
-    g.strikeBoss(1, 9);
-    expect([g.players[1].cash, g.live.boss.hp, g.players[1].card !== null]).toEqual([cash + 50 + 300, 30, true]);
   });
   it("bajak laut: menyalip merampok, berhenti di harta mengambilnya", () => {
     const g = game("bajak");

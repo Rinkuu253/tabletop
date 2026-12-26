@@ -1044,3 +1044,25 @@ html:has(dialog[open]), .sheet:has(.sheet[open]) { overflow: hidden; }
 .jr-kpi.ok { background: #2b7a3f; border-color: #2b7a3f; color: #fff; }
 .info progress { width: 100%; height: 14px; accent-color: #2b7a3f; }
 .mg-stake { height: auto; white-space: normal; } .mg-note { display: block; font-weight: 500; }
+
+/* Dungeon: nyawa naga, layar bertarung, pandai besi */
+.ng-hp { position: relative; height: 24px; border-radius: 9px; background: #3a1416; overflow: hidden; box-shadow: inset 0 0 0 2px #1b090a; }
+.ng-hp i { position: absolute; inset: 0 auto 0 0; background: #d63a24; transition: width .5s; } .ng-hp.fury i { background: #ff8a1c; }
+.ng-hp s { position: absolute; inset: 0 auto 0 auto; background: repeating-linear-gradient(-45deg, #ffe066 0 6px, #ffb52e 6px 12px); opacity: .85; }
+.ng-hp b { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 14px; line-height: 1; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+.ng-line { display: grid; grid-template-columns: auto minmax(110px, 170px); align-items: center; gap: 2px 8px; padding: 4px 6px; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; cursor: pointer; text-align: left; pointer-events: auto; }
+.ng-line .ng-hp { height: 20px; } .ng-line small { grid-column: 1 / -1; font-weight: 600; font-size: 13px; text-align: center; }
+.ng-marks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; vertical-align: middle; }
+.jr-players .ng-marks { margin-left: 5px; } .jr-players.slim .ng-marks { margin-left: 0; }
+.ng-marks em { display: inline-flex; align-items: center; gap: 1px; font-style: normal; font-size: 12px; font-weight: 800; } .ng-marks em svg { width: 12px; height: 12px; }
+.ng-marks .api { color: #b8360c; } .ng-marks .petir { color: #1668c4; } .ng-marks .lintah { color: #a01d4c; } .ng-marks .suci { color: #7a5c00; }
+.ng-marks i { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 4px; color: #fff; font-style: normal; font-size: 11px; font-weight: 800; line-height: 1; } .ng-marks .good { background: #2b7a3f; } .ng-marks .bad { background: #b3261e; }
+.ng-states { display: flex; flex-wrap: wrap; gap: 5px; } .ng-states span { padding: 2px 8px; border-radius: 7px; background: #e6e8ee; color: #172033; font-size: 13px; font-weight: 700; } .ng-states .good { background: #d6ecd0; color: #14491f; } .ng-states .bad { background: #f7d2c6; color: #7a1608; }
+.ng-moves { display: grid; gap: 9px; } .ng-moves .btn { display: grid; justify-items: start; gap: 2px; padding: 10px 14px; text-align: left; white-space: normal; line-height: 1.25; } .ng-moves b { font-size: 18px; } .ng-moves small { font-size: 14px; font-weight: 600; } .ng-moves em { font-style: normal; font-weight: 800; padding: 1px 8px; border-radius: 6px; background: #ffe066; color: #3a2500; }
+.ng-heroes, .ng-smith ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .ng-heroes li { display: grid; gap: 3px; padding-top: 9px; border-top: 1px solid rgb(127 127 127 / .3); } .ng-heroes li > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .ng-heroes p { margin: 0; } .ng-heroes small { text-align: right; }
+.ng-smith li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; } .ng-smith li div { display: grid; gap: 1px; } .ng-smith li small { font-size: 13px; line-height: 1.3; } .ng-smith li .btn { min-width: 76px; white-space: normal; line-height: 1.15; max-width: 130px; }
+/* Papan datar: petak tertutup seperti pintu batu */
+.sq.fog { background: linear-gradient(90deg, transparent 48%, #23252e 48% 52%, transparent 52%), linear-gradient(#4d5266, #343848); }
+@media (prefers-reduced-motion: no-preference) { .ng-hp.fury i { animation: ng-fury 1s ease-in-out infinite alternate; } }
+@keyframes ng-fury { to { background: #ffb52e; } }
+.jr-players.slim .ng-marks { flex-wrap: nowrap; gap: 2px; } .jr-players.slim .ng-marks em { font-size: 11px; } .jr-players.slim .ng-marks em svg { width: 10px; height: 10px; } .jr-players.slim .ng-marks i { width: 8px; height: 8px; border-radius: 50%; font-size: 0; }

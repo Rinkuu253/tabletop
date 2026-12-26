@@ -1,5 +1,7 @@
-// Data papan dan tema. Tanpa import runtime karena client juga memakainya.
+// Data papan dan tema. Import runtime cuma dari juragan-naga.ts yang juga murni data, karena client memakainya juga.
 // Tema baru = satu entri di THEMES; aturan main tidak perlu disentuh.
+import { BUFFS } from "./juragan-naga.js";
+
 export type ThemeId = "normal" | "wni" | "sawit" | "it" | "corporate" | "kos" | "jakarta" | "arcade" | "gunung" | "dungeon" | "bajak" | "zombie" | "orbit";
 /** Papan yang berubah selama permainan */
 export type LiveId = "arcade" | "gunung" | "dungeon" | "bajak" | "zombie" | "orbit";
@@ -24,7 +26,9 @@ export type Tile =
   | { t: "lava" }
   /** Harus melempar minimal `power` */
   | { t: "monster"; power: number }
-  | { t: "trap" } | { t: "chest" } | { t: "shop" } | { t: "boss" };
+  | { t: "trap" } | { t: "chest" } | { t: "shop" }
+  /** Petak serangan ke naga, `kind` = nomor di SPOTS (juragan-naga.ts) */
+  | { t: "boss"; kind?: number };
 
 /** Empat pojok sama di semua tema: 0 start, 10 penjara, 20 parkir, 30 masuk penjara */
 export const SIZE = 40, JAIL = 10, FREE = 20;
@@ -97,9 +101,9 @@ export type Effect =
   | { boost: true } | { action: true } | { drop: true }
   /** Semua lawan lewat satu giliran; semua yang tidak tertahan pindah ke petak acak; uang tunaimu dan satu pemain acak dibagi rata; petak kosongmu yang termurah diambil negara, diganti setengah harga */
   | { freeze: true } | { scatter: true } | { even: true } | { seize: true }
-  /** Papan hidup: dapat tiket, dapat tiket keliling, gunung bergolak, bos terluka, petak dibuka */
+  /** Papan hidup: dapat tiket, dapat tiket keliling, gunung bergolak, petak dibuka, maju ke petak serangan terdekat, dapat buff */
   | { treasure: true } | { bite: true } | { vaccine: true }
-  | { tickets: number } | { tour: true } | { erupt: true } | { strike: number } | { reveal: number };
+  | { tickets: number } | { tour: true } | { erupt: true } | { reveal: number } | { hunt: true } | { buff: "kuat" | "perisai" };
 export interface Theme {
   id: ThemeId; name: string; about: string; unit: string;
   /** Tema yang family-nya sama tampil sebagai satu pilihan di lobby, lalu dipilih lewat nama mode-nya */
@@ -136,13 +140,13 @@ const PRICES = [[60, 60], [100, 100, 120], [140, 140, 160], [180, 180, 200], [22
  */
 function lay(corners: [string, string, string, string], names: string | string[], sides: [string, string, string, string]) {
   const decks = [names].flat(), board: Tile[] = [], tiles: string[] = [], seen = PRICES.map(() => 0);
-  let minis = 0, monsters = 0;
+  let minis = 0, monsters = 0, spots = 0;
   sides.forEach((side, k) => {
     board.push({ t: (["start", "jail", "free", "gotojail"] as const)[k] }); tiles.push(corners[k]);
     for (const slot of side.split(", ")) {
       const kind = slot[0], name = slot.slice(2);
       const special: Tile | null = kind === "M" ? { t: "mini", game: minis++ % 3 } : kind === "G" ? { t: "gate" } : kind === "T" ? { t: "tour" } : kind === "P" ? { t: "monster", power: 3 + (monsters++ % 3) }
-        : kind === "J" ? { t: "trap" } : kind === "H" ? { t: "chest" } : kind === "W" ? { t: "shop" } : kind === "B" ? { t: "boss" } : null;
+        : kind === "J" ? { t: "trap" } : kind === "H" ? { t: "chest" } : kind === "W" ? { t: "shop" } : kind === "B" ? { t: "boss", kind: spots++ } : null;
       board.push(special ? special : kind === "C" || kind === "K" ? { t: "card", deck: +(kind === "K") } : kind === "X" ? { t: "tax" } : kind === "S" ? { t: "station", price: 200 } : kind === "U" ? { t: "util", price: 150 } : { t: "prop", group: +kind, price: PRICES[+kind][seen[+kind]++] });
       tiles.push(name || decks[+(kind === "K")]);
     }
@@ -347,20 +351,20 @@ export const THEMES: Record<ThemeId, Theme> = {
       ["Musim panen di lereng", { rent: 2, on: [0, 1] }], ["Wisata kawah lagi ramai", { rent: 2, on: [6, 7] }], ["Batu apung murah, bangun hemat", { build: 0.5 }],
       ["Ombak besar, perahu libur", { rent: 0, on: "station" }], ["Kapal bantuan merapat", { pay: 100 }], ["Iuran tanggul lava", { pay: -75 }],
     ]),
-  dungeon: theme({ id: "dungeon", name: "Dungeon", family: "Map Hidup", mode: "Dungeon: petak tertutup dan bos", live: "dungeon", about: "Petaknya tertutup sampai diinjak: monster, jebakan, peti, toko, dan bos yang dikeroyok bareng.", unit: "gold", house: "menara", landmark: "Kastil" },
+  dungeon: theme({ id: "dungeon", name: "Dungeon", family: "Map Hidup", mode: "Dungeon: keroyok naga 2000 HP", live: "dungeon", about: "Naga di tengah papan dikeroyok bareng lewat empat petak serangan. Pukulan terakhir langsung menang; kalau naganya masih hidup di akhir, yang paling kaya menang.", unit: "gold", house: "menara", landmark: "Kastil" },
     lay(["Gerbang Dungeon", "Sel Bawah Tanah", "Api Unggun", "Lubang Jebakan"], "Gulungan", [
-      "0 Gudang Jamur, P Kelelawar Raksasa, 0 Sarang Tikus, H Peti Lumut, 1 Ruang Tulang, S Lift Tambang Satu, 1 Kolam Lendir, C, 1 Barak Kosong",
-      "2 Tambang Kristal, B Sarang Naga, 2 Gua Gema, 2 Sumur Tua, T Portal Agung, 3 Bengkel Kurcaci, 3 Perpustakaan Sihir, U Kincir Bawah Air, 3 Kebun Bercahaya",
-      "4 Taman Cahaya, J Lantai Licin, 4 Danau Bawah Tanah, 4 Aula Pilar, W Pedagang Gelap, 5 Arena Kuno, X Pajak Goblin, 5 Penjara Lama, 5 Ruang Lonceng",
-      "6 Makam Raja, P Golem Batu, 6 Ruang Harta, S Lift Tambang Dua, 6 Menara Terbalik, G Portal Retak, 7 Perbendaharaan, C, 7 Jantung Gunung",
+      "0 Gudang Jamur, P Kelelawar Raksasa, 0 Sarang Tikus, B Balista Tua, 1 Ruang Tulang, S Lift Tambang Satu, 1 Kolam Lendir, C, 1 Barak Kosong",
+      "2 Tambang Kristal, B Altar Sihir, 2 Gua Gema, 2 Sumur Tua, H Peti Lumut, 3 Bengkel Kurcaci, 3 Perpustakaan Sihir, U Kincir Bawah Air, 3 Kebun Bercahaya",
+      "4 Taman Cahaya, B Tebing Curam, 4 Danau Bawah Tanah, 4 Aula Pilar, W Pandai Besi, 5 Arena Kuno, X Pajak Goblin, 5 Penjara Lama, 5 Ruang Lonceng",
+      "6 Makam Raja, J Lantai Licin, 6 Ruang Harta, S Lift Tambang Dua, 6 Menara Terbalik, B Titik Lemah, 7 Perbendaharaan, C, 7 Jantung Gunung",
     ]), [
       ["Nemu kantong gold di balik batu", { money: 100 }], ["Jual taring monster", { money: 150 }],
-      ["Upah mengawal pedagang", { money: 75 }], ["Pedangmu patah, beli baru", { money: -100 }],
+      ["Pedagang memberimu perisai tua", { buff: "perisai" }], ["Tas robek, gold berceceran", { money: -100 }],
       ["Bayar tabib setelah digigit", { money: -75 }], ["Obor habis, beli dari teman", { money: -50 }],
       ["Kamu jadi ketua regu, semua setor", { each: 25 }], ["Kalah taruhan panco dengan kurcaci", { each: -25 }],
       ["Peta kuno menunjukkan jalan pulang", { go: "Gerbang Dungeon" }], ["Terseret arus ke lift terdekat", { station: true }],
-      ["Panah dari jarak jauh mengenai sang naga", { strike: 6 }], ["Kristal penerang membuka lorong", { reveal: 3 }],
-      ["Dapat batu portal", { tour: true }], ["Lantai runtuh, mundur", { back: 4 }],
+      ["Genderang perang memanggilmu maju", { hunt: true }], ["Kristal penerang membuka lorong", { reveal: 3 }],
+      ["Roh leluhur memberkati pedangmu", { buff: "kuat" }], ["Lantai runtuh, mundur", { back: 4 }],
       ["Membangunkan penjaga sel", { jail: true }], ["Minum ramuan tenaga", { again: true }],
       ["Menemukan gulungan mantra", { action: true }], ["Ruanganmu jadi tempat mengungsi", { boost: true }],
     ], [
@@ -424,7 +428,7 @@ export const THEMES: Record<ThemeId, Theme> = {
 export function gateTo(board: Tile[], i: number) {
   for (let k = 13; ; k++) { const at = (i + k) % SIZE; if (board[at].t !== "gate" && board[at].t !== "gotojail") return at; }
 }
-/** Di Dungeon, pojok dan sarang bos selalu kelihatan */
+/** Di Dungeon, pojok dan petak serangan selalu kelihatan */
 export const hidden0 = (t: Theme) => (t.live === "dungeon" ? t.board.flatMap((x, i) => (i % 10 && x.t !== "boss" ? [i] : [])) : []);
 /** Petak yang berubah dari papan aslinya: nomor petak → isi dan namanya sekarang */
 export type Cells = Record<number, { t: Tile; name: string }>;
@@ -488,7 +492,8 @@ export function effectText(fx: Effect, t: Theme): string {
   if ("tickets" in fx) return `Dapat ${fx.tickets} tiket`;
   if ("tour" in fx) return "Giliran berikutnya boleh pergi ke petak mana saja";
   if ("erupt" in fx) return "Dua petak lagi diberi tanda lava";
-  if ("strike" in fx) return `Bos kena ${fx.strike} luka, kamu dapat ${fx.strike * 10}`;
+  if ("hunt" in fx) return "Maju ke petak serangan terdekat dan lawan naganya";
+  if ("buff" in fx) return `Dapat ${BUFFS[fx.buff].name}: ${BUFFS[fx.buff].about.toLowerCase().replace(/\.$/, "")}`;
   if ("reveal" in fx) return `${fx.reveal} petak tertutup terbuka`;
   return "Kartu aksi yang kamu simpan hilang";
 }
@@ -496,7 +501,7 @@ export function effectText(fx: Effect, t: Theme): string {
 export function moodOf(fx: Effect): "good" | "bad" | "maybe" {
   if ("money" in fx) return fx.money > 0 ? "good" : "bad";
   if ("each" in fx) return fx.each > 0 ? "good" : "bad";
-  if ("salary" in fx || "rob" in fx || "treasure" in fx || "vaccine" in fx || "tickets" in fx || "tour" in fx || "strike" in fx || "reveal" in fx || "again" in fx || "boost" in fx || "action" in fx || "vacant" in fx || "freeze" in fx) return "good";
+  if ("salary" in fx || "rob" in fx || "treasure" in fx || "vaccine" in fx || "tickets" in fx || "tour" in fx || "hunt" in fx || "buff" in fx || "reveal" in fx || "again" in fx || "boost" in fx || "action" in fx || "vacant" in fx || "freeze" in fx) return "good";
   if ("to" in fx) return fx.to === 0 || fx.to === FREE ? "good" : "maybe";
   return "gamble" in fx || "swap" in fx || "station" in fx || "back" in fx || "scatter" in fx || "even" in fx ? "maybe" : "bad";
 }

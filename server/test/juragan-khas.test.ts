@@ -109,19 +109,6 @@ describe("mekanik khas", () => {
     const usual = g.rent(39); g.erupt();
     expect([springs(g.B).sort((x, y) => x - y), g.rent(39), areaRent("gunung", g.B, 1, 39)]).toEqual([[3, 39], usual * 1.5, 1.5]);
   });
-  it("Dungeon: relik dari toko dan naga, dan efeknya", () => {
-    const g = game("dungeon"), shop = g.B.findIndex((t: any) => t.t === "shop");
-    step(g, shop); const before = g.players[0].cash, ware = g.view("a").khas.ware;
-    g.act("a", { t: "relic" });
-    expect([g.players[0].cash, g.K.relic[0]]).toEqual([before - 200, ware]);
-    g.K.relic[0] = "pedang"; g.live.boss.hp = 20; g.strikeBoss(0, 5);
-    expect(g.live.boss.hp).toBe(13);
-    g.live.boss.hp = 3; g.strikeBoss(1, 5);
-    expect(g.K.relic[1]).not.toBeNull();
-    g.K.relic[0] = "sepatu"; g.cur = 0; g.phase = "roll"; g.players[1].skip = false;
-    const trap = g.B.findIndex((t: any) => t.t === "trap"), had = g.players[0].cash; g.players[0].pos = trap; g.land(0);
-    expect([g.players[0].cash, g.players[0].pos, g.players[0].skip]).toEqual([had, trap, false]);
-  });
   it("Bajak Laut: bintang menambah rampasan, dan habis kalau dirampok", () => {
     const g = game("bajak"); g.live.treasure = 30; g.K.bounty = [2, 1]; g.players[0].pos = 5; g.players[1].pos = 7; g.rng = dice(1, 2);
     g.act("a", { t: "roll" });

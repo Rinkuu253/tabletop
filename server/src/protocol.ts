@@ -111,6 +111,8 @@ export type GameEvent =
   | { t: "news"; i: number }
   /** Pengumuman papan hidup Monopoly: peta berubah, monster, bos */
   | { t: "alert"; title: string; text: string; good: boolean }
+  /** Adegan di papan Dungeon. serang = p melukai naga n dan membalas hurt; sembur = naga menyerang semua; sisanya kejadian di petak itu */
+  | { t: "scene"; what: "serang" | "sembur" | "pintu" | "monster" | "jebakan" | "peti"; p: string; tile: number; good: boolean; n: number; hurt: number; hp: number; crit: boolean }
   /** Jalur Rempah: hasil panen satu lemparan; dry = yang tidak dapat apa-apa dan menerima 1 kepeng */
   | { t: "yield"; got: { p: string; good: number; n: number; tile: number }[]; dry: string[] }
   /** Catur: satu buah berpindah; take = memakan */
@@ -277,8 +279,8 @@ export interface JuraganView extends BaseView {
   kind: "juragan";
   theme: ThemeId;
   /** react = pemain yang diserang memutuskan mau menolak atau tidak */
-  /** mini = pemain di giliran ini sedang main mesin arcade */
-  phase: "roll" | "offer" | "debt" | "rent" | "swap" | "react" | "trade" | "mini";
+  /** mini = pemain di giliran ini sedang main mesin arcade; fight = memilih gerakan melawan naga */
+  phase: "roll" | "offer" | "debt" | "rent" | "swap" | "react" | "trade" | "mini" | "fight";
   round: number;
   /** null = main sampai tinggal satu pemain */
   rounds: number | null;
