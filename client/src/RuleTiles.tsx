@@ -3,13 +3,13 @@ import { useState, type ReactNode } from "react";
 
 export interface Rule { id: string; name: string; about: string; on: boolean; art: ReactNode; /** Warna di belakang gambarnya */ tint: string }
 
-export function RuleTiles({ legend, rules, disabled, onFlip }: { legend: string; rules: Rule[]; disabled: boolean; onFlip: (id: string) => void }) {
+export function RuleTiles({ legend, none = "tidak ada yang menyala", rules, disabled, onFlip }: { legend: string; /** Tulisan kalau semuanya mati */ none?: string; rules: Rule[]; disabled: boolean; onFlip: (id: string) => void }) {
   const [seen, setSeen] = useState<string | null>(null);
   // Yang bukan host cukup melihat yang menyala, dan boleh menekannya untuk membaca penjelasannya
   const shown = disabled ? rules.filter((r) => r.on) : rules, about = shown.find((r) => r.id === seen), n = rules.filter((r) => r.on).length;
   return (
     <section className="rules" aria-label={legend}>
-      <h3>{legend}<small>{n ? `${n} menyala` : "tidak ada yang menyala"}</small></h3>
+      <h3>{legend}<small>{n ? `${n} menyala` : none}</small></h3>
       {shown.length > 0 && <div>{shown.map((r) => (
         <button key={r.id} type="button" className={r.on ? "on" : ""} {...(disabled ? { "aria-expanded": seen === r.id } : { "aria-pressed": r.on })} onClick={() => { setSeen(disabled && seen === r.id ? null : r.id); if (!disabled) onFlip(r.id); }}>
           <i style={{ background: r.tint }}><svg viewBox="0 0 48 48" aria-hidden="true">{r.art}</svg></i><span>{r.name}</span>
