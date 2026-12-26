@@ -3,8 +3,8 @@
 import type { Rng } from "./game.js";
 import { costOf, gridOf, type Goods, type Hap, type RempahMap } from "./rempah-map.js";
 
-/** Kepeng dari satu kolam yang panen */
-export const FISH_COINS = 2;
+/** Ikan dari satu kolam yang panen, dan simpanan paling banyak. 1 ikan menahan satu rampasan, atau membuat satu petakmu panen lagi */
+export const FISH = 1, FISH_MAX = 5;
 /** Gurita datang di putaran ini, dan nyawanya sekian tiap pemain */
 export const KRAKEN_ROUND = 3, KRAKEN_HP = 3;
 /** Satu pukulan ke gurita: harganya, kerusakan terbesarnya, upahnya, dan poin untuk yang menumbangkan */

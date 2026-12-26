@@ -318,7 +318,7 @@ export const HAPS: Record<HapId, { rarity: Rarity; name: (good: string) => strin
   pasar: { rarity: "sering", name: () => "Pasar malam", about: () => "Semua orang boleh menukar barang 2 banding 1 di pasar." },
   gotong: { rarity: "jarang", name: () => "Gotong royong", about: () => "Jalur cuma butuh 1 kayu." },
   patroli: { rarity: "langka", name: () => "Patroli laut", about: () => "Perompak pergi. Angka 7 tidak berakibat apa-apa." },
-  saudagar: { rarity: "jarang", name: () => "Saudagar asing", about: () => "1 barang apa saja cukup dibeli dengan 2 kepeng." },
+  saudagar: { rarity: "jarang", name: () => "Saudagar asing", about: () => "1 barang apa saja cukup dibeli dengan 2 koin." },
   rezeki: { rarity: "sering", name: () => "Rezeki nomplok", about: () => "Tiap pemain langsung dapat 1 barang acak." },
   wabah: { rarity: "jarang", name: () => "Hama gudang", about: () => "Yang memegang lebih dari 5 barang kehilangan 1 secara acak." },
   hujan: { rarity: "sering", name: () => "Hujan berkah", about: () => "Angka yang jarang keluar (2, 3, 11, 12) panennya dobel." },

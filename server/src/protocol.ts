@@ -114,7 +114,7 @@ export type GameEvent =
   | { t: "alert"; title: string; text: string; good: boolean }
   /** Adegan di papan Dungeon. serang = p melukai naga n dan membalas hurt; sembur = naga menyerang semua; sisanya kejadian di petak itu */
   | { t: "scene"; what: "serang" | "sembur" | "pintu" | "monster" | "jebakan" | "peti"; p: string; tile: number; good: boolean; n: number; hurt: number; hp: number; crit: boolean }
-  /** Jalur Rempah: hasil panen satu lemparan; dry = yang tidak dapat apa-apa dan menerima 1 kepeng */
+  /** Jalur Rempah: hasil panen satu lemparan; dry = yang tidak dapat apa-apa dan menerima 1 koin */
   | { t: "yield"; got: { p: string; good: number; n: number; tile: number }[]; dry: string[] }
   /** Jalur Rempah: kolam ikan yang panen, dan pukulan p ke gurita */
   | { t: "ikan"; got: { p: string; tile: number; n: number }[] }
@@ -629,7 +629,7 @@ export interface RempahView extends BaseView {
   towns: { v: number; p: string; big: boolean }[];
   routes: { e: number; p: string }[];
   /** points tanpa kartu pusaka, kecuali permainannya sudah selesai */
-  players: { id: string; goods: number; coins: number; cards: number; guards: number; points: number; bonus: number; length: number; longest: boolean; admiral: boolean; /** Misinya, terbuka begitu tuntas atau permainan selesai */ quest: { id: QuestId; done: boolean } | null; /** Banyaknya barang yang masih harus dibuang */ owes: number; /** Gudang Rahasia sedang berlaku */ safe: boolean }[];
+  players: { id: string; goods: number; coins: number; fish: number; cards: number; guards: number; points: number; bonus: number; length: number; longest: boolean; admiral: boolean; /** Misinya, terbuka begitu tuntas atau permainan selesai */ quest: { id: QuestId; done: boolean } | null; /** Banyaknya barang yang masih harus dibuang */ owes: number; /** Gudang Rahasia sedang berlaku */ safe: boolean }[];
   /** Petak yang masih tertutup kabut. Barang dan angkanya tidak dikirim: di `map` tertulis -1 dan 0 */
   fog: number[];
   /** Pesanan raja yang terbuka; left = sisa putaran sebelum diganti */
@@ -643,7 +643,7 @@ export interface RempahView extends BaseView {
   /** Berapa barang sejenis untuk 1 barang lain di pasar */
   rates: Goods;
   /** Tempat yang sah, walau barangnya belum cukup */
-  spots: { town: number[]; city: number[]; route: number[]; expedition: number[] };
+  spots: { town: number[]; city: number[]; route: number[]; /** Petakku yang bisa dipanen lagi pakai ikan */ feast: number[]; expedition: number[] };
   /** Sisa jalur gratis dari kartu Mandor Jalan */
   free: number;
   can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean; /** Mengirim barang ke teman setim */ send: boolean };

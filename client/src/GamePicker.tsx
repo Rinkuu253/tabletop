@@ -278,7 +278,7 @@ function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
       { id: "orders", name: "Pesanan raja", on: extra.orders, ...EXTRA_ART.orders, about: "Ada satu pesanan barang untuk semua orang. Yang duluan menyetor dapat 1 poin." },
       { id: "team", name: "Main tim", on: extra.team, ...EXTRA_ART.team, about: `${SIZES[size].seats > 4 ? "2 lawan 2 atau 3 lawan 3" : "2 lawan 2"}. Poin digabung, dan tiap giliran boleh mengirim sampai ${SEND_MAX} barang ke teman.` },
       ...(hasSea(size) ? [
-        { id: "sea", name: "Laut hidup", on: extra.sea, ...EXTRA_ART.sea, about: "Laut jadi berisi: kolam ikan yang panen lewat dadu, harta hanyut untuk yang duluan sampai, dan arus yang bikin jalur lebih murah." },
+        { id: "sea", name: "Laut hidup", on: extra.sea, ...EXTRA_ART.sea, about: "Laut jadi berisi: kolam ikan buat bekal menangkal rampasan atau panen lagi, harta hanyut untuk yang duluan sampai, dan arus yang bikin jalur lebih murah." },
         { id: "wild", name: "Laut ganas", on: extra.wild, ...EXTRA_ART.wild, about: "Badai yang berpindah tiap putaran bikin jalur lebih mahal, dan gurita raksasa merenggut barang sampai ditumbangkan bersama." },
       ] : []),
     ]} />

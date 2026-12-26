@@ -81,7 +81,7 @@ describe("jalur rempah", () => {
       expect(sea > 0).toBe(sailable(g.map));
     }
   });
-  it("panen sesuai angka, yang tidak dapat apa-apa menerima kepeng, dan petak perompak tidak panen", () => {
+  it("panen sesuai angka, yang tidak dapat apa-apa menerima koin, dan petak perompak tidak panen", () => {
     for (let seed = 0; seed < 60; seed++) {
       const g = start(3, seed);
       g.pirate = g.map.num.findIndex((n) => n === 6);
@@ -487,15 +487,40 @@ describe("jalur rempah: laut", () => {
     expect(routeCost(g.map, sea, null, e)).toEqual(COST.jalur.map((n, i) => n + Number(i === 0)));
     expect(routeCost(g.map, sea, null, land)).toEqual(COST.jalur);
   });
-  it("kolam ikan memberi 2 kepeng ke yang menempel, kecuali ditutup gurita", () => {
+  it("kolam memberi 1 ikan ke yang menempel, kecuali ditutup gurita", () => {
     const g = at({ sea: true }), sea = seaOf(g), c = g.map.island.findIndex((x) => x < 0);
     sea.fish = [{ c, n: 6 }]; g.routes.set(edgeOf(g, c)[0], 0);
     // Dua dadu bermata 3
-    const roll = () => { g.phase = "roll"; g.cur = 0; g.players[0].coins = 0; const xs = [0.4, 0.4]; g["rng"] = () => xs.shift() ?? 0.5; return g.act("a", { t: "roll" }).filter((x) => x.t === "ikan"); };
-    expect(roll()).toMatchObject([{ t: "ikan", got: [{ p: "a", tile: c, n: 2 }] }]);
-    expect(g.players[0].coins).toBe(2);
+    const roll = () => { g.phase = "roll"; g.cur = 0; const xs = [0.4, 0.4]; g["rng"] = () => xs.shift() ?? 0.5; return g.act("a", { t: "roll" }).filter((x) => x.t === "ikan"); };
+    expect(roll()).toMatchObject([{ t: "ikan", got: [{ p: "a", tile: c, n: 1 }] }]);
+    expect(g.players[0].fish).toBe(1);
+    for (let k = 0; k < 6; k++) roll();
+    expect(g.players[0].fish).toBe(5);
     sea.kraken = { at: c, hp: 9, max: 9 };
     expect(roll()).toEqual([]);
+  });
+  it("1 ikan membuat satu petak sendiri panen lagi, cuma untuk pemakainya, sekali tiap giliran", () => {
+    const g = main(at({ sea: true }), [0, 0, 0, 0, 0]);
+    expect(g.view("a").spots.feast).toEqual([]);
+    g.players[0].fish = 2;
+    const tile = g.view("a").spots.feast[0], v = gridOf("besar").cells[tile].verts.find((x) => !g.towns.has(x))!;
+    g.towns.set(v, { p: 1, big: true });
+    const other = total(g.players[1].goods);
+    g.act("a", { t: "feast", tile });
+    expect(g.players[0].goods[g.map.good[tile]]).toBeGreaterThan(0);
+    expect(total(g.players[1].goods)).toBe(other);
+    expect(g.players[0].fish).toBe(1);
+    expect(() => g.act("a", { t: "feast", tile })).toThrow(/sekali/);
+  });
+  it("ikan menahan rampasan perompak dan gurita", () => {
+    const g = at({ sea: true, wild: true }), [v] = [...g.towns].find(([, t]) => t.p === 1)!, tile = gridOf("besar").verts[v].cells.find((c) => g.map.island[c] >= 0)!;
+    g.phase = "pirate"; g.cur = 0; g.pirate = -1; g.players[1].goods = [2, 0, 0, 0, 0]; g.players[1].fish = 1;
+    g.act("a", { t: "pirate", tile, from: "b" });
+    expect([total(g.players[1].goods), g.players[1].fish]).toEqual([2, 0]);
+    const sea = seaOf(g), c = g.map.island.findIndex((x) => x < 0);
+    g.routes.set(edgeOf(g, c)[0], 1); g.players[1].slain = 5; g.players[1].fish = 1; sea.kraken = { at: c, hp: 9, max: 9 }; g.round = 5;
+    g["tide"]([]);
+    expect([total(g.players[1].goods), g.players[1].fish]).toEqual([2, 0]);
   });
   it("harta diambil jalur laut pertama, sekali saja", () => {
     for (let s = 0; s < 6; s++) {

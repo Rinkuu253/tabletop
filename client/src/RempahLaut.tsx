@@ -19,13 +19,16 @@ export const SEA_ART = {
 };
 export const SeaPic = ({ id }: { id: keyof typeof SEA_ART }) => <svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true">{SEA_ART[id]}</svg>;
 
+/** Ikan sebagai simpanan, seukuran ikon barang */
+export const Fish = () => <svg className="rp-good" viewBox="0 0 48 48" aria-hidden="true"><Ikan c="#ff9d2e" /></svg>;
+
 /** Petak laut yang istimewa. Petak lain cuma diberi tanda tempat, supaya barang bisa terbang dari sana */
 export const SeaMarks = memo(({ map, ocean }: { map: RempahMap; ocean: Ocean }) => {
   const { cells } = gridOf(map.size), storm = stormy(map, ocean);
   return (
     <g className="rp-laut">
       {cells.map((c, i) => wet(map, i) && <polygon key={i} data-tile={i} className={storm.includes(i) ? "ganas" : ocean.flow.includes(i) ? "arus" : ocean.fish.some((f) => f.c === i) ? "kolam" : ""} points={hex(c.x, c.y, 0.94)} />)}
-      {ocean.fish.map(({ c, n }) => <g key={c} className={shut(map, ocean, c) ? "shut" : ""}><svg x={cells[c].x - 0.42} y={cells[c].y - 0.7} width=".84" height=".84" viewBox="0 0 48 48">{SEA_ART.ikan}</svg><Token x={cells[c].x} y={cells[c].y + 0.36} n={n} /></g>)}
+      {ocean.fish.map(({ c, n }) => <g key={c} className={shut(map, ocean, c) ? "shut" : ""}><svg x={cells[c].x - 0.42} y={cells[c].y - 0.7} width=".84" height=".84" viewBox="0 0 48 48">{SEA_ART.ikan}</svg><text className="rp-gain" x={cells[c].x + 0.42} y={cells[c].y - 0.42}>+1</text><Token x={cells[c].x} y={cells[c].y + 0.36} n={n} /></g>)}
     </g>
   );
 }, (a, b) => JSON.stringify([a.map, a.ocean]) === JSON.stringify([b.map, b.ocean]));

@@ -7,9 +7,9 @@ import { Box, More, Steps } from "./panduan";
 import { Die } from "./Die";
 import { calm } from "./parts";
 import { CardPic, EXTRA_ART, Pic, Royal } from "./RempahKabar";
-import { FogTile, GoodIcon, hex, Kepeng, Pile, Pirate, Route, Tile, Token, Town, Unfog } from "./rempahart";
-import { SeaPic } from "./RempahLaut";
-import { FISH_COINS, HARPOON, HARPOON_COINS, HARPOON_MAX, KRAKEN_HP, KRAKEN_POINTS, KRAKEN_ROUND, LOOT_GOODS, LOOT_ODDS } from "../../server/src/rempah-laut";
+import { FogTile, GoodIcon, hex, Koin, Pile, Pirate, Route, Tile, Token, Town, Unfog } from "./rempahart";
+import { Fish, SeaPic } from "./RempahLaut";
+import { FISH, FISH_MAX, HARPOON, HARPOON_COINS, HARPOON_MAX, KRAKEN_HP, KRAKEN_POINTS, KRAKEN_ROUND, LOOT_GOODS, LOOT_ODDS } from "../../server/src/rempah-laut";
 import { play } from "./sound";
 
 const H = Math.sqrt(3) / 2;
@@ -31,7 +31,7 @@ const Rare = ({ of, pct }: { of: keyof typeof RARITY; pct: number }) => <small c
 
 /** Tiga petak yang bertemu di satu titik */
 const TRIO: (Pt & { good: number; num: number })[] = [{ x: 1.7, y: 1.4, good: 0, num: 8 }, { x: 1.7 + H * 2, y: 1.4, good: 3, num: 5 }, { x: 1.7 + H, y: 2.9, good: 2, num: 6 }];
-/** Lemparan pertama sudah diatur supaya tiap kejadian terlihat: panen, panen bareng, kepeng, perompak */
+/** Lemparan pertama sudah diatur supaya tiap kejadian terlihat: panen, panen bareng, koin, perompak */
 const THROWS: [number, number][] = [[5, 3], [1, 4], [2, 2], [4, 2], [3, 4]];
 function Harvest() {
   const [n, setN] = useState(0), [dice, setDice] = useState<[number, number] | null>(null), [rolling, setRolling] = useState(false), [goods, setGoods] = useState([0, 0, 0, 0, 0]), [coins, setCoins] = useState(0);
@@ -53,9 +53,9 @@ function Harvest() {
         <Town x={1.7 + H} y={1.9} seat={0} /><Town x={1.7 + H * 3} y={1.9} seat={1} />
         <text className="cap" x={1.7 + H} y={2.42}>Kamu</text><text className="cap" x={1.7 + H * 3} y={2.42}>Lawan</text>
       </Draw>
-      <p className="rg-say" aria-live="polite">{rolling ? "Dadunya berputar..." : !dice ? "Coba lempar dadunya dan lihat petak mana yang panen." : hit ? hit.num === 5 ? <><b>5!</b> Kamu dan lawan sama-sama dapat 1 cengkih.</> : <><b>{sum}!</b> Kamu dapat 1 {GOOD[hit.good]}.</> : sum === 7 ? <><b>7!</b> Tidak ada panen. Perompak datang.</> : <><b>{sum}.</b> Petakmu tidak panen, jadi kamu dapat 1 kepeng.</>}</p>
+      <p className="rg-say" aria-live="polite">{rolling ? "Dadunya berputar..." : !dice ? "Coba lempar dadunya dan lihat petak mana yang panen." : hit ? hit.num === 5 ? <><b>5!</b> Kamu dan lawan sama-sama dapat 1 cengkih.</> : <><b>{sum}!</b> Kamu dapat 1 {GOOD[hit.good]}.</> : sum === 7 ? <><b>7!</b> Tidak ada panen. Perompak datang.</> : <><b>{sum}.</b> Petakmu tidak panen, jadi kamu dapat 1 koin.</>}</p>
       <div className="rg-row"><span className="dice">{(dice ?? [6, 2]).map((d, i) => <Die key={i} n={d} rolling={rolling} />)}</span><button className="btn primary" disabled={rolling} onClick={roll}>Lempar dadu</button></div>
-      <ul className="rg-hand">{GOODS.map((name, g) => <li key={name} className={goods[g] ? "on" : ""}><GoodIcon g={g} /><b>{goods[g]}</b><small>{name}</small></li>)}<li className={coins ? "on" : ""}><Kepeng /><b>{coins}</b><small>Kepeng</small></li></ul>
+      <ul className="rg-hand">{GOODS.map((name, g) => <li key={name} className={goods[g] ? "on" : ""}><GoodIcon g={g} /><b>{goods[g]}</b><small>{name}</small></li>)}<li className={coins ? "on" : ""}><Koin /><b>{coins}</b><small>Koin</small></li></ul>
     </div>
   );
 }
@@ -151,13 +151,14 @@ const Extras = ({ size, extra }: { size: SizeId; extra: Extra }) => {
   const list: { id: keyof Extra; name: string; brief: string; body: ReactNode }[] = [
     ...(hasSea(size) ? [
       { id: "sea" as const, name: "Laut hidup", brief: "Kolam ikan, harta hanyut, dan arus", body: <><ul className="rp-kabar-list">
-        <li><SeaPic id="ikan" /><div><b>Kolam ikan</b><p>Petak laut yang punya angka dadu. Kalau angkanya keluar, semua yang punya kampung atau jalur di tepinya dapat {FISH_COINS} kepeng.</p></div></li>
+        <li><SeaPic id="ikan" /><div><b>Kolam ikan</b><p>Petak laut yang punya angka dadu. Kalau angkanya keluar, semua yang punya kampung atau jalur di tepinya dapat {FISH} ikan.</p></div></li>
+        <li><i className="rg-fish"><Fish /></i><div><b>Gunanya ikan</b><p><b>Dipakai:</b> di giliranmu, 1 ikan bikin satu petakmu panen lagi, hasilnya cuma buat kamu. Sekali tiap giliran.</p><p><b>Disimpan:</b> kalau perompak atau gurita mau merampas barangmu, 1 ikan otomatis jadi gantinya. Muat {FISH_MAX} ikan.</p></div></li>
         <li><SeaPic id="harta" /><div><b>Harta hanyut</b><p>Buat yang duluan membangun jalur laut di tepi petaknya. Isinya kejutan: {LOOT_GOODS} barang acak ({LOOT_ODDS.barang}%), kartu kabar ({100 - LOOT_ODDS.barang - LOOT_ODDS.mutiara}%), atau mutiara senilai 1 poin ({LOOT_ODDS.mutiara}%).</p></div></li>
         <li><SeaPic id="arus" /><div><b>Arus</b><p>Jalur laut di tepi petak berpanah cuma butuh 1 kayu.</p></div></li></ul></> },
       { id: "wild" as const, name: "Laut ganas", brief: "Badai keliling dan gurita raksasa", body: <><ul className="rp-kabar-list">
         <li><SeaPic id="badai" /><div><b>Badai</b><p>Bergeser satu petak tiap putaran. Jalur laut di dalamnya butuh tambahan 1 kayu, dan kolam ikannya tidak bisa dijala.</p></div></li>
         <li><SeaPic id="gurita" /><div><b>Gurita raksasa</b><p>Muncul di putaran {KRAKEN_ROUND} dengan {KRAKEN_HP} nyawa tiap pemain. Dia mengejar yang poinnya paling banyak, dan tiap putaran merenggut 1 barang dari semua yang kampung atau jalurnya menempel di petaknya.</p></div></li></ul>
-        <div className="rg-order"><SeaPic id="gurita" /><Pile goods={HARPOON} /><b>+{HARPOON_COINS} kepeng</b></div>
+        <div className="rg-order"><SeaPic id="gurita" /><Pile goods={HARPOON} /><b>+{HARPOON_COINS} koin</b></div>
         <ul><li>Kalau kampung atau jalurmu ada di petak gurita atau di sebelahnya, sekali tiap giliran kamu boleh menombaknya.</li><li>Kerusakannya acak, 1 sampai {HARPOON_MAX}. Yang menumbangkannya dapat {KRAKEN_POINTS} poin.</li></ul></> },
     ] : []),
     { id: "cards", name: "Kartu tambahan", brief: "Kartu baru dan kartu gratis", body: <><Free size={size} /><p>Yang ikut masuk tumpukan di peta {z.name}:</p><Cards size={size} more only /></> },
@@ -204,8 +205,8 @@ const TABS: { id: string; name: string; line: string; art: ReactNode; body: (goa
     <Box title="Pembukaan" tint="leaf"><p>Semua menaruh <b>2 kampung dan 2 jalur gratis</b>. Urutannya maju, lalu balik:</p>
       <div className="rg-snake" role="img" aria-label="Urutan pemain 1, 2, 3, 4, lalu 4, 3, 2, 1">{[0, 1, 2, 3, 3, 2, 1, 0].map((s, i) => <i key={i} style={{ background: `var(--s${s})` }}>{s + 1}</i>)}</div>
       <p>Kampung kedua langsung memberi 1 barang dari tiap petak di sekitarnya.</p></Box>
-    <Box title="Kepeng, buat yang lagi apes" tint="sun"><div className="rg-swap"><span>{Array.from({ length: COIN_PRICE }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties}><Kepeng /></i>)}</span><b>jadi</b><span><i className="any">?</i></span></div><p>Tidak panen? Dapat 1 kepeng. {COIN_PRICE} kepeng bisa dibelikan 1 barang apa saja.</p>
-      <More><li>Angka 7 tidak memberi kepeng.</li><li>Paling banyak menyimpan {COIN_MAX} kepeng.</li></More></Box>
+    <Box title="Koin, buat yang lagi apes" tint="sun"><div className="rg-swap"><span>{Array.from({ length: COIN_PRICE }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties}><Koin /></i>)}</span><b>jadi</b><span><i className="any">?</i></span></div><p>Tidak panen? Dapat 1 koin. {COIN_PRICE} koin bisa dibelikan 1 barang apa saja.</p>
+      <More><li>Angka 7 tidak memberi koin.</li><li>Paling banyak menyimpan {COIN_MAX} koin.</li></More></Box>
   </> },
   { id: "peta", name: "Peta", line: "Selalu baru, tetap adil", art: <Pin box="-1 -1 2 2"><Tile x={0} y={0} good={2} num={8} /></Pin>, body: (_, size) => <>
     <Box tint="sea"><p>Letak petaknya diacak tiap ronde, tapi <b>jumlah tiap barang selalu sama</b>.</p><Shuffle start={size} /></Box>

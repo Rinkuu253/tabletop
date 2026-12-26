@@ -169,3 +169,7 @@
 .rp-gurita > strong { position: absolute; left: 0; top: calc(var(--u) * -.9); translate: -50% 0; color: #ff5a5f; font-size: calc(var(--u) * .7); text-shadow: 0 0 4px #fff, 0 0 4px #fff; opacity: 0; animation: rp-luka 1s ease-out; } @keyframes rp-luka { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-80%); } }
 .rp-spot .lane.cheap { stroke: #38e08a; } .rp-spot .lane.dear { stroke: #ff5a5f; } .rp-order.hunt { border-color: #d95c80; box-shadow: 0 0 0 1.500px #d95c80; }
 @media (prefers-reduced-motion: reduce) { .rp-at, .rp-at i { transition: none; animation: none !important; } }
+.rp-laut .rp-gain { font-size: .3px; font-weight: 800; text-anchor: middle; fill: #fff; paint-order: stroke; stroke: #10333c; stroke-width: .07; } .rp-hand.seven { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.rp-extra { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; } .rp-extra .btn { flex-wrap: wrap; gap: 0 6px; padding: 4px 6px; line-height: 1.2; } .rp-order.feast { border-color: #ff9d2e; box-shadow: 0 0 0 1.500px #ff9d2e; } .rg-fish .rp-good { width: 42px; height: 42px; display: block; }
+/* Panel bawah setinggi isinya, sisanya buat papan */
+.portrait .rp-actions { min-height: 0; } .portrait .rp-actions:empty { display: none; }
