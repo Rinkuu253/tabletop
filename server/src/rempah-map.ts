@@ -45,15 +45,17 @@ export const SIZES: Record<SizeId, Size> = {
     stock: { jalur: 18, kampung: 6, bandar: 5 }, decks: 1, goals: [10, 8, 13], long: [16, 20], last: 60,
   },
   besar: {
-    name: "Besar", about: "Kepulauan, 35 petak. Ada laut yang diseberangi dan pulau untuk dirintis. Sampai 6 pemain.", seats: 6, cols: 8, rows: 9, per: 7, own: 1, any: 4,
-    nums: { 2: 1, 3: 3, 4: 4, 5: 5, 6: 4, 8: 4, 9: 5, 10: 4, 11: 3, 12: 2 },
-    shapes: [{ name: "Enam Saudara", isles: [7, 6, 6, 6, 5, 5] }, { name: "Benua Tengah", isles: [15, 6, 5, 5, 4] }, { name: "Tiga Daratan", isles: [11, 10, 9, 5] }, { name: "Untaian Panjang", isles: [8, 7, 6, 5, 5, 4] }],
+    name: "Besar", about: "45 petak: satu daratan yang lebih luas dari Sedang, dikelilingi pulau-pulau untuk dirintis. Sampai 6 pemain.", seats: 6, cols: 8, rows: 10, per: 9, own: 1, any: 5,
+    nums: { 2: 2, 3: 4, 4: 5, 5: 6, 6: 5, 8: 5, 9: 6, 10: 5, 11: 4, 12: 3 },
+    // Daratan utamanya selalu lebih luas dari peta Sedang (25), dan sisanya minimal tiga pulau untuk misi Penjelajah
+    shapes: [{ name: "Empat Saudara", isles: [28, 7, 5, 5] }, { name: "Benua Tengah", isles: [30, 6, 5, 4] }, { name: "Tiga Penjaga", isles: [27, 6, 6, 6] }, { name: "Untaian Panjang", isles: [28, 5, 4, 4, 4] }],
     stock: { jalur: 24, kampung: 8, bandar: 6 }, decks: 1.5, goals: [14, 11, 18], long: [22, 26], last: 80,
   },
   kerajaan: {
-    name: "Kerajaan", about: "Kepulauan raksasa, 60 petak. Aturannya sama dengan Besar, tapi siapkan waktu yang panjang. Sampai 6 pemain.", seats: 6, cols: 10, rows: 12, per: 12, own: 2, any: 5,
+    name: "Kerajaan", about: "60 petak: daratan paling luas dan pulau paling banyak. Aturannya sama dengan Besar, tapi siapkan waktu yang panjang. Sampai 6 pemain.", seats: 6, cols: 10, rows: 12, per: 12, own: 2, any: 5,
     nums: { 2: 3, 3: 6, 4: 7, 5: 7, 6: 7, 8: 7, 9: 7, 10: 7, 11: 6, 12: 3 },
-    shapes: [{ name: "Kerajaan Raya", isles: [24, 9, 8, 7, 6, 6] }, { name: "Dua Mahkota", isles: [17, 16, 8, 7, 6, 6] }, { name: "Seribu Pulau", isles: [9, 8, 8, 7, 7, 6, 5, 5, 5] }, { name: "Tiga Kesultanan", isles: [14, 13, 13, 8, 7, 5] }],
+    // Daratan utamanya selalu lebih luas dari daratan utama Besar
+    shapes: [{ name: "Kerajaan Raya", isles: [36, 7, 6, 6, 5] }, { name: "Dua Mahkota", isles: [32, 13, 6, 5, 4] }, { name: "Seribu Pulau", isles: [32, 5, 5, 5, 5, 4, 4] }, { name: "Tiga Kesultanan", isles: [32, 9, 9, 5, 5] }],
     stock: { jalur: 34, kampung: 11, bandar: 9 }, decks: 2, goals: [20, 15, 26], long: [34, 42], last: 100,
   },
 };
@@ -352,7 +354,7 @@ export const QUESTS: Record<QuestId, { name: string; n: [number, number, number,
   kabar: { name: "Pengumpul Kabar", n: [3, 4, 5, 6], about: (n) => `Membeli ${n} kartu kabar.` },
   gudang: { name: "Gudang Penuh", n: [11, 12, 14, 17], about: (n) => `Memegang ${n} barang sekaligus. Awas angka 7.` },
   rampas: { name: "Penguasa Laut", n: [3, 4, 5, 7], about: (n) => `Merampas ${n} barang dari lawan, lewat perompak atau kartu Upeti.` },
-  pulau: { name: "Penjelajah", n: [0, 0, 3, 4], about: (n) => `Punya kampung di ${n} pulau berbeda.` },
+  pulau: { name: "Penjelajah", n: [0, 0, 2, 3], about: (n) => `Punya kampung di ${n} pulau berbeda.` },
 };
 export const questGoal = (id: QuestId, size: SizeId) => QUESTS[id].n[SIZE_IDS.indexOf(size)];
 export const questsOf = (size: SizeId) => (Object.keys(QUESTS) as QuestId[]).filter((id) => questGoal(id, size) > 0);

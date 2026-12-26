@@ -404,6 +404,13 @@ describe("jalur rempah", () => {
     expect([g.players[p].cards.map((c) => c.id), g.players[(p + 2) % 3].cards.length]).toEqual([["harta"], 0]);
     expect(g.view(id).cards[0].ready).toBe(false);
   });
+  it("daratan utama makin luas di ukuran yang lebih besar", () => {
+    const main = SIZE_IDS.map((s) => SIZES[s].shapes.map((x) => Math.max(...x.isles)));
+    for (let i = 1; i < main.length; i++) expect(Math.min(...main[i])).toBeGreaterThan(Math.max(...main[i - 1]));
+    expect(SIZE_IDS.map((s) => SIZES[s].per * GOODS.length)).toEqual([20, 25, 45, 60]);
+    // Misi Penjelajah butuh cukup pulau
+    for (const s of ["besar", "kerajaan"] as const) for (const x of SIZES[s].shapes) expect(x.isles.length).toBeGreaterThan(questGoal("pulau", s));
+  });
   it("target panjang memperbanyak buah, kartu, dan batas putaran", () => {
     for (const s of SIZE_IDS) {
       const goal = SIZES[s].long[0], g = new Rempah(["a", "b"], goal, 0, seeded(3), s);

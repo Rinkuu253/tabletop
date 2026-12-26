@@ -255,8 +255,8 @@ Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta,
   |---|---|---|---|---|---|---|
   | Kecil | satu | 20 | 4 | 7 | 8, 6, 10 | sekitar 12 |
   | Sedang (bawaan) | satu | 25 | 5 | 8 | 10, 8, 13 | sekitar 13 |
-  | Besar | kepulauan | 35 | 7 | 9 | 14, 11, 18 | sekitar 18 |
-  | Kerajaan | kepulauan | 60 | 12 | 15 | 20, 15, 26 | sekitar 20 |
+  | Besar | kepulauan, daratan utama 27-30 | 45 | 9 | 10 | 14, 11, 18 | sekitar 18 |
+  | Kerajaan | kepulauan, daratan utama 32-36 | 60 | 12 | 15 | 20, 15, 26 | sekitar 20 |
 
 - `makeMap` mengacak bentuk pulau, isi petak, angka, dan pelabuhan tiap ronde, tapi jumlahnya tetap untuk satu ukuran. Aturan sebarannya di `faults`: 6 dan 8 tidak bersebelahan, angka yang sama tidak bersebelahan, barang sejenis paling banyak dua petak menyambung, dan peluang panen tiap barang hampir seimbang. Peta yang melanggar tidak pernah dipakai.
 - Di Kecil dan Sedang jalur tidak bisa ke laut. Jatah bangunan, tumpukan kartu, dan batas putaran (60-100, lalu poin terbanyak menang) ikut membesar.
