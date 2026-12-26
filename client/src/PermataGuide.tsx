@@ -1,49 +1,37 @@
 // Panduan Juragan Permata. Angkanya diambil dari server supaya tidak pernah beda dengan aturannya.
 import { BOX, CARDS, CHEST, FIRST, GEMS, goalOfPermata, KINDS, LATER, orderText, ORDERS, PERKS, REFILL, SALE_MAX, TRAY_MAX, type Perk } from "../../server/src/permata-cards";
-import { Book } from "./Papan";
+import { Book, Box, Goal, Ic, Slide, Steps, Story, Tips } from "./panduan";
 import { CardArt, Gem, PerkIcon } from "./permataart";
 import "./permata.css";
 
 const jewel = CARDS.find((c) => c.row === 1 && c.points === 5)!, crew = CARDS.find((c) => c.row === 0 && c.gem === 1)!;
-export const PermataGuide = ({ onClose, alert }: { onClose: () => void; alert?: string }) => <Book onClose={onClose} alert={alert} title="Panduan Juragan Permata" chapters={[
-  { id: "dasar", name: "Dasar", body: <>
-    <p>Kumpulkan permata, pekerjakan perajin supaya semuanya makin murah, lalu buat perhiasan yang bernilai poin. Begitu ada yang sampai <b>{goalOfPermata("normal")} poin</b> ({goalOfPermata("kilat")} di permainan singkat), putaran itu diselesaikan dan <b>poin terbanyak menang</b>.</p>
-    <h3>Giliranmu, pilih satu</h3>
-    <ol>
-      <li><b>Ambil satu nampan.</b> Semua permata di atasnya jadi milikmu.</li>
-      <li><b>Beli satu kartu</b>, perajin atau perhiasan, dengan permatamu.</li>
-    </ol>
-    <h3>Permata</h3>
-    <div className="pg-gems">{KINDS.map((g) => <span key={g}><Gem g={g} />{GEMS[g].name}</span>)}</div>
-    <p>Kotakmu muat {BOX} butir. Kalau lebih, kembalikan sisanya.</p>
+export const PermataGuide = ({ onClose, alert }: { onClose: () => void; alert?: string }) => <Book onClose={onClose} alert={alert} title="Panduan Juragan Permata" color="#4b2f86" chapters={[
+  { id: "dasar", name: "Dasar", line: "Dari permata jadi perhiasan", art: <Gem g={KINDS[0]} />, body: <>
+    <Goal art={<Ic n="trophy" />} top="Sampai" big={`${goalOfPermata("normal")} poin`} bottom={`(${goalOfPermata("kilat")} di permainan singkat). Putaran diselesaikan, poin terbanyak menang`} />
+    <Box title="Giliranmu, pilih satu" tint="sun"><Steps items={[["gift", "Ambil satu nampan", "Semua permata di atasnya jadi milikmu."], ["coin", "Beli satu kartu", "Perajin atau perhiasan, dibayar permata."]]} /></Box>
+    <Box title="Permata"><div className="pg-gems">{KINDS.map((g) => <span key={g}><Gem g={g} />{GEMS[g].name}</span>)}</div><p>Kotakmu muat <b>{BOX} butir</b>. Kalau lebih, kembalikan sisanya.</p></Box>
   </> },
-  { id: "nampan", name: "Nampan", body: <ul>
-    <li>Nampan yang baru diambil langsung diisi {REFILL} butir acak.</li>
-    <li>Tiap giliran berakhir, nampan yang <b>paling lama ditinggal</b> dapat 1 butir lagi, sampai {TRAY_MAX}.</li>
-    <li>Jadi nampan yang tidak dilirik lama-lama jadi rebutan. Tunggu terlalu lama, dan lawan yang mengambilnya.</li>
-  </ul> },
-  { id: "kartu", name: "Kartu", body: <>
-    <div className="pg-card"><i style={{ background: GEMS[crew.gem].c }}><CardArt id={crew.id} /></i><p><b>Perajin</b> membuat satu jenis permata 1 butir lebih murah di semua pembelianmu berikutnya. Dua perajin permata yang sama berarti 2 butir lebih murah.</p></div>
-    <div className="pg-card"><i style={{ background: GEMS[jewel.gem].c }}><CardArt id={jewel.id} /></i><p><b>Perhiasan</b> memberi poin, dan jenisnya dihitung untuk pesanan.</p></div>
-    <p>Angka di kartu adalah harganya <b>untukmu</b>, sudah dikurangi potongan perajinmu.</p>
-    <h3>Permata kurang?</h3>
-    <p>Tiap butir yang kurang boleh diganti <b>2 butir apa saja</b>.</p>
-    <h3>Obral</h3>
-    <p>Kartu paling kanan di tiap baris 1 butir lebih murah. Tiap satu putaran belum laku, potongannya naik, sampai {SALE_MAX} butir.</p>
+  { id: "nampan", name: "Nampan", line: "Dibiarkan, makin penuh", art: <Ic n="gift" />, body: <>
+    <Box title="Nampan yang tidak dilirik" tint="sea"><Slide label={(n) => <><b>{n} giliran</b> paling lama ditinggal</>} min={0} max={TRAY_MAX - REFILL} start={1}>{(n) => <><div className="pg-gems" style={{ justifyContent: "center" }}>{Array.from({ length: REFILL + n }, (_, i) => <span key={i}><Gem g={KINDS[i % KINDS.length]} /></span>)}</div><p className="rg-say">Isinya {REFILL + n} butir{REFILL + n === TRAY_MAX ? ", sudah mentok." : "."}</p></>}</Slide></Box>
+    <Tips items={[["turn", "Diambil", `Langsung diisi lagi ${REFILL} butir acak.`], ["clock", "Ditinggal", `Tiap giliran berakhir, nampan terlama dapat 1 butir, sampai ${TRAY_MAX}.`], ["eye", "Rebutan", "Tunggu terlalu lama, lawan yang ambil."]]} />
   </> },
-  { id: "ahli", name: "Keahlian", body: <>
-    <p>Beberapa kartu di baris perajin tidak memotong harga, tapi memberi keahlian. Tiap keahlian cukup dimiliki sekali.</p>
-    {(Object.keys(PERKS) as Perk[]).map((k) => <div key={k} className="pg-card"><i style={{ background: "#e8d6b8" }}><PerkIcon perk={k} /></i><p><b>{PERKS[k].name}.</b> {PERKS[k].about}{PERKS[k].points > 0 && ` Nilainya ${PERKS[k].points} poin.`}</p></div>)}
+  { id: "kartu", name: "Kartu", line: "Perajin dan perhiasan", body: <>
+    <Box tint="leaf"><div className="pg-card"><i style={{ background: GEMS[crew.gem].c }}><CardArt id={crew.id} /></i><p><b>Perajin</b> membuat satu jenis permata 1 butir lebih murah seterusnya. Dua perajin yang sama: 2 butir.</p></div></Box>
+    <Box tint="sun"><div className="pg-card"><i style={{ background: GEMS[jewel.gem].c }}><CardArt id={jewel.id} /></i><p><b>Perhiasan</b> memberi poin, dan jenisnya dihitung untuk pesanan.</p></div></Box>
+    <Tips items={[["yes", "Harga untukmu", "Angka di kartu sudah dikurangi potongan perajinmu."], ["swap", "Permata kurang?", "Tiap butir yang kurang boleh diganti 2 butir apa saja."], ["bolt", "Obral", `Kartu paling kanan 1 butir lebih murah. Belum laku tiap putaran, potongannya naik sampai ${SALE_MAX}.`]]} />
   </> },
-  { id: "pesanan", name: "Pesanan", body: <>
-    <p>Ada tiga pesanan terbuka. Yang pertama memenuhinya dapat <b>{FIRST} poin</b>, yang menyusul {LATER} poin. Kartunya tetap milikmu dan boleh dipakai untuk beberapa pesanan.</p>
-    <p>Kamu juga memegang satu <b>pesanan rahasia</b> senilai {FIRST} poin. Lawan baru melihatnya setelah terpenuhi.</p>
+  { id: "ahli", name: "Keahlian", line: "Perajin istimewa", art: <Ic n="star" />, body: <>
+    <p>Beberapa kartu perajin tidak memotong harga, tapi memberi keahlian. Cukup dimiliki sekali.</p>
+    {(Object.keys(PERKS) as Perk[]).map((k) => <Box key={k}><div className="pg-card"><i style={{ background: "#e8d6b8" }}><PerkIcon perk={k} /></i><p><b>{PERKS[k].name}.</b> {PERKS[k].about}{PERKS[k].points > 0 && ` Nilainya ${PERKS[k].points} poin.`}</p></div></Box>)}
+  </> },
+  { id: "pesanan", name: "Pesanan", line: "Bonus poin", art: <Ic n="flag" />, body: <>
+    <Box title="Tiga pesanan terbuka" tint="sun"><Story steps={[
+      { art: <Ic n="people" />, say: "Semua orang mengejar pesanan yang sama.", tap: "Kamu duluan" },
+      { art: <Ic n="trophy" />, say: <>Yang pertama dapat <b>{FIRST} poin</b>.</>, tap: "Lawan menyusul", sound: "coin" },
+      { art: <Ic n="coin" />, say: <>Yang menyusul dapat {LATER} poin. Kartunya tetap milikmu dan bisa dipakai lagi.</> },
+    ]} /></Box>
+    <p>Kamu juga punya satu <b>pesanan rahasia</b> senilai {FIRST} poin. Lawan baru melihatnya setelah terpenuhi.</p>
     <table><tbody>{ORDERS.map((o) => <tr key={o.name}><td><b>{o.name}</b></td><td className="pg-need">{orderText(o)}</td></tr>)}</tbody></table>
   </> },
-  { id: "tips", name: "Tips", body: <ul>
-    <li>Pekerjakan 2 atau 3 perajin di awal. Belakangan, potongannya tidak sempat balik modal.</li>
-    <li>Pilih perhiasan yang permatanya cocok dengan perajinmu.</li>
-    <li>Lihat isi kotak lawan sebelum menunggu obral. Kalau dia sudah mampu, belum tentu kartunya masih ada di giliranmu berikutnya.</li>
-    <li>Dengan Peti Jati kotakmu memuat {BOX + CHEST} butir, pas untuk mengejar perhiasan 7 poin.</li>
-  </ul> },
+  { id: "tips", name: "Tips", line: "Juragan cerdas", body: <Tips items={[["people", "Perajin dulu", "2 atau 3 di awal. Belakangan tidak sempat balik modal."], ["goal", "Cocokkan", "Pilih perhiasan yang permatanya sesuai perajinmu."], ["eye", "Intip lawan", "Sebelum menunggu obral. Kalau dia sudah mampu, kartunya belum tentu masih ada."], ["gift", "Peti Jati", `Kotakmu muat ${BOX + CHEST} butir, pas untuk perhiasan 7 poin.`]]} /> },
 ]} />;

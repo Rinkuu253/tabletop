@@ -1,3 +1,4 @@
+import { Box, Quiz, Story, Tips } from "../../../panduan";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as Click, type PointerEvent as Touch } from "react";
 import { buzz, finish, Frame, fx, jam, load, oops, play as sound, Result, RUN, save, stats, useClock } from "../../kit";
 import { Icon } from "./art";
@@ -8,22 +9,18 @@ const ID = "ranjau";
 const LEVELS = Object.keys(LEVEL) as Level[];
 const Pic = ({ rows }: { rows: string[] }) => <div className="rj-pic" style={{ gridTemplateColumns: `repeat(${rows[0].length}, 36px)` }} aria-hidden="true">{[...rows.join("")].map((c, i) => <i key={i} className={c === "#" || c === "F" ? "lid" : c === "!" ? "lid tip" : `n${c}`}>{c === "F" ? <Icon of="flag" /> : /[1-8]/.test(c) ? c : ""}</i>)}</div>;
 const GUIDE = [
-  { id: "main", name: "Cara main", body: <>
-    <p>Buka semua petak yang <b>tidak</b> berisi ranjau. Angka memberi tahu berapa ranjau di 8 petak sekelilingnya.</p>
-    <Pic rows={["F21", "2F1", "111"]} />
-    <ul>
-      <li><b>Ketuk</b> untuk membuka petak.</li>
-      <li><b>Tekan tahan</b> untuk memasang atau mencabut bendera. Bisa juga lewat tombol <b>Bendera</b> di bawah.</li>
-      <li>Benderanya sudah pas? <b>Ketuk angkanya</b>, dan sisa petak di sekelilingnya terbuka sekaligus.</li>
-    </ul>
-    <p>Petak pertama selalu aman, dan papannya selalu bisa selesai <b>tanpa menebak</b>.</p>
+  { id: "main", name: "Cara main", line: "Angka itu petunjuk", body: <>
+    <Box title="Di mana ranjaunya?" tint="sea"><Quiz questions={[
+      { art: <Pic rows={["#21", "2F1", "111"]} />, ask: "Angka 2 di atas cuma menempel ke satu bendera dan satu petak tertutup. Petak tertutup itu?", options: [{ name: "Ranjau", ok: true, why: "Angka 2 berarti ada 2 ranjau di sekelilingnya, dan cuma dua petak itu calonnya." }, { name: "Aman", why: "Angka 2 butuh dua ranjau di sekelilingnya." }] },
+    ]} /></Box>
+    <Tips items={[["goal", "Ketuk", "Membuka petak."], ["flag", "Tekan tahan", "Pasang atau cabut bendera. Bisa lewat tombol Bendera."], ["bolt", "Ketuk angkanya", "Kalau benderanya sudah pas, sisa petak di sekelilingnya terbuka sekaligus."], ["shield", "Selalu adil", "Petak pertama aman, dan papannya selalu bisa selesai tanpa menebak."]]} />
   </> },
-  { id: "tips", name: "Tips", body: <>
-    <p>Angka 1 yang cuma menempel ke satu petak tertutup? Petak itu pasti ranjau.</p>
-    <p>Pola <b>1-2-1</b> di tepi: ranjaunya di bawah kedua angka 1, dan yang di bawah angka 2 aman.</p>
-    <Pic rows={["000", "121", "F!F"]} />
-    <p>Mentok? <b>Petunjuk</b> membuka satu petak yang pasti aman, atau mencabut bendera yang salah. Permainan yang memakai petunjuk tidak masuk rekor waktu.</p>
-    <p>Di laptop, klik kanan untuk bendera.</p>
+  { id: "tips", name: "Tips", line: "Pola yang sering muncul", body: <>
+    <Box title="Pola 1-2-1 di tepi" tint="sun"><Story steps={[
+      { art: <Pic rows={["000", "121", "###"]} />, say: "Tiga petak tertutup di bawah 1-2-1. Mana yang ranjau?", tap: "Buka jawabannya" },
+      { art: <Pic rows={["000", "121", "F!F"]} />, say: "Di bawah kedua angka 1 ranjau, yang di bawah angka 2 aman.", sound: "coin" },
+    ]} /></Box>
+    <Tips items={[["eye", "Angka 1 sendirian", "Cuma menempel ke satu petak tertutup? Pasti ranjau."], ["tips", "Mentok?", "Petunjuk membuka petak aman, atau mencabut bendera yang salah. Tidak masuk rekor waktu."], ["grid", "Di laptop", "Klik kanan untuk bendera."]]} />
   </> },
 ];
 

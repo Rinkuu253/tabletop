@@ -1,38 +1,29 @@
 import { DARE_IDS } from "../../server/src/gambar-data";
 import { DarePic, DARES } from "./dares";
-import { Modal } from "./Modal";
+import { Book, Box, Goal, Grid, Ic, More, Slide, Story, Tips } from "./panduan";
+import "./gambar.css";
 
-export function GambarGuide({ onClose }: { onClose: () => void }) {
-  return (
-    <Modal label="Panduan Tebak Gambar" onClose={onClose} className="guide">
-      <header><h2>Panduan Tebak Gambar</h2></header>
-      <div className="g-body" tabIndex={0}>
-        <h3>Jalannya giliran</h3>
-        <ol>
-          <li>Satu orang memilih satu dari tiga kata rahasia, lalu menggambarnya.</li>
-          <li>Yang lain mengetik tebakan sebanyak-banyaknya. Huruf besar, spasi, dan tanda hubung tidak berpengaruh.</li>
-          <li>Garis di atas kanvas menunjukkan jumlah hurufnya. Sebagian huruf dibuka saat waktunya tinggal separuh, lalu seperempat.</li>
-          <li>Selesai begitu semua menebak benar atau waktunya habis. Setelah semua orang dapat giliran menggambar, satu putaran selesai.</li>
-        </ol>
-        <h3>Poin</h3>
-        <table><thead><tr><th>Yang dilakukan</th><th>Poin</th></tr></thead><tbody>
-          <tr><td>Menebak benar, makin cepat makin besar</td><td>40-100</td></tr>
-          <tr><td>Jadi yang pertama benar</td><td>+20</td></tr>
-          <tr><td>Menggambar: rata-rata poin semua penebak, yang tidak berhasil dihitung nol</td><td>0-120</td></tr>
-        </tbody></table>
-        <h3>Tantangan acak</h3>
-        <p>Pilihan tambahan di lobby. Tiap gambar dapat satu dari tantangan yang dinyalakan, dan semua orang bisa melihat tantangannya.</p>
-        <ul className="tg-dares">{DARE_IDS.map((id) => <li key={id}><DarePic id={id} /><div><b>{DARES[id].name}</b><p>{DARES[id].about}</p></div></li>)}</ul>
-        <h3>Etika menggambar</h3>
-        <ul>
-          <li>Jangan menulis huruf atau angka di kanvas.</li>
-          <li>Yang sudah menebak benar tidak bisa mengetik sampai gilirannya selesai, jadi jawabannya aman.</li>
-          <li>Kalau kanvasnya masih kosong setelah 25 detik, gilirannya dilewati.</li>
-        </ul>
-        <h3>Main dengan bot</h3>
-        <p>Bot menggambar dari koleksi gambar yang sudah disiapkan, dan menebak dari jumlah huruf serta huruf yang sudah terbuka. Bot tidak benar-benar melihat gambarmu, jadi permainan ini paling seru dengan sesama orang.</p>
-      </div>
-      <footer><button className="btn" onClick={onClose}>Tutup</button></footer>
-    </Modal>
-  );
-}
+export const GambarGuide = ({ onClose }: { onClose: () => void }) => <Book onClose={onClose} title="Panduan Tebak Gambar" color="#7a3fa0" chapters={[
+  { id: "dasar", name: "Dasar", line: "Gambar dan tebak", art: <Ic n="pencil" />, body: <>
+    <Goal art={<Ic n="pencil" />} top="Satu menggambar," big="yang lain rebutan" bottom="menebak secepatnya" />
+    <Box title="Satu giliran" tint="sun"><Story steps={[
+      { art: <Ic n="cards" />, say: "Penggambar memilih satu dari tiga kata rahasia.", tap: "Mulai menggambar" },
+      { art: <Ic n="pencil" />, say: <>Garis di atas kanvas menunjukkan jumlah hurufnya: <b>_ _ _ _ _ _</b></>, tap: "Waktu separuh" },
+      { art: <Ic n="eye" />, say: <>Sebagian huruf dibuka saat waktunya tinggal separuh, lalu seperempat: <b>K _ _ I _ _</b></>, tap: "Ketik tebakan" },
+      { art: <Ic n="yes" />, say: <><b>KUCING!</b> Huruf besar, spasi, dan tanda hubung tidak berpengaruh.</>, sound: "coin" },
+    ]} /></Box>
+    <p>Selesai begitu semua menebak benar atau waktunya habis. Setelah semua dapat giliran menggambar, satu putaran selesai.</p>
+  </> },
+  { id: "poin", name: "Poin", line: "Cepat itu mahal", body: <>
+    <Box title="Kamu menebak" tint="leaf"><Slide label={(n) => <>Sisa waktu kira-kira <b>{n * 25}%</b></>} min={0} max={4} start={2}>{(n) => <div className="rg-facts wide"><span><b>{40 + n * 15}</b>poin, kira-kira</span></div>}</Slide><p>Menebak benar: <b>40 sampai 100</b>. Jadi yang pertama: <b>+20</b>.</p></Box>
+    <Box title="Kamu menggambar" tint="sea"><p>Dapat rata-rata poin semua penebak, <b>0 sampai 120</b>. Yang tidak berhasil menebak dihitung nol, jadi gambarlah yang jelas.</p></Box>
+  </> },
+  { id: "tantangan", name: "Tantangan", line: "Biar makin susah", art: <Ic n="bolt" />, body: <>
+    <p>Pilihan tambahan di lobby. Tiap gambar dapat satu dari tantangan yang dinyalakan, dan semua orang bisa melihatnya.</p>
+    <Grid wide items={DARE_IDS.map((id) => ({ art: <span className="tg-dares"><DarePic id={id} /></span>, name: DARES[id].name, about: DARES[id].about }))} />
+  </> },
+  { id: "etika", name: "Etika", line: "Main yang sportif", art: <Ic n="shield" />, body: <>
+    <Tips items={[["no", "Jangan menulis", "Huruf atau angka di kanvas itu curang."], ["lock", "Jawaban aman", "Yang sudah benar tidak bisa mengetik sampai giliran selesai."], ["clock", "Kanvas kosong", "Setelah 25 detik, gilirannya dilewati."], ["bot", "Main dengan bot", "Bot tidak benar-benar melihat gambarmu. Paling seru sesama orang."]]} />
+    <More title="Cara bot bermain"><li>Bot menggambar dari koleksi gambar yang sudah disiapkan, dan menebak dari jumlah huruf serta huruf yang sudah terbuka.</li></More>
+  </> },
+]} />;

@@ -1,3 +1,4 @@
+import { Box, Goal, Ic, Quiz, Tips } from "../../../panduan";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buzz, finish, Frame, fx, jam, load, oops, play, Result, RUN, save, stats, useClock } from "../../kit";
 import { LEVELS, nextStep, PEERS, puzzle, solve, type Level, type Step } from "./rules";
@@ -14,18 +15,14 @@ const ABOUT: Record<Level, string> = { gampang: "Banyak angka, santai", sedang: 
 
 const Mini = ({ rows, hot, ink = [] }: { rows: string[]; hot: number[]; ink?: number[] }) => <div className="sd-mini" aria-hidden="true">{rows.flatMap((r, y) => [...r].map((c, x) => <i key={y * 3 + x} className={`${hot.includes(y * 3 + x) ? "key" : ""} ${ink.includes(y * 3 + x) ? "ink" : ""}`}>{c === "." ? "" : c}</i>))}</div>;
 const GUIDE = [
-  { id: "main", name: "Cara main", body: <>
-    <p>Isi semua kotak dengan angka <b>1 sampai 9</b>. Tiap baris, tiap kolom, dan tiap kotak 3x3 memuat kesembilan angka itu, tanpa kembar.</p>
-    <Mini rows={["534", "672", "198"]} hot={[4]} ink={[4]} /><p>Di kotak 3x3 ini angka 1, 2, 3, 4, 5, 6, 8, 9 sudah ada, jadi tengahnya pasti <b>7</b>.</p>
-    <p>Ketuk kotaknya, lalu ketuk angkanya di bawah. Angka yang salah langsung jadi merah.</p>
+  { id: "main", name: "Cara main", line: "1 sampai 9, tanpa kembar", body: <>
+    <Goal art={<Ic n="grid" />} top="Tiap baris, kolom, dan kotak 3x3" big="angka 1-9" bottom="masing-masing sekali" />
+    <Box title="Coba isi tengahnya" tint="sun"><Quiz questions={[
+      { art: <Mini rows={["534", "6 2", "198"]} hot={[4]} ink={[]} />, ask: "Angka berapa yang di tengah?", options: [{ name: "2", why: "Sudah ada di kotak ini." }, { name: "7", ok: true, why: "1, 2, 3, 4, 5, 6, 8, 9 sudah ada." }, { name: "9", why: "Sudah ada di kotak ini." }] },
+    ]} /></Box>
+    <p>Ketuk kotaknya, lalu angkanya di bawah. Angka yang salah langsung merah.</p>
   </> },
-  { id: "catatan", name: "Catatan", body: <ul>
-    <li>Nyalakan <b>Catat</b> untuk menulis angka kecil sebagai kemungkinan. Catatan yang sudah tidak mungkin terhapus sendiri.</li>
-    <li>Ketuk angka mana saja di papan untuk menyorot semua angka yang sama.</li>
-    <li><b>Petunjuk</b> menunjukkan kotak yang bisa diisi sekarang berikut alasannya. Ketuk sekali lagi untuk mengisinya.</li>
-    <li>Rekor waktu hanya dicatat kalau selesai tanpa petunjuk.</li>
-    <li>Tiap soal punya satu jawaban dan selalu bisa dipecahkan tanpa menebak.</li>
-  </ul> },
+  { id: "catatan", name: "Catatan", line: "Alat bantu", art: <Ic n="pencil" />, body: <Tips items={[["pencil", "Catat", "Tulis angka kecil sebagai kemungkinan. Yang sudah tidak mungkin terhapus sendiri."], ["eye", "Sorot", "Ketuk angka mana saja untuk menyorot yang sama."], ["tips", "Petunjuk", "Menunjukkan kotak yang bisa diisi berikut alasannya. Ketuk lagi untuk mengisi."], ["clock", "Rekor waktu", "Dicatat kalau selesai tanpa petunjuk."], ["shield", "Satu jawaban", "Selalu bisa dipecahkan tanpa menebak."]]} /> },
 ];
 const why = (s: Step) => ({
   sisa: `Kotak ini cuma bisa diisi ${s.val}. Angka lain sudah ada di sekitarnya.`,

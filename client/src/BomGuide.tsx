@@ -1,70 +1,57 @@
 // Panduan Kartu Bom. Isi dan jumlah kartunya diambil dari server/src/bom-cards.ts supaya tidak pernah beda dengan aturannya.
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { BOM_CARDS, BOM_EVENTS, BOM_KINDS, DEAL, EVENT_IDS, isItem, ITEMS, pileOf } from "../../server/src/bom-cards";
 import { BomFace, EventIcon } from "./bomart";
-import { Modal } from "./Modal";
+import { Book, Box, Goal, Grid, Ic, Slide, Steps, Story, Tips, type Chapter } from "./panduan";
+import { play } from "./sound";
 import "./bom.css";
 
-const TABS: { id: string; name: string; body: ReactNode }[] = [
-  { id: "dasar", name: "Dasar", body: <>
-    <p>Kalian shift malam di gudang paket, dan beberapa paketnya berdetak. Buka paket bergiliran. <b>Yang tersisa terakhir menang.</b></p>
-    <h3>Jalannya giliran</h3>
-    <ol>
-      <li><b>Main kartu, kalau mau.</b> Boleh banyak, boleh tidak sama sekali.</li>
-      <li><b>Buka satu paket.</b> Isinya masuk ke tanganmu, lalu giliranmu selesai.</li>
-    </ol>
-    <h3>Kalau isinya bom</h3>
-    <div className="kb-row"><BomFace kind="bom" /><BomFace kind="gunting" /></div>
-    <ul>
-      <li>Punya <b>Gunting Kabel</b>: bomnya jinak dan guntingnya terpakai. Kamu lalu menyelipkan bom itu lagi ke tumpukan, di urutan mana saja. Lawan tidak tahu letaknya.</li>
-      <li>Tidak punya: kamu meledak dan menonton sampai ronde selesai.</li>
-    </ul>
-    <h3>Awal ronde</h3>
-    <p>Semua orang dapat 1 Gunting Kabel dan {DEAL} kartu acak. Jumlah bom selalu cukup untuk menyisakan satu orang: main berempat berarti {pileOf(4, "normal").bombs} bom.</p>
-    <p>Mode <b>Kilat</b> memakai tumpukan yang lebih tipis dengan 1 bom tambahan.</p>
+/** Buka paket sampai ketemu bom */
+function Open() {
+  const [bomb, setBomb] = useState(() => Math.floor(Math.random() * 5)), [open, setOpen] = useState<number[]>([]);
+  const dead = open.includes(bomb);
+  const tap = (i: number) => { if (dead || open.includes(i)) return; setOpen([...open, i]); play(i === bomb ? "bad" : "card"); };
+  return (
+    <div className="rg-play">
+      <div className="rg-answers">{Array.from({ length: 5 }, (_, i) => <button type="button" key={i} className={open.includes(i) ? (i === bomb ? "no" : "yes") : ""} onClick={() => tap(i)}>{open.includes(i) ? (i === bomb ? "BOM!" : "Aman") : "Paket"}</button>)}</div>
+      <p className="rg-say" aria-live="polite">{dead ? <><b>Duar!</b> Untung cuma latihan.</> : <>Peluang bom paket berikutnya: <b>1 dari {5 - open.length}</b>.</>}</p>
+      {(dead || open.length === 4) && <button type="button" className="btn" onClick={() => { setBomb(Math.floor(Math.random() * 5)); setOpen([]); }}>Kocok lagi</button>}
+    </div>
+  );
+}
+
+const CHAPTERS: Chapter[] = [
+  { id: "dasar", name: "Dasar", line: "Buka paket, jangan meledak", art: <Ic n="gift" />, body: <>
+    <Goal top="Menang kalau jadi" big="yang tersisa" bottom="terakhir di gudang paket" />
+    <Box title="Coba buka paketnya" tint="clove"><Open /></Box>
+    <Box title="Satu giliran"><Steps items={[["cards", "Main kartu, kalau mau", "Boleh banyak, boleh tidak sama sekali."], ["gift", "Buka satu paket", "Isinya masuk tanganmu, giliranmu selesai."]]} /></Box>
+    <Box title="Kalau isinya bom" tint="sun"><Story steps={[
+      { art: <div className="kb-row"><BomFace kind="bom" /></div>, say: "Paketnya berdetak!", tap: "Punya gunting" },
+      { art: <div className="kb-row"><BomFace kind="bom" /><BomFace kind="gunting" /></div>, say: "Bomnya jinak, guntingnya terpakai.", tap: "Selipkan lagi", sound: "build" },
+      { art: <Ic n="hide" />, say: "Kamu menyelipkan bom itu ke tumpukan, di urutan mana saja. Lawan tidak tahu letaknya. Tanpa gunting, kamu meledak." },
+    ]} /></Box>
+    <p>Semua mulai dengan 1 Gunting Kabel dan {DEAL} kartu acak. Main berempat berarti {pileOf(4, "normal").bombs} bom. Mode <b>Kilat</b> tumpukannya lebih tipis, bomnya tambah 1.</p>
   </> },
-  { id: "kartu", name: "Kartu", body: <>
+  { id: "kartu", name: "Kartu", line: "Senjata dan akal-akalan", body: <>
     <p>Ketuk kartu di tanganmu untuk membaca gunanya sebelum dimainkan.</p>
-    <ul className="kb-list">{BOM_KINDS.filter((k) => !isItem(k)).map((k) => <li key={k}><BomFace kind={k} /><div><b>{BOM_CARDS[k].name}</b><span>{BOM_CARDS[k].about}</span></div></li>)}</ul>
+    <Grid wide items={BOM_KINDS.filter((k) => !isItem(k)).map((k) => ({ art: <span className="kb-row"><BomFace kind={k} /></span>, name: BOM_CARDS[k].name, about: BOM_CARDS[k].about }))} />
   </> },
-  { id: "kembar", name: "Kembar", body: <>
-    <p>Barang nyasar tidak ada gunanya sendirian. Kumpulkan yang sama:</p>
+  { id: "kembar", name: "Kembar", line: "Kumpulkan yang sama", art: <Ic n="swap" />, body: <>
+    <p>Barang nyasar tidak ada gunanya sendirian.</p>
     <div className="kb-row">{ITEMS.map((k) => <BomFace key={k} kind={k} />)}</div>
-    <h3>2 kembar: curi acak</h3>
-    <p>Pilih satu lawan, lalu ambil satu kartunya secara acak.</p>
-    <h3>3 kembar: minta kartu tertentu</h3>
-    <p>Pilih lawan dan sebut satu kartu, misalnya Gunting Kabel. Kalau dia punya, kartunya jadi milikmu. Kalau tidak, kamu tidak dapat apa-apa.</p>
-    <h3>Retur</h3>
-    <p>Setiap kartu yang dimainkan menunggu sekitar 3 detik. Selama itu siapa pun boleh membatalkannya dengan <b>Retur</b>, termasuk di luar gilirannya. Retur bisa dibalas Retur lagi, jadi kartu pertamanya hidup kembali.</p>
-    <p>Bom dan Gunting Kabel tidak bisa diretur.</p>
+    <Box title="Berapa yang kamu punya?" tint="leaf"><Slide label={(n) => <>Barang kembar: <b>{n}</b></>} min={1} max={3} start={2}>{(n) => <><div className="kb-row">{Array.from({ length: n }, (_, i) => <BomFace key={i} kind={ITEMS[0]} />)}</div><p className="rg-say">{n === 1 ? "Belum bisa apa-apa." : n === 2 ? <><b>Curi acak.</b> Pilih satu lawan, ambil satu kartunya secara acak.</> : <><b>Minta kartu tertentu.</b> Sebut misalnya Gunting Kabel. Kalau dia punya, jadi milikmu. Kalau tidak, kamu tidak dapat apa-apa.</>}</p></>}</Slide></Box>
+    <Box title="Retur: batalkan!" tint="sea"><Story steps={[
+      { art: <Ic n="cards" />, say: "Lawan memainkan kartu. Ada jeda sekitar 3 detik.", tap: "Retur!" },
+      { art: <Ic n="no" />, say: "Kartunya batal. Boleh dilakukan siapa pun, termasuk di luar gilirannya.", tap: "Retur dibalas Retur", sound: "bad" },
+      { art: <Ic n="yes" />, say: "Kartu pertamanya hidup kembali. Bom dan Gunting Kabel tidak bisa diretur.", sound: "coin" },
+    ]} /></Box>
   </> },
-  { id: "kejadian", name: "Kejadian", body: <>
-    <p>Tiap beberapa paket dibuka, ada kejadian acak yang menimpa semua orang. Hitung mundurnya ada di dekat ban berjalan. Host bisa memilih meja tanpa kejadian.</p>
-    <ul className="kb-list events">{EVENT_IDS.map((k) => <li key={k}><EventIcon id={k} /><div><b>{BOM_EVENTS[k].name}</b><span>{BOM_EVENTS[k].about}</span></div></li>)}</ul>
+  { id: "kejadian", name: "Kejadian", line: "Gudang lagi kacau", art: <Ic n="warn" />, body: <>
+    <p>Tiap beberapa paket dibuka, ada kejadian acak untuk semua orang. Hitung mundurnya ada di dekat ban berjalan. Host bisa memilih meja tanpa kejadian.</p>
+    <Grid wide items={EVENT_IDS.map((k) => ({ art: <span className="kb-list events"><EventIcon id={k} /></span>, name: BOM_EVENTS[k].name, about: BOM_EVENTS[k].about }))} />
   </> },
-  { id: "tips", name: "Tips", body: <ul>
-    <li>Angka <b>Peluang bom</b> di ujung ban berjalan sudah memperhitungkan yang kamu tahu dari Sinar X.</li>
-    <li>Tukar Loker paling enak saat tanganmu kosong dan lawan masih menimbun gunting.</li>
-    <li>Rapikan Rak bisa menaruh bom tepat di giliran lawan.</li>
-    <li>Simpan Cuti Mendadak dan Oper Shift untuk saat peluangnya tinggi, bukan di awal ronde.</li>
-    <li>Selipkan bom di paling atas kalau pemain berikutnya sudah tidak punya gunting. Tapi awas, dia bisa mengoper giliran sampai balik ke kamu.</li>
-    <li>Tahu paket teratas itu bom? Forklift Oleng dan Pintu Belakang sama-sama menyelamatkanmu.</li>
-    <li>Kena Oper Shift dua giliran? Oper lagi, dan pemain berikutnya kena empat.</li>
-    <li>Yang baru memakai gunting biasanya jadi sasaran empuk. Curi kartu untuk mencari gantinya.</li>
-  </ul> },
+  { id: "tips", name: "Tips", line: "Selamat sampai pagi", body: <Tips items={[["eye", "Lihat Peluang bom", "Angka di ujung ban berjalan sudah memperhitungkan Sinar X-mu."], ["swap", "Tukar Loker", "Paling enak saat tanganmu kosong dan lawan menimbun gunting."], ["clock", "Simpan penyelamat", "Cuti Mendadak dan Oper Shift untuk saat peluangnya tinggi."], ["moon", "Oper berantai", "Kena Oper Shift dua giliran? Oper lagi, pemain berikutnya kena empat."], ["shield", "Bom di paling atas?", "Forklift Oleng dan Pintu Belakang menyelamatkanmu. Rapikan Rak bisa menaruh bom di giliran lawan."], ["warn", "Selipkan di atas", "Kalau pemain berikutnya tak punya gunting. Awas, dia bisa mengoper balik."], ["goal", "Sasaran empuk", "Yang baru memakai gunting. Curi kartu untuk mencari gantinya."]]} /> },
 ];
 
 /** `alert`: meja sedang menunggu pemain, padahal panduan menutupinya */
-export function BomGuide({ onClose, alert = "" }: { onClose: () => void; alert?: string }) {
-  const [tab, setTab] = useState(TABS[0].id);
-  return (
-    <Modal label="Panduan Kartu Bom" onClose={onClose} className="guide kb-guide">
-      <header>
-        <h2>Panduan Kartu Bom</h2>
-        <div className="chips" role="group" aria-label="Bab">{TABS.map((t) => <button key={t.id} aria-pressed={t.id === tab} onClick={() => setTab(t.id)}>{t.name}</button>)}</div>
-      </header>
-      <div className="g-body" key={tab} tabIndex={0}>{TABS.find((t) => t.id === tab)!.body}</div>
-      <footer><button className={`btn${alert ? " primary" : ""}`} onClick={onClose}>{alert ? `${alert} Kembali ke meja` : "Tutup"}</button></footer>
-    </Modal>
-  );
-}
+export const BomGuide = (p: { onClose: () => void; alert?: string }) => <Book {...p} title="Panduan Kartu Bom" color="#9c2f1c" className="kb-guide" chapters={CHAPTERS} />;

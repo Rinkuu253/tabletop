@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Confirm } from "../Modal";
 import { oops } from "../net";
-import { Book } from "../Papan";
+import { Book, type Chapter } from "../panduan";
 import { Settings } from "../Settings";
 import { infoOf } from "./list";
 import { closeSolo } from "./route";
@@ -14,7 +14,7 @@ export { fx, play } from "../sound";
 export { Confirm, Modal } from "../Modal";
 export { oops } from "../net";
 
-export type Chapter = { id: string; name: string; body: ReactNode };
+export type { Chapter };
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Getar pendek di HP yang mendukung (Android) */
 export const buzz = (ms: number | number[] = 12) => { try { navigator.vibrate?.(ms); } catch { /* tidak didukung */ } };
@@ -56,7 +56,7 @@ export function Frame({ id, nums = [], guide, onNew, ask = false, onHold, tools,
       {nums.length > 0 && <dl className="sn-nums">{nums.map((n) => <div key={n.label}><dt>{n.label}</dt><dd>{n.value}</dd></div>)}</dl>}
       <div className="sn-board">{children}</div>
       {tools && <div className="sn-tools">{tools}</div>}
-      {book && <Book title={`Panduan ${info.name}`} chapters={guide} onClose={close} done={first ? "Main" : undefined} />}
+      {book && <Book title={`Panduan ${info.name}`} color={`color-mix(in srgb, ${info.g} 58%, #10141c)`} chapters={guide} onClose={close} done={first ? "Main" : undefined} />}
       {asking && <Confirm title="Mulai baru?" text="Permainan yang sekarang tidak dilanjutkan lagi." yes="Mulai baru" onYes={() => { setAsking(false); onNew?.(); }} onClose={() => setAsking(false)} />}
     </main>
   );

@@ -3,7 +3,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { MAGIC } from "../../server/src/pool-modes";
 import type { Magic, MagicId, PoolView } from "../../server/src/protocol";
 import { isOut } from "../../server/src/table8";
-import { Modal } from "./Modal";
+import { Book, Grid } from "./panduan";
 import { ICON, inkOf } from "./pooltable";
 
 export const MagicPic = ({ id }: { id: MagicId }) => <i className="pb-pic" style={{ background: MAGIC[id].color }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[id]} fillRule="evenodd" /></svg></i>;
@@ -16,13 +16,11 @@ export function MagicGuide({ magic, balls, onClose }: { magic?: Magic; balls?: n
   const at = (id: MagicId) => Number(Object.entries(magic ?? {}).find(([b, x]) => x === id && balls && !isOut(balls, Number(b)))?.[0] ?? 0);
   const all = (Object.keys(MAGIC) as MagicId[]).filter((id) => !magic || at(id));
   return (
-    <Modal label="Bola kacau" onClose={onClose} className="pb-guide">
-      <h2>Bola kacau</h2>
-      <p>{magic ? "Yang masih ada di meja:" : "Tiap babak beberapa bola diacak punya efek sendiri, ditandai lencana berwarna. Bola 8 dan bola 9 selalu biasa."}</p>
-      <ul>{all.map((id) => <li key={id}><MagicPic id={id} /><div><b>{MAGIC[id].name}{at(id) > 0 && `, bola ${at(id)}`}</b><p>{MAGIC[id].about}</p></div></li>)}</ul>
+    <Book title="Bola kacau" color="#a32c1c" done="Mengerti" onClose={onClose} chapters={[{ id: "kartu", name: "Bola", line: magic ? "Yang masih di meja" : "Bola dengan efek sendiri", body: <>
+      {!magic && <p>Tiap babak beberapa bola diacak punya efek, ditandai lencana berwarna. Bola 8 dan bola 9 selalu biasa.</p>}
+      <Grid wide items={all.map((id) => ({ art: <MagicPic id={id} />, name: `${MAGIC[id].name}${at(id) > 0 ? `, bola ${at(id)}` : ""}`, about: MAGIC[id].about }))} />
       {magic && !all.length && <p>Tidak ada lagi, semuanya bola biasa.</p>}
-      <button type="button" className="btn primary" autoFocus onClick={onClose}>Mengerti</button>
-    </Modal>
+    </> }]} />
   );
 }
 

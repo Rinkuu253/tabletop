@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import type { IsengId, RoomView, UlarView } from "../../server/src/protocol";
 import { GIFTS, HOLD, ISENG, START } from "../../server/src/ular-kartu";
 import { Modal } from "./Modal";
+import { Book, Box, Grid, Steps } from "./panduan";
 import { act } from "./net";
 import { nameIn } from "./parts";
 
@@ -49,11 +50,9 @@ export function IsengHand({ view, game, busy, placing, onPlace }: { view: RoomVi
 
 export function IsengGuide({ onClose }: { onClose: () => void }) {
   return (
-    <Modal label="Kartu iseng" onClose={onClose} className="uk-guide">
-      <h2>Kartu iseng</h2>
-      <p>Tiap pemain mulai dengan {START} kartu. Sebelum melempar dadu, kamu boleh memainkan satu. Berhenti di salah satu dari {GIFTS} petak kado memberi kartu baru, paling banyak {HOLD} di tangan.</p>
-      <ul>{Object.values(ISENG).map((c) => <li key={c.id}><IsengPic id={c.id} /><div><b>{c.name}</b><p>{c.about}</p></div></li>)}</ul>
-      <button type="button" className="btn primary" autoFocus onClick={onClose}>Mengerti</button>
-    </Modal>
+    <Book title="Kartu iseng" color="#6a3ea1" done="Mengerti" onClose={onClose} chapters={[{ id: "kartu", name: "Kartu", line: "Senjata buat ngisengin", body: <>
+      <Box title="Caranya" tint="sun"><Steps items={[["cards", `Mulai dengan ${START} kartu`, `Paling banyak ${HOLD} di tangan.`], ["bolt", "Mainkan satu", "Sebelum melempar dadu."], ["gift", "Cari petak kado", `Ada ${GIFTS}. Berhenti di situ dapat kartu baru.`]]} /></Box>
+      <Grid wide items={Object.values(ISENG).map((c) => ({ art: <IsengPic id={c.id} />, name: c.name, about: c.about }))} />
+    </> }]} />
   );
 }

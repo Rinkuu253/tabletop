@@ -5,6 +5,7 @@ import { areaBuild, times, wade } from "../../server/src/juragan-khas";
 import type { JuraganView, RoomView } from "../../server/src/protocol";
 import { rentNow } from "./Khas";
 import { Modal } from "./Modal";
+import { Book, Box, Grid, Ic } from "./panduan";
 import { act } from "./net";
 import { nameIn } from "./parts";
 
@@ -127,26 +128,27 @@ export function PickSite({ game, theme, onClose }: { game: JuraganView; theme: T
 /** Semua kartu dan efeknya untuk satu tema; di lobby temanya bisa diganti untuk melihat yang lain */
 export function CardGuide({ theme: first, only = false, onClose }: { theme: ThemeId; /** Di tengah permainan cukup tema yang sedang dipakai */ only?: boolean; onClose: () => void }) {
   const [id, setId] = useState(first), t = THEMES[id], spot = t.chance;
+  const themes = !only && <div className="chips" role="group" aria-label="Tema">{Object.values(THEMES).map((x) => <label key={x.id} className={x.id === id ? "on" : ""}><input type="radio" name="guide-theme" checked={x.id === id} onChange={() => setId(x.id)} />{x.name}</label>)}</div>;
   return (
-    <Modal label="Panduan kartu Monopoly" onClose={onClose} className="info cardguide">
-      <h2>Kartu {only ? t.name : "Monopoly"}</h2>
-      {!only && <div className="chips" role="group" aria-label="Tema">{Object.values(THEMES).map((x) => <label key={x.id} className={x.id === id ? "on" : ""}><input type="radio" name="guide-theme" checked={x.id === id} onChange={() => setId(x.id)} />{x.name}</label>)}</div>}
-      <p>Ambil satu kartu tiap berhenti di petak <b>{spot}</b>. Isinya kartu aksi atau kartu pasif. Papan ini punya {named(t, "card").length} petak {spot}, {named(t, "station").length} transportasi, {named(t, "util").length} utilitas, dan {named(t, "tax").length} pajak.</p>
-      <h3>Kartu aksi, disimpan</h3>
-      <p className="muted">Paling banyak menyimpan 1, dan isinya rahasia. Cuma bisa didapat dari petak {spot}.</p>
-      <ul className="glist">
-        {(Object.keys(ACTIONS) as ActionId[]).map((a) => (
-          <li key={a}><i style={{ background: TONE[a] }}><Glyph id={a} size={20} /></i><div><b>{ACTIONS[a].name}</b><span>{ACTIONS[a].about.replaceAll("landmark", t.landmark).replaceAll("Landmark", t.landmark).replaceAll("rumah", t.house)}</span><small>{ACTIONS[a].when.replaceAll("landmark", t.landmark)}</small></div></li>
-        ))}
-      </ul>
-      {t.decks.map((name, deck) => <Fragment key={name}>
-      <h3>{t.decks.length > 1 ? `Kartu ${name}` : `Kartu pasif khusus ${t.name}`}, langsung kena</h3>
-      <ul className="glist plain">{t.cards.filter((c) => c.deck === deck).map((c) => <li key={c.text}><div><b>{c.text}</b><span>{effectText(c.fx, t)}</span></div></li>)}</ul></Fragment>)}
-      <h3>Kabar papan, tiap {NEWS_EVERY} putaran</h3>
-      <p className="muted">Kena ke semua orang. Yang mengubah sewa, gaji, atau biaya bangun berlaku {NEWS_LAST} putaran.</p>
-      <ul className="glist plain">{t.news.map((c) => <li key={c.text}><div><b>{c.text}</b><span>{newsText(c.fx, t)}</span></div></li>)}</ul>
-      <button className="btn" onClick={onClose}>Tutup</button>
-    </Modal>
+    <Book title={`Kartu ${only ? t.name : "Monopoly"}`} color="#14663f" onClose={onClose} chapters={[
+      { id: "aksi", name: "Aksi", line: "Kartu yang disimpan", art: <Ic n="cards" />, body: <>
+        {themes}
+        <Box tint="sun"><p>Ambil satu kartu tiap berhenti di petak <b>{spot}</b>. Papan ini punya {named(t, "card").length} petak {spot}, {named(t, "station").length} transportasi, {named(t, "util").length} utilitas, dan {named(t, "tax").length} pajak.</p><p>Kartu aksi paling banyak disimpan 1, dan isinya rahasia.</p></Box>
+        <Grid wide items={(Object.keys(ACTIONS) as ActionId[]).map((a) => ({ art: <span className="rg-glyph" style={{ background: TONE[a] }}><Glyph id={a} size={26} /></span>, name: ACTIONS[a].name, about: <>{ACTIONS[a].about.replaceAll("landmark", t.landmark).replaceAll("Landmark", t.landmark).replaceAll("rumah", t.house)}<br /><i>{ACTIONS[a].when.replaceAll("landmark", t.landmark)}</i></> }))} />
+      </> },
+      { id: "pasif", name: "Langsung", line: "Kartu yang langsung kena", art: <Ic n="bolt" />, body: <>
+        {themes}
+        {t.decks.map((name, deck) => <Fragment key={name}>
+          <h3>{t.decks.length > 1 ? `Kartu ${name}` : `Kartu khusus ${t.name}`}</h3>
+          <Grid wide items={t.cards.filter((c) => c.deck === deck).map((c) => ({ art: <Picture fx={c.fx} />, name: c.text, about: effectText(c.fx, t) }))} />
+        </Fragment>)}
+      </> },
+      { id: "kabar", name: "Kabar", line: `Kabar papan tiap ${NEWS_EVERY} putaran`, art: <Ic n="chat" />, body: <>
+        {themes}
+        <p>Kena ke semua orang. Yang mengubah sewa, gaji, atau biaya bangun berlaku {NEWS_LAST} putaran.</p>
+        <Grid wide items={t.news.map((c) => ({ art: "chat" as const, name: c.text, about: newsText(c.fx, t) }))} />
+      </> },
+    ]} />
   );
 }
 
@@ -159,6 +161,8 @@ const PICTURE = {
 const pictureOf = (fx: Effect): keyof typeof PICTURE =>
   "jail" in fx ? "bars" : "quake" in fx || "quakeAll" in fx || "repair" in fx || "seize" in fx ? "house" : "action" in fx || "drop" in fx ? "cards" : "boost" in fx || "again" in fx ? "star" : "skip" in fx || "freeze" in fx ? "clock"
     : "to" in fx || "back" in fx || "station" in fx || "swap" in fx || "vacant" in fx || "scatter" in fx ? "walk" : "coin";
+
+const Picture = ({ fx }: { fx: Effect }) => <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PICTURE[pictureOf(fx)]} /></svg>;
 
 /** Kartu yang baru diambil, terbuka di tengah layar untuk semua orang */
 export function ChanceCard({ who, text, deck, theme, onClose }: { who: string; text: string; deck: number; theme: Theme; onClose: () => void }) {
