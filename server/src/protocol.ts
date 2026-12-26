@@ -643,7 +643,7 @@ export interface RempahView extends BaseView {
   /** Berapa barang sejenis untuk 1 barang lain di pasar */
   rates: Goods;
   /** Tempat yang sah, walau barangnya belum cukup */
-  spots: { town: number[]; city: number[]; route: number[]; /** Petakku yang bisa dipanen lagi pakai ikan */ feast: number[]; expedition: number[] };
+  spots: { town: number[]; city: number[]; route: number[]; /** Petakku yang bisa dipanen lagi pakai ikan */ feast: number[]; /** Petak yang boleh kupilih untuk pupuk atau sengketa */ tend: number[]; expedition: number[] };
   /** Sisa jalur gratis dari kartu Mandor Jalan */
   free: number;
   can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean; /** Mengirim barang ke teman setim */ send: boolean };

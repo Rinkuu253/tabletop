@@ -173,3 +173,6 @@
 .rp-extra { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; } .rp-extra .btn { flex-wrap: wrap; gap: 0 6px; padding: 4px 6px; line-height: 1.2; } .rp-order.feast { border-color: #ff9d2e; box-shadow: 0 0 0 1.500px #ff9d2e; } .rg-fish .rp-good { width: 42px; height: 42px; display: block; }
 /* Panel bawah setinggi isinya, sisanya buat papan */
 .portrait .rp-actions { min-height: 0; } .portrait .rp-actions:empty { display: none; }
+/* Peristiwa yang mengubah angka petak */
+.rp-dry { fill: rgb(70 60 50 / .55); } .rp-moved polygon { fill: rgb(229 83 58 / .35); stroke: #e5533a; stroke-width: .06; } .rp-moved path { fill: none; stroke: #e5533a; stroke-width: .15; stroke-linecap: round; stroke-linejoin: round; paint-order: stroke; } .rp-moved.up polygon { fill: rgb(56 224 138 / .35); stroke: #2f9a57; } .rp-moved.up path { stroke: #2f9a57; } .rp-moved { pointer-events: none; animation: rp-moved 3.500s both; } @keyframes rp-moved { 0%, 100% { opacity: 0; } 10%, 75% { opacity: 1; } }
+.rp-order.tend { border-color: #7fae5b; box-shadow: 0 0 0 1.500px #7fae5b; }

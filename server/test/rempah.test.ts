@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Rempah } from "../src/rempah.js";
 import { GAMES } from "../src/games.js";
-import { chance, coinPrice, COST, costOf, faults, GOODS, gridOf, GIFTS, HAP_POOL, cardCount, hapChance, sizeFor, fogOf, makeOrder, ORDER_LAST, ORDER_SIZE, PLAIN, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total, hasSea, type Extra, type SizeId } from "../src/rempah-map.js";
+import { chance, coinPrice, COST, costOf, faults, GOODS, gridOf, GIFTS, HAP_POOL, cardCount, hapChance, sizeFor, fogOf, makeOrder, ORDER_LAST, ORDER_SIZE, PLAIN, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total, barren, poorer, richer, shifted, hasSea, type Extra, type SizeId } from "../src/rempah-map.js";
 import { makeOcean, routeCost } from "../src/rempah-laut.js";
 import type { GameEvent } from "../src/protocol.js";
 import { seeded } from "./rng.js";
@@ -236,6 +236,34 @@ describe("jalur rempah", () => {
     const s = new Rempah(["a", "b"], 10, 0, seeded(3), "besar"), grid = gridOf("besar"); while (s.phase !== "roll") s.bot(s.turn);
     s.now = { id: "badai", good: -1 };
     for (let k = 0; k < 20; k++) { const e = s.routeSpots(s.cur); expect(e.every((x) => grid.edges[x].cells.some((c) => s.map.island[c] >= 0))).toBe(true); if (e.length) s.routes.set(e[k % e.length], s.cur); }
+  });
+  it("angka petak bisa bergeser: merah jadi hitam dan sebaliknya, dan jumlah angkanya masuk akal", () => {
+    expect([5, 6, 8, 9, 4, 0].map((n) => shifted("putar", n))).toEqual([6, 5, 9, 8, 4, 0]);
+    expect([8, 9, 10, 11, 12, 6, 0].map((n) => shifted("atas", n))).toEqual([10, 8, 9, 10, 11, 6, 0]);
+    expect([2, 3, 4, 5, 6, 8, 0].map((n) => shifted("bawah", n))).toEqual([3, 4, 5, 6, 4, 8, 0]);
+    expect([2, 5, 6, 8, 9, 12].map(richer)).toEqual([3, 6, 6, 8, 8, 11]);
+    expect([2, 5, 6, 8, 9, 12].map(poorer)).toEqual([2, 4, 5, 9, 10, 12]);
+    for (const n of [2, 3, 4, 5, 6, 8, 9, 10, 11, 12]) { expect(barren({ id: "wereng", good: -1 }, 0, n)).toBe(chance(n) <= 3); expect(barren({ id: "lelah", good: -1 }, 0, n)).toBe(n === 6 || n === 8); }
+    const g = new Rempah(["a", "b"], 10, 0, seeded(4), "sedang", { ...PLAIN, events: true }), was = [...g.map.num];
+    g.round = 3; g.next = { id: "putar", good: -1 };
+    g["dawn"]([]);
+    expect(g.map.num).toEqual(was.map((n) => shifted("putar", n)));
+    expect(g.map.num).not.toEqual(was);
+  });
+  it("pupuk menaikkan petak sendiri, sengketa menurunkan petak lawan, sekali tiap giliran", () => {
+    const g = start(2, 9); g.phase = "main"; const id = g.turn, p = g.cur, own = (c: number, q: number) => GRID.cells[c].verts.some((v) => g.towns.get(v)?.p === q);
+    expect(g.view(id).spots.tend).toEqual([]);
+    g.now = { id: "pupuk", good: -1 };
+    const up = g.view(id).spots.tend, a = g.map.num[up[0]];
+    expect(up.every((c) => own(c, p))).toBe(true);
+    g.act(id, { t: "tend", tile: up[0] });
+    expect(g.map.num[up[0]]).toBe(richer(a));
+    expect(() => g.act(id, { t: "tend", tile: up[1] })).toThrow();
+    g["tended"] = false; g.now = { id: "sengketa", good: -1 };
+    const down = g.view(id).spots.tend, b = g.map.num[down[0]];
+    expect(down.every((c) => own(c, 1 - p) && !own(c, p))).toBe(true);
+    g.act(id, { t: "tend", tile: down[0] });
+    expect(g.map.num[down[0]]).toBe(poorer(b));
   });
   it("kejadian, kartu, dan bonus kartu beda tiap ukuran", () => {
     expect(new Set(SIZE_IDS.map((s) => HAP_POOL[s].join())).size).toBe(4);

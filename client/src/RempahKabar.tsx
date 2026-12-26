@@ -11,7 +11,17 @@ import { SEA_ART, SeaPic } from "./RempahLaut";
 import { play } from "./sound";
 
 const INK = { stroke: "#1b1512", strokeWidth: 1.8, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+/** Keping angka, merah atau hitam seperti di papan */
+const Num = ({ x, y, n, red }: { x: number; y: number; n: number; red?: boolean }) => <><rect x={x - 9} y={y - 8} width="18" height="16" rx="4.500" fill="#fffaf0" {...INK} /><text x={x} y={y + 4.800} textAnchor="middle" fontSize="13" fontWeight="800" fill={red ? "#c81e1e" : "#1b1512"}>{n}</text></>;
+const Arrow = ({ x, up }: { x: number; up: boolean }) => <path d={up ? `M${x} 42V22M${x - 8} 29l8-9 8 9` : `M${x} 20v20M${x - 8} 33l8 9 8-9`} fill="none" {...INK} stroke={up ? "#2f9a57" : "#d9412f"} strokeWidth="5" />;
 const HAP_ART: Record<HapId, ReactNode> = {
+  putar: <><path d="M15 9a19 19 0 0 1 26 13M33 39A19 19 0 0 1 7 26" fill="none" {...INK} stroke="#2f6fd0" strokeWidth="4" /><path d="M36 21l6 3 3-6M12 27l-6-3-3 6" fill="none" {...INK} stroke="#2f6fd0" strokeWidth="3.600" /><Num x={16} y={18} n={6} red /><Num x={32} y={31} n={5} /></>,
+  atas: <><Num x={15} y={13} n={9} /><Num x={33} y={13} n={8} red /><Arrow x={24} up /></>,
+  bawah: <><Num x={15} y={13} n={5} /><Num x={33} y={13} n={6} red /><Arrow x={24} up /></>,
+  pupuk: <><path d="M9 18h30l3 26H6z" fill="#7fae5b" {...INK} /><path d="M11 18c3-4 2-8-1-12h28c-3 4-4 8-1 12z" fill="#a9cc7c" {...INK} /><path d="M24 41V29M24 33c-6 0-8-3-8-8 5 0 8 3 8 8zM24 31c6 0 8-3 8-8-5 0-8 3-8 8z" fill="#e8f5d0" {...INK} /></>,
+  sengketa: <><path d="M9 44V12M39 44V12" {...INK} strokeWidth="5" stroke="#8a5427" /><path d="M4 15h40v15H4z" fill="#ffd34d" {...INK} /><path d="M10 30l8-15M20 30l8-15M30 30l8-15" {...INK} strokeWidth="4" /><path d="M24 34v10M19 40l5 5 5-5" fill="none" {...INK} stroke="#d9412f" strokeWidth="3.600" /></>,
+  wereng: <><path d="M10 45V18M10 26c-5 0-7-3-7-8M10 30c5 0 7-3 7-8" fill="none" {...INK} stroke="#a08a3c" strokeWidth="3.600" /><ellipse cx="31" cy="26" rx="8" ry="12" fill="#7fae5b" {...INK} /><path d="M31 15v23M23 21l-6-5M23 28h-6M24 34l-5 5M39 21l6-5M39 28h6M38 34l5 5" fill="none" {...INK} /><circle cx="31" cy="12" r="5" fill="#4d7a3a" {...INK} /></>,
+  lelah: <><path d="M3 32c8-6 34-6 42 0v12H3z" fill="#b98a5a" {...INK} /><path d="M12 44l4-7-3-5M32 44l-3-6 5-6" fill="none" {...INK} /><Num x={16} y={19} n={8} red /><path d="M29 6h8l-8 9h8M39 15h5l-5 6h5" fill="none" {...INK} stroke="#2f6fd0" strokeWidth="2.800" /></>,
   musim: <><path d="M24 44V20M24 34c-7 0-11-4-11-10 7 0 11 4 11 10zM24 34c7 0 11-4 11-10-7 0-11 4-11 10z" fill="#5fa04a" {...INK} /><circle cx="24" cy="12" r="7" fill="#ffd34d" {...INK} /><path d="M10 7v8M6 11h8M39 5v8M35 9h8" fill="none" {...INK} strokeWidth="2.600" /></>,
   kemarau: <><circle cx="33" cy="14" r="8" fill="#ff9d2e" {...INK} /><path d="M33 1.500v2M45.500 14h-2M42 5l-1.500 1.500M24 5l1.500 1.500" fill="none" {...INK} strokeWidth="2.400" /><path d="M3 34c8-5 34-5 42 0v10H3z" fill="#c98f52" {...INK} /><path d="M14 44l3-6-4-5M30 44l-2-6 5-5" fill="none" {...INK} /><path d="M15 31V17M15 24l-6-4M15 21l5-4" fill="none" {...INK} strokeWidth="2.600" /></>,
   badai: <><path d="M12 28a9 9 0 0 1 1-18 13 13 0 0 1 24-1 9.500 9.500 0 0 1 0 19z" fill="#8593ad" {...INK} /><path d="M26 22l-8 12h6l-3 11 11-15h-6l3-8z" fill="#ffd34d" {...INK} /><path d="M10 34l-3 7M38 34l-3 7" fill="none" {...INK} stroke="#2f6fd0" strokeWidth="2.800" /></>,

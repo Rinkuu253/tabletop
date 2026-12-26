@@ -306,7 +306,7 @@ export const cardCount = (c: CardId, size: SizeId, more: boolean, decks = SIZES[
 
 // ---------- peristiwa ----------
 
-export type HapId = "musim" | "kemarau" | "badai" | "pasar" | "gotong" | "patroli" | "saudagar" | "rezeki" | "wabah" | "hujan" | "festival" | "obral";
+export type HapId = "musim" | "kemarau" | "badai" | "pasar" | "gotong" | "patroli" | "saudagar" | "rezeki" | "wabah" | "hujan" | "festival" | "obral" | "putar" | "atas" | "bawah" | "wereng" | "lelah" | "pupuk" | "sengketa";
 /** good hanya dipakai musim dan kemarau; selain itu -1 */
 export interface Hap { id: HapId; good: number }
 /** Peristiwa berlaku satu putaran penuh tiap sekian putaran, dan diumumkan satu putaran sebelumnya */
@@ -324,13 +324,21 @@ export const HAPS: Record<HapId, { rarity: Rarity; name: (good: string) => strin
   hujan: { rarity: "sering", name: () => "Hujan berkah", about: () => "Angka yang jarang keluar (2, 3, 11, 12) panennya dobel." },
   festival: { rarity: "langka", name: () => "Festival bandar", about: () => "Tiap bandar panen 3 barang, bukan 2." },
   obral: { rarity: "jarang", name: () => "Kabar murah", about: () => "Kartu kabar cuma butuh 1 cengkih dan 1 pala." },
+  // Yang mengubah angka petak. Perubahannya menetap sampai permainan selesai
+  putar: { rarity: "sering", name: () => "Tanah berputar", about: () => "Merah jadi hitam, hitam jadi merah: 6 bertukar dengan 5, dan 8 dengan 9. Menetap." },
+  atas: { rarity: "jarang", name: () => "Angka besar naik", about: () => "Petak 9 sampai 12 naik satu tingkat, dan 8 turun jadi 10. Menetap." },
+  bawah: { rarity: "jarang", name: () => "Angka kecil naik", about: () => "Petak 2 sampai 5 naik satu tingkat, dan 6 turun jadi 4. Menetap." },
+  pupuk: { rarity: "sering", name: () => "Pupuk subsidi", about: () => "Di giliranmu, pilih 1 petakmu. Angkanya naik satu tingkat dan menetap." },
+  sengketa: { rarity: "jarang", name: () => "Sengketa lahan", about: () => "Di giliranmu, pilih 1 petak lawan yang bukan petakmu. Angkanya turun satu tingkat dan menetap." },
+  wereng: { rarity: "jarang", name: () => "Serangan wereng", about: () => "Petak yang titiknya 1 sampai 3 (angka 2, 3, 4, 10, 11, 12) gagal panen." },
+  lelah: { rarity: "jarang", name: () => "Tanah lelah", about: () => "Petak merah (6 dan 8) gagal panen." },
 };
 export const HAP_IDS = Object.keys(HAPS) as HapId[];
 /** Kejadian yang bisa muncul di tiap ukuran peta. Badai dan patroli baru terasa di peta berlaut */
 export const HAP_POOL: Record<SizeId, HapId[]> = {
-  kecil: ["musim", "kemarau", "gotong", "pasar", "rezeki", "hujan"],
-  sedang: ["musim", "kemarau", "gotong", "pasar", "saudagar", "hujan", "wabah", "obral"],
-  besar: ["musim", "kemarau", "badai", "patroli", "saudagar", "festival", "wabah", "obral"],
+  kecil: ["musim", "kemarau", "gotong", "pasar", "rezeki", "hujan", "putar", "pupuk", "wereng"],
+  sedang: ["musim", "kemarau", "gotong", "pasar", "saudagar", "hujan", "wabah", "obral", "putar", "atas", "bawah", "pupuk", "lelah"],
+  besar: ["musim", "kemarau", "badai", "patroli", "saudagar", "festival", "wabah", "obral", "putar", "atas", "bawah", "pupuk", "sengketa"],
   kerajaan: HAP_IDS,
 };
 /** Peluang kejadian ini di ukuran peta itu, 0-1 */
@@ -339,6 +347,13 @@ export const hapChance = (id: HapId, size: SizeId) => RARITY[HAPS[id].rarity].we
 export const cardChance = (c: CardId, size: SizeId, more: boolean) => cardCount(c, size, more) / (Object.keys(CARDS) as CardId[]).reduce((a, x) => a + cardCount(x, size, more), 0);
 export const hapName = (h: Hap) => HAPS[h.id].name(GOODS[h.good]?.toLowerCase() ?? "");
 export const hapAbout = (h: Hap) => HAPS[h.id].about(GOODS[h.good]?.toLowerCase() ?? "");
+/** Petak ini gagal panen selama kejadiannya berlaku */
+export const barren = (now: Hap | null, good: number, num: number) => (now?.id === "kemarau" && now.good === good) || (now?.id === "wereng" && chance(num) <= 3) || (now?.id === "lelah" && chance(num) === 5);
+/** Angka satu tingkat lebih sering (mendekati 7) atau lebih jarang. 6 dan 8 sudah paling sering, 2 dan 12 paling jarang */
+export const richer = (n: number) => (n === 6 || n === 8 ? n : n < 7 ? n + 1 : n - 1);
+export const poorer = (n: number) => (n === 2 || n === 12 ? n : n < 7 ? n - 1 : n + 1);
+/** Angka baru semua petak setelah kejadian yang menggeser angka */
+export const shifted = (id: HapId, n: number) => (id === "putar" ? { 6: 5, 5: 6, 8: 9, 9: 8 }[n] ?? n : id === "atas" && n > 7 ? (n === 8 ? 10 : n - 1) : id === "bawah" && n > 0 && n < 7 ? (n === 6 ? 4 : n + 1) : n);
 export const costOf = (what: Build, now: Hap | null): Goods => (what === "jalur" && now?.id === "gotong" ? [1, 0, 0, 0, 0] : what === "kartu" && now?.id === "obral" ? [0, 0, 0, 1, 1] : COST[what]);
 export const coinPrice = (now: Hap | null) => (now?.id === "saudagar" ? 2 : COIN_PRICE);
 
