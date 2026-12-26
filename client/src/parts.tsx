@@ -4,6 +4,7 @@ import type { GameEvent, GameView, RoomView, SeatView } from "../../server/src/p
 import { gameTitle } from "./GamePicker";
 import { Confirm } from "./Modal";
 import { PlayersMenu } from "./Kick";
+import { LAIN_GUIDES } from "./lainguides";
 import { turnBuzz } from "./awake";
 import { leave, onBack } from "./net";
 import { Settings } from "./Settings";
@@ -177,14 +178,15 @@ export function BackGuard({ view }: { view: RoomView }) {
 }
 
 export function TopBar({ view, children }: { view: RoomView; children?: ReactNode }) {
-  const [asking, setAsking] = useState(false);
-  const playing = view.phase === "playing";
+  const [asking, setAsking] = useState(false), [guide, setGuide] = useState(false);
+  const playing = view.phase === "playing", Guide = LAIN_GUIDES[view.gameId];
   useEffect(() => { if (!playing) setAsking(false); }, [playing]);
   return (
     <header className="topbar">
       <span><CodeButton view={view} /> {gameTitle(view)}</span>
-      <span className="top-end">{children}{view.host === view.you && playing && <PlayersMenu view={view} />}<StickerButton /><SoundButton /><Settings /><button className="link" onClick={() => (playing ? setAsking(true) : leave())}>Keluar</button></span>
+      <span className="top-end">{children}{Guide && <button type="button" className="link" onClick={() => setGuide(true)}>Panduan</button>}{view.host === view.you && playing && <PlayersMenu view={view} />}<StickerButton /><SoundButton /><Settings /><button className="link" onClick={() => (playing ? setAsking(true) : leave())}>Keluar</button></span>
       {asking && <LeaveAsk view={view} onClose={() => setAsking(false)} />}
+      {Guide && guide && <Guide mode={view.mode} onClose={() => setGuide(false)} alert={playing && view.game?.turn === view.you ? "Giliran kamu." : ""} />}
     </header>
   );
 }

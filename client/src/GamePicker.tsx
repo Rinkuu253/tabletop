@@ -1,3 +1,4 @@
+import { LAIN_GUIDES } from "./lainguides";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Art } from "./Art";
 import { LEVEL_NAME, levelsOf, NO_LEVEL, type BotLevel } from "../../server/src/bots";
@@ -356,10 +357,12 @@ export function GamePicker({ view: real, art = true }: { view: RoomView; art?: b
   const view = useMode(real);
   const disabled = view.host !== view.you;
   const g = GAMES.find((x) => x.id === view.gameId)!;
-  const [guide, setGuide] = useState(false);
+  const [guide, setGuide] = useState(false), [how, setHow] = useState(false), Lain = LAIN_GUIDES[g.id];
   return (
     <>
       <Picked view={view} disabled={disabled} art={art} />
+      {Lain && <button className="link guide-link" onClick={() => setHow(true)}>Baru pertama main? Buka panduannya</button>}
+      {Lain && how && <Lain mode={view.mode} onClose={() => setHow(false)} />}
       {g.id === "mahjong" && <button className="link guide-link" onClick={() => setGuide(true)}>Buka panduan mahjong</button>}
       {g.id === "bom" && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}
       {(g.id === "pasar" || g.id === "bohong" || g.id === "receh") && <button className="link guide-link" onClick={() => setGuide(true)}>Baru pertama main? Buka panduannya</button>}

@@ -1,0 +1,6 @@
+/* Potongan gambar untuk panduan di LainKartuGuides dan LainPapanGuides */
+.rg .km-row.ln-row { justify-content: center; gap: 6px; padding: 4px 0; } .rg .km-row.ln-row figure { margin: 0; }
+.rg .g-body .rg-grid .ln-row { --cw: 48px; }
+.ln-domino { width: 76px; height: auto; } .rg-goal .ln-domino { width: 104px; height: auto; } .ln-line { display: flex; justify-content: center; gap: 2px; }
+.ln-pic { display: block; width: 100%; max-width: 300px; } .ln-board { display: block; width: 100%; }
+.rg-scene .die { width: 56px; height: 56px; }
