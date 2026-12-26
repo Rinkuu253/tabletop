@@ -1,6 +1,6 @@
 // Bagian layar yang cuma ada di Jagat Rempah: jagoan dan monster di papan, tombol-tombolnya, dan lembar bengkel.
 // Papan, dagang, dan sisanya memakai Rempah.tsx.
-import { BEASTS, CASH, DIG, RECRUIT, GEAR, GEAR_IDS, JOB_IDS, JOBS, NOBLE_MAX, NOBLE_PRICE, ORDERS_MAX, WARE_MAX, WARES, type Beast, type Gear, type Job } from "../../server/src/jagat-data";
+import { BEASTS, CASH, DIG, RECRUIT, GEAR, GEAR_IDS, JOB_IDS, JOBS, NOBLE_MAX, NOBLE_PRICE, ORDERS_MAX, ORDERS_POINTS, WARE_MAX, WARES, type Beast, type Gear, type Job } from "../../server/src/jagat-data";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { covers, gridOf, METALS, ORE, type Goods } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
@@ -93,7 +93,7 @@ export function JagatSheet({ view, game, onClose }: { view: RoomView; game: Remp
       {me && <p className="jg-me">Level <b>{me.level}</b>{me.next > 0 && ` (pengalaman ${me.xp}/${me.next})`}, nyawa <b>{me.hp}/{me.max}</b>{me.out && " (gugur)"}, serang <b>{me.atk}</b>, jalan <b>{me.move}</b>.
         {me.potion > 0 && <button className="btn" disabled={!turn || me.out || me.hp >= me.max} onClick={() => act({ t: "drink" })}>Minum ramuan ({me.potion})</button>}</p>}
 
-      <h3>Pesanan saudagar <small>1 poin, paling banyak {ORDERS_MAX}</small></h3>
+      <h3>Pesanan saudagar <small>{ORDERS_POINTS} poin, paling banyak {ORDERS_MAX} kali</small></h3>
       <ul className="jg-list">{j.asks.map((ask, i) => { const ready = ask.every((w) => j.wares[w] > 0); return <li key={i}><span>{ask.map((w) => `${WARES[w].name}${j.wares[w] ? " ✓" : ""}`).join(" + ")}</span><button className="btn primary" disabled={!turn || !ready} onClick={() => act({ t: "deliver", i })}>Setor</button></li>; })}</ul>
 
       <h3>Uang dan gelar <small>{game.players.find((p) => p.id === view.you)?.coins ?? 0} koin</small></h3>

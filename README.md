@@ -287,7 +287,7 @@ Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta,
 
 ## Aturan Jagat Rempah
 
-Jalur Rempah versi petualangan, game terpisah supaya Jalur Rempah tetap sederhana. 2-6 pemain, satu peta saja (Kerajaan): 120 petak darat, dua kali Kerajaan di Jalur Rempah, berupa pulau-pulau besar yang dipisah selat selebar satu petak. Target 40 poin (atau 30, 55), meja bisa dijeda 3 hari. Aturan dasarnya sama, ditambah ini (angkanya di `jagat-data.ts`):
+Jalur Rempah versi petualangan, game terpisah supaya Jalur Rempah tetap sederhana. 4-6 pemain (bot ikut dihitung), satu peta saja (Kerajaan): 120 petak darat, dua kali Kerajaan di Jalur Rempah, berupa pulau-pulau besar yang dipisah selat selebar satu petak. Target 40 poin (atau 30, 55), meja bisa dijeda 3 hari. Aturan dasarnya sama, ditambah ini (angkanya di `jagat-data.ts`):
 
 - **Sarang monster**: 6 petak bergambar gua. Monster cuma keluar dari sana (naga dari sarang di pulau terbesar), dan kampung pertama tidak boleh di dekatnya.
 - **Jagoan** berjalan 3 petak darat. Ke pulau lain cuma lewat jembatannya sendiri.
@@ -298,8 +298,9 @@ Jalur Rempah versi petualangan, game terpisah supaya Jalur Rempah tetap sederhan
 - **Area serang monster** ditandai merah dan dihantam di awal putaran berikutnya (babi 1 petak, genderuwo 3 petak berselang, naga 2 petak menyerong, gurita sekelilingnya): jagoan terluka. Selain babi, hantamannya juga mengambil 1 barang dari pemilik bangunan di situ yang memegang lebih dari 6, paling banyak sekali tiap putaran.
 - **Jurusan kampung**: selain jadi bandar, kampung bisa jadi **bengkel** (membuat tombak, zirah, ramuan, dan barang jualan) atau **benteng** (monster tidak bisa masuk dan yang dekat dipanah). Masing-masing paling banyak 2. **Keraton** ada di semua ukuran, seharga 2 padi, 1 cengkih, 1 pala, 1 besi, dan 1 emas.
 - **Jagoan** berjalan di papan, melawan babi hutan, genderuwo, dan naga, lalu naik level. Monster menghentikan panen petak yang ditempatinya.
-- **Pasar**: barang bengkel dijual dengan koin, harganya turun tiap terjual. Tiap 4 putaran ada **bazaar**: perhiasan laku dua kali lipat, barang lain satu setengah. Saudagar membuka pesanan, dan 20 koin bisa ditukar 1 poin gelar (paling banyak 3).
+- **Pasar**: barang bengkel dijual dengan koin, harganya turun tiap terjual. Tiap 4 putaran ada **bazaar**: perhiasan laku dua kali lipat, barang lain satu setengah. Saudagar membuka pesanan bernilai 2 poin (paling banyak 3 kali), dan 20 koin bisa ditukar 1 poin gelar (paling banyak 3).
 - **Laut** (Besar dan Kerajaan) membawa arus, badai keliling, dan gurita yang dulu ada di Jalur Rempah, selain kolam ikan dan harta hanyut.
+- **Badai** di peta ini selebar dua petak ke segala arah.
 - **Jembatan** (jalur laut) yang berada di dalam badai bisa hanyut di akhir putaran, peluangnya 40%, atau 8% kalau diperkuat 1 besi.
 
 ## Aturan Werewolf

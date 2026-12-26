@@ -30,7 +30,13 @@ export const wet = (map: RempahMap, c: number) => map.island[c] < 0;
 /** Sisi yang dua-duanya laut. Sisi pantai masih terhitung darat */
 export const seaEdge = (map: RempahMap, e: number) => gridOf(map.size).edges[e].cells.every((c) => wet(map, c));
 /** Petak laut yang tertutup badai: pusatnya dan semua laut di sebelahnya */
-export const stormy = (map: RempahMap, sea: Ocean): number[] => (sea.storm < 0 ? [] : [sea.storm, ...gridOf(map.size).cells[sea.storm].near.filter((c) => wet(map, c))]);
+export const stormy = (map: RempahMap, sea: Ocean): number[] => {
+  if (sea.storm < 0) return [];
+  const { cells } = gridOf(map.size), ring = cells[sea.storm].near.filter((c) => wet(map, c));
+  // Peta Jagat jauh lebih luas, jadi badainya dua petak ke segala arah
+  const far = map.size === "jagat" ? ring.flatMap((c) => cells[c].near.filter((d) => wet(map, d))) : [];
+  return [...new Set([sea.storm, ...ring, ...far])];
+};
 /** Harga satu ruas jalur di sisi ini. Musim salju cuma memurahkan yang di darat, musim panas yang di laut; di arus cukup 1 kayu, di badai tambah 1 kayu */
 export function routeCost(map: RempahMap, sea: Ocean | null | undefined, now: Hap | null, e: number, season: SeasonId | null = null): Goods {
   if (!seaEdge(map, e)) return costOf("jalur", now, season);

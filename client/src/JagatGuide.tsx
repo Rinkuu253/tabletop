@@ -1,5 +1,5 @@
 // Panduan Jagat Rempah. Angkanya diambil dari server/src/jagat-data.ts supaya tidak beda dengan aturannya.
-import { BEASTS, BRUTE_ROUND, DRAGON_ROUND, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, BAZAAR_EVERY, BREAK_IRON, BREAK_PLAIN, CASH, CLOSED_ROUNDS, DEEPEN, DEPOSIT, DIG, JAGAT_KERATON, MINE_NUMBERS, RECRUIT, JOB_IDS, JOBS, LEVELS_XP, MINES, mineCount, NOBLE_MAX, NOBLE_PRICE, ORDERS_MAX, SPAWN_EVERY, SPAWN_FIRST, WARES, type Beast, type JagatSize } from "../../server/src/jagat-data";
+import { BEASTS, BRUTE_ROUND, DRAGON_ROUND, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, BAZAAR_EVERY, BREAK_IRON, BREAK_PLAIN, CASH, CLOSED_ROUNDS, DEEPEN, DEPOSIT, DIG, JAGAT_KERATON, MINE_NUMBERS, RECRUIT, JOB_IDS, JOBS, LEVELS_XP, MINES, mineCount, NOBLE_MAX, NOBLE_PRICE, ORDERS_MAX, ORDERS_POINTS, SPAWN_EVERY, SPAWN_FIRST, WARES, type Beast, type JagatSize } from "../../server/src/jagat-data";
 import { COST, hasSea, METALS, ORE, SIZES, type SizeId } from "../../server/src/rempah-map";
 import { BeastArt, HeroArt } from "./Jagat";
 import { Book, Box, Ic, More, Steps } from "./panduan";
@@ -14,7 +14,7 @@ export function JagatGuide({ size, goal, alert = "", onClose }: { size: SizeId; 
       { id: "dasar", name: "Dasar", line: `Kumpulkan ${goal} poin`, body: <>
         <p>Dasarnya sama seperti Jalur Rempah: <b>lempar dadu, panen, dagang, bangun jalur dan kampung</b>. Angka 7 tetap memanggil perompak.</p>
         <Box title="Yang baru" tint="clove"><Steps items={[[<Pic box="-1 -1 2 2"><Tile x={0} y={0} good={ORE} num={8} bare /></Pic>, "Tambang", `${mineCount(size as JagatSize)} petak di peta ini. Hasilnya besi, perunggu, perak, atau emas. Harus dibuka galiannya dulu.`], [<Pic><Town x={0} y={0} seat={0} job="bengkel" /></Pic>, "Jurusan kampung", "Kampung bisa jadi bandar, bengkel, atau benteng."], [<Pic><HeroArt seat={1} /></Pic>, "Jagoan", "Satu bidak punyamu yang berkeliling, berburu, dan naik level."], [<Pic><BeastArt kind="gendruwo" /></Pic>, "Monster", "Petak yang ditempatinya tidak panen sampai dia ditumbangkan."]]} /></Box>
-        <Box title="Poin dari mana" tint="sea"><ul><li>Kampung, bengkel, benteng: 1. Bandar: 2. Keraton: 3.</li><li>Jalur terpanjang 2, Laksamana 2, kartu Pusaka 1.</li><li>Genderuwo {BEASTS.gendruwo.points}, Naga {BEASTS.naga.points}{hasSea(size) ? ", Gurita 2" : ""}.</li><li>Jagoan level 3 dan 4: masing-masing 1.</li><li>Pesanan saudagar: 1, paling banyak {ORDERS_MAX}.</li><li>Gelar bangsawan: {NOBLE_PRICE} koin jadi 1, paling banyak {NOBLE_MAX}.</li></ul></Box>
+        <Box title="Poin dari mana" tint="sea"><ul><li>Kampung, bengkel, benteng: 1. Bandar: 2. Keraton: 3.</li><li>Jalur terpanjang 2, Laksamana 2, kartu Pusaka 1.</li><li>Genderuwo {BEASTS.gendruwo.points}, Naga {BEASTS.naga.points}{hasSea(size) ? ", Gurita 2" : ""}.</li><li>Jagoan level 3 dan 4: masing-masing 1.</li><li>Pesanan saudagar: {ORDERS_POINTS}, paling banyak {ORDERS_MAX} kali.</li><li>Gelar bangsawan: {NOBLE_PRICE} koin jadi 1, paling banyak {NOBLE_MAX}.</li></ul></Box>
       </> },
       { id: "bangun", name: "Bangunan", art: <Pic><Town x={0} y={0} seat={0} big /></Pic>, body: <>
         <p>Kampung bisa diberi <b>satu</b> jurusan. Yang sudah dipilih tidak bisa diganti, jadi pilih kampung mana yang mau jadi apa.</p>
@@ -42,7 +42,7 @@ export function JagatGuide({ size, goal, alert = "", onClose }: { size: SizeId; 
       { id: "bengkel", name: "Bengkel", art: <Ic n="star" />, body: <>
         <p>Tiap bengkel bekerja sekali tiap giliranmu: menempa perlengkapan jagoan, atau membuat barang jualan.</p>
         <Box title="Perlengkapan" tint="sea"><ul>{GEAR_IDS.map((id) => <li key={id}><b>{GEAR[id].name}</b> <Pile goods={[...GEAR[id].cost, ...GEAR[id].metal]} /> {GEAR[id].gain}.</li>)}</ul></Box>
-        <Box title="Barang jualan" tint="clove"><ul>{WARES.map((w) => <li key={w.name}><b>{w.name}</b> <Pile goods={[...w.cost, ...w.metal]} /> laku {w.price} koin</li>)}</ul><p>Tiap {BAZAAR_EVERY} putaran ada <b>bazaar</b>: perhiasan laku dua kali lipat, barang lain satu setengah. Tiap terjual harganya turun 2, lalu naik lagi 1 tiap putaran. Ada dua <b>pesanan saudagar</b> terbuka; yang duluan menyetor dapat 1 poin.</p></Box>
+        <Box title="Barang jualan" tint="clove"><ul>{WARES.map((w) => <li key={w.name}><b>{w.name}</b> <Pile goods={[...w.cost, ...w.metal]} /> laku {w.price} koin</li>)}</ul><p>Tiap {BAZAAR_EVERY} putaran ada <b>bazaar</b>: perhiasan laku dua kali lipat, barang lain satu setengah. Tiap terjual harganya turun 2, lalu naik lagi 1 tiap putaran. Ada dua <b>pesanan saudagar</b> terbuka; yang duluan menyetor dapat {ORDERS_POINTS} poin.</p></Box>
         <p>Peta {z.name} muat sampai {z.seats} pemain.</p>
       </> },
     ]} />

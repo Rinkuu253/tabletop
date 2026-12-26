@@ -68,8 +68,8 @@ export const BAZAAR_EVERY = 4;
 export const bazaarPrice = (price: number, jewel: boolean, open: boolean) => (!open ? price : jewel ? price * 2 : Math.ceil(price * 1.5));
 /** Gelar bangsawan: koin ditukar poin */
 export const NOBLE_PRICE = 20, NOBLE_MAX = 3;
-/** Pesanan saudagar: dua terbuka, dan paling banyak sekian poin tiap pemain */
-export const ORDERS_OPEN = 2, ORDERS_MAX = 3;
+/** Pesanan saudagar: dua terbuka, tiap pemain paling banyak sekian kali, sekian poin tiap pesanan */
+export const ORDERS_OPEN = 2, ORDERS_MAX = 3, ORDERS_POINTS = 2;
 
 export type Beast = "babi" | "gendruwo" | "naga";
 /** area: petak yang dihantamnya tiap awal putaran. satu = 1 petak di sebelah, tiga = 3 petak berselang, garis = 2 petak lurus menyerong */

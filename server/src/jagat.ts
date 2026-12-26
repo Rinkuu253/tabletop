@@ -1,7 +1,7 @@
 // Jagat Rempah: Jalur Rempah ditambah jurusan kampung (tambang, bengkel, benteng), satu jagoan tiap pemain,
 // dan monster. Dagang, jalur, perompak, dan panennya tetap dari Rempah.
 import { need, RuleError, say, type Rng } from "./game.js";
-import { BRACE, LAIRS, CLOSED_ROUNDS, DEEPEN, DEPOSIT, DIG, METAL_RATE, METAL_VALUE, MINE_NUMBERS, ORE_PRICE, RECRUIT, WAKE, BREAK_IRON, BREAK_PLAIN, BAZAAR_EVERY, bazaarPrice, BEASTS, BRUTE_ROUND, CASH, DRAGON_PER, DRAGON_ROUND, EMAS, fameOf, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, JAGAT_KERATON, JAGAT_PURSE, JOB_IDS, JOBS, LEVELS_XP, levelOf, METAL_MAX, MINES, NOBLE_MAX, NOBLE_PRICE, ORDERS_MAX, ORDERS_OPEN, PERAK, SPAWN_EVERY, SPAWN_FIRST, WARE_DROP, WARE_MAX, WARES, type Beast, type Gear, type Job, type JagatSize, type Metals } from "./jagat-data.js";
+import { BRACE, LAIRS, CLOSED_ROUNDS, DEEPEN, DEPOSIT, DIG, METAL_RATE, METAL_VALUE, MINE_NUMBERS, ORE_PRICE, RECRUIT, WAKE, BREAK_IRON, BREAK_PLAIN, BAZAAR_EVERY, bazaarPrice, BEASTS, BRUTE_ROUND, CASH, DRAGON_PER, DRAGON_ROUND, EMAS, fameOf, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, JAGAT_KERATON, JAGAT_PURSE, JOB_IDS, JOBS, LEVELS_XP, levelOf, METAL_MAX, MINES, NOBLE_MAX, NOBLE_PRICE, ORDERS_MAX, ORDERS_OPEN, ORDERS_POINTS, PERAK, SPAWN_EVERY, SPAWN_FIRST, WARE_DROP, WARE_MAX, WARES, type Beast, type Gear, type Job, type JagatSize, type Metals } from "./jagat-data.js";
 import type { GameEvent, JagatView, RempahView } from "./protocol.js";
 import { seaEdge, stormy } from "./rempah-laut.js";
 import { list, Rempah, type Harvest } from "./rempah.js";
@@ -215,7 +215,7 @@ export class Jagat extends Rempah {
   }
   open(p: number) {
     const k = this.kits?.[p];
-    return super.open(p) + (k ? k.orders + k.noble + k.trophy + (k.hero ? fameOf(k.hero.xp) : 0) : 0);
+    return super.open(p) + (k ? k.orders * ORDERS_POINTS + k.noble + k.trophy + (k.hero ? fameOf(k.hero.xp) : 0) : 0);
   }
 
   // ---------- jagoan ----------
@@ -556,7 +556,7 @@ export class Jagat extends Rempah {
         need(ask.every((w) => k.wares[w] > 0), "Barang jualanmu belum lengkap");
         for (const w of ask) k.wares[w]--;
         k.orders++; this.asks[m.i] = this.newAsk();
-        ev.push(say("{p} memenuhi pesanan saudagar, 1 poin", id));
+        ev.push(say(`{p} memenuhi pesanan saudagar, ${ORDERS_POINTS} poin`, id));
         break;
       }
       case "cash": {

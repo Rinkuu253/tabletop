@@ -26,7 +26,7 @@ describe("jagat rempah", () => {
   it("semua mode bisa dibuat dan diselesaikan bot, juga setelah disimpan lalu dibaca lagi", () => {
     for (const [i, mode] of JAGAT_MODES.entries()) {
       const rng = seeded(i + 1);
-      let g = GAMES.jagat.create(who(2 + i * 2), mode, i % 4, rng) as Jagat;
+      let g = GAMES.jagat.create(who(4 + i), mode, i % 4, rng) as Jagat;
       for (let k = 0; !g.winner && k < 80_000; k++) {
         g.bot(g.actors[0]);
         if (k === 150) g = decode<Jagat>(encode(g, rng), rng);

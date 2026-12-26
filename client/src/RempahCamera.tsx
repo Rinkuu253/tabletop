@@ -28,7 +28,7 @@ export function viewOf(map: RempahMap): Box {
 }
 
 /** `spots`: tempat yang sedang bisa dipilih, null kalau tidak sedang memilih. `stay`: jangan mundur ke seluruh peta walau tidak sedang memilih */
-export function Camera({ view, spots, stay, over, head = 0, zoom: { touch: TOUCH_U, near: NEAR_U, max: MAX_U, pad = 0 } = HEX, children }: { view: Box; zoom?: Zoom; spots: XY[] | null; stay: boolean; over?: ReactNode; /** Tinggi penanda di pojok atas: selama ada tempat, papannya turun supaya tidak tertutup */ head?: number; children: (u: number) => ReactNode }) {
+export function Camera({ view, spots, stay, start, over, head = 0, zoom: { touch: TOUCH_U, near: NEAR_U, max: MAX_U, pad = 0 } = HEX, children }: { view: Box; /** Di layar kecil, papan yang kebesaran langsung didekatkan ke sini, sekali */ start?: XY | null; zoom?: Zoom; spots: XY[] | null; stay: boolean; over?: ReactNode; /** Tinggi penanda di pojok atas: selama ada tempat, papannya turun supaya tidak tertutup */ head?: number; children: (u: number) => ReactNode }) {
   const stage = useRef<HTMLDivElement>(null), el = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 }), [cam, setCam] = useState<Cam | null>(null);
   /** Yang sedang terlihat; selama jari bergerak ini mendahului `cam` */
@@ -93,6 +93,15 @@ export function Camera({ view, spots, stay, over, head = 0, zoom: { touch: TOUCH
       if (!seen) go({ u: Math.min(NEAR_U, size.w / (x1 - x0 + 2.2), size.h / (y1 - y0 + 2.2)), cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 });
     } else if (!stay && !own.current) go(home);
   }, [want, stay, !cam]);
+
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!cam || !start || opened.current) return;
+    opened.current = true;
+    if (home.u >= TOUCH_U) return;
+    own.current = true;
+    go({ u: NEAR_U, cx: start.x, cy: start.y });
+  }, [!!start, !cam]);
 
   const at = (e: { clientX: number; clientY: number }): XY => { const r = stage.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   /** Titik papan di bawah a pindah ke bawah b, sambil diperbesar k kali */
