@@ -125,7 +125,7 @@ export function KabarBar({ game, onOpen }: { game: RempahView; onOpen: () => voi
   const count = Number(haps) + Number(orders) + Number(!!quest) + Number(!!game.fair);
   if (!count) return null;
   return (
-    <button type="button" className={`rp-kabar ${count > 3 ? "tri quad" : count > 2 ? "tri" : ""}`} onClick={onOpen} aria-label="Peristiwa, pesanan, dan misi">
+    <button type="button" className={`rp-kabar ${count > 3 ? "tri rp-four" : count > 2 ? "tri" : ""}`} onClick={onOpen} aria-label="Peristiwa, pesanan, dan misi">
       {haps && <span className={now ? "hap-now" : next ? "next" : ""}>{hap && <Pic hap={hap.id} />}<span>{hap ? <><small>{now ? "Putaran ini" : "Putaran depan"}</small><b>{hapName(hap)}</b></> : <><small>Peristiwa</small><b>{game.round ? `${wait(game.round) + 1} putaran lagi` : "Belum mulai"}</b></>}</span></span>}
       {orders && <span className={order?.can ? "ready" : ""}><Royal /><span><small>{order ? `Pesanan (${order.left})` : "Pesanan raja"}</small>{order ? <b className="want">{order.want.map((n, g) => n > 0 && <i key={g}>{n}<GoodIcon g={g} /></i>)}</b> : <b>Putaran depan</b>}</span></span>}
       {game.fair && <span><LandPic id="demam" /><span><small>Demam ({game.fair.left})</small><b className="want"><i><GoodIcon g={game.fair.hot} />{GOODS[game.fair.hot]}</i></b></span></span>}
