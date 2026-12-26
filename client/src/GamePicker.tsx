@@ -35,11 +35,11 @@ import { MacananGuide, SurakartaGuide } from "./JawaGuides";
 import { readMacanan } from "../../server/src/macanan";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
 import { BalikGuide, LabirinGuide } from "./DuaGuides";
-import { GROUPS, groupOf, readRempah, rempahMode, rulesOf as mapRules, ruleText, SIZE_IDS, SIZES, teamGoal, type RuleId as MapRule, type SizeId } from "../../server/src/rempah-map";
+import { carry, flipTheme, GROUPS, groupOf, themeRules, THEMES as MAP_THEMES, themesOf, themesOn, type ThemeId as MapTheme, readRempah, rempahMode, rulesOf as mapRules, ruleText, SIZE_IDS, SIZES, teamGoal, type RuleId as MapRule, type SizeId } from "../../server/src/rempah-map";
 import { KampungGuide } from "./KampungGuide";
 import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
 import { ARM_ART } from "./kapalart";
-import { ruleArt } from "./RempahKabar";
+import { ruleArt, themeArt } from "./RempahKabar";
 import { RuleGroups, RuleTiles, UNO_ART } from "./RuleTiles";
 import { RempahGuide } from "./RempahGuide";
 
@@ -265,11 +265,14 @@ function Pairs({ view, disabled, mix = false }: { view: RoomView; disabled: bool
 
 /** Jalur Rempah: ukuran peta, dan target poin yang cocok untuk ukuran itu */
 function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
-  const { mode } = view, { size, goal, extra } = readRempah(mode), goals = SIZES[size].goals;
+  const { mode } = view, { size, goal, extra } = readRempah(mode), goals = SIZES[size].goals, themes = themesOn(size, extra), themed = themes.flatMap((id) => themeRules(id, size)), loose = extra.filter((id) => !themed.includes(id)).length;
   const long = SIZES[size].long, about = (n: number) => (long.includes(n) ? (n === long[0] ? "Main panjang. Kampung, bandar, jalur, dan kartunya ditambah." : "Maraton. Siapkan waktu yang lama sekali.") : n === goals[0] ? "Target yang pas untuk ukuran ini." : n < goals[0] ? "Lebih singkat." : "Lebih lama, cukup waktu untuk menguasai peta.");
   return <>
-    <Choice legend="Ukuran peta" name="map-size" options={SIZE_IDS.map((id) => ({ id, name: SIZES[id].name, about: SIZES[id].about }))} value={size} disabled={disabled} onPick={(x) => setMode(rempahMode(x as SizeId, SIZES[x as SizeId].goals[0], extra))} />
+    <Choice legend="Ukuran peta" name="map-size" options={SIZE_IDS.map((id) => ({ id, name: SIZES[id].name, about: SIZES[id].about }))} value={size} disabled={disabled} onPick={(x) => setMode(rempahMode(x as SizeId, SIZES[x as SizeId].goals[0], carry(size, x as SizeId, extra)))} />
     <Choice legend="Target" name="map-goal" options={[...goals, ...long].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: extra.includes("tim") ? `Tim berdua butuh ${teamGoal(n, 2)} poin${SIZES[size].seats > 4 ? `, tim bertiga ${teamGoal(n, 3)} poin` : ""}.` : about(n) }))} value={`${goal}`} disabled={disabled} onPick={(x) => setMode(rempahMode(size, Number(x), extra))} />
+    <RuleTiles tight legend="Tema" disabled={disabled} state={themes.length ? `${themes.length} tema${loose ? `, ${loose} tambahan` : ""}` : loose ? "Racikan sendiri" : "Mode normal"} hint="Tema menyalakan beberapa aturan sekaligus, dan boleh digabung. Isinya bisa diubah di bawah."
+      onFlip={(id) => setMode(rempahMode(size, goal, flipTheme(size, extra, id as MapTheme)))}
+      rules={themesOf(size).map((id) => ({ id, ...themeArt(id), name: MAP_THEMES[id].name, about: `${MAP_THEMES[id].about} Isinya: ${themeRules(id, size).map((r) => ruleText(r).name).join(", ")}.`, on: themes.includes(id) }))} />
     <RuleGroups legend="Aturan tambahan" none="Mode normal" disabled={disabled} onSet={(ids, on) => setMode(rempahMode(size, goal, on ? [...extra, ...(ids as MapRule[])] : extra.filter((id) => !ids.includes(id))))} rules={mapRules(size).map((id) => ({ id, ...ruleText(id), ...ruleArt(id), on: extra.includes(id), group: GROUPS[groupOf(id)] }))} />
     {extra.includes("tim") && <Pairs view={view} disabled={disabled} mix />}
   </>;

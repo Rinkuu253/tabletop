@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { GameEvent, RempahView, RoomView } from "../../server/src/protocol";
-import { chance, CARDS, poorer, richer, RARITY, coinPrice, COIN_PRICE, PRICE_MAX, PURSE, sellPrice, costOf, covers, GOODS, gridOf, hapAbout, hapName, SAFE, sailable, SEND_MAX, total, type Build, type CardId, type Goods, type RempahMap } from "../../server/src/rempah-map";
+import { chance, CARDS, poorer, richer, RARITY, coinPrice, COIN_PRICE, PRICE_MAX, PURSE, sellPrice, costOf, covers, GOODS, gridOf, hapAbout, hapName, SAFE, sailable, SEND_MAX, themesOn, total, type Build, type CardId, type Goods, type RempahMap } from "../../server/src/rempah-map";
 import { Die } from "./Die";
 import { Modal } from "./Modal";
 import { act, oops } from "./net";
@@ -497,7 +497,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   );
   const tense = game.players.some((_, i) => near(game, i));
   useEffect(() => { setPace(tense ? 1.09 : 1); return () => setPace(1); }, [tense]);
-  const hour = hourOf(game), root = `rempah h${hour}${asleep ? " asleep" : ""}${storm ? " storm" : ""}${tense ? " tense" : ""}`;
+  const hour = hourOf(game), theme = themesOn(game.map.size, game.extra)[0], root = `rempah h${hour}${theme ? ` t-${theme}` : ""}${asleep ? " asleep" : ""}${storm ? " storm" : ""}${tense ? " tense" : ""}`;
   const scene = <><Water />{tense && <div className="rp-tense" aria-hidden="true" />}{!calm() && <Sky />}{!calm() && game.now && <Weather key={game.now.id} hap={game.now.id} />}{storm > 0 && <div key={storm} className="rp-storm" aria-hidden="true" onAnimationEnd={() => setStorm(0)} />}</>;
   const players = <Players view={view} game={game} goods={shown.goods} onTeam={() => setSheet("tim")} />;
   const kabar = <KabarBar game={game} onOpen={() => setSheet("kabar")} />;

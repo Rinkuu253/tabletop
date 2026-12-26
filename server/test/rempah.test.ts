@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Rempah } from "../src/rempah.js";
 import { GAMES, hasMode } from "../src/games.js";
-import { drawable, GROUPS, HOLD, groupOf, isHap, isRempah, PRICE_MAX, PRICE_MIN, RULES, rulesOf, ruleText, sellPrice, chance, coinPrice, COST, costOf, faults, GOODS, gridOf, GIFTS, HAP_POOL, cardCount, hapChance, sizeFor, fogOf, makeOrder, ORDER_LAST, ORDER_SIZE, PLAIN, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total, barren, poorer, richer, shifted, hasSea, type Extra, type SizeId } from "../src/rempah-map.js";
+import { carry, drawable, flipTheme, themeRules, themesOf, themesOn, GROUPS, HOLD, groupOf, isHap, isRempah, PRICE_MAX, PRICE_MIN, RULES, rulesOf, ruleText, sellPrice, chance, coinPrice, COST, costOf, faults, GOODS, gridOf, GIFTS, HAP_POOL, cardCount, hapChance, sizeFor, fogOf, makeOrder, ORDER_LAST, ORDER_SIZE, PLAIN, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total, barren, poorer, richer, shifted, hasSea, type Extra, type SizeId } from "../src/rempah-map.js";
 import { encode, stale } from "../src/snapshot.js";
 import { idleOf } from "../src/rempah-darat.js";
 import { makeOcean, routeCost } from "../src/rempah-laut.js";
@@ -38,6 +38,22 @@ describe("peta", () => {
       expect(sailable(m)).toBe(size === "besar" || size === "kerajaan");
     }
     expect(seen.size).toBeGreaterThan(z.shapes.length * 35);
+  });
+  it("tema: isinya sah, bisa digabung, dan tidak merusak tema lain waktu dimatikan", () => {
+    for (const size of SIZE_IDS) {
+      const all = themesOf(size); expect(all.includes("bajak")).toBe(size === "besar" || size === "kerajaan");
+      for (const id of all) {
+        expect(themeRules(id, size).length, `${size} ${id}`).toBeGreaterThanOrEqual(3);
+        // Menyalakan satu tema tidak ikut menyalakan yang lain, dan mematikannya kembali ke semula
+        const x = flipTheme(size, ["tim"], id); expect([id, themesOn(size, x)]).toEqual([id, [id]]);
+        expect(isRempah(rempahMode(size, SIZES[size].goals[0], x))).toBe(true); expect(flipTheme(size, x, id)).toEqual(["tim"]);
+        for (const other of all) if (other !== id) { const both = flipTheme(size, x, other); expect(themesOn(size, both)).toEqual(expect.arrayContaining([id, other])); expect(themesOn(size, flipTheme(size, both, other))).toContain(id); }
+      }
+    }
+    expect(themesOn("sedang", PLAIN)).toEqual([]);
+    // Ganti ukuran: temanya dilengkapi, aturan lain ikut selama ada di sana
+    expect(carry("sedang", "kerajaan", [...themeRules("tanah", "sedang"), "tikus", "guling"])).toEqual(rulesOf("kerajaan").filter((r) => r === "tikus" || themeRules("tanah", "kerajaan").includes(r)));
+    expect(carry("besar", "kecil", themeRules("bajak", "besar"))).toEqual(["misi"]);
   });
   it("mode lobby: semua pilihan sah, dan mode lama jatuh ke bawaan", () => {
     expect(REMPAH_MODES.length).toBe(20);

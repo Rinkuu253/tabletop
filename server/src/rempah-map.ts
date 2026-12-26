@@ -426,6 +426,36 @@ export function readRempah(mode: string): { size: SizeId; goal: number; extra: E
   return { size, goal: Number(goal), extra: /^[pmtkrslg]*$/.test(keys) ? fromOld(keys, size) : (keys.split(".") as Extra) };
 }
 
+// ---------- tema ----------
+
+/** Tema: gabungan aturan siap pakai. Beberapa tema boleh menyala bersama, dan isinya tetap bisa diubah satu-satu. Yang tidak ada di ukuran petanya dilewati */
+export const THEMES = {
+  musiman: { name: "Musiman", about: "Musim berganti terus. Angka petak ikut bergeser, jadi petak bagus hari ini belum tentu bagus besok.", has: ["musim", "kemarau", "hujan", "festival", "putar", "atas", "bawah", "rotasi"] },
+  gunung: { name: "Gunung Berapi", about: "Gunung meletus dan tanah bisa capek, tapi abunya menyuburkan petak di sekitarnya.", has: ["capek", "gunung", "lelah", "hujan", "kemarau", "putar", "pupuk"] },
+  paceklik: { name: "Paceklik", about: "Panen sering gagal dan hama di mana-mana. Barang jadi mahal, simpan baik-baik.", has: ["capek", "tikus", "kemarau", "wereng", "wabah"] },
+  pasar: { name: "Pasar Ramai", about: "Harga naik turun dan semua orang jualan. Cocok buat yang suka dagang.", has: ["pesanan", "harga", "demam", "peti", "saudagar", "obral"] },
+  tanah: { name: "Rebutan Tanah", about: "Pemain sendiri yang mengubah angka petak. Banyak keputusan, lebih sedikit hoki.", has: ["misi", "pupuk", "sengketa", "rotasi", "musyawarah", "lelang"] },
+  jelajah: { name: "Penjelajah", about: "Peta tertutup kabut, dan yang berani keluar duluan dapat hadiah.", has: ["kabut", "ikan", "hanyut", "arus", "harta", "mandor", "ekspedisi", "gotong", "rezeki"] },
+  bajak: { name: "Bajak Laut", about: "Laut jadi pusat permainan: badai, gurita, dan harta yang diperebutkan.", has: ["misi", "ikan", "hanyut", "topan", "gurita", "badai", "patroli"] },
+  kabar: { name: "Kabar Angin", about: "Kartu kabar lebih banyak jenisnya dan bisa didapat gratis. Penuh kejutan.", has: ["gratis", "harta", "mandor", "ekspedisi", "lumbung", "guling", "gembok", "bantuan", "telik", "obral", "taruhan"] },
+} as const satisfies Record<string, { name: string; about: string; has: readonly RuleId[] }>;
+export type ThemeId = keyof typeof THEMES;
+/** Isi satu tema di ukuran ini */
+export const themeRules = (id: ThemeId, size: SizeId): Extra => { const has: readonly RuleId[] = THEMES[id].has; return rulesOf(size).filter((x) => has.includes(x)); };
+/** Bajak Laut butuh laut */
+export const themesOf = (size: SizeId) => (Object.keys(THEMES) as ThemeId[]).filter((id) => id !== "bajak" || hasSea(size));
+/** Tema yang menyala: semua isinya menyala */
+export const themesOn = (size: SizeId, x: Extra) => themesOf(size).filter((id) => themeRules(id, size).every((r) => x.includes(r)));
+/** Menyalakan atau mematikan satu tema. Isi yang juga dipakai tema lain yang menyala tidak ikut mati */
+export function flipTheme(size: SizeId, x: Extra, id: ThemeId): Extra {
+  const on = themesOn(size, x), mine = themeRules(id, size);
+  if (!on.includes(id)) return [...new Set([...x, ...mine])];
+  const keep = on.filter((o) => o !== id).flatMap((o) => themeRules(o, size));
+  return x.filter((r) => !mine.includes(r) || keep.includes(r));
+}
+/** Aturan yang terbawa saat ukuran petanya diganti: tema yang menyala dilengkapi dengan isinya di ukuran baru */
+export const carry = (from: SizeId, to: SizeId, x: Extra): Extra => { const all = [...x, ...themesOn(from, x).flatMap((id) => themeRules(id, to))]; return rulesOf(to).filter((r) => all.includes(r)); };
+
 // ---------- misi rahasia ----------
 
 export type QuestId = "pelabuhan" | "jalur" | "bandar" | "pasar" | "angka" | "kabar" | "gudang" | "rampas" | "pulau";

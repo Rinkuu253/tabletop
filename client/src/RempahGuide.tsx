@@ -1,12 +1,12 @@
 // Panduan Jalur Rempah. Angkanya diambil dari server/src/rempah-map.ts supaya tidak pernah beda dengan aturannya.
 // Isinya sengaja sedikit teks: tiap bab punya peraga yang bisa ditekan, dan rinciannya dilipat di "Aturan lengkapnya".
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { groupOf, isHap, PRICE_MAX, PRICE_MIN, PURSE, rulesOf, ruleText, type RuleId, cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, hasSea, HOLD, ORDER_LAST, ORDER_SIZE, cardChance, hapChance, HAPS, RARITY, GOODS, GUARD_MIN, HAP_EVERY, HAP_POOL, isPlain, fogOf, gridOf, makeMap, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { groupOf, isHap, PRICE_MAX, PRICE_MIN, PURSE, rulesOf, ruleText, type RuleId, cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, hasSea, HOLD, ORDER_LAST, ORDER_SIZE, cardChance, hapChance, HAPS, RARITY, GOODS, GUARD_MIN, HAP_EVERY, HAP_POOL, isPlain, fogOf, gridOf, makeMap, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, themeRules, THEMES, themesOf, themesOn, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
 import { Box, More, Steps } from "./panduan";
 import { Die } from "./Die";
 import { calm } from "./parts";
-import { CardPic, ruleArt, Pic, Royal } from "./RempahKabar";
+import { CardPic, ruleArt, themeArt, Pic, Royal } from "./RempahKabar";
 import { FogTile, GoodIcon, hex, Koin, Pile, Pirate, Route, Tile, Token, Town, Unfog } from "./rempahart";
 import { LandPic } from "./RempahDarat";
 import { CHEST, CHEST_ODDS, FEVER_EVERY, FEVER_MIN, idleOf, SMOKE_EVERY, wearOf } from "../../server/src/rempah-darat";
@@ -185,7 +185,10 @@ const Extras = ({ size, extra }: { size: SizeId; extra: Extra }) => {
       <li>Perompak dan Upeti tidak merampas teman, dan kampung teman tidak memutus jalurmu.</li>
     </ul> },
   ];
-  return <div className="rg-extras">{[...list].map((x) => ({ ...x, n: x.rules.filter((id) => extra.includes(id)).length, look: ruleArt(x.id) })).sort((a, b) => Number(b.n > 0) - Number(a.n > 0)).map((x) => (
+  const themes = themesOn(size, extra);
+  return <div className="rg-extras">
+    <details><summary><i style={{ background: themeArt("gunung").tint }}><Pin>{themeArt("gunung").art}</Pin></i><span><b>Tema</b><small>Gabungan aturan siap pakai</small></span>{themes.length > 0 && <em>{themes.length > 1 ? `${themes.length} menyala` : "Menyala"}</em>}</summary><div><p>Host memilihnya di lobby. Beberapa tema boleh digabung, dan isinya tetap bisa diubah satu-satu. Laut di mejanya ikut berganti warna.</p><ul className="rp-kabar-list">{themesOf(size).map((id) => <li key={id}><svg className="rp-pic" viewBox="0 -3 48 54" aria-hidden="true">{themeArt(id).art}</svg><div><b>{THEMES[id].name}{themes.includes(id) && <em className="rg-lit">Menyala</em>}</b><p>{THEMES[id].about}</p><p><b>Isinya:</b> {themeRules(id, size).map((r) => ruleText(r).name).join(", ")}.</p></div></li>)}</ul></div></details>
+    {[...list].map((x) => ({ ...x, n: x.rules.filter((id) => extra.includes(id)).length, look: ruleArt(x.id) })).sort((a, b) => Number(b.n > 0) - Number(a.n > 0)).map((x) => (
     <details key={x.id}><summary><i style={{ background: x.look.tint }}><Pin>{x.look.art}</Pin></i><span><b>{x.name}</b><small>{x.brief}</small></span>{x.n > 0 && <em>{x.rules.length > 1 ? `${x.n} menyala` : "Menyala"}</em>}</summary><div>{x.body}</div></details>
   ))}</div>;
 };

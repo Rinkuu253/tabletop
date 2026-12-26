@@ -1,7 +1,7 @@
 // Peristiwa dan misi rahasia Jalur Rempah: gambarnya, bilah di atas papan, lembar penjelasan, dan pengumumannya.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { RempahView, RoomView } from "../../server/src/protocol";
-import { CARDS, GOODS, HAP_EVERY, HAPS, ORDER_LAST, RARITY, RULES, isHap, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type RuleId, type CardId, type HapId, type QuestId } from "../../server/src/rempah-map";
+import { CARDS, GOODS, HAP_EVERY, HAPS, ORDER_LAST, RARITY, RULES, isHap, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type RuleId, type ThemeId, type CardId, type HapId, type QuestId } from "../../server/src/rempah-map";
 import { KRAKEN_POINTS } from "../../server/src/rempah-laut";
 import { Modal } from "./Modal";
 import { act } from "./net";
@@ -99,6 +99,20 @@ const RULE_ART: Record<keyof typeof RULES, { tint: string; art: ReactNode }> = {
 };
 /** Gambar satu aturan untuk ubin di lobby dan panduan */
 export const ruleArt = (id: RuleId): { tint: string; art: ReactNode } => (id in RULE_ART ? RULE_ART[id as keyof typeof RULES] : isHap(id) ? { tint: "#d9e4f7", art: HAP_ART[id] } : { tint: "#e9dffb", art: CARD_ART[id as CardId] });
+
+/** Gambar satu tema: dua atau tiga gambar aturannya ditumpuk jadi satu adegan */
+const scene = (back: ReactNode, a: ReactNode, b?: ReactNode) => <><g transform="translate(-1 -3) scale(.86)">{back}</g><g transform="translate(24 23) scale(.54)">{a}</g>{b && <g transform="translate(-4 25) scale(.48)">{b}</g>}</>;
+const art = (id: RuleId) => ruleArt(id).art;
+export const themeArt = (id: ThemeId): { tint: string; art: ReactNode } => ({
+  musiman: { tint: "#ffe9a8", art: scene(art("musim"), art("hujan"), art("putar")) },
+  gunung: { tint: "#ffc9b0", art: scene(art("gunung"), art("pupuk")) },
+  paceklik: { tint: "#e8d3b0", art: scene(art("kemarau"), art("tikus")) },
+  pasar: { tint: "#e6def8", art: scene(art("harga"), art("peti")) },
+  tanah: { tint: "#d5efc8", art: scene(art("rotasi"), art("lelang")) },
+  jelajah: { tint: "#cfe0e8", art: scene(art("kabut"), art("mandor")) },
+  bajak: { tint: "#b9e4ee", art: scene(art("gurita"), art("hanyut")) },
+  kabar: { tint: "#f8d8ee", art: scene(art("gratis"), art("taruhan")) },
+})[id];
 
 const wait = (round: number) => HAP_EVERY - 1 - (round % HAP_EVERY);
 /** Keterangan demam rempah: siapa yang memimpin */

@@ -3,19 +3,19 @@ import { useState, type ReactNode } from "react";
 
 export interface Rule { id: string; name: string; about: string; on: boolean; art: ReactNode; /** Warna di belakang gambarnya */ tint: string; /** Kelompoknya, untuk daftar yang panjang (RuleGroups) */ group?: string }
 
-export function RuleTiles({ legend, none = "tidak ada yang menyala", rules, disabled, onFlip }: { legend: string; /** Tulisan kalau semuanya mati */ none?: string; rules: Rule[]; disabled: boolean; onFlip: (id: string) => void }) {
+export function RuleTiles({ legend, none = "tidak ada yang menyala", rules, disabled, state, hint, tight, onFlip }: { /** Ubin lebih kecil, empat sebaris di HP */ tight?: boolean; legend: string; /** Pengganti hitungan yang menyala di kanan judul */ state?: string; /** Tulisan sebelum ada yang ditekan */ hint?: string; /** Tulisan kalau semuanya mati */ none?: string; rules: Rule[]; disabled: boolean; onFlip: (id: string) => void }) {
   const [seen, setSeen] = useState<string | null>(null);
   // Yang bukan host cukup melihat yang menyala, dan boleh menekannya untuk membaca penjelasannya
   const shown = disabled ? rules.filter((r) => r.on) : rules, about = shown.find((r) => r.id === seen), n = rules.filter((r) => r.on).length;
   return (
-    <section className="rules" aria-label={legend}>
-      <h3>{legend}<small>{n ? `${n} menyala` : none}</small></h3>
+    <section className={tight ? "rules tight" : "rules"} aria-label={legend}>
+      <h3>{legend}<small>{state ?? (n ? `${n} menyala` : none)}</small></h3>
       {shown.length > 0 && <div>{shown.map((r) => (
         <button key={r.id} type="button" className={r.on ? "on" : ""} {...(disabled ? { "aria-expanded": seen === r.id } : { "aria-pressed": r.on })} onClick={() => { setSeen(disabled && seen === r.id ? null : r.id); if (!disabled) onFlip(r.id); }}>
           <i style={{ background: r.tint }}><svg viewBox="0 0 48 48" aria-hidden="true">{r.art}</svg></i><span>{r.name}</span>
         </button>
       ))}</div>}
-      {shown.length > 0 && <p aria-live="polite">{about ? <><b>{about.name}{!disabled && (about.on ? " menyala. " : " mati. ")}{disabled && ". "}</b>{about.about}</> : disabled ? "Ketuk untuk membaca aturannya." : "Ketuk untuk menyalakan atau mematikan. Penjelasannya muncul di sini."}</p>}
+      {shown.length > 0 && <p aria-live="polite">{about ? <><b>{about.name}{!disabled && (about.on ? " menyala. " : " mati. ")}{disabled && ". "}</b>{about.about}</> : disabled ? "Ketuk untuk membaca aturannya." : hint ?? "Ketuk untuk menyalakan atau mematikan. Penjelasannya muncul di sini."}</p>}
     </section>
   );
 }
