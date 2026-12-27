@@ -1,7 +1,7 @@
 // Jagat Rempah: Jalur Rempah ditambah jurusan kampung (tambang, bengkel, benteng), satu jagoan tiap pemain,
 // dan monster. Dagang, jalur, perompak, dan panennya tetap dari Rempah.
 import { need, RuleError, say, type Rng } from "./game.js";
-import { BRACE, LAIRS, CLOSED_ROUNDS, DEEPEN, DEPOSIT, DIG, METAL_RATE, METAL_VALUE, MINE_NUMBERS, ORE_PRICE, RECRUIT, WAKE, BREAK_IRON, BREAK_PLAIN, BAZAAR_EVERY, BEASTS, BRUTE_ROUND, CASH, DRAGON_PER, DRAGON_ROUND, EMAS, fameOf, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, JAGAT_KERATON, JAGAT_PURSE, JOB_IDS, JOBS, LEVELS_XP, levelOf, METAL_MAX, MINES, NOBLE_MAX, NOBLE_PRICE, ORDERS_MAX, ORDERS_OPEN, ORDERS_POINTS, PERAK, SPAWN_EVERY, SPAWN_FIRST, localPrice, lostOf, SHIELDS, VAULT, WARE_MAX, WARES, type Beast, type Gear, type Job, type JagatSize, type Metals } from "./jagat-data.js";
+import { BRACE, LAIRS, CLOSED_ROUNDS, DEEPEN, DEPOSIT, DIG, METAL_RATE, METAL_VALUE, MINE_NUMBERS, ORE_PRICE, RECRUIT, WAKE, BREAK_IRON, BREAK_PLAIN, BAZAAR_EVERY, BEASTS, BRUTE_ROUND, CASH, DRAGON_PER, DRAGON_ROUND, EMAS, fameOf, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, JAGAT_KERATON, JAGAT_PURSE, JOB_IDS, JOBS, LEVELS_XP, levelOf, METAL_MAX, MINES, NOBLE_MAX, NOBLE_PRICE, ORDERS_MAX, ORDERS_OPEN, ORDERS_POINTS, PERAK, SPAWN_EVERY, SPAWN_FIRST, HEIRLOOMS, lostOf, SHIELDS, VAULT, WARE_MAX, WARES, type Beast, type Gear, type Job, type JagatSize, type Metals } from "./jagat-data.js";
 import { BACK, CHEAP_MAX, drift, emptyCargo, fills, HAUL, KINDS, LOAD, makeCities, PACE, roundsFor, sell, type Caravan, type Cargo, type City } from "./jagat-dagang.js";
 import { ALAM_FIRST, ALAM_GAP, ALAM_LAST, effect, PANCAROBA_ODDS, QUAKE_REACH, quakeSwaps, seasonSwaps, type Alam, type Shift } from "./jagat-alam.js";
 import type { GameEvent, JagatView, RempahView } from "./protocol.js";
@@ -253,6 +253,7 @@ export class Jagat extends Rempah {
     const ok = this.holds(p, t.get) && this.shown(this.cur) < this.goal - 2 && worth(t.give) > worth(t.get);
     return { t: ok ? "accept" : "decline" };
   }
+  protected get heirlooms() { return HEIRLOOMS; }
   open(p: number) {
     const k = this.kits?.[p];
     return super.open(p) + (k ? k.orders * ORDERS_POINTS + k.noble + k.trophy + (k.hero ? fameOf(k.hero.xp) : 0) : 0);
@@ -340,9 +341,9 @@ export class Jagat extends Rempah {
   }
   /** Yang sedang terancam: petak tiap monster, dan sekeliling gurita */
   private threats() {
-    const out = this.monsters.map((m) => ({ name: BEASTS[m.kind].name, atk: BEASTS[m.kind].atk, tiles: this.area(m), heroes: [...this.area(m), m.at] }));
+    const out = this.monsters.map((m) => ({ name: BEASTS[m.kind].name, atk: BEASTS[m.kind].atk, robs: !!BEASTS[m.kind].robs, tiles: this.area(m), heroes: [...this.area(m), m.at] }));
     const k = this.ocean?.kraken;
-    if (k) out.push({ name: "Gurita", atk: 2, tiles: this.grid.cells[k.at].near, heroes: this.grid.cells[k.at].near });
+    if (k) out.push({ name: "Gurita", atk: 2, robs: true, tiles: this.grid.cells[k.at].near, heroes: this.grid.cells[k.at].near });
     return out;
   }
   /** Awal putaran: semua yang ada di area hantaman kena. Jagoan terluka, dan pemilik bangunan di situ kehilangan 1 barang */
@@ -350,8 +351,8 @@ export class Jagat extends Rempah {
     const robbed = new Set<number>();
     for (const t of this.threats()) {
       this.kits.forEach((k, p) => { if (k.hero && !k.hero.out && t.heroes.includes(k.hero.at)) { ev.push(say(`${t.name} menghantam jagoan {p}`, this.players[p].id)); this.wound(p, t.atk, ev); this.lagMs += 500; } });
-      // Cuma yang besar yang merusak kampung, paling banyak 1 barang tiap pemain tiap putaran, dan yang barangnya sedikit dibiarkan
-      if (t.atk < 2) continue;
+      // Cuma naga dan gurita yang merusak kampung, paling banyak 1 barang tiap pemain tiap putaran, dan yang barangnya sedikit dibiarkan
+      if (!t.robs) continue;
       this.players.forEach((q, p) => { if (!robbed.has(p) && total(q.goods) + total(this.kits[p].metals) > ROB_FROM && t.tiles.some((c) => !this.warded(c) && this.map.island[c] >= 0 && this.lives(p, c)) && this.loot(p)) { robbed.add(p); ev.push(say(`${t.name} mengobrak-abrik kampung {p}, 1 barang hilang`, q.id)); } });
     }
   }
@@ -651,7 +652,7 @@ export class Jagat extends Rempah {
   private command(id: string, m: any): GameEvent[] {
     const t = m?.t;
     if ((t === "bank" && (m.give >= ORE || m.get >= ORE)) || (t === "coin" && m.get >= ORE)) return this.barter(id, m);
-    if (!["job", "walk", "strike", "drink", "forge", "craft", "vend", "kirim", "cash", "noble", "brace", "brankas", "dig", "deepen", "recruit"].includes(t)) return super.play(id, m);
+    if (!["job", "walk", "strike", "drink", "forge", "craft", "kirim", "cash", "noble", "brace", "brankas", "dig", "deepen", "recruit"].includes(t)) return super.play(id, m);
     const p = this.at(id), me = this.players[p], k = this.kits[p], ev: GameEvent[] = [];
     need(me, "Kamu tidak ikut ronde ini");
     need(!this.winner, "Permainan sudah selesai");
@@ -745,14 +746,6 @@ export class Jagat extends Rempah {
         const first = this.towns.get(at)!.skill === undefined;
         this.towns.get(at)!.skill = m.ware;
         ev.push(say(`{p} membuat ${w.name.toLowerCase()}${first ? ", dan itu jadi keahlian bengkelnya" : ""}`, id));
-        break;
-      }
-      case "vend": {
-        need(WARES[m.ware] && k.wares[m.ware] > 0, "Barangnya tidak ada");
-        need(me.coins < this.purse, "Dompetmu penuh");
-        const price = localPrice(m.ware);
-        k.wares[m.ware]--; me.coins = Math.min(this.purse, me.coins + price); me.swaps++;
-        ev.push(say(`{p} menjual ${WARES[m.ware].name.toLowerCase()} seharga ${price} koin`, id));
         break;
       }
       case "kirim": {
@@ -889,9 +882,7 @@ export class Jagat extends Rempah {
       const make = [3, 2, 1, 0].filter(can).sort((a, b) => Number(wanted.includes(b)) - Number(wanted.includes(a)))[0];
       if (make !== undefined) return { t: "craft", ware: make };
     }
-    // Tidak ada kota yang terjangkau: dijual di tempat kalau gudangnya mulai penuh
-    const open = this.caravans.some((x) => x.p === p) || this.trips(p).length > 0, stale = open ? -1 : k.wares.findIndex((n) => n > 1);
-    if (stale >= 0 && me.coins < this.purse - 4) return { t: "vend", ware: stale };
+    const open = this.caravans.some((x) => x.p === p) || this.trips(p).length > 0;
     if (!nowBuild && !open && (smith || rich)) { const e = this.toward(p); if (e !== undefined && covers(me.goods, this.toll(e))) return { t: "route", e }; }
     if (!nowBuild) {
       // Jurusan: bengkel dulu, lalu benteng. Jangan habiskan semua kampung kalau belum ada bandar
@@ -976,7 +967,7 @@ export class Jagat extends Rempah {
       heroes: this.kits.flatMap((k, i) => (k.hero ? [{ p: this.players[i].id, at: k.hero.at, hp: k.hero.hp, max: this.maxHp(k.hero), atk: this.power(k.hero), move: this.stride(k.hero), level: levelOf(k.hero.xp), xp: k.hero.xp, next: LEVELS_XP[levelOf(k.hero.xp) - 1] ?? 0, out: k.hero.out, weapon: k.hero.weapon, armor: k.hero.armor, potion: k.hero.potion }] : [])),
       monsters: this.monsters.map((m) => ({ ...m, atk: BEASTS[m.kind].atk })),
       kits: this.kits.map((k, i) => ({ p: this.players[i].id, metals: [...k.metals], noble: k.noble, wares: [...k.wares], skills: this.jobs(i, "bengkel").map((v) => this.towns.get(v)!.skill ?? -1), orders: k.orders, hunted: k.hunted, share: this.shield(i).share, by: this.shield(i).name })),
-      metals: [...(this.kits[p]?.metals ?? METALS.map(() => 0))], wares: [...(this.kits[p]?.wares ?? WARES.map(() => 0))], noble: this.kits[p]?.noble ?? 0, prices: WARES.map((_, w) => localPrice(w)), asks: this.asks.map((a) => ({ ...a })),
+      metals: [...(this.kits[p]?.metals ?? METALS.map(() => 0))], wares: [...(this.kits[p]?.wares ?? WARES.map(() => 0))], noble: this.kits[p]?.noble ?? 0, asks: this.asks.map((a) => ({ ...a })),
       bazaar: this.bazaar ? 0 : BAZAAR_EVERY - (this.round % BAZAAR_EVERY),
       forge: main && me ? this.idle(p).length : 0,
       workshops: me ? this.jobs(p, "bengkel").length : 0,

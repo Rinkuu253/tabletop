@@ -696,8 +696,8 @@ export interface JagatView {
   vault: boolean;
   /** Gempa atau Pancaroba. swaps kosong = baru diumumkan; left = putaran sampai mulai atau sampai angkanya kembali */
   alam: { kind: Alam; area: number[]; swaps: Swap[]; left: number } | null;
-  /** Logamku (besi, perunggu, perak, emas), barang jadi, gelar, harga jual di tempat, dan pesanan kota */
-  metals: number[]; wares: number[]; noble: number; prices: number[]; asks: { city: number; wares: number[] }[];
+  /** Logamku (besi, perunggu, perak, emas), barang jadi, gelar, dan pesanan kota */
+  metals: number[]; wares: number[]; noble: number; asks: { city: number; wares: number[] }[];
   /** Kota dagang, dan kota tempat bazaar berikutnya */
   cities: City[]; fairAt: number;
   /** Karavan semua pemain: titik yang masih harus dilewati (yang pertama = tempatnya sekarang) dan sisa putarannya */

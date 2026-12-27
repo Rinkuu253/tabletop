@@ -60,8 +60,8 @@ export const WARES: { name: string; cost: Goods; metal: Metals; price: number; j
   { name: WARE_NAMES[3], cost: [0, 0, 0, 0, 1], metal: [0, 0, 0, 2], price: 24, jewel: true },
 ];
 export const WARE_MAX = 3, JAGAT_PURSE = 60;
-/** Dijual di tempat, tanpa karavan: cuma separuh harga rata-rata */
-export const localPrice = (w: number) => Math.floor(WARES[w].price / 2);
+/** Kartu Pusaka yang dihitung tiap pemain */
+export const HEIRLOOMS = 2;
 /** Bazaar: tiap sekian putaran di satu kota, untuk karavan yang sampai di putaran itu. Perhiasan laku dua kali lipat, barang lain satu setengah */
 export const BAZAAR_EVERY = 4;
 export const bazaarPrice = (price: number, jewel: boolean, open: boolean) => (!open ? price : jewel ? price * 2 : Math.ceil(price * 1.5));
@@ -72,10 +72,10 @@ export const ORDERS_OPEN = 3, ORDERS_MAX = 3, ORDERS_POINTS = 2;
 
 export type Beast = "babi" | "gendruwo" | "naga";
 /** area: petak yang dihantamnya tiap awal putaran. satu = 1 petak di sebelah, tiga = 3 petak berselang, garis = 2 petak lurus menyerong */
-export const BEASTS: Record<Beast, { area: "satu" | "tiga" | "garis"; reach: string; name: string; hp: number; atk: number; xp: number; points: number; loot: number; metal: Metals }> = {
+export const BEASTS: Record<Beast, { area: "satu" | "tiga" | "garis"; reach: string; name: string; hp: number; atk: number; xp: number; points: number; loot: number; metal: Metals; /** Mengambil 1 barang dari pemilik kampung di area hantamannya */ robs?: true }> = {
   babi: { area: "satu", reach: "1 petak di sebelahnya", name: "Babi Hutan", hp: 2, atk: 1, xp: 1, points: 0, loot: 2, metal: [0, 0, 0, 0] },
   gendruwo: { area: "tiga", reach: "3 petak berselang di sekelilingnya", name: "Genderuwo", hp: 4, atk: 2, xp: 3, points: 1, loot: 2, metal: [1, 1, 0, 0] },
-  naga: { area: "garis", reach: "2 petak lurus menyerong", name: "Naga Tanah", hp: 8, atk: 2, xp: 5, points: 3, loot: 3, metal: [0, 0, 2, 2] },
+  naga: { area: "garis", reach: "2 petak lurus menyerong", name: "Naga Tanah", hp: 8, atk: 2, xp: 5, points: 3, loot: 3, metal: [0, 0, 2, 2], robs: true },
 };
 /** Monster pertama, lalu tiap sekian putaran; genderuwo mulai berkeliaran, dan naga bangun */
 export const SPAWN_FIRST = 2, SPAWN_EVERY = 2, BRUTE_ROUND = 5, DRAGON_ROUND = 9;

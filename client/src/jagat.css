@@ -61,3 +61,12 @@
 .jg-sheet h2 small { font-size: 15px; font-weight: 600; color: var(--muted); }
 .jg-alam { pointer-events: auto; display: grid; min-height: 36px; padding: 3px 12px; border: 2px solid #5b3413; border-radius: 12px; background: #fff3da; color: #2a1708; font: inherit; font-size: 13px; line-height: 1.15; text-align: left; box-shadow: 0 2px 6px rgb(0 0 0 / .3); cursor: pointer; }
 .jg-alam small { font-size: 11px; } .jg-alam.on { background: #5b3413; color: #fff; }
+/* HP: aksi dibagi tiga bagian */
+.jg-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: var(--floor); }
+.jg-tabs button { position: relative; min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.jg-tabs button[aria-expanded="true"] { background: #3b2f6b; color: #fff; }
+.jg-tabs i { position: absolute; top: 7px; right: 9px; width: 9px; height: 9px; border-radius: 50%; background: #f2701e; }
+.short .jagat .rp-panel { overflow-y: auto; scrollbar-width: none; } .short .jagat .rp-panel > * { flex-shrink: 0; } .short .jagat .jg-bars { display: none; } .short .jagat .rp-players:not(.many) { grid-template-columns: repeat(4, minmax(0, 1fr)); } .short .jagat .rp-players li { padding-inline: 8px 5px; } .short .jagat .rp-players b { font-size: 16px; } .short .jagat .rp-players b small { display: none; }
+.short .jg-tabs { padding: 3px; } .short .jg-tabs button { min-height: 36px; } .short .jagat .rp-actions { gap: 5px; } .short .jagat .rp-builds .btn { min-height: 48px; }
+.short .jagat .rp-actions > .rp-row:last-child { position: sticky; bottom: 0; border-radius: 12px; background: var(--paper); box-shadow: 0 0 0 4px var(--paper); }
+.short .jagat.aksi .rp-status { display: none; }

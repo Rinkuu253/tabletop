@@ -296,4 +296,22 @@ describe("jagat rempah", () => {
     const back = decode<any>(encode(g, rng), rng);
     expect([back.shift, back.kits[0].vault, back.shiftAt > back.round]).toEqual([null, false, true]);
   });
+  it("cuma 2 Pusaka yang dihitung, dan barang jadi tidak bisa dijual di tempat", () => {
+    const g = ready(), p = g.cur, id = g.turn, open = g.open(p);
+    g.players[p].cards = [1, 2, 3, 4].map(() => ({ id: "pusaka", turn: 0 }));
+    expect(g.points(p)).toBe(open + 2);
+    expect(g.view(id).secret).toBe(2);
+    g.kits[p].wares = [1, 0, 0, 0];
+    expect(() => g.act(id, { t: "vend", ware: 0 })).toThrow();
+  });
+  it("hantaman genderuwo tidak mengambil barang, naga mengambil", () => {
+    for (const [kind, lost] of [["gendruwo", 0], ["naga", 1]] as const) {
+      const g = ready(), p = g.cur;
+      g.ocean.kraken = null; g.kits[p].metals = [0, 0, 0, 0]; g.players[p].goods = [3, 3, 3, 0, 0];
+      const c = g.home(p).find((x: number) => g.grid.cells[x].near.some((d: number) => g.map.island[d] >= 0)), k = g.grid.cells[c].near[0];
+      g.monsters = [{ id: 1, kind, at: k, hp: 4, max: 4, dir: 0 }];
+      const real = g.area.bind(g); g.area = () => [c]; g.rampage([]); g.area = real;
+      expect(9 - g.players[p].goods.reduce((a: number, b: number) => a + b, 0)).toBe(lost);
+    }
+  });
 });

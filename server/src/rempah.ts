@@ -200,7 +200,9 @@ export class Rempah implements Game {
     for (const t of this.towns.values()) if (t.p === p) n += t.top ? PALACE_POINTS : t.big ? 2 : 1;
     return n;
   }
-  points(p: number) { return this.open(p) + this.players[p].cards.filter((c) => c.id === "pusaka").length; }
+  points(p: number) { return this.open(p) + Math.min(this.heirlooms, this.players[p].cards.filter((c) => c.id === "pusaka").length); }
+  /** Paling banyak sekian kartu Pusaka yang dihitung */
+  protected get heirlooms() { return Infinity; }
   protected count(p: number, big: boolean) { let n = 0; for (const t of this.towns.values()) if (t.p === p && t.big === big) n++; return n; }
   protected routeCount(p: number) { let n = 0; for (const q of this.routes.values()) if (q === p) n++; return n; }
 
