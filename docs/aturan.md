@@ -158,6 +158,7 @@ Jalur Rempah versi petualangan, game terpisah supaya Jalur Rempah tetap sederhan
 - **Gempa** (`jagat-alam.ts`): diumumkan satu putaran sebelumnya dengan retakan di satu wilayah, lalu 3 pasang petak di situ bertukar angka 3 putaran dan kembali. Tiap pasang ada bangunannya, selisihnya paling sedikit 2 titik, dan yang rugi di peristiwa sebelumnya tidak dirugikan lagi.
 - **Pancaroba**: angka di seluruh peta teracak 3 putaran, misalnya semua petak 12 jadi 5. Tidak pernah bersamaan atau dua kali berturut-turut, jeda antar peristiwa 2-3 putaran. Tambang tidak ikut, dan tambang baru menunggu sampai angkanya kembali. Bot menimbang tempat membangun dari angka aslinya (`lasting`).
 - **Kartu Pusaka** paling banyak dihitung 2 tiap pemain (`HEIRLOOMS`).
+- **Layar desktop** jadi tampilan utama: tombol dikelompokkan Bangun, Jagoan, dan Dagang di panel kanan, dan harga semua kota dagang tampil berdampingan.
 - **Layar HP**: tombol aksi dibagi tiga bagian, Bangun, Jagoan, dan Dagang. Bagian yang ditekan lagi ditutup supaya petanya lebih luas, dan titik berarti ada yang bisa dilakukan di sana. Keraton dan galian di HP baru muncul kalau bahannya cukup.
 - **Badai** di peta ini selebar dua petak ke segala arah.
 - **Jembatan** (jalur laut) yang berada di dalam badai bisa hanyut di akhir putaran, peluangnya 40%, atau 8% kalau diperkuat 1 besi.

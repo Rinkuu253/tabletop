@@ -70,3 +70,26 @@
 .short .jg-tabs { padding: 3px; } .short .jg-tabs button { min-height: 36px; } .short .jagat .rp-actions { gap: 5px; } .short .jagat .rp-builds .btn { min-height: 48px; }
 .short .jagat .rp-actions > .rp-row:last-child { position: sticky; bottom: 0; border-radius: 12px; background: var(--paper); box-shadow: 0 0 0 4px var(--paper); }
 .short .jagat.aksi .rp-status { display: none; }
+.jg-part { display: grid; gap: 6px; } .jg-part h3 { margin: 0; font-size: 13px; line-height: 1.1; color: #fff; }
+.jg-trade { display: grid; gap: 12px; } .jg-trade > div { display: grid; gap: 10px; align-content: start; min-width: 0; } .jg-trade p { margin: 0; } .jg-cities, .jg-all { display: none; }
+.jg-cols section { display: grid; gap: 8px; } .jg-cols section > * { margin-block: 0; } .jg-cols section h3 { margin-top: 14px; }
+/* Desktop: panel lebih lebar, dan lembar bengkel serta kota dibuat dua kolom supaya tidak perlu digulung */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .landscape .jagat .rp-panel { width: min(420px, 34vw); gap: 8px; overflow-y: auto; scrollbar-width: none; } .landscape .jagat .rp-panel > :not(.log) { flex-shrink: 0; }
+  .landscape .jagat .rp-players { grid-template-columns: 1fr 1fr; gap: 6px; } .landscape .jagat .rp-players .badges { flex-wrap: nowrap; }
+  .landscape .jagat .rp-actions { gap: 8px; min-height: 0; } .landscape .jagat .rp-extra { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); } .landscape .jagat .rp-builds ~ .rp-extra { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); } .landscape .jagat .rp-extra .btn { min-height: 44px; } .landscape .jagat .rp-builds .btn { min-height: 54px; }
+  .landscape .jagat .rp-actions > .rp-row:last-child { position: sticky; bottom: 0; }
+  .sheet.jg-sheet { width: min(940px, calc(100vw - 40px)); }
+  .jg-cols { columns: 2; column-gap: 32px; } .jg-cols section { break-inside: avoid; } .jg-cols section:first-child h3 { margin-top: 0; } .jg-cols .btn { min-height: 38px; }
+  .dagang .chips, .dagang .price.now { display: none; }
+  .jg-trade { grid-template: "harga kabar" auto "harga kirim" 1fr / minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 28px; } .jg-trade .kabar { grid-area: kabar; } .jg-trade .harga { grid-area: harga; } .jg-trade .kirim { grid-area: kirim; }
+  .jg-trade .jg-prices li { grid-template-columns: 24px minmax(0, 1fr) 272px 104px; }
+  .jg-cities, .jg-prices li > .jg-all { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 272px; } .jg-cities { justify-self: end; margin-right: 110px; }
+  .jg-cities button { min-height: 36px; padding: 0; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; font-size: 13px; white-space: nowrap; font-weight: 700; cursor: pointer; } .jg-cities button.on { background: #3b2f6b; color: #fff; }
+  .jg-all .price { cursor: pointer; opacity: .62; } .jg-all .price.on { opacity: 1; box-shadow: 0 0 0 2px #3b2f6b; }
+}
+@media (min-width: 1000px) and (min-height: 560px) and (max-height: 820px) {
+  .landscape .jagat .rp-panel { gap: 6px; } .landscape .jagat .rp-actions { gap: 5px; } .landscape .jagat .jg-part { gap: 4px; }
+  .landscape .jagat .rp-builds .btn { min-height: 48px; } .landscape .jagat .rp-extra .btn { padding-block: 2px; line-height: 1.1; }
+  .sheet.jg-sheet { padding-block: 16px; gap: 10px; } .jg-trade { row-gap: 8px; }
+}
