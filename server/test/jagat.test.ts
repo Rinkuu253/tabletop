@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GAMES } from "../src/games.js";
 import { Jagat, mineMap } from "../src/jagat.js";
-import { FAMED_AFTER, FAMED_POINTS, ORDERS_COINS, JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
+import { inflationAt, FAMED_AFTER, FAMED_POINTS, ORDERS_COINS, JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
 import { emptyCargo, LOAD, PACE, sell } from "../src/jagat-dagang.js";
 import { ALAM_LAST, effect, lateAt, QUAKE_PAIRS } from "../src/jagat-alam.js";
 import { chance, ORE } from "../src/rempah-map.js";
@@ -357,6 +357,56 @@ describe("jagat rempah", () => {
     expect(stale(data, "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
     expect([back.monsters, back.lairs, back.ocean.kraken, back.extra.includes("gurita"), back.kits.map((x: any) => x.hero), back.open(1) - was]).toEqual([[], [], null, false, [null, null, null, null], 0]);
   }, 120_000);
+  it("inflasi: angkanya per putaran, dan tambahannya bisa dibayar barang atau logam pilihan sendiri", () => {
+    expect([1, 5, 6, 7, 8, 10, 11, 15, 16, 40].map(inflationAt)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 5, 5]);
+    const g = ready(), p = g.cur, id = g.turn, v = [...g.towns].find(([, t]: any) => t.p === p)![0];
+    const give = (goods: number[], metals: number[]) => { g.players[p].goods = [...goods]; g.kits[p].metals = [...metals]; }, left = () => [...g.players[p].goods, ...g.kits[p].metals];
+    g.round = 8;
+    expect(g.view(id).jagat.inflasi).toEqual({ add: 2, next: { from: 11, add: 3 } });
+    give([0, 0, 1, 2, 2], [1, 0, 0, 0]);
+    expect(g.view(id).can.bandar).toBe(false);
+    expect(() => g.act(id, { t: "city", v })).toThrow("2 barang tambahan");
+    expect(left()).toEqual([0, 0, 1, 2, 2, 1, 0, 0, 0]);
+    give([3, 0, 1, 2, 2], [1, 0, 0, 1]);
+    for (const levy of [[1, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 1, 0, 0, 1, 0, 0, 0], [3, 0, 0, 0, 0, -1, 0, 0, 0], "x"]) expect(() => g.act(id, { t: "city", v, levy })).toThrow();
+    expect(left()).toEqual([3, 0, 1, 2, 2, 1, 0, 0, 1]);
+    g.act(id, { t: "city", v, levy: [1, 0, 0, 0, 0, 1, 0, 0, 0] });
+    expect(left()).toEqual([2, 0, 0, 0, 0, 0, 0, 0, 1]);
+    const w = [...g.towns].find(([, t]: any) => t.p === p && !t.big)![0];
+    give([4, 1, 1, 0, 0], [0, 0, 0, 1]);
+    g.act(id, { t: "job", job: "bengkel", v: w });
+    // Emas tidak dipilihkan selama masih ada barang lain
+    expect(left()).toEqual([0, 1, 0, 0, 0, 0, 0, 0, 1]);
+    // Jalur tidak ikut naik
+    give([1, 1, 0, 0, 0], [0, 0, 0, 0]);
+    const e = g.routeSpots(p).find((x: number) => g.toll(x).reduce((a: number, b: number) => a + b, 0) === 2);
+    g.act(id, { t: "route", e });
+    expect(left()).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+  it("tombol yang belum bisa dipakai menyebutkan alasannya", () => {
+    const g = ready(), p = g.cur, why = () => g.view(g.turn).jagat.why, own = () => [...g.towns].filter(([, t]: any) => t.p === p);
+    g.round = 1; g.players[p].goods = [1, 0, 1, 2, 1]; g.kits[p].metals = [0, 0, 0, 0];
+    expect(why().bandar.short).toBe("Kurang 1 pala");
+    expect(why().keraton.short).toBe("Butuh bandar dulu");
+    g.players[p].goods = [0, 0, 1, 2, 2];
+    expect(why().bandar).toBe(null);
+    g.round = 8;
+    expect(why().bandar.short).toBe("Kurang 2 barang tambahan");
+    for (const [v] of own()) g.towns.set(v, { p, big: false, job: "benteng" });
+    expect(why().bandar.short).toBe("Tidak ada kampung biasa");
+    expect([why().bengkel.short, why().benteng.short]).toEqual(["Tidak ada kampung biasa", "Sudah mentok 2"]);
+    g.towns.set(own()[0][0], { p, big: true });
+    expect(why().keraton.short).toBe("Kurang 1 padi, 1 besi, 1 emas");
+    expect(g.view(who(4).find((id: string) => id !== g.turn)).jagat.why.bandar).toBe(null);
+  });
+  it("ronde dari sebelum ada inflasi tetap memakai harga lama", () => {
+    const rng = seeded(8), g = new Jagat(who(4), 40, 0, rng) as any;
+    for (let k = 0; k < 500; k++) g.bot(g.actors[0]);
+    g.round = 20; delete g.inflates; delete g.levy;
+    const data = encode({ game: g, recap: null }, rng), back = decode<any>(data, rng).game;
+    expect(stale(data, "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
+    expect(back.view("p0").jagat.inflasi).toEqual({ add: 0, next: null });
+  });
   it("cuma 2 Pusaka yang dihitung, dan barang jadi tidak bisa dijual di tempat", () => {
     const g = ready(), p = g.cur, id = g.turn, open = g.open(p);
     g.players[p].cards = [1, 2, 3, 4].map(() => ({ id: "pusaka", turn: 0 }));

@@ -27,8 +27,8 @@ const Ink = ({ g }: { g: number }) => <g stroke="#2a1c12" strokeWidth="1.300" st
 export const GoodIcon = ({ g, label = false }: { g: number; label?: boolean }) => <svg className="rp-good" viewBox="0 0 24 24" {...(label ? { role: "img", "aria-label": goodName(g) } : { "aria-hidden": true })}><Ink g={g} /></svg>;
 export const Koin = () => <svg className="rp-good" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM9 9h6v6H9z" fill="#c98f2c" fillRule="evenodd" stroke="#4a2f08" strokeWidth="1.400" /></svg>;
 /** "2 padi, 1 garam" sebagai ikon */
-export const Pile = ({ goods, have }: { goods: Goods; /** Kalau diisi, barang yang belum dipunya diredupkan */ have?: Goods }) => (
-  <span className="rp-pile">{goods.flatMap((n, g) => Array.from({ length: n }, (_, k) => <i key={`${g}${k}`} className={have && have[g] <= k ? "lack" : ""}><GoodIcon g={g} label={k === 0} /></i>))}</span>
+export const Pile = ({ goods, have }: { goods: Goods; /** Kalau diisi, barang yang masih kurang ditandai merah */ have?: Goods }) => (
+  <span className="rp-pile">{goods.map((n, g) => n > 0 && <i key={g} className={have && (have[g] ?? 0) < n ? "lack" : ""}><GoodIcon g={g} label /><b>x{n}</b></i>)}</span>
 );
 
 const HEX = Array.from({ length: 6 }, (_, k) => { const a = (Math.PI / 3) * k - Math.PI / 2; return [Math.cos(a), Math.sin(a)]; });

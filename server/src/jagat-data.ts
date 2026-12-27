@@ -37,6 +37,19 @@ export const mineCount = (size: keyof typeof MINES) => MINES[size].reduce((a, b)
 /** Monster (termasuk gurita) dan jagoan. Dimatikan dulu atas permintaan; ganti jadi true untuk menyalakannya lagi di ronde baru, lengkap dengan sarang, perlengkapan, tombol, dan panduannya */
 export const MONSTERS: boolean = false;
 
+/** Inflasi: mulai putaran `from`, tiap kampung, bandar, keraton, bengkel, dan benteng minta tambahan `add` barang apa saja, logam juga boleh. Jalur, jembatan, dan galian tidak ikut naik */
+export const INFLATION = [{ from: 1, add: 0 }, { from: 6, add: 1 }, { from: 8, add: 2 }, { from: 11, add: 3 }, { from: 16, add: 5 }];
+export const inflationAt = (round: number) => INFLATION.reduce((a, x) => (round >= x.from ? x.add : a), 0);
+export const nextInflation = (round: number) => INFLATION.find((x) => x.from > round) ?? null;
+/** Barang dan logam (satu deret) cukup untuk harganya ditambah inflasi */
+export const affords = (have: number[], cost: number[], add: number) => cost.every((n, i) => n <= (have[i] ?? 0)) && have.reduce((a, n) => a + n, 0) - cost.reduce((a, n) => a + n, 0) >= add;
+/** Usul pembayaran tambahan dari sisa setelah harga pokok: yang paling banyak dulu, perak dan emas paling akhir */
+export function autoLevy(left: number[], add: number) {
+  const out = left.map(() => 0), rank = (i: number) => (left[i] - out[i] <= 0 ? -Infinity : left[i] - out[i] - (i < 5 ? 0 : i < 7 ? 0.5 : 100));
+  for (let k = 0; k < add; k++) { const i = left.reduce((b, _, x) => (rank(x) > rank(b) ? x : b), 0); if (rank(i) === -Infinity) break; out[i]++; }
+  return out;
+}
+
 /** Jurusan kampung. Bandar tetap bandar seperti di Jalur Rempah; dua ini pilihan lainnya */
 export type Job = "bengkel" | "benteng";
 export const JOBS: Record<Job, { name: string; cost: Goods; metal: Metals; max: number; gain: string }> = {

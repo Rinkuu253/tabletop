@@ -74,6 +74,11 @@
 .jg-trade { display: grid; gap: 12px; } .jg-trade > div { display: grid; gap: 10px; align-content: start; min-width: 0; } .jg-trade p { margin: 0; } .jg-cities, .jg-all { display: none; }
 .jg-cols section { display: grid; gap: 8px; } .jg-cols section > * { margin-block: 0; } .jg-cols section h3 { margin-top: 14px; }
 /* Desktop: panel lebih lebar, dan lembar bengkel serta kota dibuat dua kolom supaya tidak perlu digulung */
+.jg-naik { margin-left: 4px; padding: 0 5px; border-radius: 99px; background: #b3261e; color: #fff; font-size: 12px; font-style: normal; font-weight: 800; line-height: 1.4; }
+.jg-part h3 small { margin-left: 8px; font-size: 12px; font-weight: 500; } .jagat .rp-order .rp-pile b { color: inherit; } .jagat .rp-order .rp-pile .lack b { color: #b3261e; } .jagat .rp-order.lack { opacity: 1; background: var(--soft); border-style: dashed; box-shadow: none; } .jg-why { max-width: 100%; color: #b3261e; font-size: 11.5px; font-weight: 600; line-height: 1.15; white-space: normal; text-align: center; } .jg-soon { margin: 0; font-size: 12px; text-align: center; }
+.jg-levy { padding: 10px; border-radius: 14px; background: var(--paper); color: var(--ink); } .jg-levy p { display: flex; justify-content: space-between; margin: 0 0 8px; font-size: 13px; } .jg-levy > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.jg-levy > div > span { display: flex; align-items: center; justify-content: space-between; border: 1.5px solid var(--edge); border-radius: 10px; } .jg-levy .on { border-color: #b3261e; } .jg-levy i { display: flex; align-items: center; gap: 3px; font-size: 14px; font-style: normal; } .jg-levy i small { opacity: .7; }
+.jg-levy button { width: 34px; height: 36px; border: 0; background: none; color: inherit; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; } .jg-levy button:disabled { opacity: .3; cursor: default; }
 @media (min-width: 1000px) and (min-height: 560px) {
   .landscape .jagat .rp-panel { width: min(420px, 34vw); gap: 8px; overflow-y: auto; scrollbar-width: none; } .landscape .jagat .rp-panel > :not(.log) { flex-shrink: 0; }
   .landscape .jagat .rp-players { grid-template-columns: 1fr 1fr; gap: 6px; } .landscape .jagat .rp-players .badges { flex-wrap: nowrap; }

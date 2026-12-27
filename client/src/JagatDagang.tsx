@@ -11,7 +11,7 @@ import { GoodIcon, hex, Koin } from "./rempahart";
 
 /** Nomor muatan (barang lalu barang jadi) ke nomor di daftar gabungan */
 const iconOf = (i: number) => (i < ORE ? i : WARE + i - ORE);
-const Load = ({ cargo }: { cargo: number[] }) => <span className="rp-pile">{cargo.flatMap((n, i) => Array.from({ length: n }, (_, k) => <i key={`${i}${k}`}><GoodIcon g={iconOf(i)} label={!k} /></i>))}</span>;
+const Load = ({ cargo }: { cargo: number[] }) => <span className="rp-pile">{cargo.map((n, i) => n > 0 && <i key={i}><GoodIcon g={iconOf(i)} label /><b>x{n}</b></i>)}</span>;
 
 /** Petak kota dagang: tanah berpaving dengan rumah dan menara pasar */
 export const CityTile = ({ x, y, id }: { x: number; y: number; id?: number }) => (

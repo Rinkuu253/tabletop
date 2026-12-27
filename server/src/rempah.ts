@@ -1095,6 +1095,8 @@ export class Rempah implements Game {
     if (this.deck.length) out.push("kartu");
     return out;
   }
+  /** Barangnya cukup; Jagat Rempah menambah inflasi */
+  protected affords(p: number, what: Build) { return covers(this.players[p].goods, this.cost(what)); }
   protected lack(p: number, what: Build) { return this.cost(what).map((n, i) => Math.max(0, n - this.players[p].goods[i])); }
 
   /** Alasan lain mendaratkan perompak di petak ini; Jagat Rempah menambah karavan lawan */
@@ -1139,9 +1141,9 @@ export class Rempah implements Game {
     else if (this.phase === "main") {
       out.push({ t: "end" });
       if (this.royal && covers(me.goods, this.royal.want)) out.push({ t: "order" });
-      if (covers(me.goods, this.cost("keraton"))) out.push(...this.palaceSpots(p).slice(0, 1).map((v) => ({ t: "palace", v })));
-      if (covers(me.goods, this.cost("bandar"))) out.push(...best(this.bigSpots(p), 2).map((v) => ({ t: "city", v })));
-      if (covers(me.goods, this.cost("kampung"))) out.push(...best(this.townSpots(p), 2).map((v) => ({ t: "town", v })));
+      if (this.affords(p, "keraton")) out.push(...this.palaceSpots(p).slice(0, 1).map((v) => ({ t: "palace", v })));
+      if (this.affords(p, "bandar")) out.push(...best(this.bigSpots(p), 2).map((v) => ({ t: "city", v })));
+      if (this.affords(p, "kampung")) out.push(...best(this.townSpots(p), 2).map((v) => ({ t: "town", v })));
       { const e = this.headFor(p); if (e !== null && covers(me.goods, this.toll(e)) && this.routeSpots(p).includes(e)) out.push({ t: "route", e }); }
       if (this.canHit(p)) out.push({ t: "harpoon" });
       { const tile = this.feasts(p).sort((a, b) => chance(this.map.num[b]) - chance(this.map.num[a]))[0]; if (tile !== undefined) out.push({ t: "feast", tile }); }
@@ -1228,7 +1230,7 @@ export class Rempah implements Game {
     }
     if (this.usable(me, "harta")) { const lack = wish[0] ? this.lack(p, wish[0]) : none(), want = lack.flatMap((n, g) => Array<number>(n).fill(g)); return { t: "card", card: "harta", good: want[0] ?? 4, good2: want[1] ?? want[0] ?? 2 }; }
     if (this.usable(me, "lumbung") && total(me.goods) <= 5) return { t: "card", card: "lumbung" };
-    if (this.usable(me, "ekspedisi") && covers(me.goods, this.cost("kampung")) && this.farSpots(p).length) return { t: "card", card: "ekspedisi", v: top(this.farSpots(p)) };
+    if (this.usable(me, "ekspedisi") && this.affords(p, "kampung") && this.farSpots(p).length) return { t: "card", card: "ekspedisi", v: top(this.farSpots(p)) };
     if (this.usable(me, "mandor") && wish.includes("jalur") && this.headFor(p, st) !== null) return { t: "card", card: "mandor" };
     if (st.city && wish[0] === "kampung" && wish[1] === "bandar") wish.splice(0, 2, "bandar", "kampung");
     {
@@ -1257,7 +1259,7 @@ export class Rempah implements Game {
     if (kraken && this.canHit(p) && (kraken.hp <= HARPOON_MAX || me.goods[0] > 1 || this.touches(p, kraken.at))) return { t: "harpoon" };
     for (const w of wish) {
       if (w === "jalur") { const e = this.headFor(p, st); if (e !== null && covers(me.goods, this.toll(e)) && this.routeSpots(p).includes(e)) return { t: "route", e }; continue; }
-      if (!covers(me.goods, this.cost(w))) continue;
+      if (!this.affords(p, w)) continue;
       if (w === "kampung") return { t: "town", v: top(this.townSpots(p)) };
       if (w === "keraton") return { t: "palace", v: this.palaceSpots(p)[0] };
       if (w === "bandar") return { t: "city", v: top(this.bigSpots(p)) };
@@ -1355,7 +1357,7 @@ export class Rempah implements Game {
   }
   view(id: string): Omit<RempahView, "remainingMs" | "totalMs"> {
     const p = this.at(id), me = this.players[p], mine = p === this.cur && !this.winner, main = mine && this.phase === "main";
-    const afford = (w: Build) => main && covers(me.goods, this.cost(w));
+    const afford = (w: Build) => main && this.affords(p, w);
     return {
       kind: "rempah", turn: this.turn, winner: this.winner, winners: this.winners, phase: this.phase, goal: this.goal, turnNo: this.turnNo, round: this.round, map: this.fog?.size ? { ...this.map, good: this.map.good.map((g, c) => (this.dim(c) ? -1 : g)), num: this.map.num.map((n, c) => (this.dim(c) ? 0 : n)) } : this.map, fog: [...(this.fog ?? [])],
       order: this.royal ? { want: this.royal.want, left: Math.max(1, ORDER_LAST - (this.round - this.royal.since)), can: main && covers(me.goods, this.royal.want) } : null, dice: this.dice, pirate: this.pirate, deck: this.deck.length,

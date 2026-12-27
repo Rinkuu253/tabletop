@@ -107,7 +107,7 @@ describe("jeda", () => {
     room.send("sync");
     return t;
   };
-  const until = async (fn: () => unknown) => { for (const end = Date.now() + 8000; !fn();) { if (Date.now() > end) throw new Error("timeout: " + fn); await new Promise((r) => setTimeout(r, 15)); } };
+  const until = async (fn: () => unknown, ms = 8000) => { for (const end = Date.now() + ms; !fn();) { if (Date.now() > end) throw new Error("timeout: " + fn); await new Promise((r) => setTimeout(r, 15)); } };
   const client = () => new Client(`http://localhost:${PORT}`);
   const me = { pid: "p".repeat(20), device: "d".repeat(20), name: "Mat" };
   const open = async () => {
@@ -166,7 +166,8 @@ describe("jeda", () => {
     dompet.register("j".repeat(20), "Mat_1", "segel");
     a.room.send("auto", true);
     await until(() => mine().auto);
-    await until(() => towns() > 0);
+    // Urutannya acak: kalau duduk terakhir, tiga bot menaruh kampung dulu
+    await until(() => towns() > 0, 20_000);
     a.room.send("auto", false);
     await until(() => !mine().auto);
     a.room.send("quit");
