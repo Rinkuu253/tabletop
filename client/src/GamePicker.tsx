@@ -64,7 +64,7 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
   { id: "capsa", name: "Capsa", about: "Capsa banting, 3 wajik jalan duluan." },
   { id: "blackjack", name: "Blackjack", about: "Lawan bandar. 8 tangan, chip terbanyak menang." },
   { id: "juragan", name: "Monopoly", about: "Beli petak, tagih sewa, jadi yang paling kaya." },
-  { id: "jagat", name: "Jagat Rempah", about: "Jalur Rempah versi petualangan: tambang logam, bengkel, karavan ke kota dagang, jagoan yang naik level, dan monster." },
+  { id: "jagat", name: "Jagat Rempah", about: "Jalur Rempah versi petualangan: tambang logam, bengkel, karavan ke kota dagang, dan gempa di babak akhir." },
   { id: "rempah", name: "Jalur Rempah", about: "Panen, barter, dan bangun kampung. Petanya diacak tiap ronde, dari pulau kecil sampai kerajaan." },
   { id: "mahjong", name: "Mahjong", about: "Kursi kosong diisi bot. Aturan sederhana." },
   { id: "gaple", name: "Gaple", about: "Domino, 7 batu, yang tidak punya otomatis lewat." },

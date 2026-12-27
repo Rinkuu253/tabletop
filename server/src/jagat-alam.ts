@@ -9,9 +9,12 @@ export interface Swap { c: number; was: number; to: number }
 /** Yang sedang diumumkan (swaps kosong) atau sedang berlaku. at = putaran mulainya, area = petak yang retak */
 export interface Shift { kind: Alam; at: number; area: number[]; swaps: Swap[] }
 
-/** Diumumkan paling cepat di putaran ini, berlaku sekian putaran, lalu jedanya sebelum pengumuman berikutnya */
-export const ALAM_FIRST = 4, ALAM_LAST = 3, ALAM_GAP = [2, 3];
-export const QUAKE_PAIRS = 3, QUAKE_REACH = 2, PANCAROBA_ODDS = 0.35;
+/** Babak akhir: mulai waktu ada yang poinnya sampai sekian bagian dari target. Sebelum itu tidak ada gempa atau pancaroba */
+export const LATE = 0.6;
+export const lateAt = (goal: number) => Math.ceil(goal * LATE);
+/** Berlaku sekian putaran, lalu jedanya sebelum pengumuman berikutnya */
+export const ALAM_LAST = 3, ALAM_GAP = [5, 6];
+export const QUAKE_PAIRS = 2, QUAKE_REACH = 1, PANCAROBA_ODDS = 0.35;
 const NUMBERS = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
 
 /** Untung rugi tiap pemain dari pertukaran ini, dalam titik angka. weigh[p][c] = panen p dari petak c */

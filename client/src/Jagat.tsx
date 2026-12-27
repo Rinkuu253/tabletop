@@ -1,6 +1,6 @@
 // Bagian layar yang cuma ada di Jagat Rempah: jagoan dan monster di papan, tombol-tombolnya, dan lembar bengkel.
 // Papan, dagang, dan sisanya memakai Rempah.tsx.
-import { BEASTS, CASH, DIG, RECRUIT, GEAR, GEAR_IDS, JAGAT_KERATON, JOB_IDS, JOBS, FAMED_AFTER, FAMED_POINTS, SHIELDS, VAULT, WARE_MAX, WARES, type Beast, type Gear, type Job } from "../../server/src/jagat-data";
+import { BEASTS, CASH, DIG, RECRUIT, GEAR, GEAR_IDS, JAGAT_KERATON, JOB_IDS, JOBS, MONSTERS, FAMED_AFTER, FAMED_POINTS, SHIELDS, VAULT, WARE_MAX, WARES, type Beast, type Gear, type Job } from "../../server/src/jagat-data";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { covers, gridOf, METALS, ORE, WARE, type Goods } from "../../server/src/rempah-map";
 import { useEffect, useState, type ReactNode } from "react";
@@ -82,18 +82,17 @@ function AkunChoice() {
 /** Satu baris tentang jagoanku; ditekan untuk melihat semuanya */
 export function JagatBar({ view, game, onOpen, onTrade }: { view: RoomView; game: RempahView; onOpen: () => void; onTrade: () => void }) {
   const j = game.jagat!, h = j.heroes.find((x) => x.p === view.you);
-  if (!h) return null;
   return (
-    <div className="jg-bars"><button type="button" className="jg-bar" onClick={onOpen} aria-label="Jagoan dan bengkel">
-      <span><b>Lv {h.level}</b><i className="hp">{"♥".repeat(h.hp)}<u>{"♥".repeat(Math.max(0, h.max - h.hp))}</u></i></span>
-      <span className="more">{h.out ? "Gugur" : ""} ›</span>
+    <div className="jg-bars"><button type="button" className="jg-bar" onClick={onOpen} aria-label={MONSTERS ? "Jagoan dan bengkel" : "Bengkel dan logam"}>
+      {h ? <span><b>Lv {h.level}</b><i className="hp">{"♥".repeat(h.hp)}<u>{"♥".repeat(Math.max(0, h.max - h.hp))}</u></i></span> : <span>Bengkel</span>}
+      <span className="more">{h?.out ? "Gugur" : ""} ›</span>
     </button><button type="button" className="jg-bar" onClick={onTrade} aria-label={`Kota dagang. ${dagangLine(view, game)}`}><span>{dagangLine(view, game)}</span><span className="more">›</span></button></div>
   );
 }
 
-/** Di HP tombolnya dibagi tiga, supaya petanya tetap kelihatan */
+/** Di HP tombolnya dibagi, supaya petanya tetap kelihatan. Bagian Jagoan cuma ada kalau monster dan jagoannya menyala */
 export type Bagian = "bangun" | "jagoan" | "dagang";
-export const BAGIAN: { id: Bagian; name: string }[] = [{ id: "bangun", name: "Bangun" }, { id: "jagoan", name: "Jagoan" }, { id: "dagang", name: "Dagang" }];
+export const BAGIAN: { id: Bagian; name: string }[] = [{ id: "bangun", name: "Bangun" }, ...(MONSTERS ? [{ id: "jagoan" as const, name: "Jagoan" }] : []), { id: "dagang", name: "Dagang" }];
 const canCraft = (game: RempahView) => { const j = game.jagat!; return j.makes.some((w) => j.wares[w] < WARE_MAX && covers(withOre(game.hand, j.metals), withOre(WARES[w].cost, WARES[w].metal))); };
 const canShip = (game: RempahView) => { const j = game.jagat!; return j.trips.length > 0 && !j.caravans.some((x) => x.p === game.turn); };
 
@@ -138,8 +137,8 @@ export function JagatSheet({ view, game, onClose }: { view: RoomView; game: Remp
   const mine = j.kits.find((k) => k.p === view.you);
   const stat = (g: Gear) => (me ? (g === "tombak" ? me.weapon : g === "zirah" ? me.armor : me.potion) : 0);
   return (
-    <Modal label="Jagoan dan bengkel" onClose={onClose} className="info rp-sheet jg-sheet">
-      <h2>Jagoan dan bengkel</h2>
+    <Modal label={MONSTERS ? "Jagoan dan bengkel" : "Bengkel"} onClose={onClose} className="info rp-sheet jg-sheet">
+      <h2>{MONSTERS ? "Jagoan dan bengkel" : "Bengkel"}</h2>
       {me && <p className="jg-me">Level <b>{me.level}</b>{me.next > 0 && ` (pengalaman ${me.xp}/${me.next})`}, nyawa <b>{me.hp}/{me.max}</b>{me.out && " (gugur)"}, serang <b>{me.atk}</b>, jalan <b>{me.move}</b>.
         {me.potion > 0 && <button className="btn" disabled={!turn || me.out || me.hp >= me.max} onClick={() => act({ t: "drink" })}>Minum ramuan ({me.potion})</button>}</p>}
 
@@ -156,13 +155,13 @@ export function JagatSheet({ view, game, onClose }: { view: RoomView; game: Remp
       <section><h3>Kalau dirampok <small>kamu kena {mine?.share ?? 100}%{mine?.by && `, berkat ${mine.by}`}</small></h3>
       <p className="muted">Angka 7: yang hilang cuma sekian persen dari separuh barangmu. Perompak: peluangnya berhasil sekian persen. Cuma perlindungan terbaik yang dipakai: {SHIELDS.slice(1).map((s) => `${s.name} ${s.share}%`).join(", ")}.</p>
       <ul className="jg-list"><li><span><b>Brankas</b><Pile goods={withOre(NOTHING, VAULT)} have={have} /><small>{mine?.by === "brankas" ? "Sudah terpasang" : "Dibeli sekali, ditaruh di bentengmu"}</small></span><button className="btn" disabled={!turn || !j.vault || !covers(have, withOre(NOTHING, VAULT))} onClick={() => act({ t: "brankas" })}>Pasang</button></li></ul></section>
-      <section><h3>Perlengkapan jagoan</h3>
+      {MONSTERS && <section><h3>Perlengkapan jagoan</h3>
       <ul className="jg-list">{GEAR_IDS.map((id) => { const g = GEAR[id], cost = withOre(g.cost, g.metal); return <li key={id}><span><b>{g.name}</b> {stat(id)}/{g.max}<Pile goods={cost} have={have} /><small>{g.gain}</small></span>
-        <button className="btn" disabled={!turn || !j.forge || stat(id) >= g.max || !covers(have, cost)} onClick={() => act({ t: "forge", gear: id })}>Tempa</button></li>; })}</ul></section>
+        <button className="btn" disabled={!turn || !j.forge || stat(id) >= g.max || !covers(have, cost)} onClick={() => act({ t: "forge", gear: id })}>Tempa</button></li>; })}</ul></section>}
       <section><h3>Jurusan kampung</h3>
       <ul className="jg-list">{JOB_IDS.map((id) => <li key={id}><span><b>{JOBS[id].name}</b><Pile goods={withOre(JOBS[id].cost, JOBS[id].metal)} have={have} /><small>{JOBS[id].gain}. Paling banyak {JOBS[id].max}.</small></span></li>)}</ul></section>
-      <section><h3>Para jagoan</h3>
-      <ul className="jg-list">{j.heroes.map((h) => { const k = j.kits.find((x) => x.p === h.p)!; return <li key={h.p}><span><b>{nameIn(view, h.p)}</b><small>Level {h.level}, nyawa {h.hp}/{h.max}, {k.hunted} monster, {k.orders} pesanan{k.share < 100 && `, dirampok ${k.share}%`}{k.skills.some((s) => s >= 0) && `, ahli ${k.skills.filter((s) => s >= 0).map((s) => WARES[s].name.toLowerCase()).join(" dan ")}`}</small></span></li>; })}</ul></section>
+      <section><h3>{MONSTERS ? "Para jagoan" : "Para pemain"}</h3>
+      <ul className="jg-list">{j.kits.map((k) => { const h = j.heroes.find((x) => x.p === k.p); return <li key={k.p}><span><b>{nameIn(view, k.p)}</b><small>{h && `Level ${h.level}, nyawa ${h.hp}/${h.max}, ${k.hunted} monster, `}{k.orders} pesanan{k.share < 100 && `, dirampok ${k.share}%`}{k.skills.some((s) => s >= 0) && `, ahli ${k.skills.filter((s) => s >= 0).map((s) => WARES[s].name.toLowerCase()).join(" dan ")}`}</small></span></li>; })}</ul></section>
       </div>
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>

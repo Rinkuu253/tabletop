@@ -3,15 +3,17 @@ import { GAMES } from "../src/games.js";
 import { Jagat, mineMap } from "../src/jagat.js";
 import { FAMED_AFTER, FAMED_POINTS, ORDERS_COINS, JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
 import { emptyCargo, LOAD, PACE, sell } from "../src/jagat-dagang.js";
-import { ALAM_LAST, effect } from "../src/jagat-alam.js";
+import { ALAM_LAST, effect, lateAt, QUAKE_PAIRS } from "../src/jagat-alam.js";
 import { chance, ORE } from "../src/rempah-map.js";
 import { decode, encode, stale } from "../src/snapshot.js";
 import { seeded } from "./rng.js";
 
 const who = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
+/** Monster sedang dimatikan (MONSTERS); aturannya tetap diuji di sini supaya bisa dinyalakan lagi */
+class Wild extends Jagat { protected get wild() { return true; } }
 /** Ronde yang sudah lewat penempatan awal, di giliran pertama setelah dadu */
-function ready() {
-  const g = new Jagat(who(2), JAGAT_GOALS.jagat[0], 0, seeded(5)) as any;
+function ready(Kind = Jagat) {
+  const g = new Kind(who(2), JAGAT_GOALS.jagat[0], 0, seeded(5)) as any;
   while (g.phase === "town" || g.phase === "route") g.bot(g.turn);
   g.phase = "main";
   return g;
@@ -46,7 +48,7 @@ describe("jagat rempah", () => {
     expect(() => g.act(id, { t: "bank", give: 0, get: ORE + 3 })).toThrow();
   });
   it("monster menghentikan panen, dan jagoan yang menumbangkannya dapat jarahan", () => {
-    const g = ready(), id = g.turn, p = g.cur, h = g.kits[p].hero;
+    const g = ready(Wild), id = g.turn, p = g.cur, h = g.kits[p].hero;
     g.monsters = [{ id: 9, kind: "babi", at: h.at, hp: 1, max: 2 }];
     expect(g.view(id).dry).toContain(h.at);
     g.act(id, { t: "strike", id: 9 });
@@ -100,7 +102,7 @@ describe("jagat rempah", () => {
     expect(g.mines.length).toBe(1);
   });
   it("jagoan bisa gugur, dan yang baru harus direkrut", () => {
-    const g = ready(), p = g.cur, id = g.turn, h = g.kits[p].hero;
+    const g = ready(Wild), p = g.cur, id = g.turn, h = g.kits[p].hero;
     h.xp = 5;
     g.wound(p, 99, []);
     expect([h.out, h.xp]).toEqual([true, 0]);
@@ -110,7 +112,7 @@ describe("jagat rempah", () => {
     expect([h.out, h.hp]).toEqual([false, 4]);
   });
   it("monster menghantam areanya di awal putaran", () => {
-    const g = ready(), p = g.cur, h = g.kits[p].hero;
+    const g = ready(Wild), p = g.cur, h = g.kits[p].hero;
     for (const kind of ["babi", "gendruwo", "naga"] as const) {
       const m = { id: 1, kind, at: 12, hp: 5, max: 5, dir: 0 };
       g.monsters = [m]; g.aim(m);
@@ -129,7 +131,7 @@ describe("jagat rempah", () => {
     expect([g.kits[p].metals[0], g.kits[1 - p].metals[0], other.goods[0]]).toEqual([0, 2, 2]);
   });
   it("jagoan tidak pernah ke laut, dan tanpa jembatan tidak bisa pindah pulau", () => {
-    const g = ready(), p = g.cur, h = g.kits[p].hero;
+    const g = ready(Wild), p = g.cur, h = g.kits[p].hero;
     g.routes.clear();
     for (let c = 0; c < g.map.island.length; c++) {
       if (g.map.island[c] < 0) continue;
@@ -139,7 +141,7 @@ describe("jagat rempah", () => {
   });
   it("peta kerajaan: 120 petak darat, selatnya sempit, dan monster cuma keluar dari sarang", () => {
     for (let k = 0; k < 5; k++) {
-      const g = new Jagat(who(4), 40, 0, seeded(k)) as any;
+      const g = new Wild(who(4), 40, 0, seeded(k)) as any;
       expect(g.map.island.filter((x: number) => x >= 0).length).toBe(120);
       expect(g.lairs.length).toBe(6);
       g.spawn("babi", []);
@@ -148,8 +150,8 @@ describe("jagat rempah", () => {
   });
 
   /** Pemain yang jalan punya jalur `n` ruas dari kampungnya ke kota 0, tanpa gangguan */
-  function linked(n = 4) {
-    const g = ready(), p = g.cur, { verts, edges } = g.grid, v = [...g.towns].find(([, t]: any) => t.p === p)![0], path = [v];
+  function linked(n = 4, Kind = Jagat) {
+    const g = ready(Kind), p = g.cur, { verts, edges } = g.grid, v = [...g.towns].find(([, t]: any) => t.p === p)![0], path = [v];
     g.monsters = []; g.pirate = -1; g.ocean = null; g.routes.clear();
     while (path.length <= n) {
       const w = verts[path.at(-1)!].near.find((x: number) => !path.includes(x) && verts[x].cells.length === 3 && !g.towns.has(x))!;
@@ -198,7 +200,7 @@ describe("jagat rempah", () => {
   });
   it("karavan dicegat monster dan perompak, tapi tidak kalau dikawal", () => {
     for (const escort of [false, true]) {
-      const { g, p, id, path } = linked(6), h = g.kits[p].hero;
+      const { g, p, id, path } = linked(6, Wild), h = g.kits[p].hero;
       g.players[p].goods = [4, 0, 0, 0, 0];
       h.at = escort ? g.grid.verts[path[0]].cells.find((c: number) => g.map.island[c] >= 0) : g.cities[2].c;
       g.act(id, { t: "kirim", city: 0, cargo: cargo([0, 4]), escort });
@@ -269,17 +271,17 @@ describe("jagat rempah", () => {
     const back = decode<any>(encode(g, rng), rng);
     expect([back.cities.length, back.kits[0].wares]).toEqual([4, [0, 0, 2, 1]]);
   });
-  it("gempa: diumumkan dulu, 6 petak bertukar 3 putaran, kembali persis, dan tidak merugikan orang yang sama dua kali", () => {
+  it("gempa: diumumkan dulu, 4 petak bertukar 3 putaran, kembali persis, dan tidak merugikan orang yang sama dua kali", () => {
     for (let k = 0; k < 20; k++) {
       const g = ready(), before = [...g.map.num];
-      g.rng = seeded(k); g.lastAlam = "pancaroba"; g.round = g.shiftAt;
+      g.rng = seeded(k); g.lastAlam = "pancaroba"; g.late = true; g.round = g.shiftAt = 9;
       g.stir([]);
       expect([g.shift.kind, g.shift.swaps.length, g.map.num]).toEqual(["gempa", 0, before]);
       g.hurtBy = [k % 2]; g.round++;
       const weigh = g.weights();
       g.stir([]);
       const swaps = g.shift?.swaps ?? [];
-      expect(swaps.length % 2).toBe(0);
+      expect(swaps.length % 2).toBe(0); expect(swaps.length).toBeLessThanOrEqual(QUAKE_PAIRS * 2);
       for (const s of swaps) { expect(g.map.good[s.c]).toBeLessThan(ORE); expect(g.map.num[s.c]).toBe(s.to); expect(g.lasting(s.c)).toBe(before[s.c]); }
       expect([...g.map.num].sort()).toEqual([...before].sort());
       expect(effect(swaps, weigh)[k % 2]).toBeGreaterThanOrEqual(0);
@@ -322,12 +324,39 @@ describe("jagat rempah", () => {
   it("ronde dari sebelum ada gempa dan brankas tetap bisa dilanjutkan", () => {
     const rng = seeded(8), g = GAMES.jagat.create(who(4), JAGAT_MODES[0], 0, rng) as any;
     for (let k = 0; k < 120; k++) g.bot(g.actors[0]);
-    for (const key of ["shift", "shiftAt", "lastAlam", "hurtBy"]) delete g[key];
+    for (const key of ["shift", "shiftAt", "lastAlam", "hurtBy", "late"]) delete g[key];
     for (const x of g.kits) delete x.vault;
     expect(stale(encode({ game: g, recap: null }, rng), "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
     const back = decode<any>(encode(g, rng), rng);
-    expect([back.shift, back.kits[0].vault, back.shiftAt > back.round]).toEqual([null, false, true]);
+    expect([back.shift, back.kits[0].vault, back.late]).toEqual([null, false, false]);
   });
+  it("gempa baru ada di babak akhir, dan tidak ada monster atau jagoan", () => {
+    const g = new Jagat(who(4), 40, 0, seeded(3)) as any;
+    let quakes = 0, before = "";
+    for (let k = 0; !g.winner && k < 60_000; k++) {
+      g.bot(g.actors[0]);
+      expect([g.monsters.length, g.lairs.length, g.ocean.kraken, g.kits.some((x: any) => x.hero)]).toEqual([0, 0, null, false]);
+      if (!g.late) expect(g.shift).toBeNull();
+      else expect(Math.max(...g.players.map((_: any, p: number) => g.open(p)))).toBeGreaterThanOrEqual(lateAt(40) - 6);
+      const now = g.shift?.swaps.length ? `${g.shift.at}` : ""; if (now && now !== before) quakes++; before = now;
+    }
+    expect(g.winner).not.toBeNull();
+    expect(quakes).toBeGreaterThan(0); expect(quakes).toBeLessThan(4);
+  }, 120_000);
+  it("dengan monster menyala rondenya tetap bisa selesai, dan ronde lama yang ada monsternya dibersihkan", () => {
+    const g = new Wild(who(4), 30, 0, seeded(4)) as any;
+    let seen = 0, k = 0;
+    for (; !g.winner && k < 60_000; k++) { g.bot(g.actors[0]); seen = Math.max(seen, g.monsters.length); }
+    expect([!!g.winner, seen > 0]).toEqual([true, true]);
+    const rng = seeded(6), old = new Wild(who(4), 40, 0, rng) as any;
+    for (let i = 0; i < 200; i++) old.bot(old.actors[0]);
+    old.lairs = [3, 9]; old.extra = [...old.extra, "gurita"]; old.ocean.kraken = { at: 0, hp: 5, max: 9 }; old.monsters = [{ id: 1, kind: "naga", at: old.home(0)[0], hp: 9, max: 9, dir: 1 }];
+    old.kits[0].hero.out = true; old.kits[1].hero.hp = 1; delete old.late;
+    old.kits[1].hero.xp = 9; Object.setPrototypeOf(old, Jagat.prototype); const was = old.open(1);
+    const data = encode({ game: old, recap: null }, rng), back = decode<any>(data, rng).game;
+    expect(stale(data, "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
+    expect([back.monsters, back.lairs, back.ocean.kraken, back.extra.includes("gurita"), back.kits.map((x: any) => x.hero), back.open(1) - was]).toEqual([[], [], null, false, [null, null, null, null], 0]);
+  }, 120_000);
   it("cuma 2 Pusaka yang dihitung, dan barang jadi tidak bisa dijual di tempat", () => {
     const g = ready(), p = g.cur, id = g.turn, open = g.open(p);
     g.players[p].cards = [1, 2, 3, 4].map(() => ({ id: "pusaka", turn: 0 }));
@@ -338,7 +367,7 @@ describe("jagat rempah", () => {
   });
   it("hantaman genderuwo tidak mengambil barang, naga mengambil", () => {
     for (const [kind, lost] of [["gendruwo", 0], ["naga", 1]] as const) {
-      const g = ready(), p = g.cur;
+      const g = ready(Wild), p = g.cur;
       g.ocean.kraken = null; g.kits[p].metals = [0, 0, 0, 0]; g.players[p].goods = [3, 3, 3, 0, 0];
       const c = g.home(p).find((x: number) => g.grid.cells[x].near.some((d: number) => g.map.island[d] >= 0)), k = g.grid.cells[c].near[0];
       g.monsters = [{ id: 1, kind, at: k, hp: 4, max: 4, dir: 0 }];

@@ -34,11 +34,14 @@ export const MINES = { jagat: [8, 8, 6, 4] };
 export const LAIRS = 6;
 export const mineCount = (size: keyof typeof MINES) => MINES[size].reduce((a, b) => a + b, 0);
 
+/** Monster (termasuk gurita) dan jagoan. Dimatikan dulu atas permintaan; ganti jadi true untuk menyalakannya lagi di ronde baru, lengkap dengan sarang, perlengkapan, tombol, dan panduannya */
+export const MONSTERS: boolean = false;
+
 /** Jurusan kampung. Bandar tetap bandar seperti di Jalur Rempah; dua ini pilihan lainnya */
 export type Job = "bengkel" | "benteng";
 export const JOBS: Record<Job, { name: string; cost: Goods; metal: Metals; max: number; gain: string }> = {
-  bengkel: { name: "Bengkel", cost: [2, 0, 1, 0, 0], metal: [0, 0, 0, 0], max: 2, gain: "Menempa perlengkapan jagoan, dan membuat satu jenis barang jadi untuk dijual ke kota" },
-  benteng: { name: "Benteng", cost: [1, 1, 0, 0, 0], metal: [1, 1, 0, 0], max: 2, gain: "Monster tidak bisa masuk, dan yang di dekatnya dipanah" },
+  bengkel: { name: "Bengkel", cost: [2, 0, 1, 0, 0], metal: [0, 0, 0, 0], max: 2, gain: `${MONSTERS ? "Menempa perlengkapan jagoan, dan membuat" : "Membuat"} satu jenis barang jadi untuk dijual ke kota` },
+  benteng: { name: "Benteng", cost: [1, 1, 0, 0, 0], metal: [1, 1, 0, 0], max: 2, gain: MONSTERS ? "Monster tidak bisa masuk, dan yang di dekatnya dipanah" : "Kalau dirampok cuma kena 70%, dan bisa dipasangi brankas" },
 };
 export const JOB_IDS = Object.keys(JOBS) as Job[];
 /** Keraton di Jagat: tanpa syarat pulau, tapi butuh besi dan emas, dan poinnya lebih besar */

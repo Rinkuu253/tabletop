@@ -1,6 +1,6 @@
 // Dagang di Jagat Rempah: kota di papan, karavan yang berjalan, dan lembar untuk melihat harga dan mengirim barang.
 import { useState } from "react";
-import { BAZAAR_EVERY, ORDERS_COINS, ORDERS_MAX, ORDERS_POINTS, WARES } from "../../server/src/jagat-data";
+import { BAZAAR_EVERY, MONSTERS, ORDERS_COINS, ORDERS_MAX, ORDERS_POINTS, WARES } from "../../server/src/jagat-data";
 import { BACK, emptyCargo, fills, LOAD, PACE, sell } from "../../server/src/jagat-dagang";
 import type { JagatView, RempahView, RoomView } from "../../server/src/protocol";
 import { goodName, gridOf, ORE, total, WARE, type Goods } from "../../server/src/rempah-map";
@@ -89,7 +89,7 @@ export function DagangSheet({ view, game, first, onClose }: { view: RoomView; ga
       </li>)}</ul>
       <p className="muted">Hijau: harga terbaik dari semua kota. Merah: paling murah. Tiap terjual harganya turun.</p>
       </div><div className="kirim">
-      <label className="jg-check"><input type="checkbox" checked={escort} disabled={!trip?.escort} onChange={(e) => setGuard(e.target.checked)} /><span>Dikawal jagoan<small>{trip && !trip.escort ? "Jagoanmu terlalu jauh dari titik berangkat, atau sudah jalan" : "Monster dan perompak tidak bisa mencegat"}</small></span></label>
+      {MONSTERS && <label className="jg-check"><input type="checkbox" checked={escort} disabled={!trip?.escort} onChange={(e) => setGuard(e.target.checked)} /><span>Dikawal jagoan<small>{trip && !trip.escort ? "Jagoanmu terlalu jauh dari titik berangkat, atau sudah jalan" : "Monster dan perompak tidak bisa mencegat"}</small></span></label>}
       <label className="jg-check"><input type="checkbox" checked={back} onChange={(e) => setBack(e.target.checked)} /><GoodIcon g={x.stuff} /><span>Belanja {goodName(x.stuff).toLowerCase()} untuk dibawa pulang<small>Sampai {BACK}, {x.cheap} koin satunya</small></span></label>
       <div className="jg-send"><span>{n ? <>Dapat <Koin /><b>{coins - buys * x.cheap + (filled ? ORDERS_COINS : 0)}</b>{buys > 0 && <> + <GoodIcon g={x.stuff} /><b>{buys}</b></>}{filled && <> + <b>{ORDERS_POINTS} poin</b></>}</> : <>Muatan paling banyak {LOAD}</>}<small>koinmu {me.coins}</small></span>
         <button className="btn primary" disabled={!!why} onClick={() => { act({ t: "kirim", city, cargo, escort, back }); setCargo(emptyCargo()); onClose(); }}>{why || "Kirim karavan"}</button></div>
