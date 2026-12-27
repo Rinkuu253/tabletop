@@ -3,7 +3,8 @@ import { GAMES } from "../src/games.js";
 import { Jagat, mineMap } from "../src/jagat.js";
 import { JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
 import { emptyCargo, LOAD, PACE, sell } from "../src/jagat-dagang.js";
-import { ORE } from "../src/rempah-map.js";
+import { ALAM_LAST, effect } from "../src/jagat-alam.js";
+import { chance, ORE } from "../src/rempah-map.js";
 import { decode, encode, stale } from "../src/snapshot.js";
 import { seeded } from "./rng.js";
 
@@ -235,5 +236,64 @@ describe("jagat rempah", () => {
     expect(stale(encode({ game: g, recap: null }, rng), "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
     const back = decode<any>(encode(g, rng), rng);
     expect([back.cities.length, back.kits[0].wares]).toEqual([4, [0, 0, 2, 1]]);
+  });
+  it("gempa: diumumkan dulu, 6 petak bertukar 3 putaran, kembali persis, dan tidak merugikan orang yang sama dua kali", () => {
+    for (let k = 0; k < 20; k++) {
+      const g = ready(), before = [...g.map.num];
+      g.rng = seeded(k); g.lastAlam = "pancaroba"; g.round = g.shiftAt;
+      g.stir([]);
+      expect([g.shift.kind, g.shift.swaps.length, g.map.num]).toEqual(["gempa", 0, before]);
+      g.hurtBy = [k % 2]; g.round++;
+      const weigh = g.weights();
+      g.stir([]);
+      const swaps = g.shift?.swaps ?? [];
+      expect(swaps.length % 2).toBe(0);
+      for (const s of swaps) { expect(g.map.good[s.c]).toBeLessThan(ORE); expect(g.map.num[s.c]).toBe(s.to); expect(g.lasting(s.c)).toBe(before[s.c]); }
+      expect([...g.map.num].sort()).toEqual([...before].sort());
+      expect(effect(swaps, weigh)[k % 2]).toBeGreaterThanOrEqual(0);
+      if (!swaps.length) continue;
+      g.round += ALAM_LAST - 1; g.stir([]); expect(g.map.num).not.toEqual(before);
+      g.round++; g.stir([]); expect([g.shift, g.map.num]).toEqual([null, before]);
+    }
+  });
+  it("pancaroba: angka yang sama pindah ke angka yang sama, titiknya beda, dan tambang tetap", () => {
+    const g = ready(), before = [...g.map.num], area = before.flatMap((_: number, c: number) => (g.shaky(c) ? [c] : []));
+    g.shift = { kind: "pancaroba", at: g.round, area, swaps: [] };
+    g.stir([]);
+    const to = new Map<number, number>();
+    g.map.num.forEach((n: number, c: number) => {
+      if (!area.includes(c)) return expect(n).toBe(before[c]);
+      expect(to.get(before[c]) ?? n).toBe(n); to.set(before[c], n);
+      expect(chance(n)).not.toBe(chance(before[c]));
+    });
+    expect(new Set(to.values()).size).toBe(to.size);
+    expect(g.view(g.turn).jagat.alam.left).toBe(ALAM_LAST);
+    g.round += ALAM_LAST; g.stir([]);
+    expect(g.map.num).toEqual(before);
+  });
+  it("rampok: 16 barang kehilangan 8, 7, 6, atau 4, dan perompak gagal sekitar separuh kalau ada brankas", () => {
+    const g = ready(), p = g.cur, id = g.turn, v = [...g.towns].find(([, t]: any) => t.p === p)![0];
+    const seen = [g.lost(p, 8)];
+    g.towns.set(v, { p, big: true }); seen.push(g.lost(p, 8));
+    expect(() => g.act(id, { t: "brankas" })).toThrow();
+    g.towns.set(v, { p, big: false, job: "benteng" }); seen.push(g.lost(p, 8));
+    g.kits[p].metals = [2, 0, 1, 0];
+    g.act(id, { t: "brankas" }); seen.push(g.lost(p, 8));
+    expect(seen).toEqual([8, 7, 6, 4]);
+    expect(g.kits[p].metals).toEqual([0, 0, 0, 0]);
+    expect(() => g.act(id, { t: "brankas" })).toThrow();
+    let safe = 0;
+    for (let k = 0; k < 1000; k++) if (g.foiled(p)) safe++;
+    expect(safe).toBeGreaterThan(420); expect(safe).toBeLessThan(580);
+    expect(g.foiled(1 - p)).toBe("");
+  });
+  it("ronde dari sebelum ada gempa dan brankas tetap bisa dilanjutkan", () => {
+    const rng = seeded(8), g = GAMES.jagat.create(who(4), JAGAT_MODES[0], 0, rng) as any;
+    for (let k = 0; k < 120; k++) g.bot(g.actors[0]);
+    for (const key of ["shift", "shiftAt", "lastAlam", "hurtBy"]) delete g[key];
+    for (const x of g.kits) delete x.vault;
+    expect(stale(encode({ game: g, recap: null }, rng), "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
+    const back = decode<any>(encode(g, rng), rng);
+    expect([back.shift, back.kits[0].vault, back.shiftAt > back.round]).toEqual([null, false, true]);
   });
 });

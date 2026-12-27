@@ -19,6 +19,7 @@ import type { Bekal } from "./bohong-cards.js";
 import type { CardId, Extra, Goods, Hap, QuestId, RempahMap, Season } from "./rempah-map.js";
 import type { Ocean } from "./rempah-laut.js";
 import type { Beast, Job } from "./jagat-data.js";
+import type { Alam, Swap } from "./jagat-alam.js";
 import type { City } from "./jagat-dagang.js";
 import type { Land } from "./rempah-darat.js";
 import type { SurakartaMove } from "./surakarta-board.js";
@@ -690,7 +691,11 @@ export interface JagatView {
   heroes: { p: string; at: number; hp: number; max: number; atk: number; move: number; level: number; xp: number; /** Pengalaman untuk level berikutnya, 0 = sudah mentok */ next: number; out: boolean; weapon: number; armor: number; potion: number }[];
   monsters: { id: number; kind: Beast; at: number; hp: number; max: number; atk: number }[];
   /** Yang terlihat semua orang */
-  kits: { p: string; metals: number[]; noble: number; wares: number[]; /** Keahlian tiap bengkel, -1 = belum ada */ skills: number[]; orders: number; hunted: number }[];
+  kits: { p: string; metals: number[]; noble: number; wares: number[]; /** Keahlian tiap bengkel, -1 = belum ada */ skills: number[]; orders: number; hunted: number; /** Persen yang masih kena waktu dirampok, dan perlindungannya */ share: number; by: string }[];
+  /** Brankas bisa kubeli (bahannya belum tentu cukup) */
+  vault: boolean;
+  /** Gempa atau Pancaroba. swaps kosong = baru diumumkan; left = putaran sampai mulai atau sampai angkanya kembali */
+  alam: { kind: Alam; area: number[]; swaps: Swap[]; left: number } | null;
   /** Logamku (besi, perunggu, perak, emas), barang jadi, gelar, harga jual di tempat, dan pesanan kota */
   metals: number[]; wares: number[]; noble: number; prices: number[]; asks: { city: number; wares: number[] }[];
   /** Kota dagang, dan kota tempat bazaar berikutnya */

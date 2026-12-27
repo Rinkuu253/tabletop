@@ -1,7 +1,9 @@
 // Panduan Jagat Rempah. Angkanya diambil dari server/src/jagat-data.ts supaya tidak beda dengan aturannya.
-import { BEASTS, BRUTE_ROUND, DRAGON_ROUND, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, BAZAAR_EVERY, BREAK_IRON, BREAK_PLAIN, CASH, CLOSED_ROUNDS, DEEPEN, DEPOSIT, DIG, JAGAT_KERATON, MINE_NUMBERS, RECRUIT, JOB_IDS, JOBS, LEVELS_XP, MINES, mineCount, NOBLE_MAX, NOBLE_PRICE, ORDERS_MAX, ORDERS_OPEN, ORDERS_POINTS, localPrice, SPAWN_EVERY, SPAWN_FIRST, WARES, type Beast, type JagatSize } from "../../server/src/jagat-data";
+import { BEASTS, BRUTE_ROUND, DRAGON_ROUND, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, BAZAAR_EVERY, BREAK_IRON, BREAK_PLAIN, CASH, CLOSED_ROUNDS, DEEPEN, DEPOSIT, DIG, JAGAT_KERATON, MINE_NUMBERS, RECRUIT, SHIELDS, VAULT, lostOf, JOB_IDS, JOBS, LEVELS_XP, MINES, mineCount, NOBLE_MAX, NOBLE_PRICE, ORDERS_MAX, ORDERS_OPEN, ORDERS_POINTS, localPrice, SPAWN_EVERY, SPAWN_FIRST, WARES, type Beast, type JagatSize } from "../../server/src/jagat-data";
 import { COST, hasSea, METALS, ORE, WARE, SIZES, type SizeId } from "../../server/src/rempah-map";
 import { BACK, CITY_NAMES, HAUL, LOAD, PACE } from "../../server/src/jagat-dagang";
+import { ALAM_LAST, QUAKE_PAIRS } from "../../server/src/jagat-alam";
+import { Cracks, WindArt } from "./JagatAlam";
 import { CityTile } from "./JagatDagang";
 import { BeastArt, HeroArt } from "./Jagat";
 import { Book, Box, Ic, More, Steps } from "./panduan";
@@ -47,6 +49,18 @@ export function JagatGuide({ size, goal, alert = "", onClose }: { size: SizeId; 
         <Box title="Harga bergerak" tint="clove"><ul><li>Tiap terjual, harga barang itu di kota itu turun. Lama-lama pulih lagi.</li><li>Kadang selera kota berubah, dan kabarnya diumumkan.</li><li>Uangnya bisa langsung dibelanjakan hasil kota, sampai {BACK}, mulai 1 koin.</li></ul></Box>
         <Box title="Bisa dicegat" tint="sea"><ul><li>Karavan di dekat petak bergaris merah kehilangan <b>separuh</b> muatannya waktu monster menghantam.</li><li>Perompak yang mendarat di dekatnya mengambil 1 muatan untuk yang mengirimnya.</li><li>Dijaga jagoan, karavan aman. Centang <b>Dikawal jagoan</b> supaya dia ikut jalan.</li><li>Kalau jembatannya hanyut, karavan cari jalan lain atau pulang membawa muatannya.</li></ul></Box>
         <Box title="Pesanan dan bazaar" tint="clove"><ul><li>Tanda <b>!</b>: kota memesan 2 barang jadi. Yang karavannya duluan sampai dapat {ORDERS_POINTS} poin. Selalu ada {ORDERS_OPEN} pesanan.</li><li>Tanda <b>★</b>: tempat bazaar berikutnya, tiap {BAZAAR_EVERY} putaran. Karavan yang sampai tepat di putaran itu dapat dua kali lipat untuk perhiasan, satu setengah kali untuk barang jadi lain.</li></ul></Box>
+      </> },
+      { id: "rampok", name: "Rampok", art: <Pic><Town x={0} y={0} seat={0} job="benteng" /></Pic>, body: <>
+        <p>Barangmu selalu bisa dirampok, tapi bangunanmu mengurangi yang hilang. Cuma perlindungan <b>terbaik</b> yang dipakai, tidak dijumlah.</p>
+        <Box title="Angka 7, contoh kamu pegang 16" tint="clove"><p>Kalau pegang lebih dari 8, separuhnya terancam.</p><ul>{SHIELDS.map((s) => <li key={s.name}><b>{s.name ? s.name[0].toUpperCase() + s.name.slice(1) : "Tanpa perlindungan"}</b>: {s.share}%, hilang {lostOf(8, s.share)}</li>)}</ul></Box>
+        <Box title="Perompak" tint="sea"><p>Persennya jadi peluang. Dengan brankas, separuh percobaannya gagal. Ikan tetap menyogok perompak lebih dulu.</p></Box>
+        <Box title="Brankas" tint="clove"><p>Dibeli sekali kalau kamu punya benteng:</p><Pile goods={[0, 0, 0, 0, 0, ...VAULT]} /></Box>
+        <p>Monster dan pencegat karavan tidak terpengaruh. Lawan monster dengan benteng, kawal karavan dengan jagoan.</p>
+      </> },
+      { id: "alam", name: "Alam", art: <Pic box="-1 -1 2 2"><Tile x={0} y={0} good={0} num={5} bare /><Cracks x={0} y={0} /></Pic>, body: <>
+        <p>Sesekali angka di petak bertukar selama <b>{ALAM_LAST} putaran</b>, lalu kembali seperti semula. Dadunya tetap sama. Selalu diumumkan satu putaran sebelumnya.</p>
+        <Box title="Dua macam" tint="sea"><Steps items={[[<Pic box="-1 -1 2 2"><Tile x={0} y={0} good={2} num={5} bare /><Cracks x={0} y={0} /></Pic>, "Gempa", `Wilayahnya ditandai retakan. ${QUAKE_PAIRS} pasang petak di situ bertukar angka, misalnya petak 12 jadi 5 dan petak 5 jadi 12.`], [<Pic><WindArt /></Pic>, "Pancaroba", "Angka di seluruh peta teracak. Misalnya semua petak 12 jadi 5, dan semua petak 5 jadi 2."]]} /></Box>
+        <Box title="Yang perlu diingat" tint="clove"><ul><li>Angka kecil yang dicoret di petak adalah <b>angka aslinya</b>. Pakai itu waktu memilih tempat membangun.</li><li>Tambang dan kolam ikan tidak ikut bertukar.</li><li>Gempa tidak merugikan pemain yang baru saja dirugikan.</li><li>Ketuk tombolnya di pojok peta untuk melihat petakmu yang berubah.</li></ul></Box>
       </> },
       { id: "bengkel", name: "Bengkel", art: <Ic n="star" />, body: <>
         <p>Tiap bengkel bekerja sekali tiap giliranmu: menempa perlengkapan jagoan, atau membuat barang jadi.</p>

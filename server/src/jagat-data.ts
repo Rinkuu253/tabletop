@@ -99,3 +99,9 @@ export function readJagat(mode: string): { size: JagatSize; goal: number } {
   const [size, goal] = (JAGAT_MODES.includes(mode) ? mode : JAGAT_MODES[0]).split("-");
   return { size: size as JagatSize, goal: Number(goal) };
 }
+
+/** Perlindungan dari rampokan: persen yang masih kena. Cuma yang terbaik yang dipakai, dan brankas dibeli sekali kalau punya benteng */
+export const SHIELDS = [{ name: "", share: 100 }, { name: "bandar", share: 85 }, { name: "benteng", share: 70 }, { name: "brankas", share: 50 }] as const;
+export const VAULT: Metals = [2, 0, 1, 0];
+/** Dari n barang yang terancam angka 7, sekian yang hilang */
+export const lostOf = (n: number, share: number) => Math.round((n * share) / 100);

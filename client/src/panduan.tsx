@@ -25,7 +25,7 @@ export function Book({ title, chapters, onClose, alert = "", done = "Tutup", col
     <Modal label={title} onClose={onClose} className={`guide rg ${className}`}>
       <header style={{ background: color }}>
         <div><small>{title}</small><h2>{tab.line ?? tab.name}</h2></div>
-        {chapters.length > 1 && <nav aria-label="Bab panduan" style={{ "--n": chapters.length } as CSSProperties}>{chapters.map((t, i) => <button key={t.id} aria-pressed={i === at} onClick={() => setAt(i)}>{t.art ?? <Ic n={TAB_ART[t.id] ?? "book"} />}<span>{t.name}</span></button>)}</nav>}
+        {chapters.length > 1 && <nav aria-label="Bab panduan" style={{ "--n": chapters.length, "--w": chapters.length > 7 ? "54px" : 0 } as CSSProperties}>{chapters.map((t, i) => <button key={t.id} ref={i === at ? (el) => el?.scrollIntoView({ block: "nearest", inline: "nearest" }) : undefined} aria-pressed={i === at} onClick={() => setAt(i)}>{t.art ?? <Ic n={TAB_ART[t.id] ?? "book"} />}<span>{t.name}</span></button>)}</nav>}
       </header>
       <div className="g-body" key={tab.id} tabIndex={0}>{tab.body}</div>
       <footer>{alert ? <button className="btn primary" onClick={onClose}>{alert} Kembali ke meja</button> : <><button className={`btn${done === "Tutup" ? "" : " primary"}`} onClick={onClose}>{done}</button>{next && <button className={`btn${done === "Tutup" ? " primary" : ""}`} onClick={() => setAt(at + 1)}>Lanjut: {next.name}</button>}</>}</footer>
