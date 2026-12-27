@@ -1,0 +1,24 @@
+# Fitur
+
+Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly** (papan properti, 6 tema), **Jalur Rempah** (dagang dan membangun antar pulau), **Jagat Rempah** (Jalur Rempah versi petualangan: tambang, monster, dan jagoan), **Bangun Kampung** (menyambung ubin), **Mahjong**, **Gaple**, **Remi**, **Poker**, **Ludo**, **Congklak**, **XOX**, **Ular Tangga**, **Gundu** (kelereng), **Mini Soccer**, **Billiard 8-Ball**, **Cangkulan**, **Catur**, **Perang Kapal**, **Halma**, **Pagar Labirin** (balapan sambil memasang pagar), **Balik Warna** (jepit keping lawan), **Macanan** (satu macan lawan orang-orang yang mengepung), **Surakarta** (makan lewat lingkaran sudut), **Duel Pendekar** (adu jurus dengan dek sendiri), **Kartu Bom**, **Juragan Pasar** (kumpulkan lapak), **Bohong Dong** (tuduh yang bohong), **Kartu Receh** (isi kalimat rumpang), **Werewolf** (moderator otomatis), **Tebak Gambar**, **Truf** (2 lawan 2), **Empat Satu**, **Nasi Padang** (pilih hidangan, geser bakinya), **Juragan Permata** (kumpulkan permata, buat perhiasan), **Kereta Nusantara** (bangun jalur antar kota), **Desa Nelayan** (kirim warga, bangun desa, tanpa dadu), dan **Garis Depan** (perang wilayah enam negara, 2-4 jam). Satu server Node (Colyseus) melayani WebSocket sekaligus file client (React), jadi cukup satu container dan satu domain.
+
+- **Main sendiri** (`/sendiri`), dibuat untuk HP dan satu tangan: **2048**, **Susun Balok**, **Tebak Kata**, **Ular**, **Solitaire**, **Sudoku**, **Penyapu Ranjau**, **Sortir Warna**, **Menara Kartu**, dan **Turun Gua**. Langsung main tanpa meja, progres dan rekornya disimpan di perangkat, dan tetap bisa dibuka tanpa internet setelah sekali berkunjung
+- Sampai 6 pemain tergantung gamenya (Tebak Gambar 8, Kartu Receh 10, Werewolf 12), bisa diisi bot. Menu menampilkan jumlah pemain tiap game, dan game yang tidak muat tidak bisa dipilih. Kursi kosong Mahjong, Congklak, XOX, Mini Soccer, Billiard, Catur, dan Perang Kapal otomatis diisi bot
+- Pemain pertama (bandar, dealer) ditunjuk dua dadu di awal ronde, atau lempar koin kalau cuma berdua. Capsa dan Gaple memakai aturan kartunya sendiri, Blackjack melawan bandar
+- Host bisa mengeluarkan pemain kapan saja, dan mengizinkannya masuk lagi. Di tengah ronde kursinya diteruskan bot
+- Halaman depan berisi kotak bergambar tiap game; menekannya langsung membuat meja dengan game itu. Host bisa ganti game di lobby dan antar ronde
+- Lobby digambar sebagai meja bundar dengan pemain di sekelilingnya; kursi kosong bisa ditekan host untuk menambah bot. Link undangan memperlihatkan meja yang sama (game dan nama pemainnya) sebelum masuk, dan mengarahkan ke halaman depan kalau mejanya sudah bubar
+- UNO punya 6 paket aturan (Klasik, Rame, Flip, Reverse, Attack, Tanpa Ampun) dan 9 aturan rumah yang bisa dicentang bebas oleh host. Mainnya satu ronde, atau sampai 200 atau 500 poin
+- Dua layout: landscape (laptop/tablet) dan portrait (HP)
+- Tema terang dan gelap, mengikuti perangkat atau dipilih manual
+- Layar pembuka tiap ronde: dadu, koin, atau kartu menunjuk siapa yang mulai, lalu daftar pemain disusun menurut urutan main. Ronde jalan setelah semua orang menekan siap, paling lama sekitar 9 detik
+- Halaman hasil penuh setelah tiap ronde: peringkat, grafik jalannya ronde, rincian per pemain, dan pilihan ronde berikutnya. "Lihat meja" membuka lagi posisi terakhirnya
+- Lempar dadu otomatis (opsional, di Pengaturan, per perangkat) untuk Monopoly, Jalur Rempah, Ludo, dan Ular Tangga. Ada jeda 1,2 detik, dan popup yang terbuka menundanya. Game berdadu baru cukup memakai `RollButton.tsx`
+- Efek suara (dibuat di browser, tanpa file audio), musik latar per game dan per tema Monopoly (yang belum punya file lagu tetap hening), volume musik dan efek yang terpisah, tombol mute untuk semuanya, dan 6 stiker reaksi
+- Selama duduk di meja: layar HP tidak mati, HP bergetar dan judul tab berubah saat giliranmu (`awake.ts`), dan tombol kembali bertanya dulu sebelum keluar (`onBack` di `net.ts`)
+- Kode meja di bar atas bisa ditekan kapan saja untuk mengajak teman lewat link atau kode QR (`Share.tsx`). Yang datang di tengah ronde atau saat meja penuh bisa antre, lalu duduk otomatis. Di halaman hasil, yang bukan host bisa menekan "Siap lagi"
+- Refresh, koneksi putus, atau tab ditutup: buka lagi link meja dari browser yang sama untuk kembali ke kursi dan kartu yang sama. Membuka halaman depan juga menawarkan "Kembali ke meja". Kalau semua orang hilang, ronde dijeda dan mejanya ditunggu sekitar 10 menit
+
+## Game panjang
+
+Garis Depan bisa makan berjam-jam, jadi beberapa hal berbeda dari game lain (`patient` dan `keepMs` di kontrak `Game`): yang koneksinya putus tetap diberi waktu giliran penuh, mejanya disimpan 3 hari, dan bisa dijeda. Meja yang dijeda tidak menjalankan waktu, dan yang pergi tetap memegang kursinya. Satu orang paling banyak memegang 3 meja yang rondenya belum selesai.
