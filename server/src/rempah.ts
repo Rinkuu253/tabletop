@@ -433,7 +433,7 @@ export class Rempah implements Game {
     if (n === 7) {
       ev.push(say("{p} lempar 7, perompak datang", id));
       this.back = "main";
-      this.owe = new Map(this.players.flatMap((p) => (total(p.goods) > SAFE && !p.safe ? [[p.id, Math.floor(total(p.goods) / 2)] as const] : [])));
+      this.owe = new Map(this.players.flatMap((p) => (total(p.goods) > SAFE && !p.safe ? [[p.id, this.lost(this.players.indexOf(p), Math.floor(total(p.goods) / 2))] as const] : [])));
       this.enter(this.owe.size ? "discard" : "pirate");
       return ev;
     }
@@ -643,6 +643,9 @@ export class Rempah implements Game {
     return this.judge(ev);
   }
 
+  /** Yang benar-benar hilang dari n barang yang terancam angka 7, dan rampasan perompak yang digagalkan. Jagat Rempah punya perlindungannya */
+  protected lost(_p: number, n: number) { return n; }
+  protected foiled(_p: number) { return ""; }
   protected movePirate(id: string, tile: unknown, from: unknown) {
     need(typeof tile === "number" && this.map.island[tile] >= 0, "Pilih petak di darat");
     need(!this.dim(tile), "Petak itu masih tertutup kabut");
@@ -655,9 +658,9 @@ export class Rempah implements Game {
     const ev = [say(`{p} kirim perompak ke ${goodName(this.map.good[tile]).toLowerCase()} ${this.map.num[tile]}`, id)];
     if (q !== undefined && this.players[q].fish) { this.players[q].fish!--; ev.push(say("{p} menyogok perompak dengan 1 ikan", this.players[q].id)); }
     else if (q !== undefined) {
-      const n = Math.min(this.climate === "gugur" ? 2 : 1, total(this.players[q].goods));
+      const by = this.foiled(q), n = by ? 0 : Math.min(this.climate === "gugur" ? 2 : 1, total(this.players[q].goods));
       for (let k = 0; k < n; k++) this.take(this.players[q], this.players[this.cur]);
-      ev.push(say(`{p} rampas ${n} barang dari {q}`, id, this.players[q].id));
+      ev.push(by ? say(`{p} gagal merampas {q}, barangnya aman di ${by}`, id, this.players[q].id) : say(`{p} rampas ${n} barang dari {q}`, id, this.players[q].id));
     }
     this.enter(this.back);
     return ev;
@@ -1005,10 +1008,12 @@ export class Rempah implements Game {
     return this.bot(id);
   }
 
+  /** Angka petak yang menetap, dipakai bot menimbang tempat membangun */
+  protected lasting(c: number) { return this.map.num[c]; }
   /** Nilai titik untuk membangun: seberapa sering panen, barang yang belum dipunya, dan pelabuhan */
   protected worth(p: number, v: number, st: Style = STYLE.sedang) {
     const mine = none();
-    for (const [w, t] of this.towns) if (t.p === p) for (const c of this.grid.verts[w].cells) if (this.map.good[c] >= 0) mine[this.map.good[c]] += chance(this.map.num[c]);
+    for (const [w, t] of this.towns) if (t.p === p) for (const c of this.grid.verts[w].cells) if (this.map.good[c] >= 0) mine[this.map.good[c]] += chance(this.lasting(c));
     let n = 0;
     const seen = new Set<number>();
     for (const c of this.grid.verts[v].cells) {
@@ -1016,7 +1021,7 @@ export class Rempah implements Game {
       if (g < 0) continue;
       // Isi kabut tidak diintip: dinilai rata-rata, ditambah barang penemuannya
       if (this.dim(c)) { n += 4; continue; }
-      const k = chance(this.map.num[c]);
+      const k = chance(this.lasting(c));
       n += k * (mine[g] ? 1 : st.fresh) * (seen.has(g) ? 0.8 : 1);
       seen.add(g);
     }
@@ -1156,7 +1161,7 @@ export class Rempah implements Game {
       const x = this.players[q];
       if (x.quest && !x.done) n += Math.min(1, this.progress(q, x.quest) / questGoal(x.quest, this.map.size));
       const kinds = new Set<number>();
-      for (const [v, t] of this.towns) if (t.p === q) for (const c of this.grid.verts[v].cells) if (this.map.good[c] >= 0) { n += chance(this.map.num[c]) * (t.big ? 2 : 1) * 0.16; kinds.add(this.map.good[c]); }
+      for (const [v, t] of this.towns) if (t.p === q) for (const c of this.grid.verts[v].cells) if (this.map.good[c] >= 0) { n += chance(this.lasting(c)) * (t.big ? 2 : 1) * 0.16; kinds.add(this.map.good[c]); }
       return n + kinds.size * 0.25;
     };
     const team = (q: number) => this.side(q).reduce((a, x) => a + value(x), 0);

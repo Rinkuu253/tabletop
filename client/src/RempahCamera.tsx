@@ -142,7 +142,7 @@ export function Camera({ view, spots, stay, start, over, head = 0, zoom: { touch
     setCam({ ...live.current });
   };
   const click = (e: MouseEvent) => {
-    if ((e.target as Element).closest(".rp-zoom, .rp-musim, .rp-autobtn")) return;
+    if ((e.target as Element).closest(".rp-zoom, .rp-musim, .rp-autobtn, .jg-alam")) return;
     // Habis digeser atau dicubit, sentuhannya bukan pilihan. Papan yang masih kecil didekatkan dulu
     if (moved.current) { e.stopPropagation(); moved.current = false; return; }
     if (!e.detail || !cam || cam.u >= TOUCH_U) return;

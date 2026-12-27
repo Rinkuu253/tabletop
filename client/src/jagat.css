@@ -52,3 +52,12 @@
 .jg-send .rp-good, .jg-list .btn .rp-good { display: inline-block; vertical-align: -3px; } .jg-send > span { flex: 1; min-width: 0; } .jg-list .btn { white-space: nowrap; min-width: 0; padding-inline: 12px; }
 @media (max-width: 380px) { .rp-step { grid-template-columns: 22px 42px minmax(18px, 1fr) 42px; } .rp-cols { gap: 10px; } }
 .rp-autobtn { display: inline-flex; align-items: center; gap: 5px; } .rp-autobtn svg { width: 14px; height: 14px; }
+/* Gempa dan Pancaroba: tandanya diam, papannya tidak bergoyang */
+.jg-shaky { fill: #5b3413; fill-opacity: .2; stroke: #5b3413; stroke-width: .05; }
+.jg-crack path { fill: none; stroke: #3a1d08; stroke-width: .06; stroke-linejoin: round; stroke-linecap: round; }
+.jg-wind path { fill: none; stroke: #2f7f8f; stroke-width: .09; stroke-linecap: round; }
+.jg-was circle { fill: #b3261a; stroke: #fff; stroke-width: .03; } .jg-was.up circle { fill: #217a3c; }
+.jg-was text { fill: #fff; font-size: .26px; font-weight: 800; text-anchor: middle; } .jg-was path { stroke: #fff; stroke-width: .025; stroke-opacity: .7; }
+.jg-sheet h2 small { font-size: 15px; font-weight: 600; color: var(--muted); }
+.jg-alam { pointer-events: auto; display: grid; min-height: 36px; padding: 3px 12px; border: 2px solid #5b3413; border-radius: 12px; background: #fff3da; color: #2a1708; font: inherit; font-size: 13px; line-height: 1.15; text-align: left; box-shadow: 0 2px 6px rgb(0 0 0 / .3); cursor: pointer; }
+.jg-alam small { font-size: 11px; } .jg-alam.on { background: #5b3413; color: #fff; }

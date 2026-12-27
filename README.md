@@ -79,7 +79,7 @@ Root Directory `client`, lalu isi env `VITE_SERVER_URL=https://game.satuinti.my.
 | `server/src/seats.ts` | Jumlah pemain tiap game, dipakai room dan menu |
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Monopoly (di kode namanya `juragan`) |
 | `server/src/rempah-map.ts` | Peta, harga, dan kartu Jalur Rempah, dipakai server dan client. Gambarnya di `client/src/rempahart.tsx`, panduannya di `RempahGuide.tsx` |
-| `server/src/jagat.ts`, `jagat-data.ts`, `jagat-dagang.ts` | Aturan, bot, angka, serta kota dan karavan Jagat Rempah, turunan dari `Rempah`. Layarnya memakai `Rempah.tsx` ditambah `client/src/Jagat.tsx`, `JagatDagang.tsx`, dan `JagatGuide.tsx` |
+| `server/src/jagat.ts`, `jagat-data.ts`, `jagat-dagang.ts`, `jagat-alam.ts` | Aturan, bot, angka, kota dan karavan, serta Gempa dan Pancaroba di Jagat Rempah, turunan dari `Rempah`. Layarnya memakai `Rempah.tsx` ditambah `client/src/Jagat.tsx`, `JagatDagang.tsx`, dan `JagatGuide.tsx` |
 | `server/src/catur-rules.ts` | Langkah catur dan mesin berpikir botnya, tingkatnya di `LEVELS`. Batas `nodes` menjaga server tidak tertahan: tingkat Sulit paling lama sekitar 0,2 detik tiap langkah |
 | `server/src/kapal-map.ts`, `halma-board.ts` | Armada dan laut Perang Kapal, papan bintang dan lompatan Halma; dipakai server dan client |
 | `server/src/kampung.ts`, `kampung-tiles.ts` | Aturan dan bot Bangun Kampung, dan isi ubin serta hitungan wilayahnya (dipakai server dan client). Layarnya `client/src/Kampung.tsx`, gambarnya `kampungart.tsx`, kameranya `RempahCamera.tsx` |
@@ -304,6 +304,9 @@ Jalur Rempah versi petualangan, game terpisah supaya Jalur Rempah tetap sederhan
 - **Barang jadi**: Perkakas (2 kayu, 1 besi), Gong (1 garam, 2 perunggu), Cincin Perak (1 cengkih, 2 perak), Kalung Emas (1 pala, 2 emas). Barang pertama yang dibuat jadi keahlian bengkel itu selamanya. Bisa dibarter, atau dijual di tempat separuh harga.
 - **Bazaar** tiap 4 putaran di satu kota yang diumumkan sebelumnya: karavan yang sampai di putaran itu dapat dua kali lipat untuk perhiasan, satu setengah kali untuk barang jadi lain. **Pesanan kota**: tiga terbuka, masing-masing 2 barang jadi (separuhnya kembar), 2 poin, paling banyak 3 kali tiap pemain. 20 koin bisa ditukar 1 poin gelar (paling banyak 3).
 - **Laut** (Besar dan Kerajaan) membawa arus, badai keliling, dan gurita yang dulu ada di Jalur Rempah, selain kolam ikan dan harta hanyut.
+- **Perlindungan rampok**: yang kena 100% tanpa perlindungan, 85% dengan bandar, 70% dengan benteng, 50% dengan brankas (2 besi + 1 perak, sekali, butuh benteng). Cuma yang terbaik yang dipakai. Untuk angka 7 persennya mengurangi barang yang hilang dari separuh yang terancam (pegang 16: hilang 8, 7, 6, atau 4), untuk perompak jadi peluang berhasilnya. Hantaman monster dan pencegatan karavan tidak terpengaruh.
+- **Gempa** (`jagat-alam.ts`): diumumkan satu putaran sebelumnya dengan retakan di satu wilayah, lalu 3 pasang petak di situ bertukar angka 3 putaran dan kembali. Tiap pasang ada bangunannya, selisihnya paling sedikit 2 titik, dan yang rugi di peristiwa sebelumnya tidak dirugikan lagi.
+- **Pancaroba**: angka di seluruh peta teracak 3 putaran, misalnya semua petak 12 jadi 5. Tidak pernah bersamaan atau dua kali berturut-turut, jeda antar peristiwa 2-3 putaran. Tambang tidak ikut, dan tambang baru menunggu sampai angkanya kembali. Bot menimbang tempat membangun dari angka aslinya (`lasting`).
 - **Badai** di peta ini selebar dua petak ke segala arah.
 - **Jembatan** (jalur laut) yang berada di dalam badai bisa hanyut di akhir putaran, peluangnya 40%, atau 8% kalau diperkuat 1 besi.
 
