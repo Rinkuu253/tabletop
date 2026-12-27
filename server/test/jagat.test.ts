@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GAMES } from "../src/games.js";
 import { Jagat, mineMap } from "../src/jagat.js";
-import { JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
+import { FAMED_AFTER, FAMED_POINTS, ORDERS_COINS, JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
 import { emptyCargo, LOAD, PACE, sell } from "../src/jagat-dagang.js";
 import { ALAM_LAST, effect } from "../src/jagat-alam.js";
 import { chance, ORE } from "../src/rempah-map.js";
@@ -191,8 +191,9 @@ describe("jagat rempah", () => {
     const { g, p, id } = linked(2), was = g.open(p);
     g.kits[p].wares = [2, 0, 0, 0]; g.asks = [{ city: 0, wares: [0, 0] }];
     g.act(id, { t: "kirim", city: 0, cargo: cargo([ORE, 2]) });
+    const coins = g.players[p].coins;
     g.travel([]);
-    expect(g.open(p) - was).toBe(2);
+    expect([g.open(p) - was, g.players[p].coins - coins]).toEqual([2, ORDERS_COINS + 1]);
     expect(sell(g.cities[0], cargo([ORE + 3, 1]), true).coins).toBe(sell(g.cities[0], cargo([ORE + 3, 1]), false).coins * 2);
   });
   it("karavan dicegat monster dan perompak, tapi tidak kalau dikawal", () => {
@@ -225,6 +226,37 @@ describe("jagat rempah", () => {
     expect(() => g.act(id, { t: "craft", ware: 1 })).toThrow("ahli");
     g.act(id, { t: "craft", ware: 0 });
     expect(g.kits[p].wares).toEqual([2, 0, 0, 0]);
+  });
+  it("bengkel ternama: barang jadi keempat menambah 1 poin, dan bintangnya kelihatan", () => {
+    const g = ready(), p = g.cur, id = g.turn, [v, t] = [...g.towns].find(([, x]: any) => x.p === p) as any, was = g.open(p);
+    t.job = "bengkel"; g.kits[p].metals = [9, 0, 0, 0]; g.players[p].goods = [20, 0, 0, 0, 0];
+    for (let k = 1; k <= FAMED_AFTER; k++) {
+      g.act(id, { t: "craft", ware: 0 });
+      expect([g.open(p) - was, !!g.view(id).towns.find((x: any) => x.v === v).famed]).toEqual(k < FAMED_AFTER ? [0, false] : [FAMED_POINTS - 1, true]);
+      g.busy.clear(); g.kits[p].wares = [0, 0, 0, 0];
+    }
+    expect(g.view(id).jagat.made).toEqual([FAMED_AFTER]);
+  });
+  it("keraton 4 poin di sini, dan selalu ada satu pesanan yang minta 1 barang", () => {
+    const g = ready(), p = g.cur, t = [...g.towns.values()].find((x: any) => x.p === p) as any, was = g.open(p);
+    t.big = t.top = true;
+    expect(g.open(p) - was).toBe(3);
+    for (let k = 0; k < 30; k++) {
+      expect(g.asks.map((a: any) => a.wares.length).sort()).toEqual([1, 2, 2]);
+      expect(new Set(g.asks.map((a: any) => a.city)).size).toBe(3);
+      g.asks[k % 3] = g.newAsk(g.asks[k % 3]);
+    }
+  });
+  it("ronde lama: gelar bangsawan yang sudah dibeli tetap jadi poin, dan satu pesanan dikecilkan", () => {
+    const rng = seeded(8), g = new Jagat(who(4), 40, 0, rng) as any;
+    for (let k = 0; k < 400; k++) g.bot(g.actors[0]);
+    const was = g.open(0);
+    g.kits.forEach((k: any) => { k.noble = 2; }); g.asks = [0, 1, 2].map((city) => ({ city, wares: [0, 1] }));
+    const data = encode({ game: g, recap: null }, rng), back = (decode<any>(data, rng)).game;
+    expect(stale(data, "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
+    expect([back.open(0) - was, "noble" in back.kits[0], back.asks.map((a: any) => a.wares.length)]).toEqual([2, false, [1, 2, 2]]);
+    back.mend();
+    expect(back.open(0) - was).toBe(2);
   });
   it("ronde dari sebelum ada kota dagang tetap bisa dilanjutkan", () => {
     const rng = seeded(8), g = new Jagat(who(4), 40, 0, rng) as any;

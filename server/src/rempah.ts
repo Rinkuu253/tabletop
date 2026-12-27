@@ -82,7 +82,7 @@ export class Rempah implements Game {
   protected dealt: number[] = none();
   readonly players: Player[];
   /** Titik -> pemilik (nomor pemain) dan ukurannya */
-  readonly towns = new Map<number, { p: number; big: boolean; /** Sudah jadi keraton; big tetap true */ top?: boolean; /** Cuma di Jagat Rempah: jurusan yang dipilih kampung ini */ job?: Job; /** Keahlian bengkelnya: nomor barang jadi */ skill?: number }>();
+  readonly towns = new Map<number, { p: number; big: boolean; /** Sudah jadi keraton; big tetap true */ top?: boolean; /** Cuma di Jagat Rempah: jurusan yang dipilih kampung ini */ job?: Job; /** Keahlian bengkelnya: nomor barang jadi */ skill?: number; /** Banyaknya barang jadi yang sudah dibuat di sini */ made?: number }>();
   readonly routes = new Map<number, number>();
   /** Peristiwa putaran ini, dan yang sudah diumumkan untuk putaran depan */
   now: Hap | null = null;
@@ -197,10 +197,11 @@ export class Rempah implements Game {
   /** Tanpa kartu pusaka: itu rahasia sampai akhir */
   open(p: number) {
     let n = this.players[p].bonus + (this.players[p].orders ?? 0) + (this.longest === p ? 2 : 0) + (this.admiral === p ? 2 : 0) + (this.players[p].done ? QUEST_POINTS : 0) + (this.players[p].pearls ?? 0) + (this.players[p].slain ?? 0) * KRAKEN_POINTS + (this.players[p].trends ?? 0);
-    for (const t of this.towns.values()) if (t.p === p) n += t.top ? PALACE_POINTS : t.big ? 2 : 1;
+    for (const t of this.towns.values()) if (t.p === p) n += t.top ? this.palaceWorth : t.big ? 2 : 1;
     return n;
   }
   points(p: number) { return this.open(p) + Math.min(this.heirlooms, this.players[p].cards.filter((c) => c.id === "pusaka").length); }
+  protected get palaceWorth() { return PALACE_POINTS; }
   /** Paling banyak sekian kartu Pusaka yang dihitung */
   protected get heirlooms() { return Infinity; }
   protected count(p: number, big: boolean) { let n = 0; for (const t of this.towns.values()) if (t.p === p && t.big === big) n++; return n; }
@@ -1081,6 +1082,8 @@ export class Rempah implements Game {
     // Di sekitarnya sudah habis: lihat lebih jauh, misalnya pulau kosong di seberang
     return best ? best.e : far < 5 ? this.headFor(p, st, 14) : null;
   }
+  /** Cuma di Jagat Rempah: bengkel yang sudah membuat sekian barang jadi */
+  protected famed(_made?: number) { return false; }
   /** Yang ingin dibangun, yang terpenting duluan */
   protected wishes(p: number): Build[] {
     const out: Build[] = [];
@@ -1088,7 +1091,7 @@ export class Rempah implements Game {
     if (this.bigSpots(p).length) out.push("bandar");
     if (!out.includes("kampung") && this.count(p, false) < this.size.stock.kampung && this.routeCount(p) < this.size.stock.jalur && this.headFor(p) !== null) out.push("jalur");
     // Harganya mahal: diincar kalau barangnya hampir lengkap, supaya bot tidak berhenti membangun demi keraton
-    if (this.palaceSpots(p).length) { if (total(COST.keraton.map((n, g) => Math.max(0, n - this.players[p].goods[g]))) <= PALACE_NEAR) out.unshift("keraton"); else out.push("keraton"); }
+    if (this.palaceSpots(p).length) { if (total(this.lack(p, "keraton")) <= PALACE_NEAR) out.unshift("keraton"); else out.push("keraton"); }
     if (this.deck.length) out.push("kartu");
     return out;
   }
@@ -1362,7 +1365,7 @@ export class Rempah implements Game {
       fair: this.fair ? { hot: this.fair.hot, left: Math.max(1, FEVER_EVERY - (this.round - this.fair.since)), sold: this.fair.sold } : null,
       poll: this.poll, bid: this.bid ? { p: this.players[this.bid.p].id, n: this.bid.n } : null,
       ocean: this.ocean ? { ...this.ocean, hit: main && this.canHit(p) } : null,
-      towns: [...this.towns].map(([v, t]) => ({ v, p: this.players[t.p].id, big: t.big, top: !!t.top, ...(t.job ? { job: t.job } : {}) })),
+      towns: [...this.towns].map(([v, t]) => ({ v, p: this.players[t.p].id, big: t.big, top: !!t.top, ...(t.job ? { job: t.job } : {}), ...(this.famed(t.made) ? { famed: true } : {}) })),
       routes: [...this.routes].map(([e, q]) => ({ e, p: this.players[q].id })),
       players: this.players.map((x, i) => ({
         id: x.id, goods: total(x.goods), coins: x.coins, fish: x.fish ?? 0, cards: x.cards.length, guards: x.guards, points: this.winner ? this.points(i) : this.open(i), bonus: x.bonus,

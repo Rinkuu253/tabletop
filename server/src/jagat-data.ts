@@ -41,8 +41,8 @@ export const JOBS: Record<Job, { name: string; cost: Goods; metal: Metals; max: 
   benteng: { name: "Benteng", cost: [1, 1, 0, 0, 0], metal: [1, 1, 0, 0], max: 2, gain: "Monster tidak bisa masuk, dan yang di dekatnya dipanah" },
 };
 export const JOB_IDS = Object.keys(JOBS) as Job[];
-/** Keraton di Jagat: tanpa syarat pulau, tapi butuh besi dan emas */
-export const JAGAT_KERATON: { cost: Goods; metal: Metals } = { cost: [0, 0, 2, 1, 1], metal: [1, 0, 0, 1] };
+/** Keraton di Jagat: tanpa syarat pulau, tapi butuh besi dan emas, dan poinnya lebih besar */
+export const JAGAT_KERATON: { cost: Goods; metal: Metals; points: number } = { cost: [0, 0, 2, 1, 1], metal: [1, 0, 0, 1], points: 4 };
 
 export type Gear = "tombak" | "zirah" | "ramuan";
 export const GEAR: Record<Gear, { name: string; cost: Goods; metal: Metals; max: number; gain: string }> = {
@@ -65,10 +65,10 @@ export const HEIRLOOMS = 2;
 /** Bazaar: tiap sekian putaran di satu kota, untuk karavan yang sampai di putaran itu. Perhiasan laku dua kali lipat, barang lain satu setengah */
 export const BAZAAR_EVERY = 4;
 export const bazaarPrice = (price: number, jewel: boolean, open: boolean) => (!open ? price : jewel ? price * 2 : Math.ceil(price * 1.5));
-/** Gelar bangsawan: koin ditukar poin */
-export const NOBLE_PRICE = 20, NOBLE_MAX = 3;
-/** Pesanan kota: tiga terbuka, diantar karavan, tiap pemain paling banyak sekian kali, sekian poin tiap pesanan */
-export const ORDERS_OPEN = 3, ORDERS_MAX = 3, ORDERS_POINTS = 2;
+/** Bengkel ternama: setelah membuat sekian barang jadi, bengkelnya bernilai sekian poin */
+export const FAMED_AFTER = 4, FAMED_POINTS = 2;
+/** Pesanan kota: tiga terbuka (satu selalu cuma minta 1 barang), diantar karavan, tiap pemain paling banyak sekian kali, sekian poin dan koin tiap pesanan */
+export const ORDERS_OPEN = 3, ORDERS_MAX = 3, ORDERS_POINTS = 2, ORDERS_COINS = 8;
 
 export type Beast = "babi" | "gendruwo" | "naga";
 /** area: petak yang dihantamnya tiap awal putaran. satu = 1 petak di sebelah, tiga = 3 petak berselang, garis = 2 petak lurus menyerong */

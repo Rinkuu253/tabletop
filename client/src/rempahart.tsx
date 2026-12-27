@@ -88,13 +88,13 @@ export function Tile({ x, y, good, num, id, bare = false }: { x: number; y: numb
 }
 export const Crop = ({ x, y, good }: { x: number; y: number; good: number }) => <g transform={`translate(${x - 0.31} ${y - 0.72}) scale(.0258)`}><Ink g={good} /></g>;
 /** Kampung panggung; bandar punya atap bertingkat dan bendera */
-export function Town({ x, y, seat, big = false, top = false, ghost = false, fresh = false, job }: { x: number; y: number; seat: number; big?: boolean; /** Keraton */ top?: boolean; /** Jurusan kampung di Jagat Rempah */ job?: "bengkel" | "benteng"; ghost?: boolean; fresh?: boolean }) {
+export function Town({ x, y, seat, big = false, top = false, ghost = false, fresh = false, job, famed = false }: { x: number; y: number; seat: number; big?: boolean; /** Keraton */ top?: boolean; /** Jurusan kampung di Jagat Rempah */ job?: "bengkel" | "benteng"; /** Bengkel ternama */ famed?: boolean; ghost?: boolean; fresh?: boolean }) {
   return (
     <g className={`rp-town${ghost ? " ghost" : ""}${fresh ? " fresh" : ""}`} transform={`translate(${x} ${y}) scale(.86)`} style={{ fill: `var(--s${seat})` }}>
       <g className="body">{job === "benteng" ? <>
         <path d="M-.28.3V-.36H-.2V-.26H-.08V-.36H.08V-.26H.2V-.36H.28V.3z" /><path className="door" d="M-.08.3V.08Q0-.04.08.08V.3zM-.04-.17H.04V-.05H-.04z" /><path className="mast" d="M0-.36V-.66M0-.66L.22-.59 0-.52" />
       </> : job === "bengkel" ? <>
-        <path d="M-.34.28V-.04H.34V.28z" /><path d="M-.44 0L-.2-.3H.2L.44 0z" /><path d="M.14-.24V-.52H.28V-.1z" /><path className="door" d="M-.22.22H.14L.08.14H.02V.07H.16V.01H-.14Q-.16.07-.24.08L-.1.11V.14H-.16z" /><circle className="gold" cx=".21" cy="-.62" r=".07" />
+        <path d="M-.34.28V-.04H.34V.28z" /><path d="M-.44 0L-.2-.3H.2L.44 0z" /><path d="M.14-.24V-.52H.28V-.1z" /><path className="door" d="M-.22.22H.14L.08.14H.02V.07H.16V.01H-.14Q-.16.07-.24.08L-.1.11V.14H-.16z" /><circle className="gold" cx=".21" cy="-.62" r=".07" />{famed && <path className="gold" transform="translate(-.14 -.5)" d="M0-.22.06-.07.22-.06.1.04.14.19 0 .1-.14.19-.1.04-.22-.06-.06-.07z" />}
       </> : top ? <>
         <path d="M-.56.32V.02H.56V.32z" /><path d="M-.68.05C-.46-.05-.38-.14-.34-.26H.34C.38-.14.46-.05.68.05z" /><path d="M-.3-.24V-.36H.3V-.24z" /><path d="M-.42-.34C-.24-.44-.1-.62 0-.84.1-.62.24-.44.42-.34z" className="gold" />
         <path className="door" d="M-.1.32V.1H.1V.32zM-.4.24V.12H-.26V.24zM.26.24V.12H.4V.24z" /><path className="mast" d="M0-.84V-1.04" /><circle className="gold" cy="-1.06" r=".07" />

@@ -37,7 +37,7 @@ export const drop = (item: number) => (item < ORE ? 1 : 2);
 /** Berapa putaran untuk sekian ruas */
 export const roundsFor = (length: number) => Math.max(1, Math.ceil(length / PACE));
 
-/** Pesanan berisi dua barang jadi, boleh kembar. Cukup atau tidak dari stok ini (nomor barang jadi → banyaknya) */
+/** Pesanan berisi satu atau dua barang jadi, boleh kembar. Cukup atau tidak dari stok ini (nomor barang jadi → banyaknya) */
 export const fills = (wares: number[], stock: number[]) => wares.every((w) => stock[w] >= wares.filter((x) => x === w).length);
 
 /** Menjual muatan satu per satu: tiap terjual harganya turun. `now` tidak diubah, harga sesudahnya dikembalikan */

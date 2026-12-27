@@ -637,7 +637,7 @@ export interface RempahView extends BaseView {
   /** Petak yang ditempati perompak, -1 = belum datang */
   pirate: number;
   deck: number;
-  towns: { v: number; p: string; big: boolean; /** Sudah jadi keraton */ top: boolean; /** Jurusan kampung di Jagat Rempah */ job?: Job }[];
+  towns: { v: number; p: string; big: boolean; /** Sudah jadi keraton */ top: boolean; /** Jurusan kampung di Jagat Rempah */ job?: Job; /** Bengkel ternama */ famed?: boolean }[];
   routes: { e: number; p: string }[];
   /** points tanpa kartu pusaka, kecuali permainannya sudah selesai */
   players: { id: string; goods: number; coins: number; fish: number; cards: number; guards: number; points: number; bonus: number; length: number; longest: boolean; admiral: boolean; /** Misinya, terbuka begitu tuntas atau permainan selesai */ quest: { id: QuestId; done: boolean } | null; /** Banyaknya barang yang masih harus dibuang */ owes: number; /** Gudang Rahasia sedang berlaku */ safe: boolean }[];
@@ -691,13 +691,13 @@ export interface JagatView {
   heroes: { p: string; at: number; hp: number; max: number; atk: number; move: number; level: number; xp: number; /** Pengalaman untuk level berikutnya, 0 = sudah mentok */ next: number; out: boolean; weapon: number; armor: number; potion: number }[];
   monsters: { id: number; kind: Beast; at: number; hp: number; max: number; atk: number }[];
   /** Yang terlihat semua orang */
-  kits: { p: string; metals: number[]; noble: number; wares: number[]; /** Keahlian tiap bengkel, -1 = belum ada */ skills: number[]; orders: number; hunted: number; /** Persen yang masih kena waktu dirampok, dan perlindungannya */ share: number; by: string }[];
+  kits: { p: string; metals: number[]; wares: number[]; /** Keahlian tiap bengkel, -1 = belum ada */ skills: number[]; orders: number; hunted: number; /** Persen yang masih kena waktu dirampok, dan perlindungannya */ share: number; by: string }[];
   /** Brankas bisa kubeli (bahannya belum tentu cukup) */
   vault: boolean;
   /** Gempa atau Pancaroba. swaps kosong = baru diumumkan; left = putaran sampai mulai atau sampai angkanya kembali */
   alam: { kind: Alam; area: number[]; swaps: Swap[]; left: number } | null;
   /** Logamku (besi, perunggu, perak, emas), barang jadi, gelar, dan pesanan kota */
-  metals: number[]; wares: number[]; noble: number; asks: { city: number; wares: number[] }[];
+  metals: number[]; wares: number[]; asks: { city: number; wares: number[] }[];
   /** Kota dagang, dan kota tempat bazaar berikutnya */
   cities: City[]; fairAt: number;
   /** Karavan semua pemain: titik yang masih harus dilewati (yang pertama = tempatnya sekarang) dan sisa putarannya */
@@ -705,7 +705,7 @@ export interface JagatView {
   /** Kota yang terjangkau jalurku */
   trips: { city: number; path: number[]; rounds: number; bonus: number; escort: boolean }[];
   /** Barang jadi yang bisa dibuat bengkelku sekarang, dan keahlian tiap bengkelku (-1 = belum ada) */
-  makes: number[]; skills: number[];
+  makes: number[]; skills: number[]; /** Barang jadi yang sudah dibuat tiap bengkelku, urutannya sama dengan skills */ made: number[];
   /** Putaran sampai bazaar berikutnya, 0 = sedang buka */
   bazaar: number;
   /** Tambang: sisa isi, tingkat galian, putaran sebelum runtuh (0 = buka), pemilik galian dan yang sudah bayar tingkat ini */
