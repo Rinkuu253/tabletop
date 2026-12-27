@@ -1,0 +1,92 @@
+// Dagang di Jagat Rempah: kota dagang netral, harganya, dan karavan. Dipakai server dan client,
+// supaya perkiraan hasil di layar dihitung dengan cara yang sama seperti waktu karavannya sampai.
+import { bazaarPrice, WARES } from "./jagat-data.js";
+import type { Rng } from "./game.js";
+import { GOODS, gridOf, ORE, type RempahMap } from "./rempah-map.js";
+
+/** Muatan: 5 barang lalu 4 barang jadi */
+export type Cargo = number[];
+export const KINDS = GOODS.length + WARES.length;
+export const emptyCargo = (): Cargo => Array<number>(KINDS).fill(0);
+
+export const CITY_NAMES = ["Karang", "Labuan", "Watu", "Muara"];
+/** Muatan paling banyak, ruas tiap putaran, dan ongkos jalan: 1 koin tiap sekian ruas */
+export const LOAD = 4, PACE = 3, HAUL = 2;
+/** Belanja pulang: hasil kota paling banyak sekian, harganya naik 1 tiap diborong */
+export const BACK = 3, CHEAP_MAX = 3;
+/** Harga barang di kota termurah sampai termahal, dan pengali untuk barang jadi */
+const RAW = [1, 2, 3, 4], WARE_SPREAD = [0.7, 0.9, 1.1, 1.3];
+
+export interface City {
+  c: number; name: string;
+  /** Hasil kotanya: di sini paling murah, dan bisa dibeli untuk dibawa pulang */
+  stuff: number; cheap: number;
+  /** Harga biasa, dan harga sekarang */
+  base: number[]; now: number[];
+}
+export interface Caravan {
+  p: number; city: number; cargo: Cargo;
+  /** Titik yang dilewati, dan sudah sampai titik ke berapa */
+  path: number[]; at: number;
+  /** Jagoan ikut jalan, dan uangnya dibelanjakan hasil kota */
+  escort: boolean; back: boolean;
+}
+
+export const lowest = (item: number, base: number) => (item < ORE ? 1 : Math.ceil(base / 2));
+export const drop = (item: number) => (item < ORE ? 1 : 2);
+/** Berapa putaran untuk sekian ruas */
+export const roundsFor = (length: number) => Math.max(1, Math.ceil(length / PACE));
+
+/** Pesanan berisi dua barang jadi, boleh kembar. Cukup atau tidak dari stok ini (nomor barang jadi → banyaknya) */
+export const fills = (wares: number[], stock: number[]) => wares.every((w) => stock[w] >= wares.filter((x) => x === w).length);
+
+/** Menjual muatan satu per satu: tiap terjual harganya turun. `now` tidak diubah, harga sesudahnya dikembalikan */
+export function sell(city: Pick<City, "now" | "base">, cargo: Cargo, fair: boolean) {
+  const now = [...city.now];
+  let coins = 0;
+  cargo.forEach((n, i) => {
+    for (let k = 0; k < n; k++) {
+      coins += i < ORE ? now[i] : bazaarPrice(now[i], !!WARES[i - ORE].jewel, fair);
+      now[i] = Math.max(lowest(i, city.base[i]), now[i] - drop(i));
+    }
+  });
+  return { coins, now };
+}
+
+const shuffled = (rng: Rng, xs: number[]) => { const a = [...xs]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/** Empat kota berjauhan, tersebar di pulau yang berbeda dulu. `ok` = petak yang boleh dipakai */
+export function makeCities(rng: Rng, map: RempahMap, ok: (c: number) => boolean): City[] {
+  const { cells } = gridOf(map.size), size = (k: number) => map.island.filter((x) => x === k).length;
+  const isles = [...new Set(map.island.filter((x) => x >= 0))].sort((a, b) => size(b) - size(a)), spots = map.island.flatMap((x, c) => (x >= 0 && ok(c) ? [c] : [])), at: number[] = [];
+  const inland = (c: number) => cells[c].near.filter((d) => map.island[d] >= 0).length;
+  for (let i = 0; i < CITY_NAMES.length; i++) {
+    const here = spots.filter((c) => map.island[c] === isles[i % isles.length] && !at.includes(c)), pool = here.length ? here : spots.filter((c) => !at.includes(c));
+    const gap = (c: number) => Math.min(6, ...at.map((d) => Math.hypot(cells[c].x - cells[d].x, cells[c].y - cells[d].y)));
+    // Jauh dari kota lain, dan sebisanya dikelilingi darat supaya mudah didatangi dari semua arah
+    const best = pool.map((c) => ({ c, n: gap(c) * 2 + inland(c) + rng() })).sort((a, b) => b.n - a.n)[0];
+    if (best) at.push(best.c);
+  }
+  const stuffs = shuffled(rng, GOODS.map((_, g) => g)), n = at.length;
+  // Tiap barang punya kota yang murah dan kota yang mahal
+  const table = Array.from({ length: KINDS }, (_, i) => {
+    const row = shuffled(rng, RAW.map((_, k) => k)), home = stuffs.indexOf(i);
+    if (i < ORE && home < n) { const k = row.indexOf(0); [row[k], row[home]] = [row[home], row[k]]; }
+    return row.map((k) => (i < ORE ? RAW[k] : Math.round(WARES[i - ORE].price * WARE_SPREAD[k])));
+  });
+  return at.map((c, k) => { const base = table.map((row) => row[k]); return { c, name: CITY_NAMES[k], stuff: stuffs[k], cheap: 1, base, now: [...base] }; });
+}
+
+/** Tiap putaran: harga kembali 1 ke harga biasanya, dan sesekali dua kota bertukar selera untuk satu barang */
+export function drift(rng: Rng, cities: City[]): { item: number; city: City } | null {
+  for (const x of cities) {
+    x.now = x.now.map((n, i) => n + Math.sign(x.base[i] - n));
+    x.cheap = Math.max(1, x.cheap - 1);
+  }
+  const item = Math.floor(rng() * KINDS), free = cities.filter((x) => x.stuff !== item);
+  if (free.length < 2) return null;
+  const [a, b] = shuffled(rng, free.map((_, i) => i)).map((i) => free[i]);
+  [a.base[item], b.base[item]] = [b.base[item], a.base[item]];
+  const city = a.base[item] > b.base[item] ? a : b;
+  return city.base[item] - (city === a ? b : a).base[item] > (item < ORE ? 1 : 3) ? { item, city } : null;
+}

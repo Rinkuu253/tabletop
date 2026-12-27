@@ -3,7 +3,9 @@ import { matchMaker, Server } from "@colyseus/core";
 import { Client, type Room } from "@colyseus/sdk";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { CardRoom } from "../src/CardRoom.js";
+import { DatabaseSync } from "node:sqlite";
+import { CardRoom, useDompet } from "../src/CardRoom.js";
+import { Dompet } from "../src/dompet.js";
 import { Front } from "../src/front.js";
 import { CAPITALS, CELLS, count, dist, makeMap, turned } from "../src/front-map.js";
 import type { RoomView } from "../src/protocol.js";
@@ -146,7 +148,7 @@ describe("jeda", () => {
     await a.room.leave();
   }, 30_000);
 
-  it("Auto di Jagat Rempah: giliran jalan sendiri, lalu bisa diambil alih lagi", async () => {
+  it("Auto di Jagat Rempah: tamu ditolak, yang punya akun jalan sendiri lalu bisa diambil alih lagi", async () => {
     const a = track(await client().create("kartu", { ...me, pid: "j".repeat(20), device: "j".repeat(20), game: "jagat" }));
     await until(() => a.view);
     for (let i = 0; i < 3; i++) a.room.send("addBot");
@@ -156,6 +158,12 @@ describe("jeda", () => {
     const mine = () => a.view!.seats.find((s) => s.id === a.view!.you)!;
     const towns = () => (a.view!.game as { towns: { p: string }[] }).towns.filter((t) => t.p === a.view!.you).length;
     a.room.send("ready");
+    const dompet = new Dompet(new DatabaseSync(":memory:"));
+    useDompet(dompet);
+    a.room.send("auto", true);
+    await until(() => a.oops.some((x) => x.includes("akun")));
+    expect(mine().auto).toBe(false);
+    dompet.register("j".repeat(20), "Mat_1", "segel");
     a.room.send("auto", true);
     await until(() => mine().auto);
     await until(() => towns() > 0);
@@ -163,6 +171,7 @@ describe("jeda", () => {
     await until(() => !mine().auto);
     a.room.send("quit");
     await a.room.leave();
+    useDompet(null);
   }, 40_000);
 
   it("keluar dari meja yang isinya bot membubarkannya, juga setelah refresh", async () => {

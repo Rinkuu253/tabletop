@@ -17,6 +17,11 @@ const ART: ReactNode[] = [
   <><path d="M12 2c6 0 10 4.500 10 10.500S17.500 22 12 22 2 18.500 2 12.500 6 2 12 2z" fill="#f7d584" /><ellipse cx="12" cy="13" rx="5.500" ry="6.500" fill="#6b3a1e" /><path d="M8 9c2 2 1 4 2.500 6M12.500 6.800c0 3 1.500 5 .5 8M16 9c-1 2 0 4-1.500 7" fill="none" stroke="#e2402c" strokeWidth="1.900" /></>,
   // Logam: batang tempa, beda warna (cuma di Jagat Rempah)
   ...[["#8f9aa6", "#c9d3dc", "#a9b4bf"], ["#a8602c", "#e0a06a", "#c27c43"], ["#b9c7d6", "#ffffff", "#dbe4ee"], ["#d99a0b", "#ffe57a", "#f5c22c"]].map(([dark, shine, mid]) => <><path d="M1.500 20.500L5 13h10l3.500 7.500z" fill={dark} /><path d="M5 13h10l-1 2.500H6z" fill={shine} /><path d="M8 12.500L11.500 5h8l3.500 7.500z" fill={mid} /><path d="M11.500 5h8l-1 2.500h-6z" fill={shine} /></>),
+  // Barang jadi: palu dan pahat, gong, cincin, kalung
+  <><path d="M10 9l2.500-2.500L22 17l-3 3z" fill="#a4682f" /><path d="M3 9l6-6 5 3-7.500 7.500z" fill="#a9b4bf" /><path d="M3 21l1-5 5-5 2 2-5 5z" fill="#c9d3dc" /></>,
+  <><path d="M3 22V4h18v18M3 4l-1-2M21 4l1-2" fill="none" stroke="#8a4a22" strokeWidth="2.400" /><path d="M9 4v3M15 4v3" fill="none" /><circle cx="12" cy="13.500" r="6.500" fill="#d98a3a" /><circle cx="12" cy="13.500" r="2.200" fill="#ffd9a0" /></>,
+  <><circle cx="12" cy="15" r="6" fill="none" stroke="#2a1c12" strokeWidth="4.400" /><circle cx="12" cy="15" r="6" fill="none" stroke="#dbe4ee" strokeWidth="2.200" /><path d="M8.500 4.500L10.500 2h3l2 2.500L12 9z" fill="#5fc7e8" /></>,
+  <><path d="M3 3C3 12 7 16 12 16S21 12 21 3" fill="none" stroke="#2a1c12" strokeWidth="4" /><path d="M3 3C3 12 7 16 12 16S21 12 21 3" fill="none" stroke="#f5c22c" strokeWidth="2" /><path d="M12 14l3.500 4L12 22.500 8.500 18z" fill="#e2402c" /></>,
 ];
 const Ink = ({ g }: { g: number }) => <g stroke="#2a1c12" strokeWidth="1.300" strokeLinejoin="round" strokeLinecap="round">{ART[g]}</g>;
 export const GoodIcon = ({ g, label = false }: { g: number; label?: boolean }) => <svg className="rp-good" viewBox="0 0 24 24" {...(label ? { role: "img", "aria-label": goodName(g) } : { "aria-hidden": true })}><Ink g={g} /></svg>;

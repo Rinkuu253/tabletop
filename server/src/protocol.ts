@@ -19,6 +19,7 @@ import type { Bekal } from "./bohong-cards.js";
 import type { CardId, Extra, Goods, Hap, QuestId, RempahMap, Season } from "./rempah-map.js";
 import type { Ocean } from "./rempah-laut.js";
 import type { Beast, Job } from "./jagat-data.js";
+import type { City } from "./jagat-dagang.js";
 import type { Land } from "./rempah-darat.js";
 import type { SurakartaMove } from "./surakarta-board.js";
 
@@ -689,9 +690,17 @@ export interface JagatView {
   heroes: { p: string; at: number; hp: number; max: number; atk: number; move: number; level: number; xp: number; /** Pengalaman untuk level berikutnya, 0 = sudah mentok */ next: number; out: boolean; weapon: number; armor: number; potion: number }[];
   monsters: { id: number; kind: Beast; at: number; hp: number; max: number; atk: number }[];
   /** Yang terlihat semua orang */
-  kits: { p: string; metals: number[]; noble: number; wares: number; orders: number; hunted: number }[];
-  /** Logamku (besi, perunggu, perak, emas), barang jualan, gelar, harga jual sekarang, dan pesanan */
-  metals: number[]; wares: number[]; noble: number; prices: number[]; asks: number[][];
+  kits: { p: string; metals: number[]; noble: number; wares: number[]; /** Keahlian tiap bengkel, -1 = belum ada */ skills: number[]; orders: number; hunted: number }[];
+  /** Logamku (besi, perunggu, perak, emas), barang jadi, gelar, harga jual di tempat, dan pesanan kota */
+  metals: number[]; wares: number[]; noble: number; prices: number[]; asks: { city: number; wares: number[] }[];
+  /** Kota dagang, dan kota tempat bazaar berikutnya */
+  cities: City[]; fairAt: number;
+  /** Karavan semua pemain: titik yang masih harus dilewati (yang pertama = tempatnya sekarang) dan sisa putarannya */
+  caravans: { p: string; city: number; cargo: number[]; path: number[]; rounds: number; escort: boolean; safe: boolean }[];
+  /** Kota yang terjangkau jalurku */
+  trips: { city: number; path: number[]; rounds: number; bonus: number; escort: boolean }[];
+  /** Barang jadi yang bisa dibuat bengkelku sekarang, dan keahlian tiap bengkelku (-1 = belum ada) */
+  makes: number[]; skills: number[];
   /** Putaran sampai bazaar berikutnya, 0 = sedang buka */
   bazaar: number;
   /** Tambang: sisa isi, tingkat galian, putaran sebelum runtuh (0 = buka), pemilik galian dan yang sudah bayar tingkat ini */

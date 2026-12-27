@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { GAMES } from "../src/games.js";
 import { Jagat, mineMap } from "../src/jagat.js";
 import { JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
+import { emptyCargo, LOAD, PACE, sell } from "../src/jagat-dagang.js";
 import { ORE } from "../src/rempah-map.js";
-import { decode, encode } from "../src/snapshot.js";
+import { decode, encode, stale } from "../src/snapshot.js";
 import { seeded } from "./rng.js";
 
 const who = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
@@ -143,5 +144,96 @@ describe("jagat rempah", () => {
       g.spawn("babi", []);
       expect(g.lairs).toContain(g.monsters[0].at);
     }
+  });
+
+  /** Pemain yang jalan punya jalur `n` ruas dari kampungnya ke kota 0, tanpa gangguan */
+  function linked(n = 4) {
+    const g = ready(), p = g.cur, { verts, edges } = g.grid, v = [...g.towns].find(([, t]: any) => t.p === p)![0], path = [v];
+    g.monsters = []; g.pirate = -1; g.ocean = null; g.routes.clear();
+    while (path.length <= n) {
+      const w = verts[path.at(-1)!].near.find((x: number) => !path.includes(x) && verts[x].cells.length === 3 && !g.towns.has(x))!;
+      g.routes.set(verts[w].edges.find((e: number) => [edges[e].a, edges[e].b].includes(path.at(-1))), p);
+      path.push(w);
+    }
+    // Kota pindah ke petak yang cuma disentuh ujung jalurnya
+    const c = verts[path.at(-1)!].cells.find((x: number) => !g.grid.cells[x].verts.some((y: number) => path.slice(0, -1).includes(y)))!;
+    g.cities[0].c = c;
+    return { g, p, id: g.turn, path };
+  }
+  const cargo = (...xs: [number, number][]) => { const out = emptyCargo(); for (const [i, n] of xs) out[i] = n; return out; };
+
+  it("kota dagang: empat, petaknya tidak panen, dan tiap barang punya kota murah dan mahal", () => {
+    for (let k = 0; k < 4; k++) {
+      const g = new Jagat(who(4), 40, 0, seeded(k)) as any;
+      expect(new Set(g.cities.map((x: any) => x.c)).size).toBe(4);
+      for (const x of g.cities) { expect([g.map.good[x.c], g.map.num[x.c]]).toEqual([-1, 0]); expect(x.base[x.stuff]).toBe(1); expect(g.lairs).not.toContain(x.c); }
+      for (let i = 0; i < 9; i++) { const all = g.cities.map((x: any) => x.base[i]); expect(Math.max(...all)).toBeGreaterThan(Math.min(...all)); }
+    }
+  });
+  it("karavan: jalan sendiri, terjual sesuai perkiraan, dan harganya turun", () => {
+    const { g, p, id, path } = linked(4), city = g.cities[0], load = cargo([0, 2], [ORE, 1]);
+    g.players[p].goods = [2, 0, 0, 0, 0]; g.kits[p].wares = [1, 0, 0, 0]; g.players[p].coins = 0; g.asks = [];
+    const trip = g.view(id).jagat.trips.find((x: any) => x.city === 0);
+    expect([trip.path, trip.rounds]).toEqual([path, Math.ceil(4 / PACE)]);
+    expect(() => g.act(id, { t: "kirim", city: 0, cargo: cargo([0, LOAD + 1]) })).toThrow();
+    const { coins } = sell(city, load, false), before = city.now[0];
+    g.act(id, { t: "kirim", city: 0, cargo: load });
+    expect([g.players[p].goods[0], g.kits[p].wares[0]]).toEqual([0, 0]);
+    expect(() => g.act(id, { t: "kirim", city: 0, cargo: load })).toThrow("masih di jalan");
+    g.travel([]);
+    expect(g.caravans[0].at).toBe(PACE);
+    g.travel([]);
+    expect([g.caravans.length, g.players[p].coins, g.kits[p].trips]).toEqual([0, coins + 2, 1]);
+    expect(city.now[0]).toBeLessThan(before);
+  });
+  it("pesanan kota dipenuhi karavan yang membawa dua barangnya, dan bazaar menaikkan harga perhiasan", () => {
+    const { g, p, id } = linked(2), was = g.open(p);
+    g.kits[p].wares = [2, 0, 0, 0]; g.asks = [{ city: 0, wares: [0, 0] }];
+    g.act(id, { t: "kirim", city: 0, cargo: cargo([ORE, 2]) });
+    g.travel([]);
+    expect(g.open(p) - was).toBe(2);
+    expect(sell(g.cities[0], cargo([ORE + 3, 1]), true).coins).toBe(sell(g.cities[0], cargo([ORE + 3, 1]), false).coins * 2);
+  });
+  it("karavan dicegat monster dan perompak, tapi tidak kalau dikawal", () => {
+    for (const escort of [false, true]) {
+      const { g, p, id, path } = linked(6), h = g.kits[p].hero;
+      g.players[p].goods = [4, 0, 0, 0, 0];
+      h.at = escort ? g.grid.verts[path[0]].cells.find((c: number) => g.map.island[c] >= 0) : g.cities[2].c;
+      g.act(id, { t: "kirim", city: 0, cargo: cargo([0, 4]), escort });
+      g.travel([]);
+      const x = g.caravans[0], cell = g.grid.verts[path[x.at]].cells[0];
+      g.monsters = [{ id: 1, kind: "babi", at: cell, hp: 2, max: 2, dir: 0 }];
+      g.ambush([]);
+      expect(x.cargo[0]).toBe(escort ? 4 : 2);
+    }
+  });
+  it("jalur terputus: muatannya pulang", () => {
+    const { g, p, id } = linked(6);
+    g.players[p].goods = [3, 0, 0, 0, 0];
+    g.act(id, { t: "kirim", city: 0, cargo: cargo([0, 3]) });
+    g.routes.clear(); g.travel([]);
+    expect([g.caravans.length, g.players[p].goods[0]]).toEqual([0, 3]);
+  });
+  it("bengkel: barang jadi pertama jadi keahliannya, dan tiap bengkel bekerja sekali tiap giliran", () => {
+    const g = ready(), p = g.cur, id = g.turn, t = [...g.towns.values()].find((x: any) => x.p === p) as any;
+    t.job = "bengkel"; g.kits[p].metals = [4, 4, 0, 0]; g.players[p].goods = [6, 3, 0, 0, 0];
+    g.act(id, { t: "craft", ware: 0 });
+    expect(t.skill).toBe(0);
+    expect(() => g.act(id, { t: "craft", ware: 0 })).toThrow("sudah bekerja");
+    g.busy.clear();
+    expect(() => g.act(id, { t: "craft", ware: 1 })).toThrow("ahli");
+    g.act(id, { t: "craft", ware: 0 });
+    expect(g.kits[p].wares).toEqual([2, 0, 0, 0]);
+  });
+  it("ronde dari sebelum ada kota dagang tetap bisa dilanjutkan", () => {
+    const rng = seeded(8), g = new Jagat(who(4), 40, 0, rng) as any;
+    for (let k = 0; k < 400; k++) g.bot(g.actors[0]);
+    for (const k of ["cities", "caravans", "fairAt", "busy"]) delete g[k];
+    g.asks = [[0, 3], [1, 2]]; g.wares = [5, 6, 7, 22, 30]; g.forged = 0;
+    for (const k of g.kits) { k.wares = [1, 0, 0, 2, 1]; delete k.trips; delete k.earned; }
+    for (const t of g.towns.values()) delete t.skill;
+    expect(stale(encode({ game: g, recap: null }, rng), "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
+    const back = decode<any>(encode(g, rng), rng);
+    expect([back.cities.length, back.kits[0].wares]).toEqual([4, [0, 0, 2, 1]]);
   });
 });

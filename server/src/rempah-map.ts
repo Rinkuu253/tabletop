@@ -10,7 +10,10 @@ export type Goods = number[];
 /** Logam: cuma ada di Jagat Rempah, dari petak tambangnya sendiri. Nomornya menyambung sesudah barang dagangan */
 export const METALS = ["Besi", "Perunggu", "Perak", "Emas"];
 export const ORE = GOODS.length;
-export const goodName = (g: number): string => (g >= ORE ? METALS[g - ORE] : GOODS[g]);
+/** Barang jadi buatan bengkel di Jagat Rempah; di daftar gabungan letaknya setelah logam */
+export const WARE_NAMES = ["Perkakas", "Gong", "Cincin Perak", "Kalung Emas"];
+export const WARE = ORE + METALS.length;
+export const goodName = (g: number): string => (g >= WARE ? WARE_NAMES[g - WARE] : g >= ORE ? METALS[g - ORE] : GOODS[g]);
 
 export type SizeId = "kecil" | "sedang" | "besar" | "kerajaan" | /** Cuma Jagat Rempah */ "jagat";
 export interface Size {

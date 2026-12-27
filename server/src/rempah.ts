@@ -82,7 +82,7 @@ export class Rempah implements Game {
   protected dealt: number[] = none();
   readonly players: Player[];
   /** Titik -> pemilik (nomor pemain) dan ukurannya */
-  readonly towns = new Map<number, { p: number; big: boolean; /** Sudah jadi keraton; big tetap true */ top?: boolean; /** Cuma di Jagat Rempah: jurusan yang dipilih kampung ini */ job?: Job }>();
+  readonly towns = new Map<number, { p: number; big: boolean; /** Sudah jadi keraton; big tetap true */ top?: boolean; /** Cuma di Jagat Rempah: jurusan yang dipilih kampung ini */ job?: Job; /** Keahlian bengkelnya: nomor barang jadi */ skill?: number }>();
   readonly routes = new Map<number, number>();
   /** Peristiwa putaran ini, dan yang sudah diumumkan untuk putaran depan */
   now: Hap | null = null;
@@ -1087,11 +1087,13 @@ export class Rempah implements Game {
   }
   protected lack(p: number, what: Build) { return this.cost(what).map((n, i) => Math.max(0, n - this.players[p].goods[i])); }
 
+  /** Alasan lain mendaratkan perompak di petak ini; Jagat Rempah menambah karavan lawan */
+  protected lure(_tile: number) { return 0; }
   protected pickPirate(): object {
     const score = (tile: number) => this.grid.cells[tile].verts.reduce((a, v) => {
       const t = this.towns.get(v);
       return t ? a + chance(this.map.num[tile]) * (t.big ? 2 : 1) * (this.foe(this.cur, t.p) ? 1 + this.open(t.p) / 6 : -3) : a;
-    }, this.victims(tile, this.cur).length ? 3 : 0) + this.rng();
+    }, this.victims(tile, this.cur).length ? 3 : 0) + this.lure(tile) + this.rng();
     const tiles = this.map.island.flatMap((x, i) => (x >= 0 && i !== this.pirate && !this.dim(i) && !this.guarded(i) ? [i] : []));
     const tile = tiles.map((i) => ({ i, n: score(i) })).sort((a, b) => b.n - a.n)[0].i;
     const from = this.victims(tile, this.cur).sort((a, b) => Number(!!this.players[a].fish) - Number(!!this.players[b].fish) || this.open(b) - this.open(a))[0];

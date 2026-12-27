@@ -1,6 +1,6 @@
 // Jagat Rempah: Jalur Rempah versi petualangan. Angka yang dipakai server dan client: jurusan kampung,
 // bengkel, jagoan, dan monster.
-import type { Goods, SizeId } from "./rempah-map.js";
+import { WARE_NAMES, type Goods, type SizeId } from "./rempah-map.js";
 
 /** Logam di tangan, urutannya sama dengan METALS: besi, perunggu, perak, emas */
 export type Metals = number[];
@@ -37,7 +37,7 @@ export const mineCount = (size: keyof typeof MINES) => MINES[size].reduce((a, b)
 /** Jurusan kampung. Bandar tetap bandar seperti di Jalur Rempah; dua ini pilihan lainnya */
 export type Job = "bengkel" | "benteng";
 export const JOBS: Record<Job, { name: string; cost: Goods; metal: Metals; max: number; gain: string }> = {
-  bengkel: { name: "Bengkel", cost: [2, 0, 1, 0, 0], metal: [0, 0, 0, 0], max: 2, gain: "Bikin senjata, ramuan, perhiasan, dan barang jualan" },
+  bengkel: { name: "Bengkel", cost: [2, 0, 1, 0, 0], metal: [0, 0, 0, 0], max: 2, gain: "Menempa perlengkapan jagoan, dan membuat satu jenis barang jadi untuk dijual ke kota" },
   benteng: { name: "Benteng", cost: [1, 1, 0, 0, 0], metal: [1, 1, 0, 0], max: 2, gain: "Monster tidak bisa masuk, dan yang di dekatnya dipanah" },
 };
 export const JOB_IDS = Object.keys(JOBS) as Job[];
@@ -52,24 +52,23 @@ export const GEAR: Record<Gear, { name: string; cost: Goods; metal: Metals; max:
 };
 export const GEAR_IDS = Object.keys(GEAR) as Gear[];
 
-/** Barang jualan, urutannya dipakai di mana-mana. jewel = perhiasan, harganya dobel waktu bazaar */
+/** Barang jadi, urutannya sama dengan WARE_NAMES. jewel = perhiasan, harganya dobel waktu bazaar. price = harga rata-rata di kota dagang */
 export const WARES: { name: string; cost: Goods; metal: Metals; price: number; jewel?: true }[] = [
-  { name: "Ukiran", cost: [2, 1, 0, 0, 0], metal: [0, 0, 0, 0], price: 5 },
-  { name: "Jamu", cost: [0, 1, 1, 1, 0], metal: [0, 0, 0, 0], price: 6 },
-  { name: "Minyak", cost: [0, 0, 0, 1, 2], metal: [0, 0, 0, 0], price: 7 },
-  { name: "Cincin Perak", cost: [0, 0, 0, 0, 0], metal: [0, 1, 2, 0], price: 22, jewel: true },
-  { name: "Kalung Emas", cost: [0, 0, 0, 0, 0], metal: [0, 1, 0, 2], price: 30, jewel: true },
+  { name: WARE_NAMES[0], cost: [2, 0, 0, 0, 0], metal: [1, 0, 0, 0], price: 10 },
+  { name: WARE_NAMES[1], cost: [0, 1, 0, 0, 0], metal: [0, 2, 0, 0], price: 12 },
+  { name: WARE_NAMES[2], cost: [0, 0, 0, 1, 0], metal: [0, 0, 2, 0], price: 18, jewel: true },
+  { name: WARE_NAMES[3], cost: [0, 0, 0, 0, 1], metal: [0, 0, 0, 2], price: 24, jewel: true },
 ];
 export const WARE_MAX = 3, JAGAT_PURSE = 60;
-/** Harga jual turun sekian tiap terjual, lalu naik 1 tiap putaran sampai harga biasanya */
-export const WARE_DROP = 2;
-/** Bazaar: tiap sekian putaran, selama satu putaran penuh. Perhiasan laku dua kali lipat, barang lain satu setengah */
+/** Dijual di tempat, tanpa karavan: cuma separuh harga rata-rata */
+export const localPrice = (w: number) => Math.floor(WARES[w].price / 2);
+/** Bazaar: tiap sekian putaran di satu kota, untuk karavan yang sampai di putaran itu. Perhiasan laku dua kali lipat, barang lain satu setengah */
 export const BAZAAR_EVERY = 4;
 export const bazaarPrice = (price: number, jewel: boolean, open: boolean) => (!open ? price : jewel ? price * 2 : Math.ceil(price * 1.5));
 /** Gelar bangsawan: koin ditukar poin */
 export const NOBLE_PRICE = 20, NOBLE_MAX = 3;
-/** Pesanan saudagar: dua terbuka, tiap pemain paling banyak sekian kali, sekian poin tiap pesanan */
-export const ORDERS_OPEN = 2, ORDERS_MAX = 3, ORDERS_POINTS = 2;
+/** Pesanan kota: tiga terbuka, diantar karavan, tiap pemain paling banyak sekian kali, sekian poin tiap pesanan */
+export const ORDERS_OPEN = 3, ORDERS_MAX = 3, ORDERS_POINTS = 2;
 
 export type Beast = "babi" | "gendruwo" | "naga";
 /** area: petak yang dihantamnya tiap awal putaran. satu = 1 petak di sebelah, tiga = 3 petak berselang, garis = 2 petak lurus menyerong */

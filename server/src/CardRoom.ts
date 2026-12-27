@@ -197,11 +197,13 @@ export class CardRoom extends Room {
     // Kosmetik diganti lewat halaman koleksi; meja cukup membaca ulang yang dipakai
     this.onMessage("dress", (c) => this.guard(c, (seat) => {
       this.dress(seat);
+      if (seat.auto && !this.member(seat)) seat.auto = false; // keluar dari akunnya
       this.changed();
     }));
-    // Auto (Jagat Rempah): giliran dimainkan bot selevel antara Mudah dan Sedang. Dihitung seperti giliran terlewat
+    // Auto (Jagat Rempah), cuma untuk yang sudah punya akun: giliran dimainkan bot selevel antara Mudah dan Sedang. Dihitung seperti giliran terlewat
     this.onMessage("auto", (c, on) => this.guard(c, (seat) => {
       if (this.phase !== "playing" || this.gameId !== "jagat" || seat.auto === !!on) return;
+      if (on && !this.member(seat)) throw new RuleError("Auto khusus yang punya akun. Masuk atau daftar dulu");
       seat.auto = !!on;
       this.changed();
     }));
@@ -506,6 +508,11 @@ export class CardRoom extends Room {
 
   private dress(seat: Seat) {
     try { seat.worn = seat.device && dompet ? dompet.worn(seat.device) : {}; } catch (e) { console.error("Kosmetik tidak terbaca:", e); }
+  }
+
+  /** Browser di kursi ini sedang masuk ke akun, bukan tamu */
+  private member(seat: Seat) {
+    try { return !!(seat.device && dompet?.look(seat.device).akun); } catch (e) { console.error("Akun tidak terbaca:", e); return false; }
   }
 
   private uniqueName(name: string, self?: Seat) {

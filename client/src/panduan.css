@@ -66,3 +66,4 @@
 .rg-dish .pd-face > :is(b, em) { display: none; } .rg-dish .pd-face { display: block; height: 28px; aspect-ratio: auto; }
 .rg-steps i canvas, .rg-tips i canvas { width: 38px !important; height: 38px !important; }
 .rg-goal div { min-width: 0; } .rg-goal strong { font-size: clamp(28px, 8.500vw, 38px); }
+@media (max-width: 400px) { .rg nav span { font-size: 10px; letter-spacing: -.02em; } }
