@@ -358,16 +358,20 @@ const Rempah = () => <>
   <Pulau x={186} y={186} c={YELLOW} d="#9a6a04"><path d="M-10 4V-16M0 4V-20M10 4V-16" stroke="#7a4a08" strokeWidth="5" strokeLinecap="round" /></Pulau>
 </>;
 
-/* ---------- Jagat Rempah: naga di atas pulau tambang, jagoan bertombak ---------- */
+/* ---------- Jagat Rempah: gunung tambang, bengkel, dan karavan yang berangkat ke kota dagang ---------- */
+const Batang = ({ x, y, c, d }: { x: number; y: number; c: string; d: string }) => <g transform={`translate(${x} ${y})`}><path d="M-13 7L-9-6H9L13 7z" fill={c} /><path d="M-9-6H9L6-11H-6z" fill={d} /></g>;
 const Jagat = () => <>
-  <circle cx="46" cy="50" r="30" fill="#ffd98a" /><path d="M0 120H200V200H0z" fill="#2b2350" />
-  <Mv to="translate(-6px, -8px)" o="140px 70px">
-    <path d="M118 66C96 34 112 20 128 40 130 14 156 16 152 44 172 26 192 44 168 66 186 70 184 92 160 90L146 106 120 92z" fill="#3f8f5a" />
-    <path d="M128 40L140 56M152 44L150 60M168 66L154 70" stroke="#1f5a36" strokeWidth="5" strokeLinecap="round" /><circle cx="134" cy="72" r="6" fill="#ffe14d" /><circle cx="135" cy="72" r="2.500" fill={INK} /><path d="M118 92L128 100 132 92 140 102 146 96" stroke={PAPER} strokeWidth="4" fill="none" />
+  <circle cx="148" cy="42" r="26" fill="#ffd98a" /><path d="M0 126H200V200H0z" fill="#2b2350" />
+  <path d="M-6 134L44 34 66 70 80 52 126 134z" fill="#6d6880" /><path d="M44 34L66 70 52 78 42 66 32 74 26 74z" fill="#f4efe4" /><path d="M80 52L126 134H92L72 64z" fill="#565069" />
+  <path d="M36 134V108Q54 86 72 108V134z" fill="#1f1b24" /><path d="M34 134V106Q54 82 74 106V134" stroke="#a8683c" strokeWidth="6" fill="none" />
+  <path d="M44 134L50 112M64 134L58 112M46 126H62M49 117H59" stroke="#c9a77a" strokeWidth="2.5" />
+  <Pulau x={150} y={128} c={GREEN} d="#174f2b"><path d="M-20 6V-16H20V6z" fill="#f7e3b1" /><path d="M-28-14L0-36 28-14z" fill={RED} /><path d="M12-26V-46H21V-20z" fill="#8f4c0e" /><path d="M-6 6V-7Q0-13 6-7V6z" fill="#7a2f2a" /></Pulau>
+  <path d="M168 78Q160 66 170 58T170 40" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" opacity=".55" />
+  <Mv to="translate(12px, -3px)" o="70px 170px">
+    <path d="M28 160H116L104 184H42z" fill="#a8683c" /><path d="M28 160H116L113 167H32z" fill="#7a4522" /><path d="M58 158V104" stroke="#f7e3b1" strokeWidth="4" /><path d="M62 106Q98 124 62 150z" fill={YELLOW} /><path d="M54 112Q32 128 54 148z" fill="#fff4d6" />
+    <Batang x={82} y={154} c="#ffd34d" d="#fff0a8" /><Batang x={104} y={154} c="#dfe4ee" d="#fff" />
   </Mv>
-  <Pulau x={46} y={146} c="#7d7a85" d="#45424e"><path d="M-18 8L-6-18 2-4 10-14 20 8z" fill="#4a4654" /><path d="M-5 8V0Q0-6 5 0V8z" fill="#1f1b24" /></Pulau>
-  <Pulau x={108} y={182} c={GREEN} d="#174f2b"><path d="M-12 6V-4L0-16 12-4V6z" fill={RED} stroke="#f7e3b1" strokeWidth="3" /></Pulau>
-  <Pulau x={170} y={146} c="#e0852a" d="#8f4c0e"><circle cy="-14" r="8" fill="#ffe3c2" /><path d="M-10 14Q-10-4 0-4T10 14z" fill="#2458c4" /><path d="M14 18L20-24" stroke="#f7e3b1" strokeWidth="4" /><path d="M16-26L22-36 25-23z" fill="#dfe4ee" /></Pulau>
+  <path d="M0 184Q18 176 36 184T72 184 108 184 144 184 180 184 216 184V200H0z" fill="#3d3372" />
 </>;
 
 /* ---------- Werewolf: topeng warga terlepas dari muka serigala ---------- */

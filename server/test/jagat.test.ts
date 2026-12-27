@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GAMES } from "../src/games.js";
 import { Jagat, mineMap } from "../src/jagat.js";
-import { inflationAt, FAMED_AFTER, FAMED_POINTS, ORDERS_COINS, JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
+import { DEPTHS, inflationAt, FAMED_POINTS, ORDERS_COINS, JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
 import { emptyCargo, LOAD, PACE, sell } from "../src/jagat-dagang.js";
 import { ALAM_LAST, effect, lateAt, QUAKE_PAIRS } from "../src/jagat-alam.js";
 import { chance, ORE } from "../src/rempah-map.js";
@@ -93,8 +93,8 @@ describe("jagat rempah", () => {
     expect(m.closed).toBe(g.round);
     g.players[p].coins = 20;
     g.act(id, { t: "deepen", tile: c });
-    expect([m.level, m.left, m.closed, g.players[p].coins]).toEqual([2, 4, -1, 17]);
-    m.left = 0; g.settleMines([]);
+    expect([m.level, m.left, m.closed, g.players[p].coins]).toEqual([2, 8, -1, 17]);
+    m.level = 8; m.left = 0; g.settleMines([]);
     g.round += 2; g.dawn([]);
     expect(g.mines.includes(m)).toBe(false);
     expect(g.map.good[c]).toBeLessThan(ORE);
@@ -218,26 +218,59 @@ describe("jagat rempah", () => {
     g.routes.clear(); g.travel([]);
     expect([g.caravans.length, g.players[p].goods[0]]).toEqual([0, 3]);
   });
-  it("bengkel: barang jadi pertama jadi keahliannya, dan tiap bengkel bekerja sekali tiap giliran", () => {
-    const g = ready(), p = g.cur, id = g.turn, t = [...g.towns.values()].find((x: any) => x.p === p) as any;
-    t.job = "bengkel"; g.kits[p].metals = [4, 4, 0, 0]; g.players[p].goods = [6, 3, 0, 0, 0];
-    g.act(id, { t: "craft", ware: 0 });
-    expect(t.skill).toBe(0);
-    expect(() => g.act(id, { t: "craft", ware: 0 })).toThrow("sudah bekerja");
-    g.busy.clear();
-    expect(() => g.act(id, { t: "craft", ware: 1 })).toThrow("ahli");
-    g.act(id, { t: "craft", ware: 0 });
-    expect(g.kits[p].wares).toEqual([2, 0, 0, 0]);
-  });
-  it("bengkel ternama: barang jadi keempat menambah 1 poin, dan bintangnya kelihatan", () => {
-    const g = ready(), p = g.cur, id = g.turn, [v, t] = [...g.towns].find(([, x]: any) => x.p === p) as any, was = g.open(p);
-    t.job = "bengkel"; g.kits[p].metals = [9, 0, 0, 0]; g.players[p].goods = [20, 0, 0, 0, 0];
-    for (let k = 1; k <= FAMED_AFTER; k++) {
-      g.act(id, { t: "craft", ware: 0 });
-      expect([g.open(p) - was, !!g.view(id).towns.find((x: any) => x.v === v).famed]).toEqual(k < FAMED_AFTER ? [0, false] : [FAMED_POINTS - 1, true]);
-      g.busy.clear(); g.kits[p].wares = [0, 0, 0, 0];
+  it("tambang: makin dalam makin mahal, isinya 8 turun sampai 3, dan habis setelah tingkat 8", () => {
+    const g = ready(), p = g.cur, id = g.turn, v = [...g.towns].find(([, t]: any) => t.p === p)![0], c = g.grid.verts[v].cells.find((x: number) => g.map.island[x] >= 0), m = g.fresh(c, 0);
+    g.mines = [m]; m.digs = [p]; const seen = [m.left], paid: number[] = [];
+    for (let to = 2; to <= 8; to++) {
+      m.left = 0; g.settleMines([]); g.players[p].coins = 20; g.players[p].goods = [0, 0, 3, 0, 0];
+      g.act(id, { t: "deepen", tile: c });
+      expect(m.level).toBe(to); seen.push(m.left); paid.push(20 - g.players[p].coins);
     }
-    expect(g.view(id).jagat.made).toEqual([FAMED_AFTER]);
+    expect(seen).toEqual([8, 8, 8, 6, 6, 6, 4, 4]);
+    expect(paid).toEqual([3, 3, 5, 5, 5, 8, 8]);
+    m.left = 0; g.settleMines([]);
+    expect(g.mines.includes(m)).toBe(false);
+    for (const d of DEPTHS) for (const n of d.left) { expect(n).toBeGreaterThanOrEqual(3); expect(n).toBeLessThanOrEqual(8); }
+  });
+  it("bengkel: satu tiap pemain, naik sampai level 3, dan tiap level membuka yang dijanjikan", () => {
+    const g = ready(), p = g.cur, id = g.turn, v = [...g.towns].find(([, x]: any) => x.p === p)![0], was = g.open(p), t = () => g.towns.get(v);
+    const rich = () => { g.players[p].goods = [9, 9, 9, 9, 9]; g.kits[p].metals = [9, 9, 9, 9]; g.kits[p].wares = [0, 0, 0, 0]; };
+    g.round = 1; rich();
+    g.act(id, { t: "job", job: "bengkel", v });
+    expect(() => g.act(id, { t: "craft", ware: 2 })).toThrow("level 2");
+    g.act(id, { t: "craft", ware: 0 });
+    expect(() => g.act(id, { t: "craft", ware: 0 })).toThrow("sudah bekerja");
+    g.busy = 0;
+    expect(() => g.act(id, { t: "craft", ware: 1 })).toThrow("ahli");
+    // Naik level ikut inflasi, bahan barang jadi tidak
+    g.round = 8; rich();
+    g.act(id, { t: "job", job: "bengkel", v, levy: [0, 0, 0, 0, 2, 0, 0, 0, 0] });
+    expect([t().level, g.players[p].goods, g.kits[p].metals]).toEqual([2, [8, 9, 8, 9, 7], [8, 8, 9, 9]]);
+    g.act(id, { t: "craft", ware: 3 });
+    expect([t().skill, t().jewel, g.players[p].goods[4], g.kits[p].metals[3], g.open(p) - was]).toEqual([0, 3, 6, 7, 0]);
+    g.busy = 0;
+    expect(() => g.act(id, { t: "craft", ware: 2 })).toThrow("ahli");
+    rich(); g.act(id, { t: "job", job: "bengkel", v });
+    g.act(id, { t: "craft", ware: 0 }); g.act(id, { t: "craft", ware: 3 });
+    expect(() => g.act(id, { t: "craft", ware: 0 })).toThrow("sudah bekerja");
+    expect([t().level, g.open(p) - was, !!g.view(id).towns.find((x: any) => x.v === v).famed]).toEqual([3, FAMED_POINTS - 1, true]);
+    expect(() => g.act(id, { t: "job", job: "bengkel", v })).toThrow();
+    expect(g.view(id).jagat.why.bengkel.short).toBe("Sudah level paling atas");
+  });
+  it("ronde lama dengan dua bengkel digabung jadi satu, tanpa mengurangi poin", () => {
+    const rng = seeded(8), g = new Jagat(who(4), 40, 0, rng) as any;
+    while (g.setup) g.bot(g.actors[0]);
+    const own = (p: number) => [...g.towns.values()].filter((t: any) => t.p === p) as any[];
+    Object.assign(own(0)[0], { job: "bengkel", skill: 3, made: 4 }); Object.assign(own(0)[1], { job: "bengkel", skill: 0, made: 5 });
+    Object.assign(own(1)[0], { job: "bengkel", skill: 1, made: 2 }); Object.assign(own(1)[1], { job: "bengkel" });
+    Object.assign(own(2)[0], { job: "bengkel", skill: 1, made: 1 });
+    g.busy = new Set([1]);
+    const data = encode({ game: g, recap: null }, rng), back = decode<any>(data, rng).game;
+    expect(stale(data, "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
+    expect([0, 1, 2, 3].map((p) => [back.level(p), back.skills(p), back.jobs(p).length])).toEqual([[3, [0, 3], 1], [2, [1], 1], [1, [1], 1], [0, [], 0]]);
+    // Dua bengkel ternama dulu bernilai 4: sekarang ternama 2, kampung 1, dan 1 poin simpanan
+    expect(back.open(0) - g.open(0)).toBe(2); expect(back.open(1)).toBe(g.open(1));
+    const was = back.open(0); back.mend(); expect(back.open(0)).toBe(was);
   });
   it("keraton 4 poin di sini, dan selalu ada satu pesanan yang minta 1 barang", () => {
     const g = ready(), p = g.cur, t = [...g.towns.values()].find((x: any) => x.p === p) as any, was = g.open(p);

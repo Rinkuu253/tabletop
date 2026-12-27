@@ -691,7 +691,7 @@ export interface JagatView {
   heroes: { p: string; at: number; hp: number; max: number; atk: number; move: number; level: number; xp: number; /** Pengalaman untuk level berikutnya, 0 = sudah mentok */ next: number; out: boolean; weapon: number; armor: number; potion: number }[];
   monsters: { id: number; kind: Beast; at: number; hp: number; max: number; atk: number }[];
   /** Yang terlihat semua orang */
-  kits: { p: string; metals: number[]; wares: number[]; /** Keahlian tiap bengkel, -1 = belum ada */ skills: number[]; orders: number; hunted: number; /** Persen yang masih kena waktu dirampok, dan perlindungannya */ share: number; by: string }[];
+  kits: { p: string; metals: number[]; wares: number[]; /** Level bengkel (0 = belum punya) dan barang jadi keahliannya */ level: number; skills: number[]; orders: number; hunted: number; /** Persen yang masih kena waktu dirampok, dan perlindungannya */ share: number; by: string }[];
   /** Brankas bisa kubeli (bahannya belum tentu cukup) */
   vault: boolean;
   /** Gempa atau Pancaroba. swaps kosong = baru diumumkan; left = putaran sampai mulai atau sampai angkanya kembali */
@@ -704,8 +704,8 @@ export interface JagatView {
   caravans: { p: string; city: number; cargo: number[]; path: number[]; rounds: number; escort: boolean; safe: boolean }[];
   /** Kota yang terjangkau jalurku */
   trips: { city: number; path: number[]; rounds: number; bonus: number; escort: boolean }[];
-  /** Barang jadi yang bisa dibuat bengkelku sekarang, dan keahlian tiap bengkelku (-1 = belum ada) */
-  makes: number[]; skills: number[]; /** Barang jadi yang sudah dibuat tiap bengkelku, urutannya sama dengan skills */ made: number[];
+  /** Barang jadi yang bisa dibuat bengkelku sekarang, dan yang sudah jadi keahliannya */
+  makes: number[]; skills: number[];
   /** Putaran sampai bazaar berikutnya, 0 = sedang buka */
   bazaar: number;
   /** Tambang: sisa isi, tingkat galian, putaran sebelum runtuh (0 = buka), pemilik galian dan yang sudah bayar tingkat ini */
@@ -718,8 +718,8 @@ export interface JagatView {
   digs: number[]; deeps: { c: number; level: number; coins: number; cost: number[] }[]; recruit: boolean; areas: number[]; /** Sarang monster */ lairs: number[];
   /** Jembatan berbesi, jembatan yang sedang kena badai, dan jembatanku yang bisa diperkuat sekarang */
   iron: number[]; risk: number[]; braces: number[];
-  /** Berapa kali lagi bengkelku bisa bekerja giliran ini, dan banyaknya bengkelku */
-  forge: number; workshops: number;
+  /** Berapa kali lagi bengkelku bisa bekerja giliran ini, dan levelnya (0 = belum punya) */
+  forge: number; smithy: number;
   /** Tujuan jagoan, monster yang bisa diserang, dan kampung yang bisa diberi jurusan */
   moves: number[]; targets: number[]; jobs: Record<Job, number[]>;
 }

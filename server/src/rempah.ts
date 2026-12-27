@@ -82,7 +82,7 @@ export class Rempah implements Game {
   protected dealt: number[] = none();
   readonly players: Player[];
   /** Titik -> pemilik (nomor pemain) dan ukurannya */
-  readonly towns = new Map<number, { p: number; big: boolean; /** Sudah jadi keraton; big tetap true */ top?: boolean; /** Cuma di Jagat Rempah: jurusan yang dipilih kampung ini */ job?: Job; /** Keahlian bengkelnya: nomor barang jadi */ skill?: number; /** Banyaknya barang jadi yang sudah dibuat di sini */ made?: number }>();
+  readonly towns = new Map<number, { p: number; big: boolean; /** Sudah jadi keraton; big tetap true */ top?: boolean; /** Cuma di Jagat Rempah: jurusan yang dipilih kampung ini */ job?: Job; /** Level bengkelnya */ level?: number; /** Keahlian bengkelnya: nomor barang jadi, dan perhiasannya mulai level 2 */ skill?: number; jewel?: number; /** Banyaknya barang jadi yang sudah dibuat di sini */ made?: number }>();
   readonly routes = new Map<number, number>();
   /** Peristiwa putaran ini, dan yang sudah diumumkan untuk putaran depan */
   now: Hap | null = null;
@@ -1083,7 +1083,7 @@ export class Rempah implements Game {
     return best ? best.e : far < 5 ? this.headFor(p, st, 14) : null;
   }
   /** Cuma di Jagat Rempah: bengkel yang sudah membuat sekian barang jadi */
-  protected famed(_made?: number) { return false; }
+  protected famed(_town: { level?: number }) { return false; }
   /** Yang ingin dibangun, yang terpenting duluan */
   protected wishes(p: number): Build[] {
     const out: Build[] = [];
@@ -1367,7 +1367,7 @@ export class Rempah implements Game {
       fair: this.fair ? { hot: this.fair.hot, left: Math.max(1, FEVER_EVERY - (this.round - this.fair.since)), sold: this.fair.sold } : null,
       poll: this.poll, bid: this.bid ? { p: this.players[this.bid.p].id, n: this.bid.n } : null,
       ocean: this.ocean ? { ...this.ocean, hit: main && this.canHit(p) } : null,
-      towns: [...this.towns].map(([v, t]) => ({ v, p: this.players[t.p].id, big: t.big, top: !!t.top, ...(t.job ? { job: t.job } : {}), ...(this.famed(t.made) ? { famed: true } : {}) })),
+      towns: [...this.towns].map(([v, t]) => ({ v, p: this.players[t.p].id, big: t.big, top: !!t.top, ...(t.job ? { job: t.job } : {}), ...(this.famed(t) ? { famed: true } : {}) })),
       routes: [...this.routes].map(([e, q]) => ({ e, p: this.players[q].id })),
       players: this.players.map((x, i) => ({
         id: x.id, goods: total(x.goods), coins: x.coins, fish: x.fish ?? 0, cards: x.cards.length, guards: x.guards, points: this.winner ? this.points(i) : this.open(i), bonus: x.bonus,

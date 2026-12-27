@@ -64,7 +64,7 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
   { id: "capsa", name: "Capsa", about: "Capsa banting, 3 wajik jalan duluan." },
   { id: "blackjack", name: "Blackjack", about: "Lawan bandar. 8 tangan, chip terbanyak menang." },
   { id: "juragan", name: "Monopoly", about: "Beli petak, tagih sewa, jadi yang paling kaya." },
-  { id: "jagat", name: "Jagat Rempah", about: "Jalur Rempah versi petualangan: tambang logam, bengkel, karavan ke kota dagang, dan gempa di babak akhir." },
+  { id: "jagat", name: "Jagat Rempah", about: "Versi luas Jalur Rempah: gali tambang, naikkan bengkel, kirim karavan ke kota dagang, dan bangun keraton." },
   { id: "rempah", name: "Jalur Rempah", about: "Panen, barter, dan bangun kampung. Petanya diacak tiap ronde, dari pulau kecil sampai kerajaan." },
   { id: "mahjong", name: "Mahjong", about: "Kursi kosong diisi bot. Aturan sederhana." },
   { id: "gaple", name: "Gaple", about: "Domino, 7 batu, yang tidak punya otomatis lewat." },
@@ -280,7 +280,7 @@ function JagatPicker({ view, disabled }: { view: RoomView; disabled: boolean }) 
   const { size, goal } = readJagat(view.mode);
   return <>
     <p className="muted">Peta {SIZES[size].name}: {SIZES[size].about} {mineCount(size)} petaknya tambang.</p>
-    <Choice legend="Target" name="jagat-goal" options={[...JAGAT_GOALS[size]].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: n === JAGAT_GOALS[size][0] ? "Target yang pas untuk ukuran ini." : n < JAGAT_GOALS[size][0] ? "Lebih singkat." : "Lebih lama, sempat menempa dan berburu sampai puas." }))} value={`${goal}`} disabled={disabled} onPick={(x) => setMode(jagatMode(size, Number(x)))} />
+    <Choice legend="Target" name="jagat-goal" options={[...JAGAT_GOALS[size]].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: n === JAGAT_GOALS[size][0] ? "Target yang pas untuk ukuran ini." : n < JAGAT_GOALS[size][0] ? "Lebih singkat." : "Lebih lama, sempat menggali tambang dan menaikkan bengkel sampai puas." }))} value={`${goal}`} disabled={disabled} onPick={(x) => setMode(jagatMode(size, Number(x)))} />
   </>;
 }
 

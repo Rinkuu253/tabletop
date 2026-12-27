@@ -1,7 +1,7 @@
 // Jagat Rempah: Jalur Rempah ditambah jurusan kampung (tambang, bengkel, benteng), satu jagoan tiap pemain,
 // dan monster. Dagang, jalur, perompak, dan panennya tetap dari Rempah.
 import { need, RuleError, say, type Rng } from "./game.js";
-import { affords, autoLevy, inflationAt, INFLATION, nextInflation, BRACE, LAIRS, CLOSED_ROUNDS, DEEPEN, DEPOSIT, DIG, METAL_RATE, METAL_VALUE, MINE_NUMBERS, ORE_PRICE, RECRUIT, WAKE, BREAK_IRON, BREAK_PLAIN, BAZAAR_EVERY, BEASTS, BRUTE_ROUND, CASH, DRAGON_PER, DRAGON_ROUND, EMAS, fameOf, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, JAGAT_KERATON, JAGAT_PURSE, JOB_IDS, JOBS, LEVELS_XP, levelOf, METAL_MAX, MONSTERS, MINES, FAMED_AFTER, FAMED_POINTS, ORDERS_COINS, ORDERS_MAX, ORDERS_OPEN, ORDERS_POINTS, PERAK, SPAWN_EVERY, SPAWN_FIRST, HEIRLOOMS, lostOf, SHIELDS, VAULT, WARE_MAX, WARES, type Beast, type Gear, type Job, type JagatSize, type Metals } from "./jagat-data.js";
+import { affords, autoLevy, inflationAt, INFLATION, nextInflation, BRACE, LAIRS, CLOSED_ROUNDS, DEEPEST, depthAt, DIG, jobPrice, SMITHY, METAL_RATE, METAL_VALUE, MINE_NUMBERS, ORE_PRICE, RECRUIT, WAKE, BREAK_IRON, BREAK_PLAIN, BAZAAR_EVERY, BEASTS, BRUTE_ROUND, CASH, DRAGON_PER, DRAGON_ROUND, EMAS, fameOf, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, JAGAT_KERATON, JAGAT_PURSE, JOB_IDS, JOBS, LEVELS_XP, levelOf, METAL_MAX, MONSTERS, MINES, FAMED_POINTS, ORDERS_COINS, ORDERS_MAX, ORDERS_OPEN, ORDERS_POINTS, PERAK, SPAWN_EVERY, SPAWN_FIRST, HEIRLOOMS, lostOf, SHIELDS, VAULT, WARE_MAX, WARES, type Beast, type Gear, type Job, type JagatSize, type Metals } from "./jagat-data.js";
 import { BACK, CHEAP_MAX, drift, emptyCargo, fills, HAUL, KINDS, LOAD, makeCities, PACE, roundsFor, sell, type Caravan, type Cargo, type City } from "./jagat-dagang.js";
 import { lateAt, ALAM_GAP, ALAM_LAST, effect, PANCAROBA_ODDS, QUAKE_PAIRS, QUAKE_REACH, quakeSwaps, seasonSwaps, type Alam, type Shift } from "./jagat-alam.js";
 import type { GameEvent, JagatView, RempahView } from "./protocol.js";
@@ -64,8 +64,8 @@ export class Jagat extends Rempah {
   /** Jembatan yang sudah diperkuat besi */
   protected iron = new Set<number>();
   private fought = false;
-  /** Bengkel yang sudah bekerja giliran ini */
-  private busy = new Set<number>();
+  /** Berapa kali bengkelnya sudah bekerja giliran ini */
+  private busy = 0;
   protected mines: Mine[];
   protected lairs: number[];
   /** Tambang runtuh yang menunggu muncul lagi di tempat lain */
@@ -98,10 +98,12 @@ export class Jagat extends Rempah {
     for (const k of this.kits as (Kit & { noble?: number })[]) { k.vault ??= false; if (k.noble !== undefined) { k.trophy += k.noble; delete k.noble; } }
     this.late ??= false; this.inflates ??= false; this.levy ??= null;
     if (!this.wild) this.tame();
+    if (typeof this.busy !== "number") this.busy = 0;
+    this.merge();
     // Ronde yang mulai sebelum ada pesanan kecil: yang pertama dikurangi jadi 1 barang
     if (this.cities && this.asks.length && !this.asks.some((a) => a.wares.length === 1)) this.asks[0].wares.length = 1;
     if (this.cities) return;
-    this.caravans = []; this.fairAt = 0; this.busy = new Set();
+    this.caravans = []; this.fairAt = 0;
     for (const [p, k] of this.kits.entries()) {
       const [a = 0, b = 0, c = 0, ring = 0, gold = 0] = k.wares;
       this.players[p].coins = Math.min(this.purse, this.players[p].coins + (a + b + c) * 5);
@@ -120,6 +122,21 @@ export class Jagat extends Rempah {
     if (this.ocean) this.ocean.kraken = null;
     for (const k of this.kits) if (k.hero) { k.trophy += fameOf(k.hero.xp); k.hero = null; }
     for (const x of this.caravans ?? []) x.escort = false;
+  }
+  /** Ronde dari sebelum bengkel punya level: bengkelnya digabung jadi satu, yang lain kembali jadi kampung biasa. Poinnya tidak berkurang */
+  private merge() {
+    this.players.forEach((_, p) => {
+      const shops = [...this.towns.values()].filter((t) => t.p === p && t.job === "bengkel"), was = (t: { made?: number }) => (t.made ?? 0) >= 4;
+      if (!shops.length || shops.every((t) => t.level)) return;
+      const [best, ...rest] = shops.sort((a, b) => Number(was(b)) - Number(was(a)) || (b.made ?? 0) - (a.made ?? 0)), known = shops.flatMap((t) => (t.skill === undefined ? [] : [t.skill]));
+      const plain = known.find((w) => !WARES[w].jewel), jewel = known.find((w) => WARES[w].jewel);
+      best.level = shops.some(was) ? 3 : rest.length || jewel !== undefined ? 2 : 1;
+      delete best.skill; delete best.jewel;
+      if (plain !== undefined) best.skill = plain;
+      if (jewel !== undefined) best.jewel = jewel;
+      this.kits[p].trophy += Math.max(0, shops.filter(was).length - 1);
+      for (const t of rest) { delete t.job; delete t.skill; delete t.made; }
+    });
   }
   private found() {
     const { cells } = this.grid, clear = (c: number) => this.map.good[c] >= 0 && this.map.good[c] < ORE && c !== this.pirate && !this.lairs.includes(c) && !this.monsters.some((m) => m.at === c);
@@ -151,7 +168,7 @@ export class Jagat extends Rempah {
   }
 
   private survey(): Mine[] { return this.map.good.flatMap((g, c) => (g >= ORE ? [this.fresh(c, g - ORE)] : [])); }
-  private fresh(c: number, metal: number): Mine { return { c, metal, left: DEPOSIT[metal], level: 1, digs: [], paid: [], closed: -1, warned: false }; }
+  private fresh(c: number, metal: number): Mine { return { c, metal, left: depthAt(1).left[metal], level: 1, digs: [], paid: [], closed: -1, warned: false }; }
 
   // ---------- bangunan ----------
 
@@ -159,7 +176,19 @@ export class Jagat extends Rempah {
   protected count(p: number, big: boolean) { let n = 0; for (const t of this.towns.values()) if (t.p === p && t.big === big && !t.job) n++; return n; }
   protected bigSpots(p: number) { return super.bigSpots(p).filter((v) => !this.towns.get(v)!.job); }
   private jobSpots(p: number, job: Job) {
+    // Bengkel yang sudah ada naik level di tempatnya
+    if (job === "bengkel" && this.level(p)) return this.level(p) < SMITHY.length ? this.jobs(p, job) : [];
     return this.jobs(p, job).length >= JOBS[job].max ? [] : [...this.towns].flatMap(([v, t]) => (t.p === p && !t.big && !t.job ? [v] : []));
+  }
+  private shop(p: number) { return [...this.towns.values()].find((t) => t.p === p && t.job === "bengkel"); }
+  /** Level bengkel p, 0 = belum punya */
+  private level(p: number) { return this.shop(p)?.level ?? 0; }
+  /** Barang jadi yang sudah jadi keahlian bengkel p */
+  private skills(p: number) { const t = this.shop(p); return [t?.skill, t?.jewel].filter((w): w is number => w !== undefined); }
+  /** Bengkel p bisa membuat barang jadi itu: keahliannya, atau tempat keahliannya masih kosong */
+  private makes(p: number, w: number) {
+    const t = this.shop(p);
+    return !!t && (WARES[w].jewel ? this.level(p) > 1 && (t.jewel ?? w) === w : (t.skill ?? w) === w);
   }
   protected palaceSpots(p: number) {
     const mine = [...this.towns].filter(([, t]) => t.p === p);
@@ -208,7 +237,7 @@ export class Jagat extends Rempah {
     for (const m of [...this.mines]) {
       if (m.closed >= 0) continue;
       if (!m.left) {
-        if (m.level >= 3) this.collapse(m, ev);
+        if (m.level >= DEEPEST) this.collapse(m, ev);
         else { m.closed = this.round; ev.push(say(`Tambang ${this.label(m)} habis. Pemilik galian bisa menggali lebih dalam selama ${CLOSED_ROUNDS} putaran`)); }
       } else if (m.left === 1 && !m.warned) { m.warned = true; ev.push(say(`Tambang ${this.label(m)} tinggal 1 lagi`)); }
     }
@@ -244,8 +273,10 @@ export class Jagat extends Rempah {
   private deepSpots(p: number) {
     return this.mines.flatMap((m) => {
       if (!m.digs.includes(p)) return [];
-      const to = m.closed >= 0 && m.level < 3 ? m.level + 1 : m.closed < 0 && m.level >= 2 && !m.paid.includes(p) ? m.level : 0;
-      return to ? [{ m, to, ...DEEPEN[to - 2] }] : [];
+      const to = m.closed >= 0 && m.level < DEEPEST ? m.level + 1 : m.closed < 0 && m.level >= 2 && !m.paid.includes(p) ? m.level : 0;
+      if (!to) return [];
+      const { coins, cost } = depthAt(to);
+      return [{ m, to, coins, cost }];
     });
   }
   private stocked(p: number, metal: Metals) { return metal.every((n, i) => this.kits[p].metals[i] >= n); }
@@ -277,8 +308,8 @@ export class Jagat extends Rempah {
   }
   protected get heirlooms() { return HEIRLOOMS; }
   protected get palaceWorth() { return JAGAT_KERATON.points; }
-  protected famed(made = 0) { return made >= FAMED_AFTER; }
-  private fame(p: number) { let n = 0; for (const t of this.towns.values()) if (t.p === p && this.famed(t.made)) n += FAMED_POINTS - 1; return n; }
+  protected famed(t: { level?: number }) { return (t.level ?? 0) >= SMITHY.length; }
+  private fame(p: number) { let n = 0; for (const t of this.towns.values()) if (t.p === p && this.famed(t)) n += FAMED_POINTS - 1; return n; }
   open(p: number) {
     const k = this.kits?.[p];
     return super.open(p) + (k ? k.orders * ORDERS_POINTS + this.fame(p) + k.trophy + (k.hero ? fameOf(k.hero.xp) : 0) : 0);
@@ -651,7 +682,7 @@ export class Jagat extends Rempah {
     // Benteng memanah yang ada di sebelahnya, di akhir giliran pemiliknya
     for (const m of [...this.monsters]) if (this.jobs(p, "benteng").some((v) => this.grid.verts[v].cells.some((c) => this.near(c, m.at)))) { ev.push(say(`Benteng {p} memanah ${BEASTS[m.kind].name}`, this.players[p].id)); this.hurt(m, 1, p, ev); }
     const h = this.kits[p].hero;
-    this.walked = false; this.fought = false; this.busy.clear();
+    this.walked = false; this.fought = false; this.busy = 0;
     const out = super.endTurn(ev), next = this.kits[this.cur].hero;
     // Cuma pulih di rumah sendiri, 1 tiap giliran; di luar itu butuh ramuan
     if (next && !next.out && this.home(this.cur).includes(next.at)) next.hp = Math.min(this.maxHp(next), next.hp + 1);
@@ -687,7 +718,8 @@ export class Jagat extends Rempah {
       return more > 0 ? plain(`Kurang ${more} barang tambahan`, `Harga bangunan sedang naik: butuh ${add} barang tambahan apa saja, kamu kurang ${more}`) : null;
     };
     const near = this.mines.filter((m) => m.closed < 0 && this.lives(p, m.c));
-    const job = (id: Job) => { const { name, max, cost, metal } = JOBS[id];
+    const job = (id: Job) => { const { name, max } = JOBS[id], level = id === "bengkel" ? this.level(p) : 0, { cost, metal } = jobPrice(id, level);
+      if (level) return level < SMITHY.length ? lack(cost, metal) : plain("Sudah level paling atas", `Bengkelmu sudah level ${level}, paling atas`);
       return this.jobs(p, id).length >= max ? plain(`Sudah mentok ${max}`, `${name} paling banyak ${max} tiap pemain`)
         : !this.jobSpots(p, id).length ? plain("Tidak ada kampung biasa", `${name} dibangun di atas kampung biasa. Bangun kampung baru dulu`) : lack(cost, metal); };
     return {
@@ -710,11 +742,9 @@ export class Jagat extends Rempah {
     need(Array.isArray(pick) && pick.length === left.length && pick.every((n, i) => Number.isInteger(n) && n >= 0 && n <= left[i]) && pick.reduce((a, n) => a + n, 0) === add, `Pilih tepat ${add} barang tambahan dari yang tersisa`);
     return pick as number[];
   }
-  private get workshops() { return this.jobs(this.cur, "bengkel").length; }
-  private idle(p: number) { return this.jobs(p, "bengkel").filter((v) => !this.busy.has(v)); }
-  private canForge() { return this.idle(this.cur).length > 0; }
-  /** Bengkel yang bisa membuat barang ini sekarang: yang memang ahlinya, atau yang belum punya keahlian */
-  private makerOf(p: number, w: number) { const free = this.idle(p), skill = (v: number) => this.towns.get(v)!.skill; return free.find((v) => skill(v) === w) ?? free.find((v) => skill(v) === undefined); }
+  /** Berapa kali lagi bengkel p bisa bekerja giliran ini */
+  private idle(p: number) { const n = this.level(p); return Math.max(0, (n >= SMITHY.length ? 2 : Math.min(n, 1)) - this.busy); }
+  private canForge() { return this.idle(this.cur) > 0; }
 
   protected play(id: string, m: any): GameEvent[] {
     if (m?.t === "offer" && Array.isArray(m.give) && Array.isArray(m.get) && [...m.give.slice(ORE), ...m.get.slice(ORE)].every((n) => n === 0)) m = { ...m, give: m.give.slice(0, ORE), get: m.get.slice(0, ORE) };
@@ -738,10 +768,11 @@ export class Jagat extends Rempah {
     switch (t) {
       case "job": {
         need(JOB_IDS.includes(m.job) && this.jobSpots(p, m.job as Job).includes(m.v), "Pilih kampungmu yang belum punya jurusan");
-        const job = JOBS[m.job as Job];
-        this.charge(p, job.cost, job.metal, job.name, this.surcharge);
-        this.towns.set(m.v, { p, big: false, job: m.job });
-        ev.push(say(`{p} membangun ${job.name.toLowerCase()}`, id));
+        const job = m.job as Job, name = JOBS[job].name.toLowerCase(), from = this.level(p), price = jobPrice(job, from), up = job === "bengkel" && from > 0;
+        this.charge(p, price.cost, price.metal, up ? `Bengkel level ${from + 1}` : name, this.surcharge);
+        if (up) this.shop(p)!.level = from + 1;
+        else this.towns.set(m.v, { p, big: false, job, ...(job === "bengkel" ? { level: 1 } : {}) });
+        ev.push(say(up ? `{p} menaikkan bengkelnya ke level ${from + 1}${from + 1 === SMITHY.length ? `, sekarang ternama dan bernilai ${FAMED_POINTS} poin` : ""}` : `{p} membangun ${name}`, id));
         break;
       }
       case "dig": {
@@ -760,8 +791,8 @@ export class Jagat extends Rempah {
         me.coins -= spot.coins;
         const mine = spot.m;
         if (mine.closed >= 0) {
-          Object.assign(mine, { level: spot.to, left: Math.ceil(DEPOSIT[mine.metal] / 2), closed: -1, paid: [p], warned: false });
-          ev.push(say(`{p} menggali lebih dalam, tambang ${this.label(mine)} buka lagi`, id));
+          Object.assign(mine, { level: spot.to, left: depthAt(spot.to).left[mine.metal], closed: -1, paid: [p], warned: false });
+          ev.push(say(`{p} menggali ke tingkat ${spot.to}, tambang ${this.label(mine)} buka lagi`, id));
           if (spot.to === 3 && this.rng() < WAKE) this.spawn("gendruwo", ev, mine.c);
         } else { mine.paid.push(p); ev.push(say(`{p} ikut menggali ${this.label(mine)} yang dalam`, id)); }
         break;
@@ -797,15 +828,13 @@ export class Jagat extends Rempah {
         break;
       case "forge": {
         need(GEAR_IDS.includes(m.gear), "Pilih yang mau dibikin");
-        need(this.canForge(), this.workshops ? "Bengkelmu sudah bekerja giliran ini" : "Kamu belum punya bengkel");
+        need(this.canForge(), this.level(p) ? "Bengkelmu sudah bekerja giliran ini" : "Kamu belum punya bengkel");
         need(!h.out, "Jagoanmu sudah gugur");
         const g = GEAR[m.gear as Gear], key = m.gear === "tombak" ? "weapon" : m.gear === "zirah" ? "armor" : "potion";
         need(h[key] < g.max, `${g.name} sudah mentok`);
         this.charge(p, g.cost, g.metal, g.name);
         h[key]++;
-        // Dipakai bengkel yang toh tidak bisa membuat apa-apa dulu
-        const makes = (v: number) => { const w = WARES[this.towns.get(v)!.skill ?? -1]; return Number(!!w && this.pays(p, w.cost, w.metal)); };
-        this.busy.add(this.idle(p).sort((a, b) => makes(a) - makes(b))[0]);
+        this.busy++;
         if (key === "armor") h.hp += 2;
         ev.push(say(`{p} menempa ${g.name.toLowerCase()}`, id));
         break;
@@ -813,16 +842,15 @@ export class Jagat extends Rempah {
       case "craft": {
         const w = WARES[m.ware];
         need(w, "Pilih barang jualannya");
-        need(this.canForge(), this.workshops ? "Bengkelmu sudah bekerja giliran ini" : "Kamu belum punya bengkel");
-        const at = this.makerOf(p, m.ware);
-        need(at !== undefined, `Bengkelmu ahli barang lain, jadi tidak bisa membuat ${w.name.toLowerCase()}`);
+        need(this.canForge(), this.level(p) ? "Bengkelmu sudah bekerja giliran ini" : "Kamu belum punya bengkel");
+        need(!w.jewel || this.level(p) > 1, "Perhiasan butuh bengkel level 2");
+        need(this.makes(p, m.ware), `Bengkelmu ahli barang lain, jadi tidak bisa membuat ${w.name.toLowerCase()}`);
         need(k.wares[m.ware] < WARE_MAX, `Gudang ${w.name.toLowerCase()} penuh`);
         this.charge(p, w.cost, w.metal, w.name);
-        k.wares[m.ware]++; this.busy.add(at);
-        const shop = this.towns.get(at)!, first = shop.skill === undefined;
-        shop.skill = m.ware; shop.made = (shop.made ?? 0) + 1;
+        const shop = this.shop(p)!, slot = w.jewel ? "jewel" : "skill", first = shop[slot] === undefined;
+        k.wares[m.ware]++; this.busy++;
+        shop[slot] = m.ware; shop.made = (shop.made ?? 0) + 1;
         ev.push(say(`{p} membuat ${w.name.toLowerCase()}${first ? ", dan itu jadi keahlian bengkelnya" : ""}`, id));
-        if (shop.made === FAMED_AFTER) ev.push(say(`Bengkel {p} jadi ternama, sekarang ${FAMED_POINTS} poin`, id));
         break;
       }
       case "kirim": {
@@ -940,11 +968,11 @@ export class Jagat extends Rempah {
       const short = total(this.cost(near)) + (near === "keraton" ? 2 : 0) + add - total(wrap(this.stash(p))), g = GOODS.map((_, i) => i).filter((i) => this.canBuy(p, i)).sort((a, b) => this.price(a) - this.price(b))[0];
       if (g !== undefined && me.coins >= short * this.price(g)) return { t: "coin", get: g };
     }
-    const smith = this.jobs(p, "bengkel").length > 0, wanted = k.orders < ORDERS_MAX ? this.asks.flatMap((a) => a.wares) : [];
+    const level = this.level(p), smith = level > 0, wanted = k.orders < ORDERS_MAX ? this.asks.flatMap((a) => a.wares) : [];
     const load = this.loadUp(p, keep, rich, wish ? add : 0);
     if (load) return load;
     // Perak dan emas: diuangkan kalau tidak ada bengkel atau sudah menumpuk. Satu emas disimpan untuk keraton
-    const coin = [0, 1, PERAK, EMAS].find((m) => k.metals[m] > (m < PERAK ? 4 + Math.min(add, 3) : smith ? 2 : m === EMAS && this.count(p, true) ? 1 : 0));
+    const coin = [0, 1, PERAK, EMAS].find((m) => k.metals[m] > (m < PERAK ? 4 + Math.min(add, 3) : smith ? (m === PERAK && level === 2 ? 4 : 2) : m === EMAS && this.count(p, true) ? 1 : 0));
     if (coin !== undefined && me.coins + CASH[coin] <= this.purse) return { t: "cash", metal: coin };
     if (this.canForge()) {
       for (const g of (!h || h.out ? [] : ["tombak", "zirah", "ramuan"]) as Gear[]) {
@@ -952,8 +980,9 @@ export class Jagat extends Rempah {
         if (h![key] < (g === "ramuan" ? 1 : GEAR[g].max) && this.pays(p, GEAR[g].cost, GEAR[g].metal) && (spare(GEAR[g].cost) || rich || (g === "tombak" && !nowBuild))) return { t: "forge", gear: g };
       }
       // Yang diminta kota dulu, lalu yang paling mahal
-      const skills = this.jobs(p, "bengkel").map((v) => this.towns.get(v)!.skill), at = (i: number) => this.makerOf(p, i);
-      const can = (i: number) => k.wares[i] < 2 && at(i) !== undefined && (this.towns.get(at(i)!)!.skill === i || !skills.includes(i)) && this.pays(p, WARES[i].cost, WARES[i].metal) && (spare(WARES[i].cost) || rich || !nowBuild);
+      // Perak disisakan untuk level 3, kecuali cincinnya sedang diminta
+      const save = (i: number) => i === 2 && level === 2 && !wanted.includes(i) && k.metals[PERAK] < WARES[i].metal[PERAK] + SMITHY[2].metal[PERAK];
+      const can = (i: number) => k.wares[i] < 2 && this.makes(p, i) && !save(i) && this.pays(p, WARES[i].cost, WARES[i].metal) && (spare(WARES[i].cost) || rich || !nowBuild);
       const make = [3, 2, 1, 0].filter(can).sort((a, b) => Number(wanted.includes(b)) - Number(wanted.includes(a)))[0];
       if (make !== undefined) return { t: "craft", ware: make };
     }
@@ -961,16 +990,17 @@ export class Jagat extends Rempah {
     if (!nowBuild && !open && (smith || rich)) { const e = this.toward(p); if (e !== undefined && covers(me.goods, this.toll(e))) return { t: "route", e }; }
     // Pesanan yang bisa dipenuhi, tapi jalurnya belum sampai: sambungkan kalau tinggal sedikit
     if (!nowBuild && k.orders < ORDERS_MAX) {
-      const skills = this.jobs(p, "bengkel").map((v) => this.towns.get(v)!.skill), reached = this.trips(p).map((t) => t.city);
+      const skills = this.skills(p), reached = this.trips(p).map((t) => t.city);
       const far = this.asks.filter((a) => !reached.includes(a.city) && (fills(a.wares, k.wares) || a.wares.every((w) => skills.includes(w)))).map((a) => a.city), e = far.length ? this.toward(p, far, 4) : undefined;
       if (e !== undefined && covers(me.goods, this.toll(e))) return { t: "route", e };
     }
     if (!nowBuild) {
       // Jurusan: bengkel dulu, lalu benteng. Jangan habiskan semua kampung kalau belum ada bandar
       const free = this.count(p, false) > 1 || this.count(p, true) > 0 || !this.townSpots(p).length;
-      for (const job of (!smith ? ["bengkel"] : this.jobs(p, "bengkel").every((v) => this.towns.get(v)!.skill !== undefined) ? ["bengkel", "benteng"] : ["benteng"]) as Job[]) {
+      for (const job of (level < SMITHY.length ? smith ? ["bengkel", "benteng"] : ["bengkel"] : ["benteng"]) as Job[]) {
         const spots = this.jobSpots(p, job).sort((a, b) => this.yieldAt(a) - this.yieldAt(b));
-        if (free && spots.length && this.canPay(p, JOBS[job].cost, JOBS[job].metal)) return { t: "job", job, v: spots[0] };
+        const price = jobPrice(job, level);
+        if ((free || (smith && job === "bengkel")) && spots.length && this.canPay(p, price.cost, price.metal)) return { t: "job", job, v: spots[0] };
       }
       // Besi atau perunggu kurang dan barang menumpuk: tukar di pasar
       const short = [0, 1].find((m) => !k.metals[m]), from = me.goods.findIndex((n, i) => n - keep[i] >= this.rate(p, i) * ORE_PRICE);
@@ -985,7 +1015,7 @@ export class Jagat extends Rempah {
     // Sebagian disimpan untuk tambahan inflasi, kecuali tangannya sudah kepenuhan
     const room = rich ? LOAD : full - total(keep) - Math.max(0, add - k.metals[0] - k.metals[1]);
     let best: { n: number; move: object } | null = null;
-    const trips = this.trips(p), skills = this.jobs(p, "bengkel").map((v) => this.towns.get(v)!.skill);
+    const trips = this.trips(p), skills = this.skills(p);
     // Barang yang tinggal ditambah satu untuk memenuhi pesanan disimpan dulu
     const hold = k.orders < ORDERS_MAX ? this.asks.filter((a) => !fills(a.wares, k.wares) && a.wares.every((w) => skills.includes(w)) && trips.some((t) => t.city === a.city)).flatMap((a) => a.wares) : [];
     if (!total(wrap(k.wares)) && full < 5) return null;
@@ -1050,19 +1080,19 @@ export class Jagat extends Rempah {
     const jagat: JagatView = {
       heroes: this.kits.flatMap((k, i) => (k.hero ? [{ p: this.players[i].id, at: k.hero.at, hp: k.hero.hp, max: this.maxHp(k.hero), atk: this.power(k.hero), move: this.stride(k.hero), level: levelOf(k.hero.xp), xp: k.hero.xp, next: LEVELS_XP[levelOf(k.hero.xp) - 1] ?? 0, out: k.hero.out, weapon: k.hero.weapon, armor: k.hero.armor, potion: k.hero.potion }] : [])),
       monsters: this.monsters.map((m) => ({ ...m, atk: BEASTS[m.kind].atk })),
-      kits: this.kits.map((k, i) => ({ p: this.players[i].id, metals: [...k.metals], wares: [...k.wares], skills: this.jobs(i, "bengkel").map((v) => this.towns.get(v)!.skill ?? -1), orders: k.orders, hunted: k.hunted, share: this.shield(i).share, by: this.shield(i).name })),
+      kits: this.kits.map((k, i) => ({ p: this.players[i].id, metals: [...k.metals], wares: [...k.wares], level: this.level(i), skills: this.skills(i), orders: k.orders, hunted: k.hunted, share: this.shield(i).share, by: this.shield(i).name })),
       metals: [...(this.kits[p]?.metals ?? METALS.map(() => 0))], wares: [...(this.kits[p]?.wares ?? WARES.map(() => 0))], asks: this.asks.map((a) => ({ ...a })),
       why: main ? this.why(p) : { kampung: null, bandar: null, keraton: null, galian: null, bengkel: null, benteng: null },
       inflasi: { add: this.surcharge, next: this.inflates ? nextInflation(this.round) : null },
       bazaar: this.bazaar ? 0 : BAZAAR_EVERY - (this.round % BAZAAR_EVERY),
-      forge: main && me ? this.idle(p).length : 0,
-      workshops: me ? this.jobs(p, "bengkel").length : 0,
+      forge: main && me ? this.idle(p) : 0,
+      smithy: me ? this.level(p) : 0,
       moves: main && h && !h.out && !this.walked ? this.walk(p) : [],
       targets: main && !this.fought ? this.targets(p).map((m) => m.id) : [],
       cities: this.cities.map((x) => ({ c: x.c, name: x.name, stuff: x.stuff, cheap: x.cheap, base: [...x.base], now: [...x.now] })), fairAt: this.fairAt,
       caravans: this.caravans.map((x) => ({ p: this.players[x.p].id, city: x.city, cargo: [...x.cargo], path: x.path.slice(x.at), rounds: roundsFor(x.path.length - 1 - x.at), escort: x.escort, safe: this.shielded(x) })),
       trips: me ? this.trips(p).map((x) => ({ ...x, escort: main && this.canEscort(p, x.path[0]) })) : [],
-      makes: main ? WARES.flatMap((_, w) => (this.makerOf(p, w) === undefined ? [] : [w])) : [], skills: me ? this.jobs(p, "bengkel").map((v) => this.towns.get(v)!.skill ?? -1) : [], made: me ? this.jobs(p, "bengkel").map((v) => this.towns.get(v)!.made ?? 0) : [],
+      makes: main && this.idle(p) ? WARES.flatMap((_, w) => (this.makes(p, w) ? [w] : [])) : [], skills: me ? this.skills(p) : [],
       iron: [...this.iron], risk: this.battered(),
       mines: this.mines.map((m) => ({ c: m.c, metal: m.metal, left: m.left, level: m.level, closing: m.closed < 0 ? 0 : Math.max(1, m.closed + CLOSED_ROUNDS - this.round), digs: m.digs.map((q) => this.players[q].id), paid: m.paid.map((q) => this.players[q].id) })),
       digs: main ? this.digSpots(p) : [], deeps: main ? this.deepSpots(p).map((x) => ({ c: x.m.c, level: x.to, coins: x.coins, cost: x.cost })) : [],
@@ -1087,7 +1117,7 @@ export class Jagat extends Rempah {
         { label: "Karavan sampai", v: at.map((p) => this.kits[p].trips) },
         { label: "Koin dari karavan", v: at.map((p) => this.kits[p].earned) },
         { label: "Pesanan kota", v: at.map((p) => this.kits[p].orders) },
-        { label: "Bengkel ternama", v: at.map((p) => this.fame(p)) },
+        { label: "Level bengkel", v: at.map((p) => this.level(p)) },
       ],
     };
   }

@@ -13,14 +13,18 @@ export const ORE_PRICE = 2;
 /** Nilai tiap logam dibanding satu barang, dipakai bot menimbang barter */
 export const METAL_VALUE: Metals = [2, 2, 3, 4];
 
-/** Tambang: isinya dipakai bersama, dan makin mahal logamnya makin sedikit dan makin jarang angkanya keluar */
-export const DEPOSIT: Metals = [8, 6, 5, 4];
+/** Tambang dalamnya 8 tingkat dalam tiga kelompok (`to` = tingkat terakhirnya). Makin dalam makin mahal dan makin sedikit isinya: `left` per logam, dipakai bersama. Tingkat 1 dibayar seharga DIG */
+export const DEPTHS: { to: number; coins: number; cost: Goods; left: Metals }[] = [
+  { to: 3, coins: 3, cost: [0, 0, 1, 0, 0], left: [8, 6, 5, 4] },
+  { to: 6, coins: 5, cost: [0, 0, 2, 0, 0], left: [6, 5, 4, 3] },
+  { to: 8, coins: 8, cost: [0, 0, 3, 0, 0], left: [4, 4, 3, 3] },
+];
+export const DEEPEST = DEPTHS[DEPTHS.length - 1].to;
+export const depthAt = (level: number) => DEPTHS.find((d) => level <= d.to) ?? DEPTHS[DEPTHS.length - 1];
 export const MINE_NUMBERS: number[][] = [[5, 6, 8, 9], [4, 5, 9, 10], [3, 4, 10, 11], [2, 3, 11, 12]];
 /** Buka galian, sekali tiap pemain tiap tambang: 1 kayu 1 padi */
 export const DIG: Goods = [1, 0, 1, 0, 0];
-/** Menggali lebih dalam ke tingkat 2 lalu 3, dibayar tiap pemain yang mau ikut */
-export const DEEPEN: { coins: number; cost: Goods }[] = [{ coins: 3, cost: [0, 0, 1, 0, 0] }, { coins: 5, cost: [0, 0, 2, 0, 0] }];
-/** Tambang habis menunggu sekian putaran sebelum runtuh, dan tingkat 3 bisa membangunkan monster */
+/** Tambang habis menunggu sekian putaran sebelum runtuh, dan menggali ke tingkat 3 bisa membangunkan monster */
 export const CLOSED_ROUNDS = 2, WAKE = 0.35;
 /** Jagoan baru setelah yang lama gugur: 1 garam 1 padi */
 export const RECRUIT: Goods = [0, 1, 1, 0, 0];
@@ -53,9 +57,17 @@ export function autoLevy(left: number[], add: number) {
 /** Jurusan kampung. Bandar tetap bandar seperti di Jalur Rempah; dua ini pilihan lainnya */
 export type Job = "bengkel" | "benteng";
 export const JOBS: Record<Job, { name: string; cost: Goods; metal: Metals; max: number; gain: string }> = {
-  bengkel: { name: "Bengkel", cost: [2, 0, 1, 0, 0], metal: [0, 0, 0, 0], max: 2, gain: `${MONSTERS ? "Menempa perlengkapan jagoan, dan membuat" : "Membuat"} satu jenis barang jadi untuk dijual ke kota` },
+  bengkel: { name: "Bengkel", cost: [2, 0, 1, 0, 0], metal: [0, 0, 0, 0], max: 1, gain: `${MONSTERS ? "Menempa perlengkapan jagoan, dan membuat" : "Membuat"} barang jadi untuk dijual ke kota` },
   benteng: { name: "Benteng", cost: [1, 1, 0, 0, 0], metal: [1, 1, 0, 0], max: 2, gain: MONSTERS ? "Monster tidak bisa masuk, dan yang di dekatnya dipanah" : "Kalau dirampok cuma kena 70%, dan bisa dipasangi brankas" },
 };
+/** Bengkel naik level di tempatnya. Biaya naik level ikut inflasi, bahan barang jadinya tidak */
+export const SMITHY: { cost: Goods; metal: Metals; gain: string }[] = [
+  { cost: JOBS.bengkel.cost, metal: JOBS.bengkel.metal, gain: "Pilih satu: Perkakas atau Gong" },
+  { cost: [1, 0, 1, 0, 0], metal: [1, 1, 0, 0], gain: "Tambah satu perhiasan: Cincin Perak atau Kalung Emas" },
+  { cost: [1, 0, 1, 0, 0], metal: [1, 0, 2, 0], gain: "Membuat 2 barang tiap giliran, dan bengkelnya jadi ternama: 2 poin, bukan 1" },
+];
+/** Harga jurusan; level = level bengkel yang sekarang, 0 = belum punya */
+export const jobPrice = (id: Job, level: number) => (id === "bengkel" ? SMITHY[Math.min(level, SMITHY.length - 1)] : JOBS[id]);
 export const JOB_IDS = Object.keys(JOBS) as Job[];
 /** Keraton di Jagat: tanpa syarat pulau, tapi butuh besi dan emas, dan poinnya lebih besar */
 export const JAGAT_KERATON: { cost: Goods; metal: Metals; points: number } = { cost: [0, 0, 2, 1, 1], metal: [1, 0, 0, 1], points: 4 };
@@ -81,8 +93,8 @@ export const HEIRLOOMS = 2;
 /** Bazaar: tiap sekian putaran di satu kota, untuk karavan yang sampai di putaran itu. Perhiasan laku dua kali lipat, barang lain satu setengah */
 export const BAZAAR_EVERY = 4;
 export const bazaarPrice = (price: number, jewel: boolean, open: boolean) => (!open ? price : jewel ? price * 2 : Math.ceil(price * 1.5));
-/** Bengkel ternama: setelah membuat sekian barang jadi, bengkelnya bernilai sekian poin */
-export const FAMED_AFTER = 4, FAMED_POINTS = 2;
+/** Nilai bengkel ternama (level paling atas) */
+export const FAMED_POINTS = 2;
 /** Pesanan kota: tiga terbuka (satu selalu cuma minta 1 barang), diantar karavan, tiap pemain paling banyak sekian kali, sekian poin dan koin tiap pesanan */
 export const ORDERS_OPEN = 3, ORDERS_MAX = 3, ORDERS_POINTS = 2, ORDERS_COINS = 8;
 

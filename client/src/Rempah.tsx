@@ -23,8 +23,8 @@ import { LandPic, Wear } from "./RempahDarat";
 import { SHOO } from "../../server/src/rempah-darat";
 import { HARPOON, HARPOON_COINS, routeCost } from "../../server/src/rempah-laut";
 import "./rempah.css";
-import { affords, autoLevy, HEIRLOOMS, JAGAT_KERATON, ORE_PRICE, JOBS, type Job } from "../../server/src/jagat-data";
-import { AutoButton, JagatActions, JagatBar, JagatPieces, JagatSheet, JagatTabs, BAGIAN, LevyPick, Naik, naikLine, Why, type Bagian } from "./Jagat";
+import { SMITHY, affords, autoLevy, HEIRLOOMS, JAGAT_KERATON, ORE_PRICE, JOBS, type Job } from "../../server/src/jagat-data";
+import { AutoButton, JagatActions, JagatBar, JagatPieces, JagatSheet, JagatTabs, BAGIAN, LevyPick, Naik, naikLine, priceOf, Why, type Bagian } from "./Jagat";
 import { AlamPill, AlamSheet } from "./JagatAlam";
 import { CityTile, DagangSheet } from "./JagatDagang";
 import { JagatGuide } from "./JagatGuide";
@@ -422,7 +422,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   /** Ruas yang dipilih tidak terbeli, misalnya karena ada badai di atasnya */
   const dear = mode === "jalur" && sel !== null && game.phase === "main" && !game.free && !covers(game.hand, toll(sel));
   /** Inflasi di Jagat: sisa barang setelah harga pokok bangunan yang dipilih, dan yang dipakai membayar tambahannya */
-  const add = game.jagat?.inflasi.add ?? 0, price = !add || game.phase !== "main" ? null : mode === "kampung" || mode === "ekspedisi" ? costOf("kampung", game.now, game.season?.id) : mode === "bandar" ? costOf("bandar", game.now, game.season?.id) : mode === "keraton" ? [...JAGAT_KERATON.cost, ...JAGAT_KERATON.metal] : mode === "bengkel" || mode === "benteng" ? [...JOBS[mode].cost, ...JOBS[mode].metal] : null;
+  const add = game.jagat?.inflasi.add ?? 0, price = !add || game.phase !== "main" ? null : mode === "kampung" || mode === "ekspedisi" ? costOf("kampung", game.now, game.season?.id) : mode === "bandar" ? costOf("bandar", game.now, game.season?.id) : mode === "keraton" ? [...JAGAT_KERATON.cost, ...JAGAT_KERATON.metal] : mode === "bengkel" || mode === "benteng" ? priceOf(game, mode) : null;
   const left = price && [...game.hand, ...game.jagat!.metals].map((n, i) => n - (price[i] ?? 0));
   const [picked, setPicked] = useState<number[] | null>(null);
   useEffect(() => setPicked(null), [mode, step]);
@@ -486,6 +486,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     if (mode === "gali") return ["Buka galian di tambang mana?", "Bayar 1 kayu dan 1 padi sekali. Sejak itu kampungmu ikut panen logamnya"];
     if (mode === "dalam") { const d = game.jagat!.deeps.find((x) => x.c === sel); return ["Gali lebih dalam di mana?", d ? `Tingkat ${d.level}: ${d.coins} koin dan ${words(d.cost as Goods)}` : "Bayar upah pekerja supaya tambangnya berisi lagi"]; }
     if (mode === "jagoan") return ["Jagoanmu ke mana?", "Pilih petak yang menyala. Berhenti di dekat monster untuk menyerangnya, atau di dekat karavanmu untuk menjaganya"];
+    if (mode === "bengkel" && game.jagat!.smithy) return [`Naikkan ke level ${game.jagat!.smithy + 1}?`, SMITHY[game.jagat!.smithy].gain];
     if (mode === "bengkel" || mode === "benteng") return [sel === null ? `${JOBS[mode].name} di kampung mana?` : `Jadikan ${JOBS[mode].name.toLowerCase()} di sini?`, "Permanen: kampung ini tidak bisa lagi jadi bandar atau keraton"];
     if (game.phase === "roll") return ["Giliran kamu", "Lempar dadu untuk panen"];
     return ["Dagang atau bangun", game.free ? `Mandor Jalan: ${game.free} jalur gratis` : game.wind ? "Angin Muson: pasar 2 banding 1" : last.at(-1) ?? ""];
@@ -524,14 +525,14 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     : game.phase === "trade" ? <div className="rp-row"><button className="btn" onClick={() => act({ t: "cancel" })}>Batal</button>{!game.trade!.wait.length && yes.map((id) => <button key={id} className="btn primary" onClick={() => act({ t: "deal", p: id })}>{nameIn(view, id)}</button>)}</div>
     : mode === "perompak" && victims.length > 1 ? <div className="rp-row">{victims.map((p) => <button key={p.id} className="btn primary" onClick={() => { act({ t: "pirate", tile: sel, from: p.id }); setSel(null); }}>{nameIn(view, p.id)} ({p.goods}{p.fish > 0 && ", ada ikan"}{odds(p.id)})</button>)}</div>
     : mode === "petak" && game.now?.id === "lelang" && sel !== null ? <div className="rp-row">{cancel}{[...new Set([(game.bid?.n ?? 0) + 1, (game.bid?.n ?? 0) + 2, me.coins])].filter((n) => n <= me.coins && n > (game.bid?.n ?? 0)).map((n) => <button key={n} className="btn primary" onClick={() => { act({ t: "bid", tile: sel, n }); setChosen(null); setSel(null); }}>{n} koin</button>)}</div>
-    : mode ? <>{levy && sel !== null && <LevyPick left={left!} pick={levy} add={add} onPick={setPicked} />}<div className="rp-row">{!forced && cancel}<button className="btn primary" disabled={sel === null || dear || short} onClick={put}>{sel === null ? "Pilih di papan" : mode === "petak" ? ({ pupuk: "Pupuk ini", sengketa: "Gugat ini" }[game.now?.id as string] ?? "Pilih ini") : mode === "sebelah" ? "Tukar angkanya" : mode === "tikus" ? "Usir ke sini" : dear ? "Barangmu kurang" : mode === "perompak" ? "Kirim ke sini" : mode === "gali" ? "Gali di sini" : mode === "dalam" ? "Gali lebih dalam" : mode === "jagoan" ? "Jalan ke sini" : mode === "panen" || mode === "ikan" ? "Panen di sini" : "Bangun di sini"}</button></div></>
+    : mode ? <>{levy && sel !== null && <LevyPick left={left!} pick={levy} add={add} onPick={setPicked} />}<div className="rp-row">{!forced && cancel}<button className="btn primary" disabled={sel === null || dear || short} onClick={put}>{sel === null ? "Pilih di papan" : mode === "petak" ? ({ pupuk: "Pupuk ini", sengketa: "Gugat ini" }[game.now?.id as string] ?? "Pilih ini") : mode === "sebelah" ? "Tukar angkanya" : mode === "tikus" ? "Usir ke sini" : dear ? "Barangmu kurang" : mode === "perompak" ? "Kirim ke sini" : mode === "gali" ? "Gali di sini" : mode === "dalam" ? "Gali lebih dalam" : mode === "jagoan" ? "Jalan ke sini" : mode === "panen" || mode === "ikan" ? "Panen di sini" : mode === "bengkel" && game.jagat?.smithy ? "Naikkan level" : "Bangun di sini"}</button></div></>
     : game.phase === "roll" ? <>{preview && builds(false)}<div className="rp-row">{game.cards.some((c) => c.ready) && cardsButton}<RollButton ready turn={view.events.at(-1)?.n ?? 0} hold={blocked && game.cards.some((c) => c.id === "jaga" && c.ready)}>Lempar dadu</RollButton></div></>
     : game.phase === "main" && game.jagat ? <>
       {parts && <JagatTabs game={game} open={part} onOpen={setPart} />}
       {(parts ? (part ? [part] : []) : BAGIAN.map((b) => b.id)).map((b) => <section key={b} className="jg-part" aria-label={BAGIAN.find((x) => x.id === b)!.name}>
         {!parts && <h3>{BAGIAN.find((x) => x.id === b)!.name}{b === "bangun" && <small>{naikLine(game)}</small>}</h3>}{parts && b === "bangun" && <p className="jg-soon">{naikLine(game)}</p>}
         {b === "bangun" && builds(true)}
-        <JagatActions game={game} part={b} first={b === "bangun" ? palaceButton : b === "jagoan" ? game.ocean?.hit && huntButton : game.spots.feast.length > 0 && feastButton} onSwap={() => setSheet("tukar")} onWalk={() => { setChosen(chosen === "jagoan" ? null : "jagoan"); setSel(null); }} onDig={() => { const no = game.jagat!.why.galian; if (no) return oops(no.note); setChosen("gali"); setSel(null); }} onDeep={() => { setChosen("dalam"); setSel(null); }} onJob={(j) => { const no = game.jagat!.why[j]; if (no) return oops(no.note); setChosen(j); setSel(null); }} onBrace={() => { setChosen("kuat"); setSel(null); }} onOpen={() => setSheet("jagat")} onTrade={() => openCity(null)} />
+        <JagatActions game={game} part={b} first={b === "bangun" ? palaceButton : b === "jagoan" ? game.ocean?.hit && huntButton : game.spots.feast.length > 0 && feastButton} onSwap={() => setSheet("tukar")} onWalk={() => { setChosen(chosen === "jagoan" ? null : "jagoan"); setSel(null); }} onDig={() => { const no = game.jagat!.why.galian; if (no) return oops(no.note); setChosen("gali"); setSel(null); }} onDeep={() => { setChosen("dalam"); setSel(null); }} onJob={(j) => { const no = game.jagat!.why[j]; if (no) return oops(no.note); setChosen(j); setSel(j === "bengkel" && game.jagat!.smithy ? game.jagat!.jobs.bengkel[0] ?? null : null); }} onBrace={() => { setChosen("kuat"); setSel(null); }} onOpen={() => setSheet("jagat")} onTrade={() => openCity(null)} />
       </section>)}
       <div className="rp-row">{cardsButton}<button className="btn primary" onClick={() => act({ t: "end" })}>Selesai</button></div>
     </>
