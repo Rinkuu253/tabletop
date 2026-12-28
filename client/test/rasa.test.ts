@@ -1,10 +1,18 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { GOODS, WARE, WARE_NAMES, WORLDS } from "../../server/src/rempah-map";
+import {
+  BATU,
+  DOMBA,
+  GOODS,
+  WARE,
+  WARE_NAMES,
+  WORLDS,
+} from "../../server/src/rempah-map";
 import { HamaPic } from "../src/hama";
 import { khasOf } from "../src/petakkhas";
 import {
+  deret,
   goodName,
   kata,
   HAMA,
@@ -12,6 +20,7 @@ import {
   KHAS_JADI,
   pakai,
   rasa,
+  rupa,
 } from "../src/rasa";
 
 afterEach(() => pakai(null));
@@ -97,5 +106,23 @@ describe("barang khas tiap peta", () => {
         ),
       ),
     ).toBe('<p class="kayu">Bayar 1 <b title="sagu">sagu</b><i>Koral</i></p>');
+  });
+
+  test("Jalur Rempah: batu, domba, dan genteng, masing-masing dengan gambarnya", () => {
+    pakai("sedang");
+    expect([0, 1, 2, 3, 4].map(goodName)).toEqual([
+      "Kayu",
+      "Batu",
+      "Padi",
+      "Domba",
+      "Genteng",
+    ]);
+    expect([0, 1, 2, 3, 4].map(rupa)).toEqual([0, BATU, 2, DOMBA, 4]);
+    expect(khasOf(4)?.scene).toBeTruthy();
+    expect(kata(kata("1 garam, 2 Cengkih, dan 1 pala"))).toBe(
+      "1 batu, 2 Domba, dan 1 genteng",
+    );
+    expect(deret(5)).toEqual([0, 1, 2, 3, 4]);
+    pakai(null);
   });
 });

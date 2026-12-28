@@ -60,7 +60,7 @@ export const DASAR: Chapter = {
           g,
           steps: [
             read(
-              "Ini meja asli, lawanmu bot bernama Guru. Tujuanmu mengumpulkan poin. Tiap petak menghasilkan satu barang (kayu, garam, padi, cengkih, atau pala), dan angkanya menunjukkan lemparan dadu yang membuatnya panen.",
+              "Ini meja asli, lawanmu bot bernama Guru. Tujuanmu mengumpulkan poin. Tiap petak menghasilkan satu barang (kayu, batu, padi, domba, atau genteng), dan angkanya menunjukkan lemparan dadu yang membuatnya panen.",
             ),
             ...opening("pertama"),
             read(
@@ -123,7 +123,7 @@ export const DASAR: Chapter = {
           g,
           steps: [
             read(
-              "Kamu dikasih barang. Harga jalur: 1 kayu dan 1 garam. Harga kampung: 1 kayu, 1 garam, 2 padi. Kampung baru tidak bisa persis di sebelah kampung lain, jadi jalurnya harus dipanjangkan dulu.",
+              "Kamu dikasih barang. Harga jalur: 1 kayu dan 1 batu. Harga kampung: 1 kayu, 1 batu, 2 padi. Kampung baru tidak bisa persis di sebelah kampung lain, jadi jalurnya harus dipanjangkan dulu.",
             ),
             {
               say: "Tekan Jalur, pilih sisi di ujung jalurmu. Teruskan sampai tombol Kampung menyala (muncul titik kosong yang cukup jauh).",
@@ -156,7 +156,7 @@ export const DASAR: Chapter = {
           g,
           steps: [
             read(
-              "Kampung bisa dinaikkan jadi bandar: 1 padi, 2 cengkih, 2 pala. Poinnya jadi 2, dan tiap panen dapat 2 barang.",
+              "Kampung bisa dinaikkan jadi bandar: 1 padi, 2 domba, 2 genteng. Poinnya jadi 2, dan tiap panen dapat 2 barang.",
             ),
             {
               say: "Tekan Bandar, lalu pilih salah satu kampungmu.",
@@ -187,7 +187,7 @@ export const DASAR: Chapter = {
               "Kayumu banyak tapi barang lain kosong. Ada dua cara menukarnya: ke pasar (selalu bisa, 4 barang sejenis jadi 1) atau menawar ke pemain lain.",
             ),
             {
-              say: "Tekan Tukar, pilih pasar, lalu tukar kayu dengan 1 garam.",
+              say: "Tekan Tukar, pilih pasar, lalu tukar kayu dengan 1 batu.",
               point: "Tukar",
               allow: ["bank"],
               done: (g) => g.players[0].swaps >= 1,
@@ -286,7 +286,7 @@ export const DASAR: Chapter = {
               },
             },
             {
-              say: "Beli satu kartu baru: 1 padi, 1 cengkih, 1 pala.",
+              say: "Beli satu kartu baru: 1 padi, 1 domba, 1 genteng.",
               point: "Kartu",
               allow: ["buy"],
               done: (g) => g.players[0].bought >= 1,

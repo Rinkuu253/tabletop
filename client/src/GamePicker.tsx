@@ -53,6 +53,7 @@ import { readMacanan } from "../../server/src/macanan";
 import {
   LOBBY_SIZES,
   lobbyRempah,
+  readRempah,
   rempahMode,
   SIZES,
   WORLDS,
@@ -777,7 +778,13 @@ export function GamePicker({
   art?: boolean;
 }) {
   const view = useMode(real);
-  pakai(view.gameId === "jagat" ? readJagat(view.mode).size : null);
+  pakai(
+    view.gameId === "jagat"
+      ? readJagat(view.mode).size
+      : view.gameId === "rempah"
+        ? readRempah(view.mode).size
+        : null,
+  );
   const disabled = view.host !== view.you;
   const g = GAMES.find((x) => x.id === view.gameId)!;
   const [guide, setGuide] = useState(false),

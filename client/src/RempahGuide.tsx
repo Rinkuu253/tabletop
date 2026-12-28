@@ -1,6 +1,6 @@
 // Panduan Jalur Rempah. Angkanya diambil dari server/src/rempah-map.ts supaya tidak pernah beda dengan aturannya.
 // Isinya sengaja sedikit teks: tiap bab punya peraga yang bisa ditekan, dan rinciannya dilipat di "Aturan lengkapnya".
-import { deret } from "./rasa";
+import { deret, goodName, pakai } from "./rasa";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   cardCount,
@@ -66,7 +66,8 @@ export const BUILDS: { id: Build; name: string; gain: string }[] = [
 ];
 type Pt = { x: number; y: number };
 const GOODS = goodsOf("sedang");
-const GOOD = GOODS.map((g) => g.toLowerCase());
+/** Dibaca waktu digambar: `RempahGuide` baru memilih nama barangnya waktu dibuka */
+const low = (g: number) => goodName(g).toLowerCase();
 const Draw = ({
   children,
   box,
@@ -170,7 +171,7 @@ function Harvest() {
     <div className="rg-play">
       <Draw
         box="0 0 5.2 4.2"
-        label="Tiga petak: kayu 8, cengkih 5, dan padi 6. Kampungmu menyentuh ketiganya, kampung lawan cuma menyentuh cengkih"
+        label="Tiga petak: kayu 8, domba 5, dan padi 6. Kampungmu menyentuh ketiganya, kampung lawan cuma menyentuh domba"
       >
         <Isle at={TRIO} />
         {TRIO.map((t) => (
@@ -198,11 +199,11 @@ function Harvest() {
         ) : hit ? (
           hit.num === 5 ? (
             <>
-              <b>5!</b> Kamu dan lawan sama-sama dapat 1 cengkih.
+              <b>5!</b> Kamu dan lawan sama-sama dapat 1 domba.
             </>
           ) : (
             <>
-              <b>{sum}!</b> Kamu dapat 1 {GOOD[hit.good]}.
+              <b>{sum}!</b> Kamu dapat 1 {low(hit.good)}.
             </>
           )
         ) : sum === 7 ? (
@@ -230,7 +231,7 @@ function Harvest() {
           <li key={g} className={goods[g] ? "on" : ""}>
             <GoodIcon g={g} />
             <b>{goods[g]}</b>
-            <small>{GOODS[g]}</small>
+            <small>{goodName(g)}</small>
           </li>
         ))}
       </ul>
@@ -461,7 +462,7 @@ function Shop() {
         className="rg-swap"
         key={k}
         role="img"
-        aria-label={`${shop.n} kayu jadi 1 pala`}
+        aria-label={`${shop.n} kayu jadi 1 genteng`}
       >
         <span>
           {Array.from({ length: shop.n }, (_, i) => (
@@ -529,7 +530,7 @@ function Fog() {
         box="0.1 0.1 4.8 3.0"
         label={
           open
-            ? "Petak berkabut sudah terbuka: pala 9"
+            ? "Petak berkabut sudah terbuka: genteng 9"
             : "Jalurmu berhenti satu ruas sebelum petak berkabut"
         }
       >
@@ -568,7 +569,7 @@ function Fog() {
       <p className="rg-say" aria-live="polite">
         {open ? (
           <>
-            <b>Ketemu pala!</b> Kamu langsung dapat 1 pala.
+            <b>Ketemu genteng!</b> Kamu langsung dapat 1 genteng.
           </>
         ) : (
           "Jalurmu tinggal satu ruas lagi dari petak berkabut."
@@ -1033,8 +1034,8 @@ const TABS: {
               ],
               [
                 <GoodIcon g={0} />,
-                "Kayu, garam, padi dulu",
-                "Cengkih dan pala baru terasa saat membangun bandar.",
+                "Kayu, batu, padi dulu",
+                "Domba dan genteng baru terasa saat membangun bandar.",
               ],
               [
                 <Pic quest="pelabuhan" />,
@@ -1109,6 +1110,7 @@ export function RempahGuide({
   onClose: () => void;
   alert?: string;
 }) {
+  pakai(size);
   const [at, setAt] = useState(0),
     tab = TABS[at],
     next = TABS[at + 1];

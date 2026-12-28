@@ -76,6 +76,14 @@ export const HAMA: Partial<Record<SizeId, string>> = {
   benua: "Burung Pipit",
   bajak: "Monyet",
 };
+/** Nama barang Jalur Rempah, nomor 0 sampai 4. Di server nomornya tetap Kayu, Garam, Padi, Cengkih, Pala */
+const DASAR = ["Kayu", "Batu", "Padi", "Domba", "Genteng"];
+/** Nomor gambar barang Jalur Rempah: batu dan domba memakai gambar yang sudah ada */
+const RUPA = [0, BATU, 2, DOMBA, 4];
+let jalur = false;
+export const dasar = () => jalur;
+/** Nomor gambar, warna petak, dan bunyi untuk barang `g` di layar ini */
+export const rupa = (g: number) => (jalur ? (RUPA[g] ?? g) : g);
 /** Peta yang sedang ditampilkan. Satu halaman cuma pernah menampilkan satu meja, jadi cukup satu nilai */
 let now: SizeId | null = null,
   pest: string | null = null;
@@ -83,15 +91,20 @@ let now: SizeId | null = null,
 export const pakai = (size: SizeId | null) => {
   now = size && KHAS[size] ? size : null;
   pest = (size && HAMA[size]) ?? null;
+  jalur = ["kecil", "sedang", "besar", "kerajaan"].includes(size ?? "");
 };
 export const hama = () => pest;
 export const khas = () => now;
 export const goodName = (g: number) =>
-  (now && (KHAS[now]![g] ?? KHAS_JADI[now]?.[g - WARE])) || plain(g);
+  (jalur && DASAR[g]) ||
+  (now && (KHAS[now]![g] ?? KHAS_JADI[now]?.[g - WARE])) ||
+  plain(g);
 /** Urutan tampil barang mentah menurut gunanya: bahan bangunan (kayu, batu), pangan (padi, domba), lalu dagangan (garam, cengkih, pala).
  *  Cuma untuk layar; nomor barangnya tetap. Logam dan barang jadi menyusul sesuai nomornya */
 export const DERET = [KAYU, BATU, PADI, DOMBA, GARAM, CENGKIH, PALA];
-const pangkat = (g: number) => (g < DERET.length ? DERET.indexOf(g) : g);
+// Di Jalur Rempah nomornya sudah berurutan menurut gunanya
+const pangkat = (g: number) =>
+  !jalur && g < DERET.length ? DERET.indexOf(g) : g;
 export const urut = (a: number, b: number) => pangkat(a) - pangkat(b);
 /** Nomor 0 sampai n-1 dalam urutan tampil. Jalur Rempah cuma punya lima barang pertama */
 export const deret = (n: number) =>
@@ -111,10 +124,13 @@ export const kata = (whole: string) => {
         w[0] === w[0].toLowerCase() ? pest!.toLowerCase() + nya : pest + nya,
       )
     : whole;
-  return !now
+  return !now && !jalur
     ? text
     : text
-        .replace(/\bpetak rempah\b/g, "petak cengkih atau pala")
+        .replace(
+          /\bpetak rempah\b/g,
+          jalur ? "petak domba atau genteng" : "petak cengkih atau pala",
+        )
         .replace(WORDS, (w) => {
           const s = goodName(
             NAMES.find((x) => x.name.toLowerCase() === w.toLowerCase())!.g,
@@ -135,7 +151,7 @@ const TEXT = [
 ];
 /** Seperti `kata`, untuk potongan layar yang tulisannya sudah jadi elemen */
 export function rasa<T>(node: T): T {
-  if (!now && !pest) return node;
+  if (!now && !pest && !jalur) return node;
   if (typeof node === "string") return kata(node) as T;
   if (Array.isArray(node)) return node.map(rasa) as T;
   if (isValidElement<Record<string, unknown>>(node)) {

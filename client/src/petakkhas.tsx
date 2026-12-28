@@ -19,7 +19,7 @@ import {
   type P,
   type Quarry,
 } from "./petakalat";
-import { KHAS, KHAS_JADI, khas } from "./rasa";
+import { dasar, KHAS, KHAS_JADI, khas } from "./rasa";
 
 type V = { v: number };
 type Draw = (x: number, y: number, s: number) => string;
@@ -1046,6 +1046,51 @@ const Bata = ({ v }: V) => (
   </>
 );
 
+// ---------- genteng (Jalur Rempah) ----------
+/** Atap genteng: baris-baris setengah lingkaran */
+const ROOF =
+  "M-.3-.14L0-.4.3-.14zM-.2-.14a.05.05 0 0 0 .1 0 .05.05 0 0 0 .1 0 .05.05 0 0 0 .1 0 .05.05 0 0 0 .1 0M-.14-.21a.047.047 0 0 0 .093 0 .047.047 0 0 0 .093 0 .047.047 0 0 0 .093 0M-.09-.28a.045.045 0 0 0 .09 0 .045.045 0 0 0 .09 0";
+const Genteng = ({ v }: V) => (
+  <>
+    <Hills a="#c9a35c" b="#b38a48" />
+    <g transform={`translate(${flip(v, -0.16)} -.1)`}>
+      <path d="M-.24 .12V-.14H.24V.12z" fill="#f0dfc0" />
+      <path d="M-.07 .12V-.04H.07V.12z" fill="#6b3a22" />
+      <path d={ROOF} fill="#c4492b" />
+    </g>
+    {/* Deretan genteng yang sedang dijemur */}
+    {rows(
+      43 + v,
+      -0.2,
+      0.84,
+      0.2,
+      0.27,
+      0.11,
+      0.1,
+      (x, y) => !(Math.abs(x - flip(v, -0.16)) < 0.4 && y < 0.16),
+    ).map((ps, i) => (
+      <g key={i}>
+        {shade(ps, 0.12)}
+        <Fill
+          ps={ps}
+          d={(x, y, s) =>
+            `M${f(x - 0.11 * s)} ${y}l${f(0.03 * s)} ${f(-0.09 * s)}h${f(0.16 * s)}l${f(0.03 * s)} ${f(0.09 * s)}z`
+          }
+          fill="#c4492b"
+        />
+        <Line
+          ps={ps}
+          d={(x, y, s) =>
+            `M${f(x - 0.03 * s)} ${y}v${f(-0.09 * s)}M${f(x + 0.04 * s)} ${y}v${f(-0.09 * s)}`
+          }
+          stroke="#f2a282"
+          w={0.016}
+        />
+      </g>
+    ))}
+  </>
+);
+
 // ---------- hewan ----------
 const HERDS: [P[], P[]] = [
   [
@@ -1250,6 +1295,17 @@ const beast = (body: ReactNode, k: number, x = 11, y = 21.5) => (
 );
 const leafy = <path d="M12 6Q15 1 21 3 19 8 12 6z" fill="#5fa04a" />;
 const ICON: Record<string, ReactNode> = {
+  Genteng: (
+    <>
+      <path d="M1.500 12.500L12 3l10.500 9.500z" fill="#c4492b" />
+      <path d="M3 12.500h18l1 8.500H2z" fill="#d9663c" />
+      <path
+        d="M2.500 16.500a2.400 2 0 0 0 4.800 0 2.400 2 0 0 0 4.700 0 2.400 2 0 0 0 4.700 0 2.400 2 0 0 0 4.800 0M7.300 12.500v4M12 12.500v4M16.700 12.500v4M7.300 18.500V21M12 18.500V21M16.700 18.500V21M9 8.500h6"
+        fill="none"
+        stroke="#ffb491"
+      />
+    </>
+  ),
   Pinus: (
     <>
       <path d="M10.500 18h3v4h-3z" fill="#8a5427" />
@@ -1682,6 +1738,7 @@ const two = (S: (p: V) => ReactNode) => [
 ];
 /** Warna dasar petak dan pemandangannya. Tujuh warna di satu peta dibuat berjauhan */
 const VIEW: Record<string, [land: string, scene: (p: V) => ReactNode]> = {
+  Genteng: ["#e3bd77", Genteng],
   Pinus: ["#a9c8cc", Pinus],
   Bulu: [
     "#d9e0f0",
@@ -1918,7 +1975,9 @@ const made: Record<string, Look> = {};
 export function khasOf(g: number): Look | undefined {
   const size = khas(),
     name = !size
-      ? ""
+      ? dasar() && g === 4
+        ? "Genteng"
+        : ""
       : g < GOODS.length
         ? KHAS[size]![g]
         : (KHAS_JADI[size]?.[g - WARE] ?? ""),

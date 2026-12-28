@@ -1,7 +1,7 @@
 // Gambar Jalur Rempah: ikon barang, petak, kampung, dan kapal. Semua digambar sendiri dalam satuan sisi segi enam = 1.
 import type { CSSProperties, ReactNode } from "react";
 import { chance, type Goods } from "../../server/src/rempah-map";
-import { deret, goodName } from "./rasa";
+import { deret, goodName, rupa } from "./rasa";
 import { Scene } from "./petakart";
 import { khasOf } from "./petakkhas";
 import "./rempah.css";
@@ -218,7 +218,7 @@ export const Ink = ({ g }: { g: number }) => (
     strokeLinejoin="round"
     strokeLinecap="round"
   >
-    {khasOf(g)?.icon ?? ART[g]}
+    {khasOf(g)?.icon ?? ART[rupa(g)]}
   </g>
 );
 export const GoodIcon = ({
@@ -447,7 +447,7 @@ export function Tile({
     <g className="rp-tile" data-tile={id}>
       <polygon
         points={hex(x, y, 0.95)}
-        fill={khasOf(good)?.land ?? LAND[good]}
+        fill={khasOf(good)?.land ?? LAND[rupa(good)]}
       />
       <path
         d={`M${x - 0.823} ${y + 0.3}V${y + 0.475}L${x} ${y + 0.95}L${x + 0.823} ${y + 0.475}V${y + 0.3}L${x} ${y + 0.775}z`}

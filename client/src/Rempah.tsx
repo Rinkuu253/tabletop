@@ -50,7 +50,7 @@ import {
   type SeasonId,
   SEASONS,
 } from "../../server/src/rempah-map";
-import { barang, deret, goodName, kata, pakai, rasa } from "./rasa";
+import { barang, deret, goodName, kata, pakai, rasa, rupa } from "./rasa";
 import { Die } from "./Die";
 import { Modal } from "./Modal";
 import { act, oops, send } from "./net";
@@ -234,7 +234,7 @@ const words = (g: Goods) =>
 /** Koin dan ikan ikut terbang seperti barang, dengan nomor di belakang barang terakhir */
 const COIN = GOODS.length + METALS.length,
   FISH = COIN + 1;
-/** Bunyi tiap barang waktu dipanen: kayu diketuk, garam berdenting, padi berdesir, cengkih berlonceng, pala bulat, batu beradu, domba mengembik */
+/** Bunyi tiap gambar barang waktu dipanen (`rupa`): kayu diketuk, garam berdenting, padi berdesir, cengkih berlonceng, pala bulat, batu beradu, domba mengembik */
 const TASTE: ((
   at: number,
   tone: Parameters<Parameters<typeof fx>[0]>[0],
@@ -287,7 +287,9 @@ const TASTE: ((
 ];
 const taste = (goods: number[]) =>
   fx((tone, noise) =>
-    [...new Set(goods)].forEach((g, k) => TASTE[g](k * 0.17, tone, noise)),
+    [...new Set(goods)].forEach((g, k) =>
+      TASTE[rupa(g)](k * 0.17, tone, noise),
+    ),
   );
 /** Hasil petak terbang ke pemiliknya. Kalau yang panen banyak, tiap petak cukup mengirim satu, dan punyamu didahulukan */
 const flyAll = (
@@ -1996,7 +1998,7 @@ function choice(game: RempahView, you: string) {
 }
 
 export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
-  pakai(game.jagat ? game.map.size : null);
+  pakai(game.map.size);
   const { w, h } = useViewport(),
     portrait = h > w;
   // Di HP panelnya bisa diringkas supaya papannya lega: semua info penting tetap ada, cuma lebih tipis. Diingat di perangkat ini
@@ -2476,7 +2478,9 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     return `${goodName(map.good[c])} ${map.num[c]} berhenti panen${list.length ? `, dan karavan ${list.map((x) => nameIn(view, x.p)).join(" dan ")} kecurian 1 muatan` : ""}`;
   };
   const last: ReactNode[] = view.events
-    .map((x) => (game.jagat ? logLine(x.e, view, seatOf) : sayLog(x.e, view)))
+    .map((x) =>
+      game.jagat ? logLine(x.e, view, seatOf) : kata(sayLog(x.e, view)),
+    )
     .filter(Boolean);
   const deal = (t: { give: Goods; get: Goods }) =>
     game.jagat ? (

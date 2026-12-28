@@ -18,6 +18,7 @@ import {
   type P,
 } from "./petakalat";
 import { khasOf } from "./petakkhas";
+import { rupa } from "./rasa";
 
 // ---------- kayu ----------
 const Kayu = ({ v }: { v: number }) => {
@@ -589,7 +590,7 @@ export const Scene = ({ good, id = 0 }: { good: number; id?: number }) => {
   const k = (id * 7 + (id >> 2)) % 4;
   return (
     <g className="rp-scene" transform={k > 1 ? "scale(-1 1)" : undefined}>
-      {(khasOf(good)?.scene ?? SCENES[good])[k % 2]}
+      {(khasOf(good)?.scene ?? SCENES[rupa(good)])[k % 2]}
     </g>
   );
 };
