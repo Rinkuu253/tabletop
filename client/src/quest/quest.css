@@ -99,8 +99,8 @@
   width: min(340px, calc(100vw - 16px));
   padding: 10px 14px 12px;
   border-radius: 14px;
-  background: #fff7e6;
-  color: #2b1d0e;
+  background: var(--tile);
+  color: var(--ink);
   border: 2px solid #e8a13a;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
   display: grid;
@@ -160,8 +160,8 @@
   width: min(380px, 100%);
   padding: 20px;
   border-radius: 18px;
-  background: #fff7e6;
-  color: #2b1d0e;
+  background: var(--tile);
+  color: var(--ink);
   display: grid;
   gap: 12px;
   text-align: center;
