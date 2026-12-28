@@ -5,7 +5,7 @@ import type { GameId } from "../../server/src/protocol";
 import { GROUPS, recent, search, type Seek } from "./cari";
 import { GAMES } from "./GamePicker";
 import { SearchBox } from "./SearchBox";
-import { SOLO } from "./sendiri/list";
+import { infoOf, KINDS, SOLO } from "./sendiri/list";
 import { SoloTiles } from "./sendiri/Sendiri";
 import { Tiles } from "./Tiles";
 
@@ -39,6 +39,7 @@ export function Rak({ solo, busy, disabled, onPlay }: { solo: boolean; busy: Gam
     ? <SoloTiles only={list.map((g) => g.id)} className={cls} />
     : <Tiles games={list as typeof TOGETHER} className={cls} busy={busy} disabled={disabled} onPick={onPlay} />;
   const rows = GROUPS.map((g) => ({ ...g, list: TOGETHER.filter(g.has) })).filter((g) => g.list.length);
+  const kinds = KINDS.map(([id, name]) => ({ id: id as string, name, list: ALONE.filter((g) => infoOf(g.id)?.kind === id) }));
   const plain = big ? "" : "dense";
 
   let body: ReactNode;
@@ -53,19 +54,19 @@ export function Rak({ solo, busy, disabled, onPlay }: { solo: boolean; busy: Gam
     );
   } else if (big) {
     const list = solo ? ALONE : TOGETHER, mine = solo ? last.sendiri : last.bareng;
-    body = show(only === "baru" && mine.length ? mine : !solo && rows.find((r) => r.id === only)?.list || list, "");
+    body = show(only === "baru" && mine.length ? mine : (solo ? kinds : rows).find((r) => r.id === only)?.list || list, "");
   } else {
     const mine = solo ? last.sendiri : last.bareng;
     body = (
       <div className="lanes">
         {mine.length > 0 && <Lane name="Terakhir dimainkan" count={0}>{(c) => show(mine, c)}</Lane>}
-        {solo ? <section className="lane"><header><h3>Semua game</h3></header>{show(ALONE, "dense")}</section>
+        {solo ? kinds.map((r) => <section key={r.id} className="lane" aria-label={r.name}><header><h3>{r.name}</h3></header>{show(r.list, "dense")}</section>)
           : rows.map((r) => <Lane key={r.id} name={r.name} count={r.list.length}>{(c) => show(r.list, c)}</Lane>)}
       </div>
     );
   }
   const mine = solo ? last.sendiri : last.bareng;
-  const chips = [{ id: "", name: "Semua" }, ...(mine.length ? [{ id: "baru", name: "Terakhir dimainkan" }] : []), ...(solo ? [] : rows)];
+  const chips = [{ id: "", name: "Semua" }, ...(mine.length ? [{ id: "baru", name: "Terakhir dimainkan" }] : []), ...(solo ? kinds : rows)];
   return (
     <div className="rak" ref={top}>
       <div className="rak-bar">

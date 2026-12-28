@@ -7,7 +7,7 @@ import { GoodIcon, Koin } from "./rempahart";
 export interface Taruh { g: number; /** Sudah di baki */ n: number; /** Paling banyak di baki */ max: number; /** Keterangan kecil di bawah namanya */ note?: ReactNode; /** Harga di kota yang dipilih; tone: terbaik atau termurah */ price?: number; tone?: string }
 
 export const Rak = ({ label, items, onPut }: { label: string; items: Taruh[]; onPut: (g: number) => void }) => (
-  <div className="rak" role="group" aria-label={label}>{items.map((x) => (
+  <div className="rp-rak" role="group" aria-label={label}>{items.map((x) => (
     <button key={x.g} type="button" className={`${x.n ? "on" : ""}${x.max ? "" : " none"}`} disabled={x.n >= x.max} aria-label={`${label} ${goodName(x.g)}${x.price === undefined ? "" : `, harga ${x.price}`}, sudah ${x.n}`} onClick={() => onPut(x.g)}>
       <GoodIcon g={x.g} /><b>{goodName(x.g)}</b>{x.note !== undefined && <small>{x.note}</small>}{x.price !== undefined && <i className={`harga${x.tone ?? ""}`}><Koin />{x.price}</i>}
       {x.n > 0 && <em key={x.n}>{x.n}</em>}

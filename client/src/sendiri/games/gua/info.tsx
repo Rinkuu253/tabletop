@@ -18,6 +18,6 @@ const Draw = () => <>
 </>;
 
 export default {
-  id: "gua", name: "Turun Gua", about: "Jelajah pakai kartu", order: 100, g: "#2b3350", b: "#f2b01e", t: INK, Draw,
+  id: "gua", name: "Turun Gua", about: "Jelajah pakai kartu", order: 100, kind: "santai", g: "#2b3350", b: "#f2b01e", t: INK, Draw,
   best: () => { const s = stats("gua"); return s.wins ? `Menang ${s.wins} kali` : s.best ? `Sampai lantai ${s.best}` : null; },
 } satisfies SoloInfo;

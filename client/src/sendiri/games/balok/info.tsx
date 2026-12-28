@@ -16,6 +16,6 @@ const Draw = () => <>
   <Mv to="translate(0px, 63px)"><g transform="translate(58 24)"><rect x="4" y="8" width="112" height="56" rx="6" fill="rgb(0 0 0 / 0)" /><Group c="#f2b01e" cells={[[1, 0], [2, 0], [3, 0], [2, 1]]} /></g></Mv>
 </>;
 export default {
-  id: "balok", name: "Susun Balok", about: "Penuhi barisnya", order: 20, g: "#7c86e8", b: "#1c2350", t: "#fff", Draw,
+  id: "balok", name: "Susun Balok", about: "Penuhi barisnya", order: 20, kind: "aksi", g: "#7c86e8", b: "#1c2350", t: "#fff", Draw,
   best: () => { const b = stats("balok").best; return b ? `Terbaik ${angka(b)}` : null; },
 } satisfies SoloInfo;

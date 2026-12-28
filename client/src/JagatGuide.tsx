@@ -12,13 +12,19 @@ import { BeastArt, HeroArt } from "./Jagat";
 import { Book, Box, Ic, More, Steps } from "./panduan";
 import { GoodIcon, Koin, Pile, Pirate, SapiArt, Tile, Town, Mist } from "./rempahart";
 import { SEA_ART } from "./RempahLaut";
-import { FISH, FISH_MAX } from "../../server/src/rempah-laut";
+import { FishList, ShipArt } from "./JagatKapal";
+import { NET_REST, SAIL, SHIP, WRECK_REST } from "../../server/src/jagat-kapal";
+import { FISH_MAX } from "../../server/src/rempah-laut";
 
 const Pic = ({ children, box = "-.6 -.65 1.2 1.2" }: { children: React.ReactNode; box?: string }) => <svg viewBox={box} aria-hidden="true">{children}</svg>;
 
 export function JagatGuide({ size, goal, alert = "", onClose }: { size: SizeId; goal: number; alert?: string; onClose: () => void }) {
   const z = SIZES[size], fog = vast(size), wild = !!z.shapes[0].terrain, CHART = chartOf(size);
-  const laut = hasSea(size) && <Box title="Laut" tint="clove"><ul><li><b>Arus:</b> jalur laut di tepi petak berpanah cuma 1 kayu.</li><li><b>Jembatan:</b> jalur lautmu adalah jembatan{!!z.shapes[0].terrain && ", kecuali di atas laut beku"}. Yang tidak diperkuat 1 besi bisa hancur kena <b>{TITLES.badai}</b>. Yang akan hancur dilingkari merah satu putaran sebelumnya.</li><li><b>Harta hanyut:</b> jalur laut pertama di tepinya yang dapat, dan isinya terlihat dari petinya. Mutiara: 1 poin. Kotak: 3 barang yang paling sedikit kamu punya. Kartu: kartu kabar teratas.</li>{MONSTERS && <li><b>Gurita raksasa:</b> mengejar pemimpin. Tombak dengan 1 kayu kalau jalur, kampung, atau jagoanmu dekat.</li>}</ul></Box>;
+  const laut = hasSea(size) && <Box title="Laut" tint="clove"><ul><li><b>Arus:</b> jalur laut di tepi petak berpanah cuma 1 kayu.</li><li><b>Jembatan:</b> jalur lautmu adalah jembatan{!!z.shapes[0].terrain && ", kecuali di atas laut beku"}. Yang tidak diperkuat 1 besi bisa hancur kena <b>{TITLES.badai}</b>. Yang akan hancur dilingkari merah satu putaran sebelumnya.</li><li><b>Harta hanyut:</b> jalur laut pertama di tepinya atau kapal pertama di petaknya yang dapat, dan isinya terlihat dari petinya. Mutiara: 1 poin. Kotak: 3 barang yang paling sedikit kamu punya. Kartu: kartu kabar teratas.</li>{MONSTERS && <li><b>Gurita raksasa:</b> mengejar pemimpin. Tombak dengan 1 kayu kalau jalur, kampung, atau jagoanmu dekat.</li>}</ul></Box>;
+  const kapal = hasSea(size) && <>
+    <Box title="Kapalmu" tint="sea"><Steps items={[[<Pic box="-.7 -.85 1.4 1.4"><ShipArt seat={0} /></Pic>, "Satu kapal tiap pemain", `Bayar ${SHIP.flatMap((n, i) => (n ? [`${n} ${GOODS[i].toLowerCase()}`] : [])).join(" dan ")} sekali, harganya tidak ikut inflasi. Dilepas di laut sebelah bangunanmu.`], [<Ic n="move" />, `Berlayar ${SAIL} petak tiap giliran`, "Petak arus cuma dihitung setengah. Kapal tidak bisa lewat laut beku."], [<Pic box="-1 -1 2 2"><Mist x={0} y={0} /></Pic>, "Buka 1 petak kabut", `Tuju petak berkabut di tepi laut yang terlihat. Ikut dihitung untuk poin peta (${CHART} petak = 1 poin), tapi hadiah barangnya cuma untuk yang datang lewat jalur.`], [<svg viewBox="0 0 48 48" aria-hidden="true">{SEA_ART.harta}</svg>, "Ambil harta", "Berhenti tepat di petaknya, isinya langsung jadi milikmu."], [<svg viewBox="0 0 48 48" aria-hidden="true">{SEA_ART.ikan}</svg>, "Menjala tanpa dadu", `Berhenti di atas kolam lalu tekan Jala. Setelah itu kapalnya istirahat ${NET_REST} giliran.`]]} /><p>Kapal tidak bisa direbut atau hilang. Kalau masih di wilayah {TITLES.badai} waktu badainya tiba, kapalmu terseret pulang dan istirahat {WRECK_REST} giliran. Wilayahnya terlihat satu putaran sebelumnya.</p></Box>
+    <Box title="Jenis ikan" tint="clove"><FishList /><p>Kolam yang isinya habis pindah di putaran berikutnya, dan tempat barunya sudah ditandai di peta.</p></Box>
+  </>;
   return (
     <Book title="Jagat Rempah" color="#3b2f6b" alert={alert} onClose={onClose} chapters={[
       { id: "dasar", name: "Dasar", line: `Kumpulkan ${goal} poin`, body: <>
@@ -33,7 +39,7 @@ export function JagatGuide({ size, goal, alert = "", onClose }: { size: SizeId; 
         <Box title="Tujuh barang" tint="sea"><Steps items={["Jalur, kampung, bengkel. Tambang juga butuh kayu.", "Bandar dan kartu kabar.", "Kampung, bandar, dan pakan sapi. Tidak tumbuh di gurun.", "Kartu kabar dan cincin. Lebih mahal di semua kota.", "Kartu kabar dan kalung. Lebih mahal di semua kota.", "Jalur, bandar, benteng, keraton. Petaknya abu-abu berbatu.", "Kampung, keraton, dan membuka galian. Cuma ada di tanah biasa, tidak di kutub atau gurun."].map((use, g) => [<GoodIcon g={g} />, `${GOODS[g]}, ${tilesOf(size)[g]} petak`, use] as [React.ReactNode, string, string])} /></Box>
         <Box title="Harga bangunan" tint="clove"><ul><li><b>Jalur</b> <Pile goods={COST.jalur} /></li><li><b>Kampung</b> <Pile goods={COST.kampung} /></li><li><b>Bandar</b> <Pile goods={COST.bandar} /></li><li><b>Kartu kabar</b> <Pile goods={COST.kartu} /></li></ul></Box>
         <Box title="Sapi" tint="sea"><Steps items={[[<svg viewBox="0 0 24 24" aria-hidden="true"><SapiArt /></svg>, `${HERDS} kawanan berkeliaran di peta`, "Munculnya di petak padi dan domba yang belum ada kampungnya. Tempatnya terlihat semua orang."], [<GoodIcon g={PADI} />, "Bangun di sebelahnya, lalu jinakkan", `Bayar ${FODDER[PADI]} padi. Siapa cepat dia dapat, dan kawanan baru muncul di tempat lain.`], [<Koin />, `Muatan karavan tambah ${COW_LOAD} tiap sapi`, `Berlaku sampai selesai. Paling banyak ${COWS_MAX} sapi tiap pemain.`]]} /></Box>
-        {hasSea(size) && <Box title="Ikan" tint="clove"><Steps items={[[<svg viewBox="0 0 48 48" aria-hidden="true">{SEA_ART.ikan}</svg>, "1 ikan jadi 1 padi atau 1 domba", `Kampung atau jalur di tepi kolam dapat ${FISH} ikan tiap angkanya keluar. Muat ${FISH_MAX}, dan tidak dihitung waktu angka 7.`]]} /></Box>}
+        {hasSea(size) && <Box title="Ikan" tint="clove"><Steps items={[[<svg viewBox="0 0 48 48" aria-hidden="true">{SEA_ART.ikan}</svg>, "1 ikan jadi 1 padi atau 1 domba", `Kampung atau jalur di tepi kolam panen tiap angkanya keluar. Muat ${FISH_MAX}, dan tidak dihitung waktu angka 7. Jenis ikan dan kapal ada di bab Laut.`]]} /></Box>}
         <Box title="Kartu kabar" tint="sea"><ul><li>Beli paling banyak <b>{CARD_BUYS} tiap giliran</b>.</li><li>Pegang paling banyak <b>{CARD_HOLD}</b>. Pusaka tidak dihitung. Kalau penuh, kartu gratis diganti {CARD_REFUND} koin.</li><li>Harganya ikut naik, separuh dari kenaikan bangunan.</li><li><b>Kapal Jaga</b> mengusir perompak. Kalau dia sedang menutup petakmu, kamu langsung dapat 1 hasilnya, dan perompak sewaan di petakmu ikut pergi.</li></ul></Box>
       </> },
       ...(fog ? [{ id: "peta", name: "Peta dan kabut", art: <Pic box="-1 -1 2 2"><Mist x={0} y={0} /></Pic>, body: <>
@@ -77,7 +83,7 @@ export function JagatGuide({ size, goal, alert = "", onClose }: { size: SizeId; 
         {laut}
       </> }
       ] : []),
-      ...(MONSTERS ? [] : [{ id: "laut", name: "Laut", art: <Ic n="move" />, body: <>{laut}</> }]),
+      ...(MONSTERS ? [] : [{ id: "laut", name: "Laut", art: <Ic n="move" />, body: <>{kapal}{laut}</> }]),
       { id: "dagang", name: "Dagang", art: <Pic box="-1 -1 2 2"><CityTile x={0} y={0} /></Pic>, body: <>
         <p>Ketuk kota di peta untuk melihat harganya. Barang yang murah di satu kota bisa mahal di kota lain.</p>
         <Box title="Kirim karavan" tint="sea"><Steps items={[[<Ic n="move" />, "Sambungkan jalur", "Jalurmu harus menyentuh petak kotanya. Jalur dan jembatan pemain lain tidak bisa dipakai."], [<Ic n="star" />, "Pilih kota dan muatan", `Paling banyak ${LOAD} barang, mulai babak 2 jadi ${LOAD_MORE}, dan tiap sapi menambah ${COW_LOAD}. Satu karavan sekali jalan.`], [<Koin />, "Tunggu sampai", `Jalan sendiri ${PACE} ruas tiap putaran${wild ? `, ${STAMINA / STEP.sungai} di sepanjang sungai dan ${STAMINA / STEP.gurun} di gurun` : ""}. Jalannya dipilih yang paling cepat. Begitu sampai langsung terjual, ditambah 1 koin tiap ${HAUL} ruas.`]]} /></Box>

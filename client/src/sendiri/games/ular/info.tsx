@@ -15,6 +15,6 @@ const Draw = () => <>
   <Mv to="translate(-4px, -8px) rotate(-12deg)" o="164px 84px" d={80}><At x={164} y={82}><circle cx="2" cy="6" r="25" fill="rgb(0 0 0 / .2)" /><circle r="25" fill="#e8452c" /><path d="M-12-12a14 14 0 0 1 9-5" stroke="#fff" strokeWidth="5" strokeLinecap="round" fill="none" opacity=".7" /><path d="M0-22V-34M1-29C9-42 22-38 24-32 15-25 7-25 1-29z" fill="#1f7a52" stroke="#1f7a52" strokeWidth="4" strokeLinejoin="round" /></At></Mv>
 </>;
 export default {
-  id: "ular", name: "Ular", about: "Makan, jangan nabrak", order: 40, g: "#f3c14b", b: "#14513a", t: "#fff", Draw,
+  id: "ular", name: "Ular", about: "Makan, jangan nabrak", order: 40, kind: "aksi", g: "#f3c14b", b: "#14513a", t: "#fff", Draw,
   best: () => { const b = Math.max(...["santai", "normal", "ngebut"].map((m) => stats("ular", m).best ?? 0)); return b ? `Terbaik ${angka(b)}` : null; },
 } satisfies SoloInfo;

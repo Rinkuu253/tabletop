@@ -1,0 +1,3 @@
+.gd-fit { position: relative; width: 100%; height: 100%; display: grid; place-items: center; touch-action: none; }
+.gd-fit p { position: absolute; top: 12%; margin: 0; color: #fff; font-weight: 800; font-size: 20px; text-shadow: 0 2px 4px #0008; pointer-events: none; animation: gd-pop .2s ease-out; }
+@keyframes gd-pop { from { transform: scale(1.4); } }
