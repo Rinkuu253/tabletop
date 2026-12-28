@@ -1,7 +1,7 @@
 // Panduan Jalur Rempah. Angkanya diambil dari server/src/rempah-map.ts supaya tidak pernah beda dengan aturannya.
 // Isinya sengaja sedikit teks: tiap bab punya peraga yang bisa ditekan, dan rinciannya dilipat di "Aturan lengkapnya".
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { groupOf, isHap, PRICE_MAX, PRICE_MIN, PURSE, rulesOf, ruleText, type RuleId, cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, hasSea, HOLD, ORDER_LAST, ORDER_SIZE, cardChance, hapChance, HAPS, RARITY, GOODS, GUARD_MIN, HAP_EVERY, HAP_POOL, PALACE_ISLES, PALACE_MAX, PALACE_POINTS, seasonLen, isPlain, fogOf, gridOf, makeMap, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, themeRules, THEMES, themesOf, themesOn, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
+import { groupOf, isHap, PRICE_MAX, PRICE_MIN, PURSE, rulesOf, ruleText, type RuleId, cardCount, CARDS, chance, COIN_MAX, COIN_PRICE, COST, GIFTS, GIFT_TEXT, hasSea, HOLD, ORDER_LAST, ORDER_SIZE, cardChance, hapChance, HAPS, RARITY, goodsOf, GUARD_MIN, HAP_EVERY, HAP_POOL, PALACE_ISLES, PALACE_MAX, PALACE_POINTS, seasonLen, isPlain, fogOf, gridOf, makeMap, LONG_MIN, PLAIN, SEND_MAX, teamGoal, QUEST_POINTS, questGoal, QUESTS, questsOf, SAFE, themeRules, THEMES, themesOf, themesOn, SIZE_IDS, SIZES, type Build, type CardId, type Extra, type SizeId } from "../../server/src/rempah-map";
 import { AkbarText, Year } from "./RempahMusim";
 import { Modal } from "./Modal";
 import { Box, More, Steps } from "./panduan";
@@ -23,6 +23,7 @@ export const BUILDS: { id: Build; name: string; gain: string }[] = [
   { id: "kartu", name: "Kartu kabar", gain: "Satu kartu rahasia dari tumpukan" },
 ];
 type Pt = { x: number; y: number };
+const GOODS = goodsOf("sedang");
 const GOOD = GOODS.map((g) => g.toLowerCase());
 const Draw = ({ children, box, label, className = "" }: { children: ReactNode; box: string; label: string; className?: string }) => <svg className={`rg-board ${className}`} viewBox={box} role="img" aria-label={label}>{children}</svg>;
 const Isle = ({ at }: { at: Pt[] }) => <><g className="rp-shoal">{at.map((c) => <polygon key={`${c.x},${c.y}`} points={hex(c.x, c.y, 1.16)} />)}</g><g className="rp-sand">{at.map((c) => <polygon key={`${c.x},${c.y}`} points={hex(c.x, c.y, 1.02)} />)}</g></>;

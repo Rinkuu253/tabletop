@@ -1,7 +1,8 @@
 // Isi laut Jalur Rempah, cuma untuk peta kepulauan: kolam ikan, harta hanyut, arus, badai keliling, dan gurita raksasa. Masing-masing bisa dinyalakan sendiri.
 // Dipakai server dan client, supaya harga jalur di layar selalu sama dengan yang ditagih.
 import type { Rng } from "./game.js";
-import { costOf, gridOf, type Extra, type Goods, type Hap, type RempahMap, type SeasonId, vast } from "./rempah-map.js";
+import { costOf, gridOf, goodsOf, isJagat, JAGAT_COST, KAYU, type Extra, type Goods, type Hap, type RempahMap, type SeasonId, vast } from "./rempah-map.js";
+import { KUTUB, RIMBA } from "./jagat-lingkungan.js";
 
 /** Ikan dari satu kolam yang panen, dan simpanan paling banyak. 1 ikan menahan satu rampasan, atau membuat satu petakmu panen lagi */
 export const FISH = 1, FISH_MAX = 5;
@@ -32,6 +33,11 @@ export interface Ocean {
 export const wet = (map: RempahMap, c: number) => map.island[c] === -1;
 /** Sisi yang dua-duanya laut. Sisi pantai masih terhitung darat */
 export const seaEdge = (map: RempahMap, e: number) => gridOf(map.size).edges[e].cells.every((c) => wet(map, c));
+/** Sisi di tengah laut beku: jalurnya murah, dan bukan jembatan */
+export const frozen = (map: RempahMap, e: number) => !!map.terrain && gridOf(map.size).edges[e].cells.every((c) => wet(map, c) && map.terrain![c] === KUTUB);
+export const onRiver = (map: RempahMap, e: number) => !!map.river?.some((r) => r.includes(e));
+/** Jalur di tepi rimba, dan jembatan di atas sungai, butuh 1 kayu lagi */
+const rough = (map: RempahMap, e: number) => !!map.terrain && (onRiver(map, e) || gridOf(map.size).edges[e].cells.some((c) => map.terrain![c] === RIMBA));
 /** Petak laut yang tertutup badai: pusatnya dan semua laut di sebelahnya */
 export const stormy = (map: RempahMap, sea: Ocean): number[] => {
   if (sea.storm < 0) return [];
@@ -42,12 +48,14 @@ export const stormy = (map: RempahMap, sea: Ocean): number[] => {
 };
 /** Harga satu ruas jalur di sisi ini. Musim salju cuma memurahkan yang di darat, musim panas yang di laut; di arus cukup 1 kayu, di badai tambah 1 kayu */
 export function routeCost(map: RempahMap, sea: Ocean | null | undefined, now: Hap | null, e: number, season: SeasonId | null = null): Goods {
-  if (!seaEdge(map, e)) return costOf("jalur", now, season);
-  const base: Goods = season === "panas" ? [1, 0, 0, 0, 0] : costOf("jalur", now);
+  const plain = isJagat(map.size) ? JAGAT_COST.jalur : costOf("jalur", now), timber = goodsOf(map.size).map((_, g) => Number(g === KAYU));
+  if (!seaEdge(map, e)) return (isJagat(map.size) ? plain : costOf("jalur", now, season)).map((n, g) => n + Number(g === 0 && rough(map, e)));
+  if (frozen(map, e)) return timber;
+  const base: Goods = season === "panas" ? timber : plain;
   if (!sea) return base;
   const { cells } = gridOf(map.size).edges[e], storm = stormy(map, sea);
   if (cells.some((c) => storm.includes(c))) return base.map((n, g) => n + Number(g === 0));
-  return cells.some((c) => sea.flow.includes(c)) ? [1, 0, 0, 0, 0] : base;
+  return cells.some((c) => sea.flow.includes(c)) ? timber : base;
 }
 /** Kolam ini sedang tidak bisa dijala */
 export const shut = (map: RempahMap, sea: Ocean, c: number) => sea.kraken?.at === c || stormy(map, sea).includes(c);
@@ -56,7 +64,7 @@ export const shut = (map: RempahMap, sea: Ocean, c: number) => sea.kraken?.at ==
 export function openSea(map: RempahMap): number[] {
   const { cells } = gridOf(map.size), land = cells.filter((_, c) => !wet(map, c)), xs = land.map((c) => c.x), ys = land.map((c) => c.y);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  return cells.flatMap((c, i) => (wet(map, i) && c.x > x0 - 0.1 && c.x < x1 + 0.1 && c.y > y0 - 0.1 && c.y < y1 + 0.1 && map.ports.every((p) => Math.hypot(p.x - c.x, p.y - c.y) > 0.75) ? [i] : []));
+  return cells.flatMap((c, i) => (wet(map, i) && map.terrain?.[i] !== KUTUB && c.x > x0 - 0.1 && c.x < x1 + 0.1 && c.y > y0 - 0.1 && c.y < y1 + 0.1 && map.ports.every((p) => Math.hypot(p.x - c.x, p.y - c.y) > 0.75) ? [i] : []));
 }
 
 export function makeOcean(rng: Rng, map: RempahMap, on: Extra): Ocean {

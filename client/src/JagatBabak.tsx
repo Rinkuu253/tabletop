@@ -8,6 +8,7 @@ import { chartOf, FOUNDER } from "../../server/src/jagat-peta";
 import { act, leave, send } from "./net";
 import { nameIn } from "./parts";
 import { CityTile } from "./JagatDagang";
+import { Kata } from "./JagatKata";
 import { Cracks, RainArt, StormArt } from "./JagatAlam";
 import { Tile } from "./rempahart";
 
@@ -31,7 +32,7 @@ const NewsCard = ({ x }: { x: News }) => <div className={`jg-kabar ${x.kind}`} r
   {x.kind !== "inflasi" && PICS[x.kind]}
   <div><small>{HEADS[x.kind] ?? TAGS[x.kind]}</small><b>{x.title}</b>
     {x.prices && <span className="harga"><s>{x.prices[0] ? `+${x.prices[0]}` : "biasa"}</s><i aria-hidden="true">→</i><strong>+{x.prices[1]}</strong><em>barang</em></span>}
-    <p>{x.about}</p></div>
+    <p><Kata text={x.about} /></p></div>
 </div>;
 
 /** Kabar besar untuk pengumuman di tengah papan. Babak baru sudah punya layar istirahatnya sendiri */
@@ -44,7 +45,7 @@ export function NewsSheet({ view, game, onClose }: { view: RoomView; game: Rempa
       <h2>Kabar</h2>
       <p className="muted">Sekarang putaran {game.round}, babak {now}: {ACTS[now - 1].name}.</p>
       {game.extra.includes("kabut") && <div className="jg-peta"><b>Penjelajah</b><small>Tiap {chartOf(game.map.size)} petak kabut 1 poin, tiap pulau yang ditemukan duluan {FOUNDER} poin tambahan. Masih tertutup: {game.fog.length} petak.</small><ul>{kits.map((k) => <li key={k.p} className={k.p === view.you ? "you" : ""}><span>{k.p === view.you ? "Kamu" : nameIn(view, k.p)}</span><span>{k.charted} petak{k.found > 0 && `, ${k.found} pulau`}</span><b>{Math.floor(k.charted / chartOf(game.map.size)) + k.found * FOUNDER} poin</b></li>)}</ul></div>}
-      {news.length ? <ul className="rp-kabar-list jg-news">{[...news].reverse().map((x) => <li key={x.n}>{PICS[x.kind]}<div><small>{TAGS[x.kind]}, putaran {x.round}</small><b>{x.title}</b><p>{x.about}</p></div></li>)}</ul> : <p>Belum ada kabar besar.</p>}
+      {news.length ? <ul className="rp-kabar-list jg-news">{[...news].reverse().map((x) => <li key={x.n}>{PICS[x.kind]}<div><small>{TAGS[x.kind]}, putaran {x.round}</small><b>{x.title}</b><p><Kata text={x.about} /></p></div></li>)}</ul> : <p>Belum ada kabar besar.</p>}
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>
   );
@@ -60,7 +61,7 @@ export function RestSheet({ view, game }: { view: RoomView; game: RempahView }) 
       <h2>Babak {now}: {ACTS[now - 1].name}</h2>
       <p className="jg-note"><b>Yang baru:</b> {ACTS[now - 1].opens}</p>
       <ol>{rank.map((p) => <li key={p.id} className={p.id === view.you ? "you" : ""}><b>{p.id === view.you ? "Kamu" : nameIn(view, p.id)}</b><small>{small(p.id)} kampung, {big(p.id)} bandar, jalur {p.length}</small><i><u style={{ width: `${Math.min(100, (p.points / game.goal) * 100)}%` }} /></i><strong>{p.points}</strong></li>)}</ol>
-      <p className="muted" aria-live="polite">{waits.length > Number(mine) && `Menunggu ${waits.filter((id) => id !== view.you).map((id) => nameIn(view, id)).join(", ")}. `}Tidak ada batas waktu. Boleh ditinggal, mejanya disimpan 7 hari.</p>
+      <p className="muted" aria-live="polite">{waits.length > Number(mine) && `Menunggu ${waits.filter((id) => id !== view.you).map((id) => nameIn(view, id)).join(", ")}. `}Tidak ada batas waktu. Boleh ditinggal: mejanya disimpan 7 hari sejak orang terakhir keluar.</p>
       <div className="rp-row"><button className="btn" onClick={leave}>Lanjut nanti</button><button className="btn primary" disabled={!mine} onClick={() => act({ t: "lanjut" })}>{mine ? "Aku siap" : "Menunggu yang lain"}</button></div>
       {view.host === view.you && waits.some((id) => id !== view.you) && <button className="link" onClick={() => send("wake", null)}>Lanjutkan untuk semua, tanpa menunggu</button>}
     </Modal>

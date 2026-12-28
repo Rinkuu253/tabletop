@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { Rempah } from "../src/rempah.js";
 import { GAMES, hasMode } from "../src/games.js";
-import { settle, SEASON_CLASH, SEASON_IDS, SEASONS, seasonAt, seasonCrop, seasonLen, suits, carry, drawable, flipTheme, themeRules, themesOf, themesOn, GROUPS, HOLD, groupOf, isHap, isRempah, PRICE_MAX, PRICE_MIN, RULES, rulesOf, ruleText, sellPrice, chance, coinPrice, COST, costOf, faults, GOODS, gridOf, GIFTS, HAP_POOL, cardCount, hapChance, sizeFor, fogOf, makeOrder, ORDER_LAST, ORDER_SIZE, PLAIN, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total, barren, poorer, richer, shifted, hasSea, type Extra, type SizeId } from "../src/rempah-map.js";
+import { goodsOf, settle, SEASON_CLASH, SEASON_IDS, SEASONS, seasonAt, seasonCrop, seasonLen, suits, carry, drawable, flipTheme, themeRules, themesOf, themesOn, GROUPS, HOLD, groupOf, isHap, isRempah, PRICE_MAX, PRICE_MIN, RULES, rulesOf, ruleText, sellPrice, chance, coinPrice, COST, costOf, faults, gridOf, GIFTS, HAP_POOL, cardCount, hapChance, sizeFor, fogOf, makeOrder, ORDER_LAST, ORDER_SIZE, PLAIN, islandAt, makeMap, questGoal, questsOf, readRempah, rempahMode, REMPAH_MODES, teamGoal, sailable, SIZE_IDS, SIZES, total, barren, poorer, richer, shifted, hasSea, type Extra, type SizeId } from "../src/rempah-map.js";
 import { decode, encode, stale } from "../src/snapshot.js";
 import { idleOf } from "../src/rempah-darat.js";
 import { makeOcean, routeCost } from "../src/rempah-laut.js";
 import type { GameEvent } from "../src/protocol.js";
 import { seeded } from "./rng.js";
+
+/** Jalur Rempah cuma memakai lima barang; Batu dan Domba punya Jagat Rempah */
+const GOODS = goodsOf("sedang");
 
 const GRID = gridOf("sedang");
 const ids = ["a", "b", "c", "d", "e", "f"];

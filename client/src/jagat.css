@@ -1,5 +1,5 @@
 /* Jagat Rempah: tambahan di atas tampilan Jalur Rempah */
-.rp-hand.two-rows { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.rp-hand.two-rows { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .rp-hand.two-rows small { display: none; }
 .rp-hand.two-rows > :is(span, button) { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 0; }
 .rp-hand.two-rows .rp-good { width: 22px; height: 22px; }
@@ -41,15 +41,11 @@
 .jg-city.tap { pointer-events: auto; cursor: pointer; } .jg-city rect { fill: #1b1512; } .jg-city text { fill: #fff; font-size: .24px; font-weight: 800; text-anchor: middle; } .jg-city text.dark { fill: #1b1512; } .jg-city circle { stroke: #fff; stroke-width: .03; } .jg-city:focus-visible { outline: none; } .jg-city:focus-visible rect { stroke: #ffd34d; stroke-width: .07; }
 .jg-trail { fill: none; stroke-width: .1; stroke-dasharray: .02 .2; stroke-linecap: round; paint-order: stroke; filter: drop-shadow(0 0 .04px #fff); }
 .jg-note { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgb(0 0 0 / .06); text-align: left; } .jg-note.order { background: #d9f2df; color: #12351d; } .jg-note.fair { background: #ffe9ad; color: #3d2b00; } .jg-note small { display: block; }
-.jg-prices { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; text-align: left; } .jg-prices li { display: grid; grid-template-columns: 26px 1fr 58px auto; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 10px; } .jg-prices li.on { background: rgb(47 127 143 / .16); }
-.jg-prices li > span:first-of-type { display: flex; flex-direction: column; line-height: 1.15; } .jg-prices small { color: var(--muted); font-size: 12px; } .jg-prices .rp-good { width: 24px; height: 24px; }
-.jg-prices .price { display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-style: normal; font-weight: 800; border-radius: 8px; padding: 3px 4px; } .jg-prices .price .rp-good { width: 16px; height: 16px; } .jg-prices .price.best { background: #cdeed5; color: #12451f; } .jg-prices .price.worst { background: #f8d5cf; color: #6b1a10; }
-.jg-step { display: flex; align-items: center; gap: 6px; } .jg-step b { min-width: 14px; text-align: center; } .jg-step button { width: 36px; height: 36px; border: 0; border-radius: 10px; background: var(--ink); color: var(--paper); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; } .jg-step button:disabled { opacity: .25; cursor: default; }
 .jg-check { display: flex; align-items: center; gap: 8px; min-height: 44px; text-align: left; } .jg-check input { width: 20px; height: 20px; flex: none; } .jg-check small { display: block; color: var(--muted); font-size: 12px; } .jg-check .rp-good { width: 22px; height: 22px; }
-.jg-send { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; text-align: left; } .jg-send small { display: block; color: var(--muted); } .jg-send .rp-good { width: 18px; height: 18px; vertical-align: middle; } .jg-send .btn { margin: 0; }
+
 .jagat .rp-extra { display: grid; grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
-.jg-sheet { overflow-x: hidden; } .jg-prices { grid-template-columns: minmax(0, 1fr); } .jg-prices li { grid-template-columns: 24px minmax(0, 1fr) 52px auto; gap: 6px; padding: 3px 0; } .jg-step { gap: 4px; } .jg-step button { width: 34px; }
-.jg-send .rp-good, .jg-list .btn .rp-good { display: inline-block; vertical-align: -3px; } .jg-send > span { flex: 1; min-width: 0; } .jg-list .btn { white-space: nowrap; min-width: 0; padding-inline: 12px; }
+.jg-sheet { overflow-x: hidden; }
+.jg-list .btn .rp-good { display: inline-block; vertical-align: -3px; } .jg-list .btn { white-space: nowrap; min-width: 0; padding-inline: 12px; }
 @media (max-width: 380px) { .rp-step { grid-template-columns: 22px 42px minmax(18px, 1fr) 42px; } .rp-cols { gap: 10px; } }
 .rp-autobtn { display: inline-flex; align-items: center; gap: 5px; } .rp-autobtn svg { width: 14px; height: 14px; }
 /* Gempa dan Pancaroba: tandanya diam, papannya tidak bergoyang */
@@ -71,7 +67,7 @@
 .short .jagat .rp-actions > .rp-row:last-child { position: sticky; bottom: 0; border-radius: 12px; background: var(--paper); box-shadow: 0 0 0 4px var(--paper); }
 .short .jagat.aksi .rp-status { display: none; }
 .jg-part { display: grid; gap: 6px; } .jg-part h3 { margin: 0; font-size: 13px; line-height: 1.1; color: #fff; }
-.jg-trade { display: grid; gap: 12px; } .jg-trade > div { display: grid; gap: 10px; align-content: start; min-width: 0; } .jg-trade p { margin: 0; } .jg-cities, .jg-all { display: none; }
+.jg-trade { display: grid; gap: 12px; } .jg-trade > div { display: grid; gap: 10px; align-content: start; min-width: 0; } .jg-trade p { margin: 0; }
 .jg-cols section { display: grid; gap: 8px; } .jg-cols section > * { margin-block: 0; } .jg-cols section h3 { margin-top: 14px; }
 /* Desktop: panel lebih lebar, dan lembar bengkel serta kota dibuat dua kolom supaya tidak perlu digulung */
 .jg-naik { margin-left: 4px; padding: 0 5px; border-radius: 99px; background: #b3261e; color: #fff; font-size: 12px; font-style: normal; font-weight: 800; line-height: 1.4; }
@@ -101,12 +97,7 @@
   .landscape .jagat .rp-actions > .rp-row:last-child { position: sticky; bottom: 0; }
   .sheet.jg-sheet { width: min(940px, calc(100vw - 40px)); }
   .jg-cols { columns: 2; column-gap: 32px; } .jg-cols section { break-inside: avoid; } .jg-cols section:first-child h3 { margin-top: 0; } .jg-cols .btn { min-height: 38px; }
-  .dagang .chips, .dagang .price.now { display: none; }
-  .jg-trade { grid-template: "harga kabar" auto "harga kirim" 1fr / minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 28px; } .jg-trade .kabar { grid-area: kabar; } .jg-trade .harga { grid-area: harga; } .jg-trade .kirim { grid-area: kirim; }
-  .jg-trade .jg-prices li { grid-template-columns: 24px minmax(0, 1fr) 272px 104px; }
-  .jg-cities, .jg-prices li > .jg-all { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 272px; } .jg-cities { justify-self: end; margin-right: 110px; }
-  .jg-cities button { min-height: 36px; padding: 0; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; font-size: 13px; white-space: nowrap; font-weight: 700; cursor: pointer; } .jg-cities button.on { background: #3b2f6b; color: #fff; }
-  .jg-all .price { cursor: pointer; opacity: .62; } .jg-all .price.on { opacity: 1; box-shadow: 0 0 0 2px #3b2f6b; }
+  .jg-trade { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); column-gap: 26px; }
 }
 @media (min-width: 1000px) and (min-height: 560px) and (max-height: 820px) {
   .landscape .jagat .rp-panel { gap: 6px; } .landscape .jagat .rp-actions { gap: 5px; } .landscape .jagat .jg-part { gap: 4px; }
@@ -121,3 +112,33 @@
 .jg-was.next circle { stroke-dasharray: .08 .05; stroke-width: .045; }
 .jg-offer { grid-template-columns: 1fr 1fr; }
 .rp-samar polygon { fill: none; stroke: #4d6473; stroke-opacity: .16; stroke-width: .03; }
+
+/* Lingkungan */
+.jg-ice polygon { fill: #cfe8f3; } .jg-ice path { fill: none; stroke: #9ccbe0; stroke-width: .035; stroke-linecap: round; }
+.jg-river { fill: none; stroke-linecap: round; stroke-linejoin: round; } .jg-river path { stroke: #4bbbd6; stroke-width: .2; } .jg-river .bank { stroke: #1c6f8c; stroke-width: .3; } .jg-river .foam { stroke: #d6f5fb; stroke-width: .035; stroke-dasharray: .16 .22; }
+.jg-haze { opacity: .5; } .jg-haze.kutub { fill: #eefaff; } .jg-haze.gurun { fill: #eab765; }
+.jg-wild { fill: transparent; cursor: help; }
+.jg-lahan { display: flex; align-items: center; gap: .75rem; } .jg-lahan svg { width: 4.5rem; flex: none; }
+
+/* Ikon di dalam kalimat: catatan ronde dan kabar */
+.jg-kata { display: inline-block; margin: 0 1px; line-height: 0; vertical-align: -.32em; } .jg-kata .rp-good { display: block; width: 1.4em; height: 1.4em; }
+.jg-siapa { white-space: nowrap; } .jg-siapa i { display: inline-block; width: .6em; height: .6em; margin-right: .3em; border-radius: 50%; box-shadow: 0 0 0 1px rgb(255 255 255 / .55); }
+.jg-herd ellipse { fill: #10141c; opacity: .22; }
+.jg-note.awas { background: #ffd9d2; color: #4a0f07; }
+.btn.jg-rent { display: flex; align-items: center; justify-content: center; gap: 6px; } .jg-rent .rp-good { width: 22px; height: 22px; }
+.jagat .rp-extra .rp-order span { white-space: normal; }
+.jg-offer > li { grid-template-rows: auto 1fr auto; } .jg-offer > li p { align-self: start; }
+.jagat .jg-part[aria-label="Dagang"] .rp-extra { grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); } .jagat .jg-part[aria-label="Dagang"] .btn { padding-inline: 4px; }
+
+/* ---------- lembar karavan: kartu kota, muatan, dan perbandingan harga ---------- */
+.sheet.dagang { width: min(1000px, calc(100vw - 32px)); }
+.jg-kota { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.jg-kota label { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border: 2px solid var(--edge); border-radius: 14px; background: var(--paper); cursor: pointer; text-align: left; transition: border-color .15s, translate .15s; }
+.jg-kota label:hover { translate: 0 -2px; } .jg-kota label.on { border-color: #3b2f6b; box-shadow: 0 0 0 1.500px #3b2f6b; } :root[data-theme="dark"] .jg-kota label.on { border-color: #b7a9f5; box-shadow: 0 0 0 1.500px #b7a9f5; }
+.jg-kota input { position: absolute; opacity: 0; pointer-events: none; } .jg-kota label:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.jg-kota svg:not(.rp-good) { width: 46px; } .jg-kota label > span { display: grid; line-height: 1.2; min-width: 0; } .jg-kota b { font-size: 16px; } .jg-kota small { font-size: 12.5px; color: var(--muted); } .jg-kota .jauh > :is(svg, span) { opacity: .6; }
+.jg-kota .tanda { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; } .jg-kota em { font-style: normal; font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: 6px; } .jg-kota .pesan { background: #cdeed5; color: #12451f; } .jg-kota .bazaar { background: #ffe39a; color: #3d2b00; } .jg-kota .awas { background: #ffd9d2; color: #4a0f07; }
+.jg-kota strong { display: grid; grid-auto-flow: column; align-items: center; gap: 3px; font-size: 19px; font-variant-numeric: tabular-nums; animation: rak-muncul .22s ease-out; } .jg-kota strong .rp-good { width: 18px; height: 18px; } .jg-kota strong small { grid-row: 2; grid-column: 1 / -1; color: #1c7a3c; font-weight: 700; } .jg-kota strong.best { color: #1c7a3c; } :root[data-theme="dark"] .jg-kota :is(strong.best, strong small) { color: #7ddc9a; }
+.jg-pesan { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: #e6f4e9; color: #12351d; text-align: left; transition: background .2s; } .jg-pesan > span { flex: 1; display: grid; line-height: 1.25; min-width: 0; } .jg-pesan small { font-size: 13px; } .jg-pesan i { display: flex; gap: 2px; } .jg-pesan .rp-good { width: 30px; height: 30px; } .jg-pesan .btn { min-height: 38px; padding-inline: 14px; } .jg-pesan.ok { background: #a9e3b8; }
+.jg-banding summary { cursor: pointer; font-weight: 700; padding: 6px 0; } .jg-banding table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } .jg-banding th { text-align: left; font-size: 14px; } .jg-banding thead th { text-align: center; } .jg-banding thead th.on { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; } .jg-banding th .rp-good { width: 20px; height: 20px; vertical-align: -5px; margin-right: 6px; display: inline-block; } .jg-banding td, .jg-banding td:last-child { text-align: center; padding: 3px; font-weight: 700; } .jg-banding tr + tr { border-top: 1px solid var(--edge); } .jg-banding .best { color: #1c7a3c; } .jg-banding .worst { color: #b3261e; } :root[data-theme="dark"] .jg-banding .best { color: #7ddc9a; } :root[data-theme="dark"] .jg-banding .worst { color: #ff9d8f; }
+@media (max-width: 560px) { .jg-kota { grid-template-columns: 1fr 1fr; gap: 6px; } .jg-kota label { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 6px 9px; align-content: start; } .jg-kota svg:not(.rp-good) { display: none; } }

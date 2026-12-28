@@ -26,7 +26,7 @@ export const LATE = 0.6;
 export const ACTS: { from: number; name: string; opens: string }[] = [
   { from: 0, name: "Merintis", opens: "Buka lahan, tambang, dan jalur ke kota dagang." },
   { from: 0.3, name: "Jalur dagang ramai", opens: "Karavan sekarang muat 6 barang, bukan 4. Badai Murka Raja Samudra mulai bisa datang." },
-  { from: LATE, name: "Babak akhir", opens: "Geram Raksasa Bumi dan Tarian Empat Angin mulai bisa mengubah angka petak." },
+  { from: LATE, name: "Babak akhir", opens: "Geram Raksasa Bumi dan Tarian Empat Angin mulai bisa mengubah angka petak. Perompak bisa disewa pakai emas." },
 ];
 export const actAt = (points: number, goal: number) => ACTS.filter((a) => points >= Math.ceil(goal * a.from)).length;
 /** Kabar besar yang disimpan untuk dibaca lagi */

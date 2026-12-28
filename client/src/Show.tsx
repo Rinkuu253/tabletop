@@ -19,7 +19,7 @@ const LOUD: [RegExp, string, string][] = [
   [/ pion sampai/, "Sampai!", "green"], [/ menang babak/, "Babak!", "gold"], [/ bunuh diri/, "Bunuh diri!", "violet"], [/ GOL,/, "Gol!", "red"], [/ naik tangga/, "Naik!", "green"], [/ digigit ular/, "Digigit!", "red"], [/ kebal, ularnya/, "Kebal!", "gold"], [/ ketiduran,/, "Ketiduran!", "violet"], [/ maju dobel,/, "Dobel!", "gold"],
   [/ cangkul \d/, "Cangkul!", "gold"], [/ kartu di meja/, "Angkut!", "red"], [/ pelanggaran:/, "Pelanggaran!", "red"], [/ masukkan bola 8/, "Bola 8!", "gold"], [/ masukkan bola 9/, "Bola 9!", "gold"], [/^Bom di bola/, "Duar!", "red"], [/ dapat bola emas/, "Bola emas!", "gold"], [/ masukkan \d bola/, "Masuk!", "green"],
   [/ pinjam,/, "Pinjam!", "red"], [/ ambil alih /, "Ambil alih!", "violet"], [/ sepakat tukar /, "Sepakat!", "green"], [/ bangun (?!\d).* di /, "Landmark!", "gold"], [/ sewanya dobel/, "Sewa dobel!", "gold"], [/ untung \d/, "Cuan!", "green"], [/ rugi \d/, "Boncos!", "red"], [/ tukar tempat/, "Tukar tempat!", "blue"], [/ MENOLAK /, "Ditolak!", "red"], [/ palak \d/, "Dipalak!", "red"], [/ gusur satu /, "Digusur!", "red"], [/ pakai kartu /, "Pakai kartu!", "violet"], [/ dapat kartu kabar dari /, "Kartu gratis!", "gold"], [/ menyingkap kabut/, "Tersingkap!", "blue"], [/^Putaran terakhir/, "Putaran terakhir!", "gold"], [/^Gaji berhenti/, "Sewa 2x!", "red"], [/^Sewa naik jadi/, "Sewa naik!", "red"],
-  [/, perompak datang/, "Perompak!", "red"], [/ jalur terpanjang,/, "Jalur terpanjang!", "gold"], [/ jadi Laksamana/, "Laksamana!", "gold"], [/ merintis pulau/, "Perintis!", "green"], [/ sepakat barter/, "Sepakat!", "green"], [/ panen raya/, "Panen raya!", "green"], [/ terima upeti/, "Upeti!", "violet"],
+  [/, perompak datang/, "Perompak!", "red"], [/ sepakat barter/, "Sepakat!", "green"], [/ panen raya/, "Panen raya!", "green"], [/ terima upeti/, "Upeti!", "violet"],
   [/ diusir dari kampung/, "Diusir!", "red"], [/ tidak bangun pagi/, "Gugur!", "red"], [/^Panah terakhir/, "Kena panah!", "red"], [/ mengaku penerawang/, "Penerawang?", "violet"], [/ berhasil menebak!/, "Benar!", "green"],
   [/ skakmat$/, "Skakmat!", "red"], [/ skak$/, "Skak!", "gold"], [/ promosi jadi /, "Promosi!", "green"], [/ rokade$/, "Rokade!", "blue"], [/ menyerah$/, "Menyerah!", "violet"],
   [/ menenggelamkan /, "Tenggelam!", "red"], [/ menyalakan radar /, "Radar!", "green"], [/ menjatuhkan bom area /, "Bom area!", "red"], [/ meluncurkan torpedo /, "Torpedo!", "gold"], [/ lompat (?:[4-9]|\d\d) kali/, "Lompat jauh!", "green"],
@@ -86,6 +86,8 @@ export function announce(e: GameEvent, view: RoomView) {
   // Ambil alih cuma diteriakkan ke yang kehilangan petaknya; yang lain cukup lihat di log
   if (e.t === "log" && / ambil alih /.test(e.text) && e.q !== view.you) return;
   if (e.t === "log" && / sepakat tukar /.test(e.text) && e.p !== view.you && e.q !== view.you) return;
+  // Di Jagat Rempah kabut tersingkap hampir tiap giliran, cukup di papan dan catatannya
+  if (e.t === "log" && view.game?.kind === "rempah" && view.game.jagat && / menyingkap kabut/.test(e.text)) return;
   const s = shoutOf(e);
   if (s) show?.({ word: s[0], tone: s[1], who: nameIn(view, s[2]), n: ++count });
 }
