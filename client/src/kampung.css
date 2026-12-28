@@ -29,6 +29,9 @@
   height: 100%;
   overflow: hidden;
 }
+.km-room.landscape .rp-stage {
+  margin: 10px 0 10px 14px;
+}
 .km-map {
   position: absolute;
   inset: 0;

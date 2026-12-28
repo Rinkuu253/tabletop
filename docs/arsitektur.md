@@ -67,6 +67,7 @@ Catatan untuk yang mengubah kode.
 | `client/src/RoundTable.tsx`, `Invite.tsx` | Meja bundar di lobby, dan halaman undangan. Datanya dari `GET /meja/:code` |
 | `client/src/parts.tsx` | Bagian meja yang dipakai bersama |
 | `client/src/net.ts` | Koneksi dan state client |
+| `client/src/part.tsx`, `games.ts` | Unduhan susulan: layar, panduan, dan pemilih game diminta saat pertama dipakai (`part()`). Halaman depan hanya memuat `games.ts`, jadi jangan impor layar, panduan, atau CSS game dari situ. CSS satu game ada di file bernama gamenya (`uno.css`, `pool.css`, dan seterusnya) dan diimpor file yang memakainya; `style.css` hanya untuk yang dipakai bersama, `art.css` untuk gambar di kotak halaman depan |
 
 Aturan rumah UNO dan paketnya ada di `uno-rules.ts`, permainannya di `satu.ts` (id gamenya di kode tetap `satu`). Isi tangan pemain lain tidak pernah dikirim ke client; semua state keluar lewat `viewFor()` di `CardRoom.ts`.
 

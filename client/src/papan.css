@@ -946,6 +946,14 @@
     stroke-width: 0.17;
   }
 }
+/* Sama dengan .g-pic di style.css; diulang di sini supaya menang dari ukuran papan di atas */
+.g-pic {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: none;
+}
 .g-pic.hl-board {
   overflow: hidden;
   aspect-ratio: auto;

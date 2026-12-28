@@ -7944,3 +7944,13 @@ button.pl-bar:focus-visible {
     height: 460px;
   }
 }
+
+/* Warna kursi ke-7 sampai ke-12, untuk meja yang lebih ramai */
+:root {
+  --s6: #c2378f;
+  --s7: #0f8ba0;
+  --s8: #8a5a2b;
+  --s9: #7a8a00;
+  --s10: #5a6b85;
+  --s11: #e0628a;
+}
