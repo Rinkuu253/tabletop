@@ -8,7 +8,7 @@ Game meja dan kartu multiplayer di browser. Buat meja, bagikan link atau kode QR
 
 ## Fitur
 
-- 40 game multiplayer, 15 game berdua satu HP, dan 14 game solo
+- 40 game multiplayer, 14 game berdua satu HP, dan 14 game solo
 - Bot dengan tingkat Mudah, Sedang, dan Sulit untuk mengisi kursi kosong
 - Undangan lewat link, kode meja, atau QR
 - Putus koneksi atau refresh bisa kembali ke kursi yang sama, dan meja tetap ada saat server di-deploy ulang
