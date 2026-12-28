@@ -15,7 +15,7 @@ import {
   RENT_HITS,
   RENT_MAX,
   RENT_ROUNDS,
-  INFLATION,
+  risesFor,
   EVEN,
   BEASTS,
   BRUTE_ROUND,
@@ -100,6 +100,7 @@ import {
   QUAKE_PAIRS,
   SKY_LAST,
   TITLES,
+  BLESS,
   WRECKS,
 } from "../../server/src/jagat-alam";
 import { Cracks, WindArt, RainArt, StormArt } from "./JagatAlam";
@@ -207,7 +208,9 @@ export function JagatGuide({
     sea = hasSea(size),
     ice = icy(size),
     still = alwaysAt(size),
-    CHART = chartOf(size);
+    CHART = chartOf(size),
+    // Meja yang sedang jalan punya jadwalnya sendiri; kosong = harganya tidak naik di ronde itu
+    rises = live?.game.jagat?.inflasi.rises ?? risesFor(goal);
   /** Luas kutub atau gurun di peta ini, kosong kalau tidak ada */
   const pole = (kind: number) => {
     const xs = lands?.poles.filter((p) => p.kind === kind) ?? [],
@@ -370,7 +373,7 @@ export function JagatGuide({
                     [
                       "clock",
                       "Satu putaran",
-                      "Selesai kalau semua pemain sudah dapat giliran. Angkanya ada di pojok kiri atas papan, dan dipakai musim, karavan, dan harga naik.",
+                      "Selesai kalau semua pemain sudah dapat giliran. Angkanya ada di panel kanan (di HP: pojok papan), dan dipakai musim, karavan, dan harga naik.",
                     ],
                     ["flag", "Selesai", `Yang duluan ${goal} poin menang.`],
                   ]}
@@ -379,8 +382,10 @@ export function JagatGuide({
               <Box title="Lima putaran pertama" tint="leaf">
                 <ul>
                   <li>
-                    Kejar kampung ketiga sebelum harga naik di putaran{" "}
-                    {INFLATION[1].from}.
+                    Kejar kampung ketiga secepatnya
+                    {rises[1] &&
+                      `, dan sebanyak mungkin bangunan sebelum harga naik di putaran ${rises[1].from}`}
+                    .
                   </li>
                   <li>
                     Arahkan jalur ke kota dagang terdekat, supaya karavan bisa
@@ -587,6 +592,11 @@ export function JagatGuide({
                 membangun, padi dan domba untuk memberi makan, garam, cengkih,
                 dan pala untuk dagang.
               </p>
+              <p>
+                Mau tahu petaknya di mana? Tekan barangnya di deretan barangmu,
+                dan semua petak penghasilnya yang sudah terbuka menyala di
+                papan. Tekan lagi untuk mematikan.
+              </p>
               <Box title="Tujuh barang" tint="sea">
                 <Steps items={goodsOfMap(size as JagatSize)} />
               </Box>
@@ -666,6 +676,14 @@ export function JagatGuide({
                     menutup petakmu, kamu langsung dapat 1 hasilnya, dan
                     perompak sewaan di petakmu ikut pergi.
                   </li>
+                  {fog && (
+                    <li>
+                      <b>Teropong</b> membuka 4 petak berkabut yang berdempetan,
+                      di mana pun kamu mau, sebelum atau sesudah lempar dadu.
+                      Kalau kabutnya sudah habis, kartunya jadi {CARD_REFUND}{" "}
+                      koin.
+                    </li>
+                  )}
                 </ul>
               </Box>
             </>
@@ -712,6 +730,11 @@ export function JagatGuide({
                         <li>
                           Tiap <b>{CHART} petak</b> yang kamu singkap memberi 1
                           poin.
+                        </li>
+                        <li>
+                          Kapal dan kartu <b>Teropong</b> juga membuka kabut
+                          tanpa jalur. Petaknya ikut dihitung untuk poin, tapi
+                          tidak ada hadiah barangnya.
                         </li>
                         {size !== "benua" && (
                           <li>
@@ -932,21 +955,26 @@ export function JagatGuide({
                 tombolnya, ketuk untuk penjelasan lengkap.
               </p>
               <Box title="Hitung harganya" tint="sun">
-                <HargaCoba max={evenMax(size)} round={live?.game.round} />
+                <HargaCoba
+                  max={evenMax(size)}
+                  round={live?.game.round}
+                  rises={rises.length ? rises : risesFor(goal)}
+                />
               </Box>
-              <Box title="Harga naik tiap babak" tint="sea">
+              <Box title="Harga naik pelan-pelan" tint="sea">
                 <p>
                   Makin lama barang makin gampang didapat, jadi bangunan juga
                   makin mahal. Kampung, bandar, keraton, dan benteng minta
-                  tambahan:
+                  tambahan. Jadwalnya mengikuti target poin, dan ini untuk{" "}
+                  <b>target {goal}</b>:
                 </p>
                 <ul>
-                  {INFLATION.map((x, i) => (
+                  {rises.map((x, i) => (
                     <li key={x.from}>
                       <b>
                         Putaran {x.from}
-                        {INFLATION[i + 1]
-                          ? ` sampai ${INFLATION[i + 1].from - 1}`
+                        {rises[i + 1]
+                          ? ` sampai ${rises[i + 1].from - 1}`
                           : " ke atas"}
                         :
                       </b>{" "}
@@ -1521,7 +1549,7 @@ export function JagatGuide({
                         <RainArt />
                       </Pic>,
                       TITLES.hujan,
-                      `Lamanya ${SKY_LAST} putaran. Petak bertanda x2 panen dua kali lipat, kira-kira seperempat panen tiap pemain.`,
+                      `Lamanya ${SKY_LAST} putaran. Petak bertanda x2 panen dua kali lipat. Kira-kira 1 dari ${Math.round(1 / BLESS)} petak, diundi dari seluruh peta: yang belum ada kampungnya dan yang masih berkabut juga bisa kena.`,
                     ],
                     [
                       <Pic box="-1 -1 2 2">
@@ -1645,8 +1673,9 @@ export function JagatGuide({
                   ))}
                 </ul>
                 <p>
-                  Naik level lewat tombol Bengkel di bagian Bangun, di tempat
-                  yang sama.
+                  Naik level lewat tombol Bengkel di bagian Bangun, atau dari
+                  lembar Bengkel (tekan jumlah barang jadimu). Bahan yang masih
+                  kurang tertulis di sana.
                 </p>
               </Box>
               <Box title="Dua keahlian saja" tint="clove">

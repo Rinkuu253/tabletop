@@ -73,6 +73,10 @@ button {
   outline: 3px solid var(--brand);
   outline-offset: 3px;
 }
+/* Garis fokus bawaan browser ikut membesar bersama gambar papan, jadi waktu bagian papan ditekan muncul cincin hitam raksasa. Di papan garisnya cuma untuk yang memakai keyboard, dan ukurannya dibaca dalam satuan gambar */
+svg [role="button"]:focus:not(:focus-visible) {
+  outline: none;
+}
 .muted {
   color: var(--muted);
 }

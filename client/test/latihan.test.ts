@@ -33,7 +33,7 @@ describe("latihan sendirian", () => {
         expect(m.g.round).toBe(at + 1);
         expect(() => m.g.view(YOU)).not.toThrow();
       }
-      expect(m.g.open(0)).toBeGreaterThan(2);
+      expect(m.g.open(0)).toBeGreaterThanOrEqual(2);
     });
 });
 

@@ -3,7 +3,7 @@ import { HamaPic } from "./hama";
 import { useRef, useState, type ReactNode } from "react";
 import {
   evenOut,
-  INFLATION,
+  type Rise,
   inflationAt,
   nextInflation,
 } from "../../server/src/jagat-data";
@@ -367,19 +367,21 @@ export const WilayahCoba = ({
 /** Geser putaran dan banyaknya bangunan, lihat harga kampungnya */
 export function HargaCoba({
   round = 1,
+  rises,
   max,
 }: {
   round?: number;
+  /** Jadwal harga naik untuk target poin ini */ rises: Rise[];
   /** Tambahan atau potongan paling banyak di peta ini */ max?: number;
 }) {
-  const last = INFLATION.at(-1)!.from + 4,
+  const last = rises.at(-1)!.from + 4,
     [n, setN] = useState(Math.min(last, Math.max(1, round))),
     [homes, setHomes] = useState(6),
     base = COST.kampung.reduce((a, x) => a + x, 0);
-  const rise = inflationAt(n),
+  const rise = inflationAt(n, rises),
     tilt = evenOut([homes, 6, 6, 6], 0, max),
     add = Math.max(0, rise + tilt),
-    next = nextInflation(n);
+    next = nextInflation(n, rises);
   return (
     <div className="rg-play jg-coba">
       <label className="rg-range">

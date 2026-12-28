@@ -227,7 +227,9 @@ export function SkySheet({
             ? "Hujan sedang turun."
             : `Hujan turun putaran depan, lamanya ${SKY_LAST} putaran.`}{" "}
           Petak bertanda <b>x2</b> panen dua kali lipat dari dadu, untuk semua
-          yang tinggal di sana.
+          yang tinggal di sana. Tempatnya diundi dari seluruh peta, jadi bisa
+          juga di petak kosong atau di balik kabut. Kampung baru di petak
+          bertanda langsung ikut dapat.
         </p>
       ) : (
         <>

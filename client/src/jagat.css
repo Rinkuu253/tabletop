@@ -2201,3 +2201,166 @@
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 }
+
+/* Lembar bengkel: level di atas, kartu barang di bawahnya */
+.bk-sheet .chips {
+  margin: 0;
+}
+.bk-isi {
+  display: grid;
+  gap: 14px;
+}
+.bk-isi > *,
+.bk-isi p {
+  margin: 0;
+}
+.bk-kerja {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--tile);
+  font-size: 15px;
+  text-align: left;
+}
+.bk-kerja.siap {
+  box-shadow: inset 4px 0 0 var(--good);
+}
+.bk-level,
+.bk-barang {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+.bk-level li,
+.bk-barang li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--edge);
+  border-radius: 14px;
+  background: var(--tile);
+}
+.bk-level li > b {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-size: 15px;
+}
+.bk-level small {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.bk-level p,
+.bk-barang p {
+  font-size: 14px;
+}
+.bk-level .punya {
+  border-color: var(--good);
+}
+.bk-level .punya small {
+  color: var(--good);
+}
+.bk-level .lanjut {
+  border-style: dashed;
+}
+.bk-level .btn,
+.bk-barang .btn {
+  width: 100%;
+  min-height: 40px;
+  margin-top: auto;
+}
+.bk-level.empat {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+.bk-kurang {
+  color: var(--bad);
+}
+.bk-cukup {
+  color: var(--good);
+}
+.bk-barang li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px 12px;
+  align-content: start;
+}
+.bk-barang li > :not(.rp-good, div, .btn) {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+}
+.bk-barang li > .btn {
+  grid-column: 1 / -1;
+}
+.bk-barang div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.bk-barang li > .rp-good {
+  width: 44px;
+  height: 44px;
+}
+.bk-barang div b {
+  font-size: 16px;
+}
+.bk-barang em {
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--good);
+  color: #10141f;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+.bk-barang small {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 13px;
+}
+.bk-barang .siap {
+  border-color: var(--good);
+}
+.bk-barang .kunci {
+  background: none;
+  border-style: dashed;
+  color: var(--muted);
+}
+.bk-barang .kunci .rp-good {
+  opacity: 0.6;
+}
+.bk-barang .btn .rp-good {
+  display: inline-block;
+  vertical-align: -3px;
+}
+/* Komputer: bahan di kiri dan tombolnya di kanan, supaya semuanya muat tanpa digulung */
+@media (min-width: 1000px) {
+  .bk-isi {
+    gap: 10px;
+  }
+  .bk-barang li:has(> .btn) {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+  }
+  .bk-barang li > :is(.rp-pile, p):not(.btn) {
+    grid-column: 1 / 3;
+  }
+  .bk-barang li > .btn {
+    grid-area: 2 / 3 / span 2;
+    align-self: center;
+    margin: 0;
+  }
+  .bk-barang li:has(> .btn) > div {
+    grid-column: 2 / -1;
+  }
+}
+.bk-dua {
+  display: grid;
+  gap: 8px 32px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}

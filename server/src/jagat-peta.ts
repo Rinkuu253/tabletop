@@ -65,3 +65,29 @@ export function fogBlobs(
   }
   return new Set(all.filter((c) => !lit.has(c)));
 }
+/** Kartu Teropong: petak kabut `c` dan sampai 3 petak kabut di sebelahnya, berdempetan 2x2. Dipilih susunan yang paling banyak kabutnya; kalau seri, yang nomor petaknya paling kecil. Papan memakainya juga untuk menandai petaknya sebelum dibuka */
+export function scopeOf(
+  map: Pick<RempahMap, "size">,
+  fog: readonly number[],
+  c: number,
+): number[] {
+  const { cells } = gridOf(map.size),
+    dark = new Set(fog);
+  if (!dark.has(c)) return [];
+  const near = (a: number, b: number) => cells[a].near.includes(b);
+  // Empat segi enam berdempetan: dua petak yang bersebelahan dan dua tetangga bersama mereka
+  const blocks = [c, ...cells[c].near].flatMap((a) =>
+    cells[a].near.flatMap((b) => {
+      const both = cells[a].near.filter((x) => near(b, x));
+      return b > a ? [[a, b, ...both]] : [];
+    }),
+  );
+  return blocks
+    .filter((x) => x.includes(c))
+    .map((x) => x.filter((d) => dark.has(d)).sort((a, b) => a - b))
+    .sort((a, b) => b.length - a.length || compare(a, b))[0];
+}
+const compare = (a: number[], b: number[]) => {
+  const i = a.findIndex((x, k) => x !== b[k]);
+  return i < 0 ? 0 : a[i] - b[i];
+};

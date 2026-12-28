@@ -612,6 +612,14 @@ const CARD_ART: Record<CardId, ReactNode> = {
       <path d="M7 31h34M9 38h30" fill="none" {...INK} />
     </>
   ),
+  teropong: (
+    <>
+      <path d="M5 33l5 9 12-7-5-9z" fill="#8a5427" {...INK} />
+      <path d="M16 25l6 11 12-7-6-11z" fill="#c98f52" {...INK} />
+      <path d="M27 16l8 14 9-5-8-14z" fill="#f2b92e" {...INK} />
+      <path d="M10 5l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff" {...INK} />
+    </>
+  ),
   upeti: (
     <>
       <ellipse cx="17" cy="38" rx="12" ry="5" fill="#f2b92e" {...INK} />

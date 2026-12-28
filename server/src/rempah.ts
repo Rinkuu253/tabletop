@@ -3,7 +3,7 @@ import type { BotLevel } from "./bots.js";
 import type { Job } from "./jagat-data.js";
 import { need, RuleError, say, shuffle, type Game, type Rng } from "./game.js";
 import { pickAny, ponder, slips } from "./ponder.js";
-import type { GameEvent, RempahView } from "./protocol.js";
+import type { GameEvent, PointSource, RempahView } from "./protocol.js";
 import {
   FISH,
   FISH_MAX,
@@ -193,6 +193,17 @@ export const STYLE = {
 };
 type Style = typeof STYLE.sedang;
 
+export interface Town {
+  p: number;
+  big: boolean;
+  /** Sudah jadi keraton; big tetap true */ top?: boolean;
+  /** Cuma di Jagat Rempah: jurusan yang dipilih kampung ini */ job?: Job;
+  /** Level bengkelnya */ level?: number;
+  /** Keahlian bengkelnya: nomor barang jadi, dan perhiasannya mulai level 2 */ skill?: number;
+  jewel?: number;
+  /** Banyaknya barang jadi yang sudah dibuat di sini */ made?: number;
+}
+
 export class Rempah implements Game {
   seq = 0;
   winner: string | null = null;
@@ -230,19 +241,7 @@ export class Rempah implements Game {
   protected dealt: number[] = [];
   readonly players: Player[];
   /** Titik -> pemilik (nomor pemain) dan ukurannya */
-  readonly towns = new Map<
-    number,
-    {
-      p: number;
-      big: boolean;
-      /** Sudah jadi keraton; big tetap true */ top?: boolean;
-      /** Cuma di Jagat Rempah: jurusan yang dipilih kampung ini */ job?: Job;
-      /** Level bengkelnya */ level?: number;
-      /** Keahlian bengkelnya: nomor barang jadi, dan perhiasannya mulai level 2 */ skill?: number;
-      jewel?: number;
-      /** Banyaknya barang jadi yang sudah dibuat di sini */ made?: number;
-    }
-  >();
+  readonly towns = new Map<number, Town>();
   readonly routes = new Map<number, number>();
   /** Peristiwa putaran ini, dan yang sudah diumumkan untuk putaran depan */
   now: Hap | null = null;
@@ -520,18 +519,41 @@ export class Rempah implements Game {
 
   /** Tanpa kartu pusaka: itu rahasia sampai akhir */
   open(p: number) {
-    let n =
-      this.players[p].bonus +
-      (this.players[p].orders ?? 0) +
-      (this.longest === p ? 2 : 0) +
-      (this.admiral === p ? 2 : 0) +
-      (this.players[p].done ? QUEST_POINTS : 0) +
-      (this.players[p].pearls ?? 0) +
-      (this.players[p].slain ?? 0) * KRAKEN_POINTS +
-      (this.players[p].trends ?? 0);
+    return this.earned(p).reduce((a, x) => a + x.points, 0);
+  }
+  /** Dari mana saja poin yang terlihat itu. Semua hitungan poin lewat sini, jadi rinciannya tidak mungkin beda dengan jumlahnya */
+  protected earned(p: number): PointSource[] {
+    const me = this.players[p],
+      towns = new Map<string, PointSource & { n: number }>();
     for (const t of this.towns.values())
-      if (t.p === p) n += t.top ? this.palaceWorth : t.big ? 2 : 1;
-    return n;
+      if (t.p === p) {
+        const name = this.townName(t),
+          x = towns.get(name) ?? { name, n: 0, points: 0 };
+        x.n++;
+        x.points += this.townWorth(t);
+        towns.set(name, x);
+      }
+    return [
+      ...towns.values(),
+      { name: "Pulau baru dirintis", n: me.bonus, points: me.bonus },
+      { name: "Jalur terpanjang", points: this.longest === p ? 2 : 0 },
+      { name: "Laksamana", points: this.admiral === p ? 2 : 0 },
+      { name: "Pesanan raja", n: me.orders ?? 0, points: me.orders ?? 0 },
+      { name: "Misi rahasia", points: me.done ? QUEST_POINTS : 0 },
+      { name: "Mutiara", n: me.pearls ?? 0, points: me.pearls ?? 0 },
+      {
+        name: "Gurita tumbang",
+        n: me.slain ?? 0,
+        points: (me.slain ?? 0) * KRAKEN_POINTS,
+      },
+      { name: "Raja demam rempah", n: me.trends ?? 0, points: me.trends ?? 0 },
+    ];
+  }
+  protected townName(t: Town): string {
+    return t.top ? "Keraton" : t.big ? "Bandar" : "Kampung";
+  }
+  protected townWorth(t: Town) {
+    return t.top ? this.palaceWorth : t.big ? 2 : 1;
   }
   points(p: number) {
     return (
@@ -3275,6 +3297,14 @@ export class Rempah implements Game {
         cards: x.cards.length,
         guards: x.guards,
         points: this.winner ? this.points(i) : this.open(i),
+        // Pusaka rahasia sampai ronde selesai; punyamu sendiri dikirim lewat `secret`
+        from: [
+          ...this.earned(i),
+          {
+            name: "Kartu Pusaka",
+            points: this.winner ? this.points(i) - this.open(i) : 0,
+          },
+        ].filter((s) => s.points),
         bonus: x.bonus,
         length: this.length(i),
         longest: this.longest === i,

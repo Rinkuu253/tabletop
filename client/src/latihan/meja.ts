@@ -224,8 +224,12 @@ export class Latihan {
         g.late = true;
         g.shiftAt = g.round;
         g.lastAlam = id === "gempa" ? "pancaroba" : "gempa";
-        this.forced = id === "gempa" ? [] : [0];
-        g.stir(ev);
+        // Kadang undiannya tidak menemukan pasangan angka yang adil: di meja biasa ditunda, di sini diundi lagi
+        for (let k = 0; k < 20 && !g.shift; k++) {
+          this.forced = id === "gempa" ? [] : [0];
+          g.shiftAt = g.round;
+          g.stir(ev);
+        }
         g.late = late;
       } else {
         g.skyAt = g.round;

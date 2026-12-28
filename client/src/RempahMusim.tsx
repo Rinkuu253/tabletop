@@ -1,5 +1,5 @@
 // Empat musim di Jalur Rempah: penanda di pojok papan, lembar penjelasannya, warna tanah, dan yang melayang di langitnya.
-import { memo, type ReactNode } from "react";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import type { RempahView } from "../../server/src/protocol";
 import {
   GOODS,
@@ -15,6 +15,7 @@ import {
 } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
 import { GoodIcon, hex } from "./rempahart";
+import { still } from "./still";
 import "./rempah.css";
 
 const INK = {
@@ -291,20 +292,72 @@ const DECO: Record<SeasonId, ReactNode> = {
     </>
   ),
 };
-/** Warna musim di atas tanah. Digambar sekali tiap musim, di bawah angka petak */
-export const Ground = memo(({ map, id }: { map: RempahMap; id: SeasonId }) => (
+/** Pergantian musim memudar selajur demi selajur dari kiri ke kanan. Lajurnya tegak supaya yang digambar ulang cuma sebagian kecil papan tiap saat; tidak ada yang bergeser, jadi tidak bikin pusing */
+const LAJUR = 8,
+  JEDA = 0.28,
+  PUDAR = 0.9;
+export const GANTI = (LAJUR - 1) * JEDA + PUDAR;
+const lajur = (map: RempahMap) => {
+  const { cells } = gridOf(map.size),
+    on = cells.flatMap((c, i) => (map.good[i] >= 0 ? [{ ...c, i }] : [])),
+    left = Math.min(...on.map((c) => c.x)),
+    wide = Math.max(...on.map((c) => c.x)) - left + 0.01;
+  return Array.from({ length: LAJUR }, (_, k) =>
+    on.filter((c) => Math.floor(((c.x - left) / wide) * LAJUR) === k),
+  );
+};
+const Tanah = ({
+  map,
+  id,
+  move = "",
+}: {
+  map: RempahMap;
+  id: SeasonId;
+  move?: "" | "tiba" | "pergi";
+}) => (
   <g className={`rp-tanah ${id}`}>
-    {gridOf(map.size).cells.map(
-      (c, i) =>
-        map.good[i] >= 0 && (
-          <g key={i}>
+    {lajur(map).map((cs, k) => (
+      <g
+        key={k}
+        className={move}
+        style={
+          move
+            ? { animationDelay: `${k * JEDA}s`, animationDuration: `${PUDAR}s` }
+            : undefined
+        }
+      >
+        {cs.map((c) => (
+          <g key={c.i}>
             <polygon points={hex(c.x, c.y, 0.95)} />
             <g transform={`translate(${c.x} ${c.y})`}>{DECO[id]}</g>
           </g>
-        ),
-    )}
+        ))}
+      </g>
+    ))}
   </g>
-));
+);
+/** Warna musim di atas tanah, di bawah angka petak. Waktu musimnya berganti, yang lama memudar sambil yang baru muncul. Kalau Gerakan latar diam, langsung berganti */
+export const Ground = memo(({ map, id }: { map: RempahMap; id: SeasonId }) => {
+  const [{ now, was }, set] = useState<{ now: SeasonId; was: SeasonId | null }>(
+    { now: id, was: null },
+  );
+  // Disetel waktu menggambar, supaya musim barunya tidak sempat terlihat penuh satu kedipan
+  if (now !== id) set({ now: id, was: still() ? null : now });
+  useEffect(() => {
+    if (!was) return;
+    const t = setTimeout(
+      () => set((x) => ({ ...x, was: null })),
+      GANTI * 1000 + 100,
+    );
+    return () => clearTimeout(t);
+  }, [was, now]);
+  return (
+    <>
+      {was && <Tanah key={was} map={map} id={was} move="pergi" />}
+      <Tanah key={now} map={map} id={now} move={was ? "tiba" : ""} />
+    </>
+  );
+});
 
 const FALL: Record<SeasonId, number> = {
   semi: 12,

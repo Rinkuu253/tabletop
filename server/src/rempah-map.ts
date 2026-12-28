@@ -1347,6 +1347,7 @@ export type CardId =
   | "jaga"
   | "muson"
   | "panen"
+  | "teropong"
   | "upeti"
   | "harta"
   | "mandor"
@@ -1394,6 +1395,14 @@ export const CARDS: Record<
     rarity: "sering",
     about:
       "Pilih satu petak yang ada kampung atau bandarmu. Petak itu panen sekarang, untuk semua yang menempel di sana.",
+  },
+  teropong: {
+    name: "Teropong",
+    n: 3,
+    rarity: "sering",
+    sizes: [...WORLDS],
+    about:
+      "Buka 4 petak berkabut yang berdempetan. Tempatnya kamu yang pilih, darat atau laut, dan petaknya dihitung untuk poin peta.",
   },
   upeti: {
     name: "Upeti",

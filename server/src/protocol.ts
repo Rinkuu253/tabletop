@@ -997,6 +997,11 @@ export interface EmpatSatuView extends BaseView {
 }
 
 /** Barang selalu berupa 5 angka, urutannya sama dengan GOODS di rempah-map.ts */
+export interface PointSource {
+  name: string;
+  n?: number;
+  points: number;
+}
 export interface RempahView extends BaseView {
   kind: "rempah";
   /** Cuma ada di Jagat Rempah, yang memakai papan dan tampilan yang sama */
@@ -1039,6 +1044,7 @@ export interface RempahView extends BaseView {
     cards: number;
     guards: number;
     points: number;
+    /** Asal poinnya; jumlahnya sama dengan points. n = banyaknya, kalau dihitung satuan */ from: PointSource[];
     bonus: number;
     length: number;
     longest: boolean;
@@ -1276,6 +1282,8 @@ export interface JagatView {
     add: number;
     tilt: number;
     next: { from: number; add: number } | null;
+    /** Jadwal lengkap ronde ini, untuk panduan; kosong = harganya tidak naik */
+    rises: { from: number; add: number }[];
   };
   mines: {
     c: number;

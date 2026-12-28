@@ -12,7 +12,9 @@ import {
   inflationAt,
   evenMax,
   evenOut,
-  INFLATION,
+  OLD_RISES,
+  type Rise,
+  risesFor,
   nextInflation,
   BRACE,
   LAIRS,
@@ -143,7 +145,13 @@ import {
   type Shift,
   type Sky,
 } from "./jagat-alam.js";
-import { chartOf, fogBlobs, FOUNDER, ISLE_NAMES } from "./jagat-peta.js";
+import {
+  chartOf,
+  fogBlobs,
+  FOUNDER,
+  ISLE_NAMES,
+  scopeOf,
+} from "./jagat-peta.js";
 import {
   drawMissions,
   FLEET,
@@ -192,7 +200,12 @@ import {
   TERRAIN_NAMES,
 } from "./jagat-lingkungan.js";
 import type { BotLevel } from "./bots.js";
-import type { GameEvent, JagatView, RempahView } from "./protocol.js";
+import type {
+  GameEvent,
+  JagatView,
+  PointSource,
+  RempahView,
+} from "./protocol.js";
 import {
   FISH_MAX,
   frozen,
@@ -204,7 +217,7 @@ import {
   stormy,
   type Pond,
 } from "./rempah-laut.js";
-import { list, Rempah, STYLE, type Harvest } from "./rempah.js";
+import { list, Rempah, STYLE, type Harvest, type Town } from "./rempah.js";
 import {
   chance,
   covers,
@@ -466,6 +479,8 @@ export class Jagat extends Rempah {
 
   /** Harga bangunan naik mengikuti putaran. Ronde yang mulai sebelum aturan ini ada tetap memakai harga lama */
   protected inflates = true;
+  /** Jadwal kenaikannya, dihitung sekali dari target poin waktu ronde mulai */
+  protected rises: Rise[] = risesFor(this.goal);
   /** Yang bangunannya jauh di atas rata-rata bayar lebih mahal, yang di bawah lebih murah. Ronde lama tidak */
   protected evens = true;
   /** Barang tambahan yang dipilih pemain untuk bangunan yang sedang dibelinya; kosong = dipilihkan */
@@ -576,6 +591,7 @@ export class Jagat extends Rempah {
     this.news ??= [];
     this.told ??= 0;
     this.inflates ??= false;
+    this.rises ??= OLD_RISES;
     this.evens ??= false;
     this.levy ??= null;
     this.widen();
@@ -1352,28 +1368,42 @@ export class Jagat extends Rempah {
   protected famed(t: { level?: number }) {
     return (t.level ?? 0) >= SMITHY.length;
   }
-  private fame(p: number) {
-    let n = 0;
-    for (const t of this.towns.values())
-      if (t.p === p && t.level) n += t.level - 1;
-    return n;
+  protected townName(t: Town) {
+    return t.job
+      ? `${JOBS[t.job].name}${t.level ? ` level ${t.level}` : ""}`
+      : super.townName(t);
   }
-  open(p: number) {
-    const k = this.kits?.[p];
-    return (
-      super.open(p) +
-      (k
-        ? k.orders * ORDERS_POINTS +
-          k.wishes * WISH_POINTS +
-          k.deeds +
-          k.valor +
-          this.fame(p) +
-          k.trophy +
-          Math.floor(k.charted / chartOf(this.map.size)) +
-          k.found * FOUNDER +
-          (k.hero ? fameOf(k.hero.xp) : 0)
-        : 0)
-    );
+  /** Bengkel bernilai sesuai levelnya */
+  protected townWorth(t: Town) {
+    return super.townWorth(t) + (t.level ?? 1) - 1;
+  }
+  protected earned(p: number): PointSource[] {
+    const k = this.kits?.[p],
+      base = super.earned(p);
+    if (!k) return base;
+    const chart = chartOf(this.map.size);
+    return [
+      ...base,
+      {
+        name: "Pesanan kota",
+        n: k.orders,
+        points: k.orders * ORDERS_POINTS,
+      },
+      {
+        name: "Permintaan pasar",
+        n: k.wishes,
+        points: k.wishes * WISH_POINTS,
+      },
+      { name: "Misi penjelajah", points: k.deeds },
+      { name: "Pembela Pantai", points: k.valor },
+      {
+        name: `Membuka kabut, tiap ${chart} petak`,
+        points: Math.floor(k.charted / chart),
+      },
+      { name: "Penemu pulau", n: k.found, points: k.found * FOUNDER },
+      { name: "Monster tumbang", points: k.trophy },
+      { name: "Nama besar jagoan", points: k.hero ? fameOf(k.hero.xp) : 0 },
+    ];
   }
 
   // ---------- jagoan ----------
@@ -2398,8 +2428,28 @@ export class Jagat extends Rempah {
   }
   /** Kapal Jaga: petakku yang tadinya ditutup perompak langsung memberi 1 hasilnya, dan perompak sewaan di petakku pergi */
   protected playCard(p: number, m: any) {
-    const ev = super.playCard(p, m),
-      at = this.pirate,
+    const scope = m.card === "teropong",
+      fog = [...this.fog];
+    // Diperiksa sebelum kartunya terpakai
+    if (scope && fog.length && this.usable(this.players[p], "teropong"))
+      need(this.fog.has(m.tile), "Pilih petak berkabut");
+    const ev = super.playCard(p, m);
+    if (scope) {
+      if (fog.length)
+        this.uncover(p, scopeOf(this.map, fog, m.tile), ev, false);
+      else {
+        const me = this.players[p];
+        me.coins = Math.min(this.purse, me.coins + CARD_REFUND);
+        ev.push(
+          say(
+            `Kabutnya sudah habis, teropong {p} dijual ${CARD_REFUND} koin`,
+            me.id,
+          ),
+        );
+      }
+      return ev;
+    }
+    const at = this.pirate,
       me = this.players[p];
     if (m.card !== "jaga") return ev;
     if (at >= 0 && this.map.good[at] >= 0 && this.lives(p, at)) {
@@ -2841,16 +2891,24 @@ export class Jagat extends Rempah {
         hit[this.routes.get(e)!]++ < WRECKS,
     );
   }
-  /** Petak yang akan kena cuaca: kira-kira bagian yang sama dari panen tiap pemain, supaya tidak ada yang sial sendirian. Petak di sebelah benteng kebal badai */
+  /** Petak yang diberkahi hujan: undian murni dari seluruh peta, jadi yang petaknya banyak tidak diutamakan. Petak berkabut ikut diundi apa pun isinya, laut juga, supaya tandanya tidak membocorkan daratan */
+  private blessed() {
+    const all = this.map.num.flatMap((_, c) =>
+      this.dim(c) || (this.shaky(c) && c !== this.pirate) ? [c] : [],
+    );
+    return shuffle(all, this.rng)
+      .slice(0, Math.round(all.length * BLESS))
+      .sort((a, b) => a - b);
+  }
+  /** Petak yang akan kena cuaca. Badai: kira-kira bagian yang sama dari panen tiap pemain, supaya tidak ada yang sial sendirian. Petak di sebelah benteng kebal */
   private omen(kind: Langit) {
-    const share = kind === "hujan" ? BLESS : BLIGHT,
+    if (kind === "hujan") return this.blessed();
+    const share = BLIGHT,
       weigh = this.weights(),
       walls = new Set(
-        kind === "badai"
-          ? this.players.flatMap((_, p) =>
-              this.jobs(p, "benteng").flatMap((v) => this.grid.verts[v].cells),
-            )
-          : [],
+        this.players.flatMap((_, p) =>
+          this.jobs(p, "benteng").flatMap((v) => this.grid.verts[v].cells),
+        ),
       ),
       out = new Set<number>();
     for (const w of weigh) {
@@ -2902,7 +2960,8 @@ export class Jagat extends Rempah {
     if (this.round < this.skyAt || this.shift) return;
     const dear =
       this.inflates &&
-      (nextInflation(this.round)?.from ?? Infinity) <= this.round + SKY_LAST;
+      (nextInflation(this.round, this.rises)?.from ?? Infinity) <=
+        this.round + SKY_LAST;
     if (
       sea &&
       this.stage >= STORM_ACT &&
@@ -2949,7 +3008,7 @@ export class Jagat extends Rempah {
     this.tell(
       "berkah",
       TITLES.hujan,
-      `Hujan turun putaran depan. Selama ${SKY_LAST} putaran, petak yang ditandai panen dua kali lipat untuk semua yang tinggal di sana.`,
+      `Hujan turun putaran depan. Selama ${SKY_LAST} putaran, petak yang ditandai panen dua kali lipat untuk semua yang tinggal di sana. Tempatnya diundi dari seluruh peta, di balik kabut juga.`,
     );
     ev.push(
       say(
@@ -3061,19 +3120,21 @@ export class Jagat extends Rempah {
       this.ambush(ev);
     }
     super.dawn(ev);
-    if (this.inflates && INFLATION.some((x) => x.add && x.from === this.round))
+    const up =
+      this.inflates && this.rises.some((x) => x.add && x.from === this.round);
+    if (up)
       ev.push(
         say(
           `Harga naik! Mulai putaran ini tiap bangunan minta ${this.dearer} barang tambahan`,
         ),
       );
-    const soon = this.inflates ? nextInflation(this.round) : null;
-    if (this.inflates && INFLATION.some((x) => x.add && x.from === this.round))
+    const soon = this.inflates ? nextInflation(this.round, this.rises) : null;
+    if (up)
       this.tell(
         "inflasi",
         `Harga naik jadi +${this.dearer}`,
         `Kampung, bandar, keraton, dan benteng minta ${this.dearer} barang tambahan.${soon ? ` Naik lagi di putaran ${soon.from}.` : ""}`,
-        [inflationAt(this.round - 1), this.dearer],
+        [inflationAt(this.round - 1, this.rises), this.dearer],
       );
     else if (soon?.from === this.round + 1)
       this.tell(
@@ -3235,7 +3296,7 @@ export class Jagat extends Rempah {
   }
   /** Tambahan harga bangunan putaran ini, sama untuk semua */
   private get dearer() {
-    return this.inflates ? inflationAt(this.round) : 0;
+    return this.inflates ? inflationAt(this.round, this.rises) : 0;
   }
   /** Geseran harga untuk p: positif kalau bangunannya jauh di atas rata-rata, negatif kalau jauh di bawah */
   private tilt(p: number) {
@@ -4399,6 +4460,8 @@ export class Jagat extends Rempah {
   protected habit(id: string, st?: Parameters<Rempah["habit"]>[1]): object {
     const p = this.at(id);
     if (this.phase === "main" && !this.free) {
+      const tile = this.spyglass(p);
+      if (tile !== null) return { t: "card", card: "teropong", tile };
       const move = this.venture(p);
       if (move) return move;
     }
@@ -4408,6 +4471,24 @@ export class Jagat extends Rempah {
       st && { ...st, card: st.card + this.surcharge(this.cur) },
     ) as { t: string };
     return move.t === "buy" ? { ...move, pick: this.fancy(p) } : move;
+  }
+  /** Petak untuk teropong bot: yang membuka paling banyak, lalu yang paling dekat bangunannya. null = kartunya belum dipakai */
+  private spyglass(p: number): number | null {
+    if (!this.usable(this.players[p], "teropong")) return null;
+    const fog = [...this.fog];
+    if (!fog.length) return -1;
+    const { cells, verts } = this.grid,
+      own = this.home(p).map((v) => verts[v]),
+      far = (c: number) =>
+        Math.min(
+          ...own.map((v) => Math.hypot(v.x - cells[c].x, v.y - cells[c].y)),
+        ),
+      seen = fog.map((c) => ({
+        c,
+        n: scopeOf(this.map, fog, c).length,
+        d: far(c),
+      }));
+    return seen.sort((a, b) => b.n - a.n || a.d - b.d)[0].c;
   }
   /** Kartu yang lebih berguna dari dua yang terlihat */
   private fancy(p: number) {
@@ -4419,7 +4500,13 @@ export class Jagat extends Rempah {
             ? old < HEIRLOOMS
               ? 9
               : 0
-            : ({ upeti: 5, panen: 4, jaga: 3, muson: 2 }[c as string] ?? 1),
+            : ({
+                upeti: 5,
+                panen: 4,
+                jaga: 3,
+                teropong: this.fog.size ? 3 : 0,
+                muson: 2,
+              }[c as string] ?? 1),
       [a, b] = this.offer;
     return Number(rank(b) > rank(a));
   }
@@ -4560,7 +4647,8 @@ export class Jagat extends Rempah {
       inflasi: {
         add: this.surcharge(p),
         tilt: this.tilt(p),
-        next: this.inflates ? nextInflation(this.round) : null,
+        next: this.inflates ? nextInflation(this.round, this.rises) : null,
+        rises: this.inflates ? this.rises : [],
       },
       bazaar: this.bazaar ? 0 : BAZAAR_EVERY - (this.round % BAZAAR_EVERY),
       forge: main && me ? this.idle(p) : 0,
@@ -4649,7 +4737,10 @@ export class Jagat extends Rempah {
       offer: main && me ? this.offer : [],
       langit: this.sky && {
         kind: this.sky.kind,
-        tiles: this.sky.tiles.filter((c) => !this.dim(c)),
+        tiles: this.sky.tiles.filter((c) =>
+          // Tanda hujan di kabut kelihatan, isinya tidak. Badai cuma menandai petak yang terbuka
+          this.dim(c) ? this.sky!.kind === "hujan" : this.shaky(c),
+        ),
         on: !!this.weather,
         left: this.weather
           ? this.sky.at + SKY_LAST - this.round

@@ -112,7 +112,19 @@ export const lanunOf = (size: SizeId) => (size === "bajak" ? LANUN : 0),
   payOf = (size: SizeId) => (size === "bajak" ? BAJAK_PAY : 1);
 
 /** Inflasi: mulai putaran `from`, tiap kampung, bandar, keraton, dan benteng minta tambahan `add` barang apa saja, logam juga boleh. Bengkel, jalur, jembatan, dan galian tidak ikut naik */
-export const INFLATION = [
+export type Rise = { from: number; add: number };
+/** Naiknya mengikuti panjang ronde, dan panjang ronde mengikuti target poinnya. `add` jadi sebesar `max` di putaran target / 2; makin besar `late`, makin telat mulainya. Di target 120 kenaikan pertamanya putaran 21, di target lain bergeser sebanding */
+export const RISE = { max: 8, late: 1.9 };
+export const risesFor = (goal: number): Rise[] =>
+  Array.from({ length: RISE.max + 1 }, (_, add) => ({
+    from: Math.max(
+      1,
+      Math.ceil((goal / 2) * (add / RISE.max) ** (1 / RISE.late)),
+    ),
+    add,
+  }));
+/** Jadwal tetap yang dipakai semua target sampai v3.4: cuma untuk ronde yang mulai sebelum ada rumusnya */
+export const OLD_RISES: Rise[] = [
   { from: 1, add: 0 },
   { from: 10, add: 1 },
   { from: 17, add: 2 },
@@ -120,10 +132,10 @@ export const INFLATION = [
   { from: 33, add: 4 },
   { from: 41, add: 5 },
 ];
-export const inflationAt = (round: number) =>
-  INFLATION.reduce((a, x) => (round >= x.from ? x.add : a), 0);
-export const nextInflation = (round: number) =>
-  INFLATION.find((x) => x.from > round) ?? null;
+export const inflationAt = (round: number, rises: Rise[]) =>
+  rises.reduce((a, x) => (round >= x.from ? x.add : a), 0);
+export const nextInflation = (round: number, rises: Rise[]) =>
+  rises.find((x) => x.from > round) ?? null;
 /** Penyeimbang harga: tiap `step` bangunan di atas rata-rata meja harganya naik 1, di bawahnya turun 1, paling banyak `max` */
 export const EVEN = { step: 2, max: 3 };
 /** Di Jagat Raya rondenya jauh lebih panjang, jadi yang unggul ditahan lebih kuat */

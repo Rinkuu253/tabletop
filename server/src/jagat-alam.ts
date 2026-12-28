@@ -27,8 +27,8 @@ export const SKY_LAST = 2,
   SKY_GAP = [3, 4, 5],
   STORM_ACT = 2,
   STORM_ODDS = 0.8;
-/** Bagian panen tiap pemain yang petaknya diberkahi hujan atau gagal karena badai, dan jembatan paling banyak yang hancur tiap pemain */
-export const BLESS = 0.25,
+/** Bagian petak di seluruh peta yang diberkahi hujan, bagian panen tiap pemain yang gagal karena badai, dan jembatan paling banyak yang hancur tiap pemain */
+export const BLESS = 0.2,
   BLIGHT = 0.3,
   WRECKS = 2;
 /** c = petak, was = angka aslinya, to = angka sementaranya */

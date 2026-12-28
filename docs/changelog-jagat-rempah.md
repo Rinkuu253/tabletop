@@ -12,6 +12,25 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.5.0 · Harga menurut target, Teropong, dan bengkel baru
+
+_28 Desember 2026_
+
+**Baru**
+- Kartu **Teropong**: buka 4 petak berkabut yang berdempetan di tempat pilihanmu, sebelum atau sesudah lempar dadu. Dihitung untuk poin peta, tanpa hadiah barang. Kalau kabutnya sudah habis, kartunya jadi 3 koin.
+- Tekan barang di deretan barangmu untuk menyorot petak penghasilnya. Cuma petak yang sudah terbuka. Berlaku juga di Jalur Rempah.
+- Tekan kotak pemain untuk melihat dari mana saja poinnya. Kartu Pusaka lawan tetap rahasia. Berlaku juga di Jalur Rempah.
+
+**Berubah**
+- Jadwal harga naik dihitung dari target poin, bukan tabel tetap. Mulainya lebih telat dan naiknya pelan sampai +8 di putaran setengah target. Target 100 mulai putaran 17, target 120 mulai 21, target 150 mulai 26 (dulu semuanya mulai 10 dan berhenti di +5 pada putaran 41). Ronde yang sudah berjalan tetap memakai jadwal lama.
+- Anugerah Dewi Hujan mengundi petak dari seluruh peta, termasuk yang belum dihuni dan yang masih berkabut, bukan dari petak milik pemain saja. Badai tidak berubah.
+- Layar bengkel dibagi jadi empat bagian: Bengkel, Jual logam, Angka 7, serta Sapi dan pemain. Level sekarang, isi level berikutnya, barang yang bisa dibuat, dan bahan yang kurang terlihat sekaligus. Naik level bisa langsung dari sana.
+- Di komputer, angka putaran pindah dari pojok papan ke panel kanan.
+- Pergantian musim memudar selajur demi selajur di papan selama sekitar 3 detik. Langsung berganti kalau Gerakan latar disetel Diam. Berlaku juga di Jalur Rempah.
+
+**Diperbaiki**
+- Menekan kota dagang tidak lagi memunculkan lingkaran hitam besar di papan.
+
 ## v3.4.2 · Angka putaran
 
 _28 Desember 2026_

@@ -46,6 +46,7 @@ import {
   type CardId,
   type Goods,
   type RempahMap,
+  type SizeId,
   type SeasonId,
   SEASONS,
 } from "../../server/src/rempah-map";
@@ -138,7 +139,6 @@ import {
   JagatActions,
   JagatBar,
   JagatPieces,
-  JagatSheet,
   JagatTabs,
   bagianOf,
   sails,
@@ -165,6 +165,8 @@ import {
   WildTile,
 } from "./JagatLahan";
 import { GURUN, KUTUB, TERRAIN_NAMES } from "../../server/src/jagat-lingkungan";
+import { scopeOf } from "../../server/src/jagat-peta";
+import { JagatSheet } from "./Bengkel";
 import { JagatGuide } from "./JagatGuide";
 import { Kata, logLine } from "./JagatKata";
 
@@ -175,6 +177,7 @@ type Mode =
   | "keraton"
   | "perompak"
   | "panen"
+  | "teropong"
   | "ekspedisi"
   | "ikan"
   | "petak"
@@ -537,6 +540,32 @@ const besides = (game: RempahView, c: number) =>
   gridOf(game.map.size).cells[c].near.filter(
     (d) => game.map.num[d] > 0 && game.map.num[d] !== game.map.num[c],
   );
+/** Beberapa petak jadi satu garis gambar, supaya papannya tidak bertambah berat */
+const jejak = (size: SizeId, cells: number[], r = 0.93) =>
+  cells
+    .map((c) => {
+      const { x, y } = gridOf(size).cells[c];
+      return `M${hex(x, y, r).split(" ").join("L")}Z`;
+    })
+    .join("");
+/** Petak penghasil barang ini yang sudah terbuka. Yang tertutup kabut tidak ikut, supaya isinya tidak bocor */
+const sumber = (game: RempahView, good: number) =>
+  game.map.good.flatMap((g, c) =>
+    g === good && !game.fog.includes(c) ? [c] : [],
+  );
+/** Petak penghasil barang yang ditekan diberi garis, daratan lain diredupkan */
+const Sorot = ({ game, good }: { game: RempahView; good: number }) => {
+  const on = sumber(game, good),
+    rest = game.map.island.flatMap((x, c) =>
+      x >= 0 && !on.includes(c) && !game.fog.includes(c) ? [c] : [],
+    );
+  return (
+    <g className="rp-sorot">
+      <path className="redup" d={jejak(game.map.size, rest, 1)} />
+      <path d={jejak(game.map.size, on, 0.9)} />
+    </g>
+  );
+};
 type Harvested = Extract<GameEvent, { t: "yield" }>["got"];
 function Board({
   game,
@@ -547,6 +576,7 @@ function Board({
   got,
   seatOf,
   first,
+  cari,
   onPond,
   onCity,
   onLand,
@@ -560,6 +590,7 @@ function Board({
   mode: Mode;
   sel: number | null;
   /** Rotasi tanam: petak pertama yang sudah dipilih */ first: number | null;
+  /** Barang yang petaknya sedang disorot */ cari: number | null;
   onPick: (n: number) => void;
   hot: number[];
   got: Harvested;
@@ -651,15 +682,17 @@ function Board({
                           ? (game.jagat?.sail ?? [])
                           : mode === "lepas"
                             ? (game.jagat?.yards ?? [])
-                            : mode === "panen"
-                              ? map.island.flatMap((x, i) =>
-                                  x >= 0 &&
-                                  !game.dry.includes(i) &&
-                                  GRID.cells[i].verts.some((v) => mine.has(v))
-                                    ? [i]
-                                    : [],
-                                )
-                              : [];
+                            : mode === "teropong"
+                              ? game.fog
+                              : mode === "panen"
+                                ? map.island.flatMap((x, i) =>
+                                    x >= 0 &&
+                                    !game.dry.includes(i) &&
+                                    GRID.cells[i].verts.some((v) => mine.has(v))
+                                      ? [i]
+                                      : [],
+                                  )
+                                : [];
   // Kabut yang baru hilang: tirainya digambar sekali lagi sambil memudar
   const fog = useRef(game.fog),
     [gone, setGone] = useState<number[]>([]);
@@ -765,6 +798,7 @@ function Board({
         )}
       {art}
       {game.land && <Wear game={game} />}
+      {cari !== null && <Sorot game={game} good={cari} />}
       {first !== null && (
         <polygon
           className="rp-first"
@@ -798,16 +832,24 @@ function Board({
       {tiles.map((t) => (
         <polygon
           key={t}
-          className={`rp-pick${sel === t ? " on" : ""}`}
+          className={`${mode === "teropong" ? "rp-intip" : "rp-pick"}${sel === t ? " on" : ""}`}
           points={hex(GRID.cells[t].x, GRID.cells[t].y, 0.93)}
           {...pick(
             t,
             mode === "layar" || mode === "lepas"
               ? `Laut, ${mode === "layar" ? seaLine(game, t) : "lepas kapal di sini"}`
-              : `${goodName(map.good[t] < 0 ? 0 : map.good[t])} ${map.num[t]}`,
+              : mode === "teropong"
+                ? "Petak berkabut"
+                : `${goodName(map.good[t] < 0 ? 0 : map.good[t])} ${map.num[t]}`,
           )}
         />
       ))}
+      {mode === "teropong" && sel !== null && (
+        <path
+          className="rp-lensa"
+          d={jejak(map.size, scopeOf(map, game.fog, sel))}
+        />
+      )}
       {game.routes.map((r) => (
         <Route
           key={r.e}
@@ -1009,10 +1051,12 @@ function Players({
   game,
   goods,
   onTeam,
+  onWho,
 }: {
   view: RoomView;
   game: RempahView;
   goods: Record<string, number>;
+  /** Rincian asal poin pemain itu */ onWho: (id: string) => void;
   onTeam: () => void;
 }) {
   const team = game.extra.includes("tim"),
@@ -1071,8 +1115,16 @@ function Players({
             className={`${active ? "active" : ""}${near(game, i) ? " near" : ""}`}
             style={{ borderLeftColor: `var(--s${i})` }}
           >
-            <span className="who">{nameIn(view, p.id)}</span>
-            <b aria-label={`${p.points} poin`}>
+            <button
+              type="button"
+              className="who"
+              title="Lihat asal poinnya"
+              aria-label={`${nameIn(view, p.id)}, ${p.points} poin. Lihat asal poinnya`}
+              onClick={() => onWho(p.id)}
+            >
+              {nameIn(view, p.id)}
+            </button>
+            <b aria-hidden="true">
               {p.points}
               {!team && <small>/{game.goal}</small>}
             </b>
@@ -1110,6 +1162,73 @@ function Players({
         );
       })}
     </ul>
+  );
+}
+
+/** Asal poin satu pemain, yang paling banyak di atas */
+function PoinSheet({
+  view,
+  game,
+  id,
+  onClose,
+}: {
+  view: RoomView;
+  game: RempahView;
+  id: string;
+  onClose: () => void;
+}) {
+  const p = game.players.find((x) => x.id === id)!,
+    mine = id === view.you,
+    from = [...p.from].sort((a, b) => b.points - a.points),
+    team = game.extra.includes("tim");
+  return (
+    <Modal
+      label={`Poin ${nameIn(view, id)}`}
+      onClose={onClose}
+      className="info rp-sheet rp-asal"
+    >
+      <h2>
+        {nameIn(view, id)}{" "}
+        <small>
+          {p.points} dari {game.goal} poin
+        </small>
+      </h2>
+      {from.length ? (
+        <ul>
+          {from.map((x) => (
+            <li key={x.name}>
+              <span>
+                {x.name}
+                {x.n !== undefined && x.n > 1 && <small> x{x.n}</small>}
+              </span>
+              <i aria-hidden="true">
+                <u style={{ width: `${(x.points / from[0].points) * 100}%` }} />
+              </i>
+              <b>{x.points}</b>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">Belum ada poin.</p>
+      )}
+      {!game.winner &&
+        (mine ? (
+          game.secret > 0 && (
+            <p>
+              Ditambah <b>{game.secret} poin rahasia</b> dari kartu Pusaka
+              {team && " timmu"}. Lawan belum bisa melihatnya.
+            </p>
+          )
+        ) : (
+          <p className="muted">
+            Kartu Pusaka tidak tertulis di sini. Isinya rahasia sampai ronde
+            selesai.
+          </p>
+        ))}
+      <button className="btn" onClick={onClose}>
+        Tutup
+      </button>
+    </Modal>
   );
 }
 
@@ -1749,11 +1868,13 @@ function CardSheet({
   onClose,
   onFarm,
   onSail,
+  onScope,
 }: {
   game: RempahView;
   onClose: () => void;
   onFarm: () => void;
   onSail: () => void;
+  /** Teropong: petak berkabutnya dipilih di papan */ onScope: () => void;
 }) {
   const [good, setGood] = useState<number | null>(null),
     [good2, setGood2] = useState<number | null>(null);
@@ -1769,6 +1890,7 @@ function CardSheet({
   const use = (id: CardId) => {
     if (id === "panen") onFarm();
     else if (id === "ekspedisi") onSail();
+    else if (id === "teropong" && game.fog.length) onScope();
     else act({ t: "card", card: id, good, good2 });
     onClose();
   };
@@ -1986,6 +2108,10 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   const [chosen, setChosen] = useState<Mode>(null),
     [sel, setSel] = useState<number | null>(null),
     [sheet, setSheet] = useState<Sheet>(null);
+  /** Pemain yang rincian poinnya sedang dibuka */
+  const [intip, setIntip] = useState<string | null>(null);
+  /** Barang yang petaknya disorot di papan */
+  const [cari, setCari] = useState<number | null>(null);
   const [roll, setRoll] = useState<Throw | null>(null),
     [storm, setStorm] = useState(0),
     throws = useRef(0);
@@ -2110,7 +2236,8 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   const mode =
     forced ??
     (settled &&
-    (game.phase === "main" || (game.phase === "roll" && chosen === "panen"))
+    (game.phase === "main" ||
+      (game.phase === "roll" && (chosen === "panen" || chosen === "teropong")))
       ? chosen
       : null);
   // Pilihan lama tidak boleh ikut ke langkah berikutnya
@@ -2239,13 +2366,19 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
                                             card: "panen",
                                             tile: sel,
                                           }
-                                        : mode === "ekspedisi"
+                                        : mode === "teropong"
                                           ? {
                                               t: "card",
-                                              card: "ekspedisi",
-                                              v: sel,
+                                              card: "teropong",
+                                              tile: sel,
                                             }
-                                          : { t: "pirate", tile: sel },
+                                          : mode === "ekspedisi"
+                                            ? {
+                                                t: "card",
+                                                card: "ekspedisi",
+                                                v: sel,
+                                              }
+                                            : { t: "pirate", tile: sel },
     );
     setSel(null);
     setChosen(null);
@@ -2517,6 +2650,13 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
             ? "Bayar 1 ikan, tanpa menunggu dadu"
             : `Bayar 1 ikan, langsung dapat ${feastGain(game, view.you, sel)} ${goodName(map.good[sel]).toLowerCase()}`,
         ];
+      if (mode === "teropong")
+        return [
+          "Arahkan teropong",
+          sel === null
+            ? "Pilih petak berkabut. 4 petak yang berdempetan di sana terbuka"
+            : `${scopeOf(map, game.fog, sel).length} petak yang ditandai akan terbuka`,
+        ];
       if (mode === "panen")
         return [
           "Pilih petak panen raya",
@@ -2612,6 +2752,14 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     })(),
   );
 
+  // Naik setelah semua orang dapat giliran; 0 = masih menaruh kampung awal. Di komputer tempatnya di panel kanan, di HP di pojok papan
+  const panel = !portrait && h >= 480;
+  const putaran = game.round > 0 && (
+    <span className="rp-putaran">
+      <small>Putaran</small>
+      <b>{game.round}</b>
+    </span>
+  );
   const status = (
     <div className="rp-status" role="status">
       {shown.dice && (
@@ -2625,6 +2773,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         <strong>{title}</strong>
         {!slim && hint && <span>{hint}</span>}
       </div>
+      {panel && putaran}
       {phone && (
         <button
           type="button"
@@ -2646,6 +2795,14 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     me.coins,
     me.fish,
   ]);
+  const sorot = (g: number) => {
+    if (cari === g) return setCari(null);
+    if (!sumber(game, g).length) {
+      setCari(null);
+      return oops(`Belum ada petak ${low(g)} yang terbuka`);
+    }
+    setCari(g);
+  };
   const hand = (
     <div
       className={`rp-hand${game.jagat ? " two-rows" : game.extra.includes("ikan") ? " seven" : ""}`}
@@ -2653,29 +2810,37 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
       aria-label="Barangmu"
     >
       {deret(game.hand.length).map((g) => (
-        <span
+        <button
           key={g}
+          type="button"
           data-good={g}
           className={shown.hand[g] ? "" : "none"}
-          title={goodName(g)}
+          title={`${goodName(g)}: tunjukkan petaknya`}
+          aria-label={`${goodName(g)}: ${shown.hand[g]}. Tunjukkan petaknya`}
+          aria-pressed={cari === g}
+          onClick={() => sorot(g)}
         >
           <GoodIcon g={g} />
           <b>{shown.hand[g]}</b>
           <small>{goodName(g)}</small>
-        </span>
+        </button>
       ))}
       {game.jagat &&
         METALS.map((n, m) => (
-          <span
+          <button
             key={n}
+            type="button"
             data-good={ORE + m}
             className={shown.metals[m] ? "" : "none"}
-            title={n}
+            title={`${n}: tunjukkan petaknya`}
+            aria-label={`${n}: ${shown.metals[m] ?? 0}. Tunjukkan petaknya`}
+            aria-pressed={cari === ORE + m}
+            onClick={() => sorot(ORE + m)}
           >
             <GoodIcon g={ORE + m} />
             <b>{shown.metals[m] ?? 0}</b>
             <small>{n}</small>
-          </span>
+          </button>
         ))}
       {game.jagat && (
         <button
@@ -2957,11 +3122,13 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
                                 ? "Gali lebih dalam"
                                 : mode === "jagoan"
                                   ? "Jalan ke sini"
-                                  : mode === "panen" || mode === "ikan"
-                                    ? "Panen di sini"
-                                    : mode === "bengkel" && game.jagat?.smithy
-                                      ? "Naikkan level"
-                                      : "Bangun di sini"}
+                                  : mode === "teropong"
+                                    ? "Buka kabutnya"
+                                    : mode === "panen" || mode === "ikan"
+                                      ? "Panen di sini"
+                                      : mode === "bengkel" && game.jagat?.smithy
+                                        ? "Naikkan level"
+                                        : "Bangun di sini"}
         </button>
       </div>
     </>
@@ -3205,28 +3372,30 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
                             ).map((c) => GRID.cells[c])
                           : mode === "ikan"
                             ? game.spots.feast.map((c) => GRID.cells[c])
-                            : mode === "panen"
-                              ? [
-                                  ...new Set(
-                                    game.towns
-                                      .filter((t) => t.p === view.you)
-                                      .flatMap((t) =>
-                                        GRID.verts[t.v].cells.filter(
-                                          (c) =>
-                                            map.island[c] >= 0 &&
-                                            !game.dry.includes(c),
+                            : mode === "teropong"
+                              ? game.fog.map((c) => GRID.cells[c])
+                              : mode === "panen"
+                                ? [
+                                    ...new Set(
+                                      game.towns
+                                        .filter((t) => t.p === view.you)
+                                        .flatMap((t) =>
+                                          GRID.verts[t.v].cells.filter(
+                                            (c) =>
+                                              map.island[c] >= 0 &&
+                                              !game.dry.includes(c),
+                                          ),
                                         ),
-                                      ),
-                                  ),
-                                ].map((c) => GRID.cells[c])
-                              : mode === "perompak"
-                                ? landOf(map)
-                                    .filter(
-                                      ({ i }) =>
-                                        map.good[i] >= 0 && !guarded(game, i),
-                                    )
-                                    .map(({ c }) => c)
-                                : null;
+                                    ),
+                                  ].map((c) => GRID.cells[c])
+                                : mode === "perompak"
+                                  ? landOf(map)
+                                      .filter(
+                                        ({ i }) =>
+                                          map.good[i] >= 0 && !guarded(game, i),
+                                      )
+                                      .map(({ c }) => c)
+                                  : null;
   const quiet = useSyncExternalStore(stillness.watch, still);
   const board = (
     <Camera
@@ -3248,13 +3417,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         <>
           <div className="rp-pojok">
             <Clock hour={hourOf(game)} />
-            {/* Naik setelah semua orang dapat giliran; 0 = masih menaruh kampung awal */}
-            {game.round > 0 && (
-              <span className="rp-putaran">
-                <small>Putaran</small>
-                <b>{game.round}</b>
-              </span>
-            )}
+            {!panel && putaran}
             {game.jagat && view.code && !game.winner && (
               <AutoButton on={auto} />
             )}
@@ -3329,6 +3492,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
             got={got}
             seatOf={seatOf}
             first={mode === "sebelah" ? first : null}
+            cari={mode ? null : cari}
             onPick={(n) =>
               sel === n &&
               !(mode === "perompak" && victims.length > 1) &&
@@ -3389,6 +3553,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
       game={game}
       goods={shown.goods}
       onTeam={() => setSheet("tim")}
+      onWho={setIntip}
     />
   );
   const kabar = (
@@ -3462,6 +3627,10 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
             setChosen("panen");
             setSel(null);
           }}
+          onScope={() => {
+            setChosen("teropong");
+            setSel(null);
+          }}
           onSail={() => {
             setChosen("ekspedisi");
             setSel(null);
@@ -3485,6 +3654,14 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
       {sheet === "musim" && game.season && !asked && !owes && (
         <SeasonSheet game={game} onClose={() => setSheet(null)} />
       )}
+      {intip && !asked && !owes && (
+        <PoinSheet
+          view={view}
+          game={game}
+          id={intip}
+          onClose={() => setIntip(null)}
+        />
+      )}
       {sheet === "tim" && !asked && !owes && (
         <TeamSheet view={view} game={game} onClose={() => setSheet(null)} />
       )}
@@ -3496,7 +3673,15 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         <DiscardSheet view={view} game={game} owes={owes} />
       )}
       {sheet === "jagat" && !asked && !owes && (
-        <JagatSheet view={view} game={game} onClose={() => setSheet(null)} />
+        <JagatSheet
+          view={view}
+          game={game}
+          onBuild={() => {
+            setChosen("bengkel");
+            setSel(null);
+          }}
+          onClose={() => setSheet(null)}
+        />
       )}
       {sheet === "berita" &&
         game.jagat &&

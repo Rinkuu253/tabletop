@@ -94,6 +94,71 @@
   display: grid;
   gap: 6px;
 }
+/* Seluruh kotak pemain bisa ditekan untuk melihat asal poinnya */
+.rp-players button.who {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.rp-players button.who::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+}
+.rp-players li:hover:has(button.who) {
+  background: var(--soft);
+}
+.rp-players button.who:focus-visible {
+  outline: none;
+}
+.rp-players button.who:focus-visible::after {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+.rp-asal ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.rp-asal li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 34px;
+  gap: 12px;
+  align-items: center;
+}
+.rp-asal h2 small,
+.rp-asal li small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.rp-asal h2 small {
+  font-size: 15px;
+}
+.rp-asal li i {
+  height: 8px;
+  border-radius: 9px;
+  background: var(--edge);
+  overflow: hidden;
+}
+.rp-asal li u {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--kunyit);
+}
+.rp-asal li b {
+  text-align: right;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
 .rp-players .info-line {
   color: var(--muted);
   font-size: 13px;
@@ -2302,6 +2367,42 @@
   stroke: #1b1512;
   stroke-width: 0.025;
 }
+.rp-board
+  [role="button"]:focus-visible:not(.rp-spot, .rp-pick, .rp-intip, .jg-city) {
+  outline: 0.08px solid #ffd34d;
+  outline-offset: 0;
+}
+/* Petak barang yang sedang disorot: sisanya diredupkan. Diam, tanpa animasi */
+.rp-sorot {
+  pointer-events: none;
+}
+.rp-sorot path {
+  fill: rgb(255 226 110 / 0.22);
+  stroke: #ffe14d;
+  stroke-width: 0.11;
+}
+.rp-sorot .redup {
+  fill: rgb(8 16 30 / 0.55);
+  stroke: none;
+}
+/* Kartu Teropong: semua kabut bisa dipilih, jadi tidak beranimasi supaya papannya tetap ringan */
+.rp-intip {
+  fill: rgb(255 255 255 / 0.08);
+  stroke: rgb(255 255 255 / 0.55);
+  stroke-width: 0.05;
+  cursor: pointer;
+}
+.rp-intip:focus-visible {
+  outline: none;
+  stroke: #ffd34d;
+  stroke-width: 0.12;
+}
+.rp-lensa {
+  fill: rgb(255 211 77 / 0.35);
+  stroke: #ffd34d;
+  stroke-width: 0.12;
+  pointer-events: none;
+}
 .rp-first {
   fill: none;
   stroke: #ffd34d;
@@ -2510,6 +2611,10 @@
   font-weight: 800;
   font-style: normal;
 }
+.rp-hand > button[aria-pressed="true"] {
+  border-color: #ffe14d;
+  box-shadow: 0 0 0 1.5px #ffe14d;
+}
 .rp-hand > button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
@@ -2609,6 +2714,12 @@
   color: var(--ink);
   line-height: 1.1;
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+.rp-status .rp-putaran {
+  margin-left: auto;
+}
+.rp-status .rp-putaran + .rp-slim {
+  margin-left: 0;
 }
 .rp-putaran small {
   font-size: 11px;
@@ -2744,7 +2855,18 @@
 .rp-tahun .rp-panen b {
   font-size: 13px;
 }
-.rp-tanah > g > polygon {
+.rp-tanah > .tiba {
+  animation: rp-in both ease-in-out;
+}
+.rp-tanah > .pergi {
+  animation: rp-hilang both ease-in-out;
+}
+@keyframes rp-hilang {
+  to {
+    opacity: 0;
+  }
+}
+.rp-tanah polygon {
   fill: var(--sg);
 }
 .rp-tanah.semi {
