@@ -1,5 +1,5 @@
 // Panduan Jagat Rempah. Angkanya diambil dari server/src/jagat-data.ts supaya tidak beda dengan aturannya.
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import { HamaPic } from "./hama";
 import {
   CARD_BUYS,
@@ -98,12 +98,13 @@ import {
   ALAM_LAST,
   lateAt,
   QUAKE_PAIRS,
+  lastOf,
   SKY_LAST,
   TITLES,
   BLESS,
   WRECKS,
 } from "../../server/src/jagat-alam";
-import { Cracks, WindArt, RainArt, StormArt } from "./JagatAlam";
+import { Cracks, WindArt, ClearArt, RainArt, StormArt } from "./JagatAlam";
 import { CityTile } from "./JagatDagang";
 import { alwaysAt, musimOf, YEAR_PART } from "../../server/src/jagat-musim";
 import { MusimRules, MusimTetap, Tahun } from "./JagatMusim";
@@ -1536,8 +1537,8 @@ export function JagatGuide({
           body: (
             <>
               <p>
-                Dunia ini punya empat peristiwa. Datangnya bergantian, tidak
-                pernah dua sekaligus. Semuanya diumumkan{" "}
+                Dunia ini punya {fog ? "lima" : "empat"} peristiwa. Datangnya
+                bergantian, tidak pernah dua sekaligus. Semuanya diumumkan{" "}
                 <b>satu putaran sebelumnya</b>, dan yang akan kena langsung
                 ditandai di papan, jadi kamu sempat bersiap.
               </p>
@@ -1558,6 +1559,17 @@ export function JagatGuide({
                       TITLES.badai,
                       `Mulai babak 2, lamanya ${SKY_LAST} putaran. Jembatan yang dilingkari merah hancur kalau tidak diperkuat besi, paling banyak ${WRECKS} tiap pemain. Petak bertanda silang tidak panen, kira-kira sepertiga panen tiap pemain.`,
                     ],
+                    ...(fog
+                      ? [
+                          [
+                            <Pic box="-1 -1 2 2">
+                              <ClearArt />
+                            </Pic>,
+                            TITLES.cerah,
+                            `Kabutnya menipis ${lastOf("cerah")} putaran untuk semua orang. Bentuk daratan dan jenis petak di baliknya terlihat samar, tapi angka dan hartanya tetap rahasia. Pakai untuk menentukan arah jalur atau tempat Teropong. Tidak datang lagi kalau kabutnya tinggal sedikit.`,
+                          ] as [ReactElement, string, string],
+                        ]
+                      : []),
                   ]}
                 />
                 <p>

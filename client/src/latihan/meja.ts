@@ -2,7 +2,7 @@
 // Cheat-nya mengubah isi meja langsung dari luar, jadi aturan gamenya sendiri tidak berubah. Tanpa React, supaya bisa dites.
 import { RuleError, say, type Rng } from "../../../server/src/game";
 import { FLEET_ACT } from "../../../server/src/jagat-armada";
-import { STORM_ACT } from "../../../server/src/jagat-alam";
+import { CLEAR_MIN, STORM_ACT } from "../../../server/src/jagat-alam";
 import {
   JAGAT_PURSE,
   WARE_MAX,
@@ -29,6 +29,7 @@ const BACK = 40;
 export const KEJADIAN = [
   "hujan",
   "badai",
+  "cerah",
   "gempa",
   "pancaroba",
   "armada",
@@ -187,6 +188,8 @@ export class Latihan {
       return g.yearFrom < 0 || !g.musim?.left
         ? "Musim di peta ini tidak berganti"
         : null;
+    if (id === "cerah" && (g.fog?.size ?? 0) < CLEAR_MIN)
+      return "Kabutnya tinggal sedikit";
     if ((id === "armada" || id === "badai") && !g.ocean)
       return "Peta ini tidak punya laut";
     if (id === "armada" && g.fleet) return "Armadanya sudah terlihat";
@@ -236,7 +239,8 @@ export class Latihan {
         g.stage = Math.max(stage, STORM_ACT);
         g.inflates = false;
         g.lastSky = id === "badai" ? "hujan" : "badai";
-        this.forced = id === "badai" ? [0] : [];
+        // Undian badai, atau undian langit cerah kalau badainya dilewati
+        this.forced = id === "hujan" ? [0.99] : [0];
         g.heavens(ev);
         g.stage = stage;
         g.inflates = inflates;

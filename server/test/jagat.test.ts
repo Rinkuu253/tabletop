@@ -281,7 +281,7 @@ describe("jagat rempah", () => {
       ).toBeLessThan(0.05);
     }
     // Di layar: tanda di kabut kelihatan, isinya tidak, dan laut yang kabutnya sudah terbuka tidak ditandai
-    const land = all.find(kinds.kabutDarat)!,
+    const land = all.find((c) => kinds.kabutDarat(c) && g.shaky(c))!,
       water = all.find(kinds.kabutLaut)!;
     g.sky = { kind: "hujan", at: g.round, tiles: [land, water], edges: [] };
     const seen = g.view("p0");
@@ -293,6 +293,47 @@ describe("jagat rempah", () => {
     g.fog.delete(land);
     g.fog.delete(water);
     expect(g.view("p0").jagat.langit.tiles).toEqual([land]);
+  });
+  it("langit cerah: diumumkan dulu, satu putaran saja, dan cuma jenis petaknya yang terlihat", () => {
+    const g = ready();
+    // Undian badai belum ada di babak 1, jadi undian pertama itu langit cerah
+    const rng = g.rng;
+    Object.assign(g, { stage: 1, sky: null, shift: null, lastSky: "hujan" });
+    g.skyAt = g.round;
+    g.rng = () => 0;
+    g.heavens([]);
+    g.rng = rng;
+    expect(g.sky).toMatchObject({ kind: "cerah", at: g.round + 1, tiles: [] });
+    expect(g.view("p0").jagat.langit).toMatchObject({ on: false, peek: [] });
+    const before = g.view("p0").map;
+    g.round++;
+    const { langit } = g.view("p1").jagat,
+      land = [...g.fog].filter((c) => g.map.island[c as number] >= 0);
+    expect(langit).toMatchObject({ on: true, left: 1 });
+    expect(langit.peek.map((x: any) => x.c)).toEqual(land);
+    for (const x of langit.peek) {
+      expect(Object.keys(x).sort()).toEqual(["c", "good", "land"]);
+      expect(x.good).toBe(g.map.good[x.c]);
+    }
+    // Petanya sendiri tetap tertutup, dan petaknya belum bisa dipakai
+    expect(g.view("p0").map).toEqual(before);
+    expect(g.fog.has(land[0])).toBe(true);
+    g.round++;
+    g.heavens([]);
+    expect([g.sky, g.lastSky]).toEqual([null, "cerah"]);
+    // Tidak dua kali berturut-turut, dan tidak kalau kabutnya tinggal sedikit
+    const next = () => {
+      g.sky = null;
+      g.skyAt = g.round;
+      g.rng = () => 0.1;
+      g.heavens([]);
+      g.rng = rng;
+      return g.sky.kind;
+    };
+    expect(next()).toBe("hujan");
+    g.lastSky = "hujan";
+    g.fog = new Set([...g.fog].slice(0, 5));
+    expect(next()).toBe("hujan");
   });
   it("tepi peta mengikuti pantai: laut paling jauh 3 petak dari darat, di luarnya tidak ada kabut, jalur, atau isi laut", () => {
     for (let k = 0; k < 4; k++) {

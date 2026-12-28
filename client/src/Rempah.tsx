@@ -83,6 +83,7 @@ import {
   Unfog,
 } from "./rempahart";
 import { NewsSheet, RestSheet } from "./JagatBabak";
+import { PoinSheet } from "./RempahPoin";
 import { Fever, KabarBar, KabarSheet, KabarSplash } from "./RempahKabar";
 import { BUILDS, RempahGuide } from "./RempahGuide";
 import { Camera, viewOf } from "./RempahCamera";
@@ -344,7 +345,13 @@ const Land = memo(
     haze,
     streams,
     city,
+    peek,
   }: {
+    /** Langit cerah: petak darat yang terlihat samar di balik kabut */ peek?: {
+      c: number;
+      good: number;
+      land: number;
+    }[];
     /** Jagat Rempah: sungai yang samar terlihat di balik kabut */ streams?: number[];
     /** Jagat Rempah: wilayah yang samar terlihat di balik kabut */ haze?: {
       c: number;
@@ -437,16 +444,48 @@ const Land = memo(
           </>
         )}
         {fog && (
-          <g className="rp-tirai">
-            <Curtain
-              cells={fog.map((i) => ({
-                i,
-                x: gridOf(map.size).cells[i].x,
-                y: gridOf(map.size).cells[i].y,
-              }))}
-            />
-            {haze && <Haze map={map} haze={haze} streams={streams ?? []} />}
-          </g>
+          <>
+            {peek?.map(({ c: i, good, land: kind }) => {
+              const { x, y } = gridOf(map.size).cells[i];
+              return good >= 0 ? (
+                <Tile
+                  key={i}
+                  x={x}
+                  y={y}
+                  good={good}
+                  num={0}
+                  bare
+                  mark={false}
+                />
+              ) : (
+                <WildTile key={i} x={x} y={y} kind={kind} />
+              );
+            })}
+            <g className={`rp-tirai${peek ? " tipis" : ""}`}>
+              <Curtain
+                cells={fog.map((i) => ({
+                  i,
+                  x: gridOf(map.size).cells[i].x,
+                  y: gridOf(map.size).cells[i].y,
+                }))}
+              />
+              {haze && <Haze map={map} haze={haze} streams={streams ?? []} />}
+            </g>
+            {peek && (
+              <g className="jg-intip">
+                {peek.map(({ c: i, good }) => {
+                  const { x, y } = gridOf(map.size).cells[i];
+                  return good < 0 ? null : (
+                    <g key={i} transform={`translate(${x - 0.3} ${y - 0.3})`}>
+                      <svg width=".6" height=".6">
+                        <GoodIcon g={good} />
+                      </svg>
+                    </g>
+                  );
+                })}
+              </g>
+            )}
+          </>
         )}
         {season && <Ground map={map} id={season} />}
         {["pagi", "senja", "malam"].map((x) => (
@@ -468,6 +507,7 @@ const Land = memo(
   (a, b) =>
     a.season === b.season &&
     a.fog?.length === b.fog?.length &&
+    a.peek?.length === b.peek?.length &&
     JSON.stringify(a.map) === JSON.stringify(b.map),
 );
 /** Angka dan pelabuhan tetap terang walau hari sudah malam */
@@ -1162,73 +1202,6 @@ function Players({
         );
       })}
     </ul>
-  );
-}
-
-/** Asal poin satu pemain, yang paling banyak di atas */
-function PoinSheet({
-  view,
-  game,
-  id,
-  onClose,
-}: {
-  view: RoomView;
-  game: RempahView;
-  id: string;
-  onClose: () => void;
-}) {
-  const p = game.players.find((x) => x.id === id)!,
-    mine = id === view.you,
-    from = [...p.from].sort((a, b) => b.points - a.points),
-    team = game.extra.includes("tim");
-  return (
-    <Modal
-      label={`Poin ${nameIn(view, id)}`}
-      onClose={onClose}
-      className="info rp-sheet rp-asal"
-    >
-      <h2>
-        {nameIn(view, id)}{" "}
-        <small>
-          {p.points} dari {game.goal} poin
-        </small>
-      </h2>
-      {from.length ? (
-        <ul>
-          {from.map((x) => (
-            <li key={x.name}>
-              <span>
-                {x.name}
-                {x.n !== undefined && x.n > 1 && <small> x{x.n}</small>}
-              </span>
-              <i aria-hidden="true">
-                <u style={{ width: `${(x.points / from[0].points) * 100}%` }} />
-              </i>
-              <b>{x.points}</b>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="muted">Belum ada poin.</p>
-      )}
-      {!game.winner &&
-        (mine ? (
-          game.secret > 0 && (
-            <p>
-              Ditambah <b>{game.secret} poin rahasia</b> dari kartu Pusaka
-              {team && " timmu"}. Lawan belum bisa melihatnya.
-            </p>
-          )
-        ) : (
-          <p className="muted">
-            Kartu Pusaka tidak tertulis di sini. Isinya rahasia sampai ronde
-            selesai.
-          </p>
-        ))}
-      <button className="btn" onClick={onClose}>
-        Tutup
-      </button>
-    </Modal>
   );
 }
 
@@ -2125,12 +2098,34 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     );
   const lastTrade = useRef(game.trade);
   if (game.trade) lastTrade.current = game.trade;
+  /** Dadu yang sudah kutekan: langsung bergulir selagi menunggu jawaban server */
+  const tossed = useRef(0);
+  /** Hasil dadunya sudah kelihatan: tombolnya hidup lagi, animasi panennya jalan sambil main */
+  const [free, setFree] = useState(false);
+  const toss = () => {
+    act({ t: "roll" });
+    const n = ++throws.current,
+      at = (tossed.current = performance.now());
+    setFree(false);
+    setRolling(true);
+    setRoll({ n, dice: game.dice ?? [1, 1], seat: 0, still: false });
+    // Tidak ada jawaban, misalnya koneksinya putus: tombolnya kembali
+    setTimeout(() => {
+      if (tossed.current !== at) return;
+      tossed.current = 0;
+      setRolling(false);
+      setRoll((x) => (x?.n === n ? null : x));
+    }, 4000);
+  };
   const busy = useQueue(
     view,
     async (e: GameEvent) => {
       if (e.t === "roll") {
+        const since = tossed.current ? performance.now() - tossed.current : -1;
+        tossed.current = 0;
+        setFree(false);
         const t: Throw = {
-          n: ++throws.current,
+          n: since < 0 ? ++throws.current : throws.current,
           dice: e.dice,
           seat:
             Math.round(
@@ -2143,8 +2138,9 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         };
         setRolling(true);
         setRoll(t);
-        await wait(650);
-        setShown((s) => ({ ...s, dice: e.dice }));
+        await wait(since < 0 ? 650 : Math.max(200, 650 - since));
+        setShown(real());
+        setFree(true);
         setRolling(false);
         setRoll({ ...t, still: true });
         if (e.dice[0] + e.dice[1] === 7) setStorm(t.n);
@@ -2212,18 +2208,22 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     () => {
       setGot([]);
       setHot([]);
-      setRolling(false);
-      setRoll((r) => (r?.still ? r : null));
+      if (!tossed.current) {
+        setRolling(false);
+        setRoll((r) => (r?.still ? r : null));
+      }
+      setFree(false);
       setShown(real());
     },
   );
   useEffect(() => {
-    if (!busy) setShown(real());
+    if (!busy || free) setShown(real());
   }, [view]);
 
   const me = game.players.find((p) => p.id === view.you)!,
     mine = game.turn === view.you && !game.winner,
-    settled = mine && !busy;
+    locked = rolling || (busy && !free),
+    settled = mine && !locked;
   const forced: Mode = !settled
     ? null
     : game.phase === "town"
@@ -2526,7 +2526,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   const [title, hint] = rasa(
     ((): [ReactNode, ReactNode] => {
       if (game.winner) return ["Permainan selesai", ""];
-      if (busy) return [rolling ? "Dadu bergulir…" : (last.at(-1) ?? ""), ""];
+      if (locked) return [rolling ? "Dadu bergulir…" : (last.at(-1) ?? ""), ""];
       if (game.phase === "rest")
         return ["Istirahat", "Lanjut setelah semua siap"];
       if (game.phase === "discard")
@@ -3139,6 +3139,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         {game.cards.some((c) => c.ready) && cardsButton}
         <RollButton
           ready
+          onRoll={toss}
           turn={view.events.at(-1)?.n ?? 0}
           hold={blocked && game.cards.some((c) => c.id === "jaga" && c.ready)}
         >
@@ -3476,6 +3477,11 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
             city={game.jagat?.cities.map((x) => x.c)}
             haze={game.jagat?.haze}
             fog={game.jagat && game.fog}
+            peek={
+              game.jagat?.langit?.kind === "cerah" && game.jagat.langit.on
+                ? game.jagat.langit.peek
+                : undefined
+            }
           />
           <Board
             onCity={openCity}
@@ -3572,7 +3578,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     </>
   );
   const asked = game.phase === "trade" && !!game.trade?.wait.includes(view.you),
-    owes = game.phase === "discard" && !busy ? me.owes : 0;
+    owes = game.phase === "discard" && !locked ? me.owes : 0;
   const alert = asked
     ? "Ada tawaran barter."
     : owes

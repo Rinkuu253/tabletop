@@ -1,18 +1,20 @@
 // Peristiwa alam di Jagat Rempah. Gempa dan Pancaroba: angka petak bertukar beberapa putaran, lalu kembali seperti semula.
 // Dadunya tetap; yang berpindah cuma angka di petaknya. Tambang tidak pernah ikut.
 // Cuaca: hujan menggandakan panen sebagian petak, badai menggagalkannya dan menghancurkan jembatan tanpa besi.
+// Langit cerah: kabutnya menipis satu putaran, jenis petak di baliknya terlihat samar, angka dan hartanya tidak.
 // Semua yang akan terjadi ditentukan dan ditunjukkan satu putaran sebelumnya; waktu tiba tidak ada undian lagi.
 import { shuffle, type Rng } from "./game.js";
 import { chance, type SeasonId } from "./rempah-map.js";
 
 export type Alam = "gempa" | "pancaroba";
-export type Langit = "hujan" | "badai";
+export type Langit = "hujan" | "badai" | "cerah";
 /** Nama yang tampil di layar */
 export const TITLES: Record<Alam | Langit, string> = {
   gempa: "Geram Raksasa Bumi",
   pancaroba: "Tarian Empat Angin",
   hujan: "Anugerah Dewi Hujan",
   badai: "Murka Raja Samudra",
+  cerah: "Mata Dewa Langit",
 };
 /** at = putaran mulainya. Diumumkan satu putaran sebelumnya, lengkap dengan petak dan jembatan yang kena */
 export interface Sky {
@@ -26,7 +28,12 @@ export const SKY_LAST = 2,
   SKY_FIRST = 3,
   SKY_GAP = [3, 4, 5],
   STORM_ACT = 2,
-  STORM_ODDS = 0.8;
+  STORM_ODDS = 0.8,
+  /** Langit cerah: peluangnya menggantikan hujan, dan sisa kabut paling sedikit supaya masih ada gunanya */
+  CLEAR_ODDS = 0.45,
+  CLEAR_MIN = 12;
+/** Berapa putaran cuacanya berlaku */
+export const lastOf = (kind: Langit) => (kind === "cerah" ? 1 : SKY_LAST);
 /** Bagian petak di seluruh peta yang diberkahi hujan, bagian panen tiap pemain yang gagal karena badai, dan jembatan paling banyak yang hancur tiap pemain */
 export const BLESS = 0.2,
   BLIGHT = 0.3,
@@ -90,6 +97,7 @@ export type NewsKind =
   | "alam"
   | "berkah"
   | "badai"
+  | "cerah"
   | "pulau"
   | "armada"
   | "musim";

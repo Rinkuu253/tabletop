@@ -2,15 +2,18 @@
 // Papannya sengaja tidak bergoyang.
 import {
   ALAM_LAST,
+  lastOf,
   SKY_LAST,
   TITLES,
   WRECKS,
 } from "../../server/src/jagat-alam";
+import type { ReactNode } from "react";
+import type { Langit } from "../../server/src/jagat-alam";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { chance, gridOf } from "../../server/src/rempah-map";
-import { goodName } from "./rasa";
+import { goodName, urut } from "./rasa";
 import { Modal } from "./Modal";
-import { hex } from "./rempahart";
+import { GoodIcon, hex } from "./rempahart";
 import "./rempah.css";
 
 const NAMES = TITLES;
@@ -44,6 +47,32 @@ export const RainArt = () => (
     />
   </g>
 );
+/** Mata di dalam matahari, di atas awan yang menipis */
+export const ClearArt = () => (
+  <g strokeLinecap="round" strokeLinejoin="round">
+    <circle r=".94" fill="#bfe3f5" stroke="#d9a520" strokeWidth=".09" />
+    <path
+      d="M0-.74V-.6M-.44-.58L-.36-.46M.44-.58L.36-.46M-.72-.2L-.6-.16M.72-.2L.6-.16"
+      fill="none"
+      stroke="#e08a12"
+      strokeWidth=".09"
+    />
+    <path
+      d="M-.56.02Q0-.56.56.02 0 .5-.56.02z"
+      fill="#fffaf0"
+      stroke="#8a5a0c"
+      strokeWidth=".07"
+    />
+    <circle cy="-.01" r=".2" fill="#e08a12" />
+    <circle cy="-.01" r=".09" fill="#3a2415" />
+    <path
+      d="M-.6.62a.15.15 0 0 1 .06-.28.24.24 0 0 1 .42-.02.2.2 0 0 1 .34.02.2.2 0 0 1 .34.02.14.14 0 0 1 .04.26z"
+      fill="#fff"
+      stroke="#8fb2c6"
+      strokeWidth=".04"
+    />
+  </g>
+);
 export const StormArt = () => (
   <g strokeLinecap="round" strokeLinejoin="round">
     <circle r=".94" fill="#1b2a55" stroke="#d9a520" strokeWidth=".09" />
@@ -67,6 +96,11 @@ export const StormArt = () => (
     />
   </g>
 );
+export const SKY_ART: Record<Langit, ReactNode> = {
+  hujan: <RainArt />,
+  badai: <StormArt />,
+  cerah: <ClearArt />,
+};
 export const WindArt = () => (
   <g className="jg-wind">
     <path d="M-.42-.18H.18A.14.14 0 1 0 .06-.36M-.42.02H.34A.15.15 0 1 1 .2.2M-.42.22H-.02A.12.12 0 1 1-.12.38" />
@@ -185,7 +219,7 @@ export function SkyPill({
       onClick={onOpen}
     >
       <svg viewBox="-1 -1 2 2" aria-hidden="true">
-        {s.kind === "hujan" ? <RainArt /> : <StormArt />}
+        {SKY_ART[s.kind]}
       </svg>
       <span>
         <b>{NAMES[s.kind]}</b>
@@ -203,7 +237,7 @@ export function SkySheet({
   game: RempahView;
   onClose: () => void;
 }) {
-  const { kind, on, left, tiles } = game.jagat!.langit!,
+  const { kind, on, left, tiles, peek } = game.jagat!.langit!,
     { cells } = gridOf(game.map.size),
     mine = tiles.filter((c) =>
       game.towns.some((t) => t.p === view.you && cells[c].verts.includes(t.v)),
@@ -221,7 +255,35 @@ export function SkySheet({
         {NAMES[kind]}{" "}
         <small>{on ? `${left} putaran lagi` : "putaran depan"}</small>
       </h2>
-      {kind === "hujan" ? (
+      {kind === "cerah" ? (
+        <>
+          <p>
+            {on
+              ? "Kabutnya sedang tipis untuk semua orang."
+              : `Putaran depan kabutnya menipis untuk semua orang, lamanya ${lastOf(kind)} putaran.`}{" "}
+            Bentuk daratan dan jenis petak di baliknya terlihat samar. Angka,
+            harta, dan isi tambangnya tetap rahasia, dan petaknya belum terbuka.
+          </p>
+          {on && peek.some((x) => x.good >= 0) && (
+            <p className="jg-barang" aria-label="Petak di balik kabut">
+              {[...new Set(peek.map((x) => x.good))]
+                .filter((g) => g >= 0)
+                .sort(urut)
+                .map((g) => (
+                  <span key={g}>
+                    <GoodIcon g={g} />
+                    {peek.filter((x) => x.good === g).length} petak{" "}
+                    {goodName(g).toLowerCase()}
+                  </span>
+                ))}
+            </p>
+          )}
+          <p className="jg-note">
+            Waktu yang pas untuk memilih arah jalur, kampung, atau kartu
+            Teropong.
+          </p>
+        </>
+      ) : kind === "hujan" ? (
         <p>
           {on
             ? "Hujan sedang turun."
@@ -278,17 +340,22 @@ export function SkySheet({
           )}
         </>
       )}
-      <h3>Petakmu</h3>
-      {mine.length ? (
-        <p>
-          {mine
-            .map((c) => `${goodName(game.map.good[c])} ${game.map.num[c]}`)
-            .join(", ")}{" "}
-          {kind === "hujan" ? "panen dua kali lipat" : "tidak panen"}.
-        </p>
-      ) : (
-        <p className="muted">Tidak ada petakmu yang kena.</p>
-      )}
+      {kind !== "cerah" && (
+        <>
+          {" "}
+          <h3>Petakmu</h3>
+          {mine.length ? (
+            <p>
+              {mine
+                .map((c) => `${goodName(game.map.good[c])} ${game.map.num[c]}`)
+                .join(", ")}{" "}
+              {kind === "hujan" ? "panen dua kali lipat" : "tidak panen"}.
+            </p>
+          ) : (
+            <p className="muted">Tidak ada petakmu yang kena.</p>
+          )}
+        </>
+      )}{" "}
       <button className="btn" onClick={onClose}>
         Tutup
       </button>

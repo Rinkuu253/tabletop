@@ -120,44 +120,111 @@
 .rp-players button.who:focus-visible::after {
   box-shadow: inset 0 0 0 3px var(--accent);
 }
+/* Asal poin: tiap sumber satu kartu stempel, tiap perolehan satu cap */
+.info.rp-sheet.rp-asal {
+  width: min(880px, calc(100vw - 24px));
+  max-width: none;
+}
+.rp-asal h2 small {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+}
 .rp-asal ul {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  grid-auto-flow: dense;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
   text-align: left;
 }
 .rp-asal li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 90px 34px;
-  gap: 12px;
-  align-items: center;
+  padding: 12px 14px 14px;
+  border: 2px dashed color-mix(in oklab, #f3dfb0 45%, var(--tile));
+  border-radius: 14px;
+  background: color-mix(in oklab, #f3dfb0 9%, var(--tile));
 }
-.rp-asal h2 small,
-.rp-asal li small {
+.rp-asal li.lebar {
+  grid-column: 1 / -1;
+}
+.rp-asal header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rp-asal header strong {
+  flex: none;
+  color: var(--kunyit);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-asal header small {
+  font-size: 13px;
+  font-weight: 600;
+}
+.rp-asal li p {
+  margin: 2px 0 10px;
   color: var(--muted);
-  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.35;
 }
-.rp-asal h2 small {
-  font-size: 15px;
+.rp-asal li > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
-.rp-asal li i {
-  height: 8px;
-  border-radius: 9px;
-  background: var(--edge);
-  overflow: hidden;
+.rp-asal figure {
+  margin: 0;
 }
-.rp-asal li u {
+.rp-asal .bernama {
+  display: grid;
+  gap: 8px;
+}
+.rp-asal .bernama figure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.rp-cap {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  rotate: var(--miring);
+}
+.rp-cap i {
   display: block;
   height: 100%;
+  overflow: hidden;
+  border: 3px solid #fff6e0;
+  outline: 2px dashed var(--pc);
+  outline-offset: 1px;
+  border-radius: 50%;
+  background: #f3e2b8;
+}
+.rp-cap svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rp-cap em {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  padding: 0 6px;
   border-radius: 9px;
   background: var(--kunyit);
-}
-.rp-asal li b {
-  text-align: right;
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
+  color: #2a1c12;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.45;
 }
 .rp-players .info-line {
   color: var(--muted);

@@ -18,7 +18,7 @@ import { Kata } from "./JagatKata";
 import { FleetArt } from "./JagatArmada";
 import { SeasonPic } from "./RempahMusim";
 import { HamaPic } from "./hama";
-import { Cracks, RainArt, StormArt } from "./JagatAlam";
+import { Cracks, RainArt, ClearArt, StormArt } from "./JagatAlam";
 import { Tile } from "./rempahart";
 import "./rempah.css";
 
@@ -85,6 +85,11 @@ const PICS: Record<NewsKind, ReactNode> = {
       <StormArt />
     </Tilt>
   ),
+  cerah: (
+    <Tilt>
+      <ClearArt />
+    </Tilt>
+  ),
   armada: (
     <svg viewBox="-1.05 -1.1 2.1 2" aria-hidden="true">
       <FleetArt />
@@ -126,6 +131,7 @@ const TAGS: Record<NewsKind, string> = {
   alam: "Alam",
   berkah: "Berkah",
   badai: "Badai",
+  cerah: "Langit cerah",
   pulau: "Pulau baru",
   armada: "Armada",
   musim: "Musim",
@@ -141,6 +147,7 @@ const HEADS: Partial<Record<NewsKind, string>> = {
   inflasi: "Papan harga",
   berkah: "Berkah dari langit",
   badai: "Peringatan",
+  cerah: "Ramalan langit",
   pulau: "Peta harta",
   armada: "Lonceng pantai berbunyi",
   musim: "Almanak",

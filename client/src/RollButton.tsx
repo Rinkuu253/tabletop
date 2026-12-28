@@ -44,11 +44,13 @@ export function RollButton({
   ready,
   turn,
   hold = false,
+  onRoll = () => act({ t: "roll" }),
   children,
 }: {
   ready: boolean;
   turn: string | number;
   hold?: boolean;
+  /** Pengganti lemparan biasa, misalnya supaya dadunya langsung bergulir di layar */ onRoll?: () => void;
   children: ReactNode;
 }) {
   const on = useSyncExternalStore(autoRoll.watch, autoRoll.get),
@@ -65,7 +67,7 @@ export function RollButton({
       if (left <= 0) {
         clearInterval(t);
         setCounting(false);
-        act({ t: "roll" });
+        onRoll();
       }
     }, TICK_MS);
     return () => {
@@ -77,7 +79,7 @@ export function RollButton({
     <button
       className={`btn primary${counting ? " rolling-soon" : ""}`}
       disabled={!ready}
-      onClick={() => act({ t: "roll" })}
+      onClick={() => onRoll()}
     >
       {children}
     </button>

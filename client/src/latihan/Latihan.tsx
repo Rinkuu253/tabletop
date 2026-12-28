@@ -32,6 +32,7 @@ import "./latihan.css";
 const NAMA: Record<Kejadian, string> = {
   hujan: "Hujan",
   badai: "Badai",
+  cerah: "Langit cerah",
   gempa: "Gempa",
   pancaroba: "Pancaroba",
   armada: "Armada",

@@ -316,6 +316,9 @@ const ART = {
     </>
   ),
 };
+export type Pemandangan = keyof typeof ART;
+/** Pemandangannya saja, dalam kotak 160 x 130 */
+export const scene = (id: Pemandangan, seat: number) => ART[id](seat);
 export interface Gelar {
   art: keyof typeof ART;
   title: string;

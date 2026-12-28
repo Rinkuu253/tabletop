@@ -134,6 +134,9 @@ import {
   BLESS,
   BLIGHT,
   SKY_FIRST,
+  CLEAR_MIN,
+  CLEAR_ODDS,
+  lastOf,
   SKY_GAP,
   SKY_LAST,
   STORM_ACT,
@@ -2945,7 +2948,7 @@ export class Jagat extends Rempah {
     const x = this.sky,
       sea = this.ocean;
     if (x) {
-      if (this.round < x.at + SKY_LAST) return;
+      if (this.round < x.at + lastOf(x.kind)) return;
       this.sky = null;
       this.lastSky = x.kind;
       if (sea) sea.storm = -1;
@@ -2998,6 +3001,25 @@ export class Jagat extends Rempah {
         );
         return;
       }
+    }
+    if (
+      this.on("kabut") &&
+      this.fog.size >= CLEAR_MIN &&
+      this.lastSky !== "cerah" &&
+      this.rng() < CLEAR_ODDS
+    ) {
+      this.sky = { kind: "cerah", at: this.round + 1, tiles: [], edges: [] };
+      this.tell(
+        "cerah",
+        TITLES.cerah,
+        "Putaran depan kabutnya menipis untuk semua orang, 1 putaran saja. Jenis petak di baliknya terlihat samar, angkanya tetap rahasia. Siapkan rencanamu.",
+      );
+      ev.push(
+        say(
+          `${TITLES.cerah} akan terbuka! Putaran depan kabutnya menipis untuk semua orang`,
+        ),
+      );
+      return;
     }
     this.sky = {
       kind: "hujan",
@@ -4533,6 +4555,18 @@ export class Jagat extends Rempah {
       : [];
   }
 
+  /** Yang terlihat samar waktu langit cerah: jenis petak daratnya saja, tanpa angka, harta, atau isi tambang. Yang tidak disebut berarti laut */
+  private peek() {
+    return this.weather === "cerah"
+      ? [...this.fog]
+          .filter((c) => this.map.island[c] >= 0)
+          .map((c) => ({
+            c,
+            good: this.map.good[c],
+            land: this.map.terrain?.[c] ?? 0,
+          }))
+      : [];
+  }
   view(id: string): Omit<RempahView, "remainingMs" | "totalMs"> {
     const base = super.view(id),
       p = this.at(id),
@@ -4743,8 +4777,9 @@ export class Jagat extends Rempah {
         ),
         on: !!this.weather,
         left: this.weather
-          ? this.sky.at + SKY_LAST - this.round
+          ? this.sky.at + lastOf(this.sky.kind) - this.round
           : this.sky.at - this.round,
+        peek: this.peek(),
       },
       recruit: main && !!h?.out && this.home(p).length > 0,
       lairs: this.lairs,

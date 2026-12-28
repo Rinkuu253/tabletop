@@ -789,7 +789,7 @@
   color: #a5231a;
   font-size: 14px;
 }
-.jg-kabar:is(.berkah, .badai) {
+.jg-kabar:is(.berkah, .badai, .cerah) {
   flex-direction: column;
   gap: 4px;
   padding: 0 22px 18px;
@@ -800,19 +800,19 @@
   outline: 1.5px solid #d9a520;
   outline-offset: -9px;
 }
-.jg-kabar:is(.berkah, .badai) > svg {
+.jg-kabar:is(.berkah, .badai, .cerah) > svg {
   width: 78px;
   height: 78px;
   margin-top: -40px;
 }
-.jg-kabar:is(.berkah, .badai) p {
+.jg-kabar:is(.berkah, .badai, .cerah) p {
   padding-inline: 8px;
 }
-.jg-kabar.berkah {
+.jg-kabar:is(.berkah, .cerah) {
   background: color-mix(in oklab, #bfe8dc 20%, var(--tile));
   color: var(--ink);
 }
-.jg-kabar.berkah small {
+.jg-kabar:is(.berkah, .cerah) small {
   color: #17695f;
 }
 .jg-kabar.badai {
@@ -843,6 +843,11 @@
   border-color: #1b7a6c;
   color: var(--ink);
 }
+.jg-alam.cerah.on {
+  background: color-mix(in oklab, #ffe7a8 20%, var(--tile));
+  border-color: #d9a520;
+  color: var(--ink);
+}
 .jg-alam.badai {
   background: #24356b;
   border-color: #d9a520;
@@ -857,6 +862,9 @@
 }
 .jg-langit.hujan {
   box-shadow: inset 0 0 90px 10px rgb(120 235 200 / 0.4);
+}
+.jg-langit.cerah {
+  box-shadow: inset 0 0 90px 10px rgb(255 226 140 / 0.35);
 }
 .jg-langit.badai {
   background: rgb(14 20 52 / 0.22);
@@ -893,6 +901,14 @@
 }
 .jagat.h3 .rp-tirai {
   opacity: 0.55;
+}
+/* Mata Dewa Langit: kabutnya tinggal sebagian, jenis petaknya terlihat samar */
+.jagat .rp-tirai.tipis {
+  opacity: 0.8;
+}
+.jg-intip {
+  opacity: 0.55;
+  pointer-events: none;
 }
 .jg-peta {
   margin: 0 0 10px;

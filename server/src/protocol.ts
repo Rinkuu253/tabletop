@@ -1195,6 +1195,11 @@ export interface JagatView {
     on: boolean;
     left: number;
     /** Petak yang panennya dobel atau gagal */ tiles: number[];
+    /** Langit cerah: petak darat di balik kabut. good -1 = tanpa barang, land = lingkungannya */ peek: {
+      c: number;
+      good: number;
+      land: number;
+    }[];
   } | null;
   /** Logamku (besi, perunggu, perak, emas), barang jadi, gelar, dan pesanan kota */
   metals: number[];

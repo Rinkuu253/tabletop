@@ -12,6 +12,19 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.6.0 · Mata Dewa Langit
+
+_28 Desember 2026_
+
+**Baru**
+- Peristiwa langit **Mata Dewa Langit**: selama 1 putaran kabutnya menipis untuk semua orang. Bentuk daratan dan jenis petak di baliknya terlihat samar, sedangkan angka, harta, dan isi tambangnya tetap rahasia. Diumumkan satu putaran sebelumnya, dan kadang datang menggantikan Anugerah Dewi Hujan selama kabutnya masih banyak.
+- Tekan tanda Mata Dewa Langit di atas papan untuk melihat jumlah tiap jenis petak yang masih tertutup.
+- Mode latihan: cheat **Langit cerah**.
+
+**Berubah**
+- Asal poin pemain sekarang berbentuk kartu stempel: tiap sumber poin punya kartu dengan penjelasan cara mendapatkannya, dan tiap perolehan satu cap dengan poinnya. Misi yang tuntas disebut namanya satu per satu. Berlaku juga di Jalur Rempah.
+- Tombol lebih tanggap: dadu bergulir begitu ditekan, dan tombol lain langsung bisa dipakai waktu hasil dadunya terlihat, tanpa menunggu animasi panen selesai. Berlaku juga di Jalur Rempah.
+
 ## v3.5.0 · Harga menurut target, Teropong, dan bengkel baru
 
 _28 Desember 2026_
