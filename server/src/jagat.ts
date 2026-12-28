@@ -1,27 +1,28 @@
 // Jagat Rempah: Jalur Rempah ditambah jurusan kampung (tambang, bengkel, benteng), satu jagoan tiap pemain,
 // dan monster. Dagang, jalur, perompak, dan panennya tetap dari Rempah.
 import { need, RuleError, say, shuffle, type Rng } from "./game.js";
-import { affords, autoLevy, inflationAt, INFLATION, nextInflation, BRACE, LAIRS, CLOSED_ROUNDS, DEEPEST, depthAt, DIG, jobPrice, SMITHY, METAL_RATE, METAL_VALUE, MINE_NUMBERS, ORE_PRICE, RECRUIT, WAKE, BAZAAR_EVERY, BEASTS, BRUTE_ROUND, CASH, DRAGON_PER, DRAGON_ROUND, EMAS, fameOf, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, JAGAT_KERATON, PALACES, JAGAT_PURSE, JAGAT_SIZES, JOB_IDS, JOBS, LEVELS_XP, levelOf, METAL_MAX, MONSTERS, MINES, FAMED_POINTS, ORDERS_COINS, ORDERS_MAX, ORDERS_OPEN, ORDERS_POINTS, PERAK, SPAWN_EVERY, SPAWN_FIRST, HEIRLOOMS, lostOf, SHIELDS, VAULT, WARE_MAX, WARES, type Beast, type Gear, type Job, type JagatSize, type Metals } from "./jagat-data.js";
+import { affords, autoLevy, inflationAt, INFLATION, nextInflation, BRACE, LAIRS, CLOSED_ROUNDS, DEEPEST, depthAt, DIG, jobPrice, SMITHY, METAL_RATE, METAL_VALUE, MINE_NUMBERS, ORE_PRICE, RECRUIT, WAKE, BAZAAR_EVERY, BEASTS, BRUTE_ROUND, CASH, DRAGON_PER, DRAGON_ROUND, EMAS, fameOf, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, JAGAT_KERATON, PALACES, JAGAT_PURSE, JAGAT_SIZES, JOB_IDS, JOBS, LEVELS_XP, levelOf, METAL_MAX, MONSTERS, MINES, FAMED_POINTS, ORDERS_COINS, ORDERS_MAX, ORDERS_OPEN, ORDERS_POINTS, PERAK, SPAWN_EVERY, SPAWN_FIRST, HEIRLOOMS, lostOf, SHIELDS, VAULT, WARD, WARE_MAX, WARES, type Beast, type Gear, type Job, type JagatSize, type Metals } from "./jagat-data.js";
 import { BACK, CHEAP_MAX, drift, emptyCargo, fills, HAUL, KINDS, loadAt, makeCities, PACE, roundsFor, sell, type Caravan, type Cargo, type City } from "./jagat-dagang.js";
 import { ACTS, actAt, NEWS_KEPT, type News, type NewsKind, ALAM_GAP, ALAM_LAST, effect, PANCAROBA_ODDS, QUAKE_PAIRS, QUAKE_REACH, quakeSwaps, seasonSwaps, BLESS, BLIGHT, SKY_FIRST, SKY_GAP, SKY_LAST, STORM_ACT, STORM_ODDS, TITLES, WRECKS, type Alam, type Langit, type Shift, type Sky } from "./jagat-alam.js";
-import { CHART, fogBlobs, FOUNDER, ISLE_NAMES } from "./jagat-peta.js";
+import { chartOf, fogBlobs, FOUNDER, ISLE_NAMES } from "./jagat-peta.js";
+import type { BotLevel } from "./bots.js";
 import type { GameEvent, JagatView, RempahView } from "./protocol.js";
-import { openSea, seaEdge, stormy } from "./rempah-laut.js";
-import { list, Rempah, type Harvest } from "./rempah.js";
-import { chance, covers, goodName, GOODS, gridOf, hasSea, makeMap, METALS, ORE, islandAt, total, type Build, type Extra, WARE, type Goods, type RempahMap } from "./rempah-map.js";
+import { lootAt, openSea, seaEdge, stormy } from "./rempah-laut.js";
+import { list, Rempah, STYLE, type Harvest } from "./rempah.js";
+import { chance, covers, goodName, GOODS, gridOf, hasSea, makeMap, METALS, ORE, islandAt, total, vast, type Build, type CardId, type Extra, WARE, type Goods, type Grid, type RempahMap } from "./rempah-map.js";
 
 interface Hero { at: number; hp: number; xp: number; weapon: number; armor: number; potion: number; /** Gugur: harus merekrut jagoan baru */ out: boolean }
 interface Monster { id: number; kind: Beast; at: number; hp: number; max: number; /** Arah hantamannya putaran ini, 0-5 */ dir: number }
 interface Mine { c: number; metal: number; left: number; level: number; /** Pemain yang sudah buka galian, dan yang sudah bayar tingkat sekarang */ digs: number[]; paid: number[]; /** Putaran waktu habis, -1 = masih buka */ closed: number; warned: boolean }
-interface Kit { /** Petak kabut yang disingkap, dan pulau yang ditemukan pertama kali */ charted: number; found: number; metals: Metals; wares: number[]; orders: number; hunted: number; /** Poin dari monster besar, dan dari aturan yang sudah dihapus atau dimatikan di tengah ronde */ trophy: number; /** Karavan yang sampai, dan koin hasilnya */ trips: number; earned: number; /** Punya brankas */ vault: boolean; hero: Hero | null }
+interface Kit { /** Petak kabut yang disingkap, dan pulau yang ditemukan pertama kali */ charted: number; found: number; /** Tabungan perlindungan dari rampokan: tiap rampokan menambah bagian yang aman, dan yang membuatnya sampai 100 gagal */ ward: number; metals: Metals; wares: number[]; orders: number; hunted: number; /** Poin dari monster besar, dan dari aturan yang sudah dihapus atau dimatikan di tengah ronde */ trophy: number; /** Karavan yang sampai, dan koin hasilnya */ trips: number; earned: number; /** Punya brankas */ vault: boolean; hero: Hero | null }
 
-const extraOf = (size: JagatSize): Extra => [...(size === "samudra" ? (["kabut"] as Extra) : []), ...(hasSea(size) ? (["ikan", "hanyut", "arus", ...(MONSTERS ? ["gurita"] : [])] as Extra) : []), "keraton"];
+const extraOf = (size: JagatSize): Extra => [...(vast(size) ? (["kabut"] as Extra) : []), ...(hasSea(size) ? (["ikan", "hanyut", "arus", ...(MONSTERS ? ["gurita"] : [])] as Extra) : []), "keraton"];
 type Player = Rempah["players"][number];
 const wrap = (xs: number[]) => xs as Goods;
 /** Monster cuma merampas dari yang memegang lebih dari sekian */
 const ROB_FROM = 6;
 /** Jarak antar petak cuma bergantung pada kisinya, jadi dihitung sekali */
-const DIST = new Map<number, number[]>();
+const DIST = new WeakMap<Grid, Map<number, number[]>>();
 const NONE: Metals = METALS.map(() => 0);
 
 /** Peta Jalur Rempah dengan sebagian petak jadi tambang: diambil merata dari tiap barang, tidak bersebelahan, dan angkanya bukan yang paling jarang */
@@ -49,8 +50,8 @@ export function mineMap(rng: Rng, size: JagatSize): RempahMap {
 }
 
 export class Jagat extends Rempah {
-  /** Permainannya panjang: mejanya boleh dijeda dan disimpan 3 hari, seperti Garis Depan */
-  readonly keepMs = 3 * 24 * 60 * 60_000;
+  /** Permainannya panjang: mejanya boleh dijeda dan disimpan 7 hari, seperti Garis Depan */
+  readonly keepMs = 7 * 24 * 60 * 60_000;
   protected kits: Kit[];
   protected monsters: Monster[] = [];
   private nextId = 1;
@@ -98,7 +99,7 @@ export class Jagat extends Rempah {
 
   constructor(ids: string[], goal: number, first: number, rng: Rng, size: JagatSize = JAGAT_SIZES[0]) {
     super(ids, goal, first, rng, size, extraOf(size), mineMap(rng, size));
-    this.kits = ids.map(() => ({ metals: METALS.map(() => 0), wares: WARES.map(() => 0), orders: 0, hunted: 0, trophy: 0, trips: 0, earned: 0, vault: false, hero: null, charted: 0, found: 0 }));
+    this.kits = ids.map(() => ({ metals: METALS.map(() => 0), wares: WARES.map(() => 0), orders: 0, hunted: 0, trophy: 0, trips: 0, earned: 0, vault: false, hero: null, charted: 0, found: 0, ward: WARD }));
     this.mines = this.survey();
     this.lairs = this.dens();
     this.cities = this.found();
@@ -108,9 +109,11 @@ export class Jagat extends Rempah {
   mend() {
     super.mend();
     if (this.shift === undefined) { this.shift = null; this.shiftAt = 0; this.lastAlam = "gempa"; this.hurtBy = []; }
-    for (const k of this.kits as (Kit & { noble?: number })[]) { k.vault ??= false; k.charted ??= 0; k.found ??= 0; if (k.noble !== undefined) { k.trophy += k.noble; delete k.noble; } }
+    for (const k of this.kits as (Kit & { noble?: number })[]) { k.vault ??= false; k.charted ??= 0; k.found ??= 0; k.ward ??= WARD; if (k.noble !== undefined) { k.trophy += k.noble; delete k.noble; } }
     // Ronde dari sebelum ada cuaca: badai keliling yang lama diganti
     if (this.sky === undefined) { this.sky = null; this.skyAt = this.round + SKY_FIRST; this.lastSky = "badai"; this.omens = []; (this as { extra: Extra }).extra = this.extra.filter((x) => x !== "topan"); if (this.ocean) this.ocean.storm = -1; }
+    // Cuaca yang sudah berjalan sebelum petaknya ditunjukkan
+    if (this.sky && !this.sky.tiles) { this.sky.tiles = this.omen(this.sky.kind); this.sky.edges = this.sky.kind === "badai" && this.round < this.sky.at ? this.doomed() : []; }
     this.late ??= false; this.stage ??= this.late ? 3 : 1; this.waits ??= []; this.news ??= []; this.told ??= 0; this.inflates ??= false; this.levy ??= null;
     if (!this.wild) this.tame();
     if (typeof this.busy !== "number") this.busy = 0;
@@ -182,12 +185,12 @@ export class Jagat extends Rempah {
     return out;
   }
 
-  /** Kabut tersingkap, darat maupun laut. Tiap CHART petak memberi 1 poin, dan penemunya dapat 1 barang dari salah satu petak darat */
+  /** Kabut tersingkap, darat maupun laut. Tiap chartOf petak memberi 1 poin, dan penemunya dapat 1 barang dari salah satu petak darat */
   protected clear(p: number, vs: number[], ev: GameEvent[]) {
     const found = [...new Set(vs.flatMap((v) => this.grid.verts[v].cells))].filter((c) => this.dim(c)), me = this.players[p], k = this.kits[p];
     if (!found.length) return;
     for (const c of found) this.fog.delete(c);
-    const land = found.filter((c) => this.map.good[c] >= 0), was = Math.floor(k.charted / CHART);
+    const land = found.filter((c) => this.map.good[c] >= 0), chart = chartOf(this.map.size), was = Math.floor(k.charted / chart);
     k.charted += found.length;
     ev.push(say(`{p} menyingkap kabut: ${[...land.map((c) => `${goodName(this.map.good[c]).toLowerCase()} ${this.map.num[c]}`), ...(land.length < found.length ? ["laut"] : [])].join(", ")}`, me.id));
     if (land.length) {
@@ -196,7 +199,7 @@ export class Jagat extends Rempah {
       ev.push({ t: "yield", got: [{ p: me.id, good, n: 1, tile }], dry: [] });
       this.lagMs += 900;
     }
-    if (Math.floor(k.charted / CHART) > was) ev.push(say(`{p} sudah memetakan ${k.charted} petak, 1 poin`, me.id));
+    if (Math.floor(k.charted / chart) > was) ev.push(say(`{p} sudah memetakan ${k.charted} petak, 1 poin`, me.id));
   }
   protected settle(p: number, v: number, ev: GameEvent[]) {
     const isle = islandAt(this.map, v), first = !this.setup && this.on("kabut") && !this.players.some((x) => x.isles.has(isle));
@@ -240,7 +243,8 @@ export class Jagat extends Rempah {
   }
   protected cost(what: Build) { return what === "keraton" ? JAGAT_KERATON.cost : super.cost(what); }
   protected get purse() { return JAGAT_PURSE; }
-  protected get thinking() { return { steps: 400, depth: 30 }; }
+  /** Mencoba-coba langkah di salinan ronde tidak cocok di sini: rondenya terlalu panjang untuk dinilai dari beberapa langkah, dan hasilnya kalah dari Sedang. Tingkat Sulit memakai kebiasaan yang sama tanpa kesalahan */
+  bot(id: string, level: BotLevel = "sedang"): GameEvent[] { return level === "sulit" ? this.act(id, this.habit(id, STYLE.sulit)) : super.bot(id, level); }
   /** Petak di sekeliling benteng, dan kota dagang: monster tidak bisa masuk */
   private warded(c: number) { return this.cityAt(c) || this.grid.cells[c].verts.some((v) => this.towns.get(v)?.job === "benteng"); }
   private beast(c: number) { return this.monsters.find((m) => m.at === c); }
@@ -260,10 +264,10 @@ export class Jagat extends Rempah {
     const m = this.mineAt(tile);
     if (!m) {
       // Cuaca cuma mengubah panen dari dadu, bukan dari kartu atau ikan
-      const sky = this.phase === "roll" ? this.weather : null, name = `${goodName(this.map.good[tile]).toLowerCase()} ${this.map.num[tile]}`, n = got.length;
-      if (sky === "badai" && this.grid.cells[tile].verts.some((v) => this.towns.has(v)) && this.rng() < BLIGHT) { this.omens.push(`Badai merusak panen ${name}`); return; }
+      const sky = this.phase === "roll" && this.sky?.tiles.includes(tile) ? this.weather : null, name = `${goodName(this.map.good[tile]).toLowerCase()} ${this.map.num[tile]}`, n = got.length;
+      if (sky === "badai") { this.omens.push(`Badai merusak panen ${name}`); return; }
       super.reap(tile, got, only);
-      if (sky === "hujan") for (const g of got.slice(n)) if (this.rng() < BLESS) { this.stock(this.at(g.p), g.good, g.n); g.n *= 2; this.omens.push(`Hujan memberkahi ${name}, panennya dua kali lipat`); }
+      if (sky === "hujan") for (const g of got.slice(n)) { this.stock(this.at(g.p), g.good, g.n); g.n *= 2; this.omens.push(`Hujan memberkahi ${name}, panennya dua kali lipat`); }
       return;
     }
     if (!this.crop(tile)) return;
@@ -345,10 +349,11 @@ export class Jagat extends Rempah {
   }
   /** Perompak dan Bantuan Desa juga bisa membawa logam */
   protected take(from: Player, to: Player, stolen = true) {
-    const a = this.players.indexOf(from), b = this.players.indexOf(to), metals = this.kits[a].metals.flatMap((n, i) => Array<number>(n).fill(i));
-    if (this.rng() * (total(from.goods) + metals.length) >= metals.length) return super.take(from, to, stolen);
-    const m = metals[Math.floor(this.rng() * metals.length)];
-    this.mine(a, m, -1); this.mine(b, m, 1);
+    const a = this.players.indexOf(from), b = this.players.indexOf(to);
+    // Selalu yang paling banyak dipunyai korbannya. Kalau seri, yang paling sedikit dipunyai perampasnya
+    const have = [...from.goods, ...this.kits[a].metals], mine = [...to.goods, ...this.kits[b].metals], i = have.map((_, i) => i).sort((x, y) => have[y] - have[x] || mine[x] - mine[y])[0];
+    if (!have[i]) return;
+    if (i < ORE) { from.goods[i]--; to.goods[i]++; } else { this.mine(a, i - ORE, -1); this.mine(b, i - ORE, 1); }
     if (stolen) to.stolen++;
   }
   protected bundle(x: unknown): x is Goods { return Array.isArray(x) && [ORE, WARE, WARE + WARES.length].includes(x.length) && x.every((n) => Number.isInteger(n) && n >= 0 && n <= 999); }
@@ -370,7 +375,7 @@ export class Jagat extends Rempah {
   private fame(p: number) { let n = 0; for (const t of this.towns.values()) if (t.p === p && this.famed(t)) n += FAMED_POINTS - 1; return n; }
   open(p: number) {
     const k = this.kits?.[p];
-    return super.open(p) + (k ? k.orders * ORDERS_POINTS + this.fame(p) + k.trophy + Math.floor(k.charted / CHART) + k.found * FOUNDER + (k.hero ? fameOf(k.hero.xp) : 0) : 0);
+    return super.open(p) + (k ? k.orders * ORDERS_POINTS + this.fame(p) + k.trophy + Math.floor(k.charted / chartOf(this.map.size)) + k.found * FOUNDER + (k.hero ? fameOf(k.hero.xp) : 0) : 0);
   }
 
   // ---------- jagoan ----------
@@ -379,14 +384,15 @@ export class Jagat extends Rempah {
   private power(h: Hero) { return 1 + Number(levelOf(h.xp) >= 3) + h.weapon; }
   private stride(h: Hero) { return HERO_MOVE + Number(levelOf(h.xp) >= 4); }
   private dist(a: number, b: number) {
-    const { cells } = this.grid;
-    let row = DIST.get(a);
+    const { cells } = this.grid, known = DIST.get(this.grid) ?? new Map<number, number[]>();
+    DIST.set(this.grid, known);
+    let row = known.get(a);
     if (!row) {
       row = cells.map(() => 99);
       row[a] = 0;
       const queue = [a];
       for (const c of queue) for (const d of cells[c].near) if (row[d] === 99) { row[d] = row[c] + 1; queue.push(d); }
-      DIST.set(a, row);
+      known.set(a, row);
     }
     return row[b];
   }
@@ -548,6 +554,7 @@ export class Jagat extends Rempah {
     }
     return best;
   }
+  private plan(kind: Alam, area: number[]) { return (kind === "gempa" ? quakeSwaps : seasonSwaps)(this.rng, this.map.num, area.filter((c) => this.shaky(c)), this.weights(), this.hurtBy); }
   /** Awal putaran: angkanya kembali, bertukar, atau diumumkan. Tidak pernah dua sekaligus */
   private stir(ev: GameEvent[]) {
     const x = this.shift;
@@ -557,8 +564,7 @@ export class Jagat extends Rempah {
       this.shift = null; this.shiftAt = this.round + ALAM_GAP[Math.floor(this.rng() * ALAM_GAP.length)];
       ev.push(say(`${TITLES[x.kind]} reda, semua angka petak kembali seperti semula`));
     } else if (x) {
-      const weigh = this.weights(), area = x.area.filter((c) => this.shaky(c));
-      const swaps = (x.kind === "gempa" ? quakeSwaps : seasonSwaps)(this.rng, this.map.num, area, weigh, this.hurtBy);
+      const weigh = this.weights(), swaps = x.plan ?? this.plan(x.kind, x.area);
       this.lastAlam = x.kind;
       if (!swaps.length) { this.shift = null; this.shiftAt = this.round + ALAM_GAP[0]; ev.push(say(`${TITLES.gempa} cuma getaran kecil, tidak ada angka yang bertukar`)); return; }
       this.hurtBy = effect(swaps, weigh).flatMap((n, p) => (n < 0 ? [p] : []));
@@ -575,8 +581,10 @@ export class Jagat extends Rempah {
       const kind: Alam = this.lastAlam !== "pancaroba" && this.rng() < PANCAROBA_ODDS ? "pancaroba" : "gempa";
       const area = kind === "gempa" ? this.fault() : this.map.num.flatMap((_, c) => (this.shaky(c) ? [c] : []));
       if (!area.length) return;
-      this.shift = { kind, at: this.round + 1, area, swaps: [] };
-      this.tell("alam", TITLES[kind], kind === "gempa" ? "Tanah mulai retak. Putaran depan sebagian angka di wilayah itu bertukar sementara." : "Putaran depan angka semua petak selain tambang teracak sementara.");
+      const plan = this.plan(kind, area);
+      if (!plan.length) { this.shiftAt = this.round + 1; return; }
+      this.shift = { kind, at: this.round + 1, area, swaps: [], plan };
+      this.tell("alam", TITLES[kind], kind === "gempa" ? "Tanah mulai retak. Putaran depan petak yang ditandai bertukar angka sementara. Angka barunya sudah terlihat di papan." : "Putaran depan angka semua petak selain tambang berganti sementara. Angka barunya sudah terlihat di papan.");
       ev.push(say(kind === "gempa" ? "Tanah mulai retak. Putaran depan sebagian petak di situ bertukar angka" : "Angin berputar arah. Putaran depan angka semua petak selain tambang teracak"));
     }
   }
@@ -585,7 +593,35 @@ export class Jagat extends Rempah {
     return SHIELDS[this.kits[p].vault ? 3 : towns.some((t) => t.job === "benteng") ? 2 : towns.some((t) => t.big) ? 1 : 0];
   }
   protected lost(p: number, n: number) { return lostOf(n, this.shield(p).share); }
-  protected foiled(p: number) { const s = this.shield(p); return s.share < 100 && this.rng() * 100 >= s.share ? s.name : ""; }
+  /** Rampokan berikutnya ke p pasti gagal. Bagian yang aman ditabung tiap rampokan, jadi 50% berarti selang-seling, bukan undian */
+  private barred(p: number) { return this.kits[p].ward + 100 - this.shield(p).share >= 100; }
+  protected foiled(p: number) {
+    const s = this.shield(p), k = this.kits[p], safe = this.barred(p);
+    k.ward += 100 - s.share - (safe ? 100 : 0);
+    return safe ? s.name : "";
+  }
+  protected prize(c: number) { return lootAt(c); }
+  /** Barang gratis selalu yang paling sedikit dipunyai */
+  protected windfall(p: number, n: number) {
+    const got = GOODS.map(() => 0), have = this.players[p].goods;
+    for (let k = 0; k < n; k++) got[GOODS.map((_, i) => i).sort((a, b) => have[a] + got[a] - have[b] - got[b] || a - b)[0]]++;
+    return wrap(got);
+  }
+  /** Letak dua kartu yang ditawarkan: yang teratas, dan kartu berikutnya yang jenisnya lain. Terlihat oleh yang sedang jalan */
+  private get offered() {
+    const top = this.deck.length - 1, other = this.deck.findLastIndex((c) => c !== this.deck[top]);
+    return top < 0 ? [] : other < 0 ? [top] : [top, other];
+  }
+  private get offer() { return this.offered.map((at) => this.deck[at]); }
+  /** Yang tidak dipilih pindah ke dasar tumpukan */
+  protected topCard(pick: unknown) {
+    const at = this.offered, i = pick ?? 0;
+    need(i === 0 || (i === 1 && at.length > 1), "Pilih salah satu kartu yang ditawarkan");
+    const got = at.map((k) => this.deck[k]);
+    this.deck = this.deck.filter((_, k) => !at.includes(k));
+    if (got.length > 1) this.deck.unshift(got[1 - (i as number)]);
+    return got[i as number];
+  }
   private canVault(p: number) { return !this.kits[p].vault && this.jobs(p, "benteng").length > 0; }
 
   // ---------- karavan ----------
@@ -671,10 +707,10 @@ export class Jagat extends Rempah {
     const thief = this.cur, ev = super.movePirate(id, tile, from);
     for (const x of [...this.caravans]) {
       if (x.p === thief || !this.grid.verts[x.path[x.at]].cells.includes(tile as number) || this.shielded(x)) continue;
-      const pool = x.cargo.flatMap((n, i) => Array<number>(n).fill(i)), i = pool[Math.floor(this.rng() * pool.length)], one = emptyCargo();
+      const i = x.cargo.map((_, i) => i).sort((a, b) => x.cargo[b] - x.cargo[a] || b - a)[0], one = emptyCargo();
       one[i] = 1; x.cargo[i]--; this.unload(thief, one);
       ev.push(say(`{p} mencegat karavan {q}, dapat ${this.names(one)}`, id, this.players[x.p].id));
-      if (pool.length === 1) this.caravans = this.caravans.filter((y) => y !== x);
+      if (x.cargo.every((n) => !n)) this.caravans = this.caravans.filter((y) => y !== x);
     }
     return ev;
   }
@@ -692,21 +728,33 @@ export class Jagat extends Rempah {
   private get weather() { return this.sky && this.round >= this.sky.at ? this.sky.kind : null; }
   /** Jembatan tanpa besi yang akan kena badai putaran depan */
   private battered(now = false) {
-    if (!this.ocean || this.sky?.kind !== "badai" || (this.weather && !now)) return [];
-    const storm = stormy(this.map, this.ocean);
-    return [...this.routes.keys()].filter((e) => !this.iron.has(e) && seaEdge(this.map, e) && this.grid.edges[e].cells.some((c) => storm.includes(c)));
+    return this.sky?.kind !== "badai" || (this.weather && !now) ? [] : this.sky.edges.filter((e) => this.routes.has(e) && !this.iron.has(e));
+  }
+  /** Jembatan tanpa besi di wilayah badai yang jadi sasaran, paling banyak WRECKS tiap pemain. Dipilih waktu badainya diumumkan */
+  private doomed() {
+    const storm = this.ocean ? stormy(this.map, this.ocean) : [], hit = this.players.map(() => 0);
+    return shuffle([...this.routes.keys()], this.rng).filter((e) => !this.iron.has(e) && seaEdge(this.map, e) && this.grid.edges[e].cells.some((c) => storm.includes(c)) && hit[this.routes.get(e)!]++ < WRECKS);
+  }
+  /** Petak yang akan kena cuaca: kira-kira bagian yang sama dari panen tiap pemain, supaya tidak ada yang sial sendirian. Petak di sebelah benteng kebal badai */
+  private omen(kind: Langit) {
+    const share = kind === "hujan" ? BLESS : BLIGHT, weigh = this.weights(), walls = new Set(kind === "badai" ? this.players.flatMap((_, p) => this.jobs(p, "benteng").flatMap((v) => this.grid.verts[v].cells)) : []), out = new Set<number>();
+    for (const w of weigh) {
+      const worth = (c: number) => chance(this.map.num[c]) * w[c], all = w.flatMap((n, c) => (n && this.shaky(c) && c !== this.pirate ? [c] : [])), goal = all.reduce((a, c) => a + worth(c), 0) * share;
+      let sum = all.reduce((a, c) => a + (out.has(c) ? worth(c) : 0), 0);
+      for (const c of shuffle(all.filter((c) => !out.has(c) && !walls.has(c)), this.rng)) if (sum + worth(c) / 2 <= goal) { out.add(c); sum += worth(c); }
+    }
+    return [...out].sort((a, b) => a - b);
   }
   /** Badai tiba: jembatan tanpa besi di dalamnya hancur, tapi tidak lebih dari WRECKS tiap pemain */
   private surf(ev: GameEvent[]) {
-    const gone = this.players.map(() => 0);
-    for (const e of shuffle(this.battered(true), this.rng)) {
+    const gone = this.battered(true);
+    for (const e of gone) {
       const p = this.routes.get(e)!;
-      if (gone[p] >= WRECKS) continue;
-      gone[p]++; this.routes.delete(e);
+      this.routes.delete(e);
       ev.push(say("Badai menghancurkan satu jembatan {p}", this.players[p].id));
       this.lagMs += 700;
     }
-    if (total(gone)) this.crown(ev);
+    if (gone.length) this.crown(ev);
   }
   /** Awal putaran: cuaca reda, badai tiba, atau cuaca baru datang. Tidak pernah bersamaan dengan angka yang bertukar, dan badai menghindari kenaikan harga */
   private heavens(ev: GameEvent[]) {
@@ -725,15 +773,15 @@ export class Jagat extends Rempah {
       const { edges } = this.grid, mid = openSea(this.map), near = mid.filter((c) => [...this.routes.keys()].some((e) => seaEdge(this.map, e) && edges[e].cells.includes(c))), from = near.length ? near : mid;
       if (from.length) {
         sea.storm = from[Math.floor(this.rng() * from.length)];
-        this.sky = { kind: "badai", at: this.round + 1 };
-        this.tell("badai", TITLES.badai, "Badai datang putaran depan. Jembatan tanpa besi di wilayah gelap hancur, dan sebagian panen gagal. Perkuat sekarang.");
-        ev.push(say(`${TITLES.badai} bangkit! Putaran depan jembatan tanpa besi di wilayah gelap hancur`));
+        this.sky = { kind: "badai", at: this.round + 1, tiles: this.omen("badai"), edges: this.doomed() };
+        this.tell("badai", TITLES.badai, `Badai datang putaran depan. Jembatan yang ditandai hancur kalau tidak diperkuat besi, dan petak yang ditandai tidak panen selama ${SKY_LAST} putaran.`);
+        ev.push(say(`${TITLES.badai} bangkit! Yang akan kena sudah ditandai di papan`));
         return;
       }
     }
-    this.sky = { kind: "hujan", at: this.round };
-    this.tell("berkah", TITLES.hujan, `Selama ${SKY_LAST} putaran, tiap panen dari dadu punya peluang ${BLESS * 100}% jadi dua kali lipat.`);
-    ev.push(say(`${TITLES.hujan} turun selama ${SKY_LAST} putaran, panen bisa dua kali lipat`));
+    this.sky = { kind: "hujan", at: this.round + 1, tiles: this.omen("hujan"), edges: [] };
+    this.tell("berkah", TITLES.hujan, `Hujan turun putaran depan. Selama ${SKY_LAST} putaran, petak yang ditandai panen dua kali lipat untuk semua yang tinggal di sana.`);
+    ev.push(say(`${TITLES.hujan} akan turun! Petak yang panennya dua kali lipat sudah ditandai`));
   }
   private bracing(p: number) { return [...this.routes].flatMap(([e, q]) => (q === p && !this.iron.has(e) && seaEdge(this.map, e) ? [e] : [])); }
 
@@ -750,6 +798,15 @@ export class Jagat extends Rempah {
     ev.push(say(`Babak ${act}, ${name}! {p} memimpin dengan ${this.open(lead)} poin. ${opens}`, this.players[lead].id));
   }
   get actors() { return this.phase === "rest" && !this.winner ? [...this.waits] : super.actors; }
+  /** Istirahat antar babak: tidak ada batas waktu, semua pemain harus menekan lanjut */
+  get rests() { return this.phase === "rest" && !this.winner; }
+  /** Host melanjutkan tanpa menunggu yang belum siap */
+  wake(): GameEvent[] {
+    need(this.rests, "Sedang tidak istirahat");
+    this.lagMs = 0; this.waits = [];
+    this.enter("roll");
+    return [];
+  }
   private resume(id: string, m: any): GameEvent[] {
     need(m?.t === "lanjut" && this.waits.includes(id), "Sedang istirahat, tunggu yang lain siap");
     this.lagMs = 0;
@@ -1173,22 +1230,14 @@ export class Jagat extends Rempah {
     const p = this.at(id);
     if (this.phase === "main" && !this.free) { const move = this.venture(p); if (move) return move; }
     // Yang menabung untuk harga yang sedang naik tidak menghabiskannya untuk kartu
-    return super.habit(id, st && { ...st, card: st.card + this.surcharge });
+    const move = super.habit(id, st && { ...st, card: st.card + this.surcharge }) as { t: string };
+    return move.t === "buy" ? { ...move, pick: this.fancy(p) } : move;
   }
-  protected others(id: string, usual: object): object[] {
-    const out = super.others(id, usual), p = this.at(id);
-    // Di tingkat Sulit, menyerang dan mengakhiri giliran ikut ditimbang
-    if (this.phase === "main" && !this.fought) out.push(...this.targets(p).map((m) => ({ t: "strike", id: m.id })));
-    return out;
+  /** Kartu yang lebih berguna dari dua yang terlihat */
+  private fancy(p: number) {
+    const old = this.players[p].cards.filter((c) => c.id === "pusaka").length, rank = (c: CardId | undefined) => (!c ? -1 : c === "pusaka" ? (old < HEIRLOOMS ? 9 : 0) : { upeti: 5, panen: 4, jaga: 3, muson: 2 }[c as string] ?? 1), [a, b] = this.offer;
+    return Number(rank(b) > rank(a));
   }
-  protected outlook(p: number) {
-    const base = super.outlook(p);
-    if (this.winner) return base;
-    const worth = (q: number) => { const k = this.kits[q], h = k.hero; return (h ? h.xp * 0.18 + (h.weapon + h.armor) * 0.3 + h.hp * 0.03 : 0) + total(k.metals) * 0.06 + this.players[q].coins * 0.04 + k.wares.reduce((a, b) => a + b, 0) * 0.2 + this.jobs(q).length * 0.4; };
-    const lead = Math.max(...this.players.map((_, q) => (q === p ? -9 : worth(q))));
-    return Math.min(1, Math.max(0, base + Math.tanh((worth(p) - lead) / 3) * 0.12));
-  }
-
   // ---------- tampilan ----------
 
   view(id: string): Omit<RempahView, "remainingMs" | "totalMs"> {
@@ -1196,7 +1245,7 @@ export class Jagat extends Rempah {
     const jagat: JagatView = {
       heroes: this.kits.flatMap((k, i) => (k.hero ? [{ p: this.players[i].id, at: k.hero.at, hp: k.hero.hp, max: this.maxHp(k.hero), atk: this.power(k.hero), move: this.stride(k.hero), level: levelOf(k.hero.xp), xp: k.hero.xp, next: LEVELS_XP[levelOf(k.hero.xp) - 1] ?? 0, out: k.hero.out, weapon: k.hero.weapon, armor: k.hero.armor, potion: k.hero.potion }] : [])),
       monsters: this.monsters.map((m) => ({ ...m, atk: BEASTS[m.kind].atk })),
-      kits: this.kits.map((k, i) => ({ p: this.players[i].id, metals: [...k.metals], wares: [...k.wares], level: this.level(i), skills: this.skills(i), orders: k.orders, charted: k.charted, found: k.found, hunted: k.hunted, share: this.shield(i).share, by: this.shield(i).name })),
+      kits: this.kits.map((k, i) => ({ p: this.players[i].id, metals: [...k.metals], wares: [...k.wares], level: this.level(i), skills: this.skills(i), orders: k.orders, charted: k.charted, found: k.found, hunted: k.hunted, share: this.shield(i).share, by: this.shield(i).name, barred: this.barred(i) })),
       metals: [...(this.kits[p]?.metals ?? METALS.map(() => 0))], wares: [...(this.kits[p]?.wares ?? WARES.map(() => 0))], asks: this.asks.map((a) => ({ ...a })),
       act: this.stage, waits: [...this.waits], news: this.news,
       why: main ? this.why(p) : { kampung: null, bandar: null, keraton: null, galian: null, bengkel: null, benteng: null },
@@ -1214,8 +1263,9 @@ export class Jagat extends Rempah {
       mines: this.mines.filter((m) => !this.dim(m.c)).map((m) => ({ c: m.c, metal: m.metal, left: m.left, level: m.level, closing: m.closed < 0 ? 0 : Math.max(1, m.closed + CLOSED_ROUNDS - this.round), digs: m.digs.map((q) => this.players[q].id), paid: m.paid.map((q) => this.players[q].id) })),
       digs: main ? this.digSpots(p) : [], deeps: main ? this.deepSpots(p).map((x) => ({ c: x.m.c, level: x.to, coins: x.coins, cost: x.cost })) : [],
       vault: !!me && main && this.canVault(p),
-      alam: this.shift && { kind: this.shift.kind, area: this.shift.kind === "gempa" ? [...this.shift.area].filter((c) => !this.dim(c)) : [], swaps: this.shift.swaps.filter((s) => !this.dim(s.c)).map((s) => ({ ...s })), left: Math.max(1, (this.shift.swaps.length ? this.shift.at + ALAM_LAST : this.shift.at) - this.round) },
-      langit: this.sky && { kind: this.sky.kind, on: !!this.weather, left: this.weather ? this.sky.at + SKY_LAST - this.round : this.sky.at - this.round },
+      alam: this.shift && { kind: this.shift.kind, area: this.shift.kind === "gempa" ? [...this.shift.area].filter((c) => !this.dim(c)) : [], swaps: this.shift.swaps.filter((s) => !this.dim(s.c)).map((s) => ({ ...s })), plan: this.shift.swaps.length ? [] : (this.shift.plan ?? []).filter((s) => !this.dim(s.c)).map((s) => ({ ...s })), left: Math.max(1, (this.shift.swaps.length ? this.shift.at + ALAM_LAST : this.shift.at) - this.round) },
+      offer: main && me ? this.offer : [],
+      langit: this.sky && { kind: this.sky.kind, tiles: this.sky.tiles.filter((c) => !this.dim(c)), on: !!this.weather, left: this.weather ? this.sky.at + SKY_LAST - this.round : this.sky.at - this.round },
       recruit: main && !!h?.out && this.home(p).length > 0,
       lairs: this.lairs,
       areas: [...new Set(this.threats().flatMap((x) => x.tiles))],

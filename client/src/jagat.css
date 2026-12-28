@@ -113,3 +113,11 @@
   .landscape .jagat .rp-builds .btn { min-height: 48px; } .landscape .jagat .rp-extra .btn { padding-block: 2px; line-height: 1.1; }
   .sheet.jg-sheet { padding-block: 16px; gap: 10px; } .jg-trade { row-gap: 8px; }
 }
+
+/* Petak yang kena cuaca: garis putus selama diumumkan, penuh waktu berlaku. Diam, tidak berkedip */
+.jg-cuaca { pointer-events: none; } .jg-cuaca polygon { fill: #35b7a0; fill-opacity: .16; stroke: #0f7d6b; stroke-width: .07; stroke-dasharray: .16 .1; } .jg-cuaca.on polygon { fill-opacity: .3; stroke-dasharray: none; }
+.jg-cuaca.badai polygon { fill: #16224a; fill-opacity: .28; stroke: #16224a; } .jg-cuaca.badai.on polygon { fill-opacity: .5; }
+.jg-cuaca circle { fill: #0f7d6b; stroke: #fff; stroke-width: .03; } .jg-cuaca.badai circle { fill: #16224a; } .jg-cuaca text { fill: #fff; font-size: .24px; font-weight: 800; text-anchor: middle; } .jg-cuaca path { stroke: #fff; stroke-width: .06; stroke-linecap: round; }
+.jg-was.next circle { stroke-dasharray: .08 .05; stroke-width: .045; }
+.jg-offer { grid-template-columns: 1fr 1fr; }
+.rp-samar polygon { fill: none; stroke: #4d6473; stroke-opacity: .16; stroke-width: .03; }

@@ -692,13 +692,15 @@ export interface JagatView {
   heroes: { p: string; at: number; hp: number; max: number; atk: number; move: number; level: number; xp: number; /** Pengalaman untuk level berikutnya, 0 = sudah mentok */ next: number; out: boolean; weapon: number; armor: number; potion: number }[];
   monsters: { id: number; kind: Beast; at: number; hp: number; max: number; atk: number }[];
   /** Yang terlihat semua orang */
-  kits: { p: string; metals: number[]; wares: number[]; /** Level bengkel (0 = belum punya) dan barang jadi keahliannya */ level: number; skills: number[]; orders: number; hunted: number; /** Petak kabut yang disingkap, dan pulau yang ditemukan pertama kali */ charted: number; found: number; /** Persen yang masih kena waktu dirampok, dan perlindungannya */ share: number; by: string }[];
+  kits: { p: string; metals: number[]; wares: number[]; /** Level bengkel (0 = belum punya) dan barang jadi keahliannya */ level: number; skills: number[]; orders: number; hunted: number; /** Petak kabut yang disingkap, dan pulau yang ditemukan pertama kali */ charted: number; found: number; /** Persen yang masih kena waktu dirampok, dan perlindungannya */ share: number; by: string; /** Rampokan berikutnya ke pemain ini pasti gagal */ barred: boolean }[];
   /** Brankas bisa kubeli (bahannya belum tentu cukup) */
   vault: boolean;
   /** Gempa atau Pancaroba. swaps kosong = baru diumumkan; left = putaran sampai mulai atau sampai angkanya kembali */
-  alam: { kind: Alam; area: number[]; swaps: Swap[]; left: number } | null;
+  alam: { kind: Alam; area: number[]; swaps: Swap[]; /** Pertukaran yang akan terjadi, selama masih diumumkan */ plan: Swap[]; left: number } | null;
+  /** Dua kartu teratas, cuma untuk yang sedang jalan */
+  offer: CardId[];
   /** Cuaca yang sedang berlaku, atau badai yang diumumkan untuk putaran depan (on = false) */
-  langit: { kind: Langit; on: boolean; left: number } | null;
+  langit: { kind: Langit; on: boolean; left: number; /** Petak yang panennya dobel atau gagal */ tiles: number[] } | null;
   /** Logamku (besi, perunggu, perak, emas), barang jadi, gelar, dan pesanan kota */
   metals: number[]; wares: number[]; asks: { city: number; wares: number[] }[];
   /** Kota dagang, dan kota tempat bazaar berikutnya */

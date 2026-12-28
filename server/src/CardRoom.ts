@@ -177,7 +177,7 @@ export class CardRoom extends Room {
     this.onMessage("action", (c, m) => this.guard(c, (seat) => {
       if (this.phase !== "playing" || !this.game) throw new RuleError("Ronde belum mulai");
       if (this.paused) throw new RuleError("Mejanya sedang dijeda");
-      const waited = this.game.actors.includes(seat.id), since = Date.now() - (this.deadline - this.game.clockMs);
+      const waited = !this.game.rests && this.game.actors.includes(seat.id), since = Date.now() - (this.deadline - this.game.clockMs);
       const events = this.game.act(seat.id, m);
       seat.auto = false; // main sendiri lagi
       if (waited) { this.recap?.think(seat.id, since); this.count(seat.id, "did"); }
@@ -221,6 +221,13 @@ export class CardRoom extends Room {
       }
       this.paused = !!on;
       this.changed();
+    }));
+    // Istirahat antar babak: host boleh melanjutkan tanpa menunggu semua orang
+    this.onMessage("wake", (c) => this.guard(c, (seat) => {
+      if (this.phase !== "playing" || !this.game?.rests || this.paused) return;
+      if (seat !== this.host) throw new RuleError("Cuma host yang bisa melanjutkan untuk semua");
+      for (const s of this.seats) if (!s.bot && !s.client) s.gone = true;
+      this.done(this.game.wake!());
     }));
     // Melepas kursi di meja yang dijeda. Keluar biasa tidak melepasnya
     this.onMessage("quit", (c) => this.guard(c, (seat) => {
@@ -348,7 +355,7 @@ export class CardRoom extends Room {
     if (code === CloseCode.CONSENTED) this.lost.delete(seat.id); else this.lost.add(seat.id);
     seat.client = null;
     seat.reconnection = null;
-    if (!this.paused) seat.gone = true;
+    if (!this.paused && !(this.phase === "playing" && this.game?.rests)) seat.gone = true;
     if (this.phase !== "playing") this.seats = this.seats.filter((s) => s !== seat);
     this.hold();
     this.changed();
@@ -718,6 +725,7 @@ export class CardRoom extends Room {
       const seat = this.seats.find((s) => s.id === id)!;
       const auto = seat.bot || seat.gone || seat.auto;
       const old = this.timers.get(id);
+      if (g.rests && !auto) { if (old) { clearTimeout(old.timer); this.timers.delete(id); } continue; }
       if (old?.auto && auto && !(g.patient && seat.gone)) continue;
       // Orang lain keluar-masuk tidak boleh memperpanjang waktu yang sedang jalan
       // Kursi yang ditinggal di game panjang diberi jeda, dan tidak diulang dari awal tiap ada perubahan
@@ -795,7 +803,7 @@ export class CardRoom extends Room {
         };
       }),
       game: g && this.phase !== "lobby"
-        ? { ...g.view(seat.id), remainingMs: Math.max(0, this.deadline - Date.now()), totalMs: g.clockMs }
+        ? { ...g.view(seat.id), remainingMs: g.rests ? 0 : Math.max(0, this.deadline - Date.now()), totalMs: g.rests ? 0 : g.clockMs }
         : null,
       kicked: this.kicked.map(({ id, name }) => ({ id, name })),
       events: this.events, paused: this.paused, resuming: this.phase === "playing" && this.holding,

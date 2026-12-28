@@ -135,7 +135,7 @@ function Paused() {
   return (
     <Modal label="Meja dijeda" onClose={() => {}} className="ask">
       <h2>Meja dijeda</h2>
-      <p>{sure ? "Kursimu dimainkan bot sampai selesai. Kalau tidak ada teman lain, mejanya bubar." : "Waktunya berhenti. Kamu bisa main yang lain, lalu kembali lewat \"Meja aktif\" di halaman depan dalam 3 hari."}</p>
+      <p>{sure ? "Kursimu dimainkan bot sampai selesai. Kalau tidak ada teman lain, mejanya bubar." : "Waktunya berhenti. Kamu bisa main yang lain, lalu kembali lewat \"Meja aktif\" di halaman depan dalam 7 hari."}</p>
       {sure ? <div className="choices"><button className="btn" onClick={() => setSure(false)}>Batal</button><button className="btn danger" onClick={quit}>Lepas kursi</button></div> : <>
         <div className="choices"><button className="btn" onClick={leave}>Main game lain</button><button className="btn primary" onClick={() => send("pause", false)}>Lanjutkan</button></div>
         <button className="link" onClick={() => setSure(true)}>Lepas kursiku di meja ini</button>

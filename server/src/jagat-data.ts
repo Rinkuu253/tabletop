@@ -33,7 +33,7 @@ export const METAL_MAX = 10;
 /** Memperkuat satu jembatan (jalur laut) supaya tidak hancur kena badai */
 export const BRACE: number[] = [1, 0, 0, 0];
 /** Banyaknya petak tambang tiap logam di tiap ukuran. Masing-masing mengambil tempat satu petak barang */
-export const MINES = { samudra: [12, 11, 8, 6], jagat: [8, 8, 6, 4] };
+export const MINES = { segara: [12, 11, 8, 6], samudra: [12, 11, 8, 6], jagat: [8, 8, 6, 4] };
 /** Sarang monster: banyaknya petak tempat monster muncul */
 export const LAIRS = 6;
 export const mineCount = (size: keyof typeof MINES) => MINES[size].reduce((a, b) => a + b, 0);
@@ -71,7 +71,7 @@ export const jobPrice = (id: Job, level: number) => (id === "bengkel" ? SMITHY[M
 export const JOB_IDS = Object.keys(JOBS) as Job[];
 /** Keraton di Jagat: tanpa syarat pulau, tapi butuh besi dan emas, dan poinnya lebih besar */
 /** Keraton paling banyak tiap pemain */
-export const PALACES = { samudra: 4, jagat: 2 };
+export const PALACES = { segara: 4, samudra: 4, jagat: 2 };
 export const JAGAT_KERATON: { cost: Goods; metal: Metals; points: number } = { cost: [0, 0, 2, 1, 1], metal: [1, 0, 0, 1], points: 4 };
 
 export type Gear = "tombak" | "zirah" | "ramuan";
@@ -119,11 +119,11 @@ export const levelOf = (xp: number) => 1 + LEVELS_XP.filter((n) => xp >= n).leng
 /** Poin gelar: level 3 dan 4 masing-masing 1 */
 export const fameOf = (xp: number) => Math.max(0, levelOf(xp) - 2);
 
-/** Yang pertama peta sekarang. `jagat` peta lama: cuma untuk ronde yang mulai sebelum peta samudra ada */
-export const JAGAT_SIZES = ["samudra", "jagat"] as const satisfies readonly SizeId[];
+/** Yang pertama peta sekarang. `samudra` dan `jagat` peta lama: cuma untuk meja yang dibuat sebelum peta penggantinya ada */
+export const JAGAT_SIZES = ["segara", "samudra", "jagat"] as const satisfies readonly SizeId[];
 export type JagatSize = (typeof JAGAT_SIZES)[number];
 /** Target poin tiap ukuran; yang pertama bawaan */
-export const JAGAT_GOALS: Record<JagatSize, number[]> = { samudra: [80, 60, 100], jagat: [40, 30, 55] };
+export const JAGAT_GOALS: Record<JagatSize, number[]> = { segara: [80, 60, 100], samudra: [80, 60, 100], jagat: [40, 30, 55] };
 export const jagatMode = (size: JagatSize, goal = JAGAT_GOALS[size][0]) => `${size}-${goal}`;
 export const JAGAT_MODES = JAGAT_SIZES.flatMap((s) => JAGAT_GOALS[s].map((g) => jagatMode(s, g)));
 export function readJagat(mode: string): { size: JagatSize; goal: number } {
@@ -133,6 +133,8 @@ export function readJagat(mode: string): { size: JagatSize; goal: number } {
 
 /** Perlindungan dari rampokan: persen yang masih kena. Cuma yang terbaik yang dipakai, dan brankas dibeli sekali kalau punya benteng */
 export const SHIELDS = [{ name: "", share: 100 }, { name: "bandar", share: 85 }, { name: "benteng", share: 70 }, { name: "brankas", share: 50 }] as const;
+/** Isi awal tabungan perlindungan tiap pemain, dari 100 */
+export const WARD = 50;
 export const VAULT: Metals = [2, 0, 1, 0];
 /** Dari n barang yang terancam angka 7, sekian yang hilang */
 export const lostOf = (n: number, share: number) => Math.round((n * share) / 100);

@@ -70,6 +70,19 @@ export const Mist = ({ x, y }: { x: number; y: number }) => (
     <path d="M-.48-.52q.12-.09.24 0t.24 0 .24 0M-.62.36q.08-.06.16 0" fill="none" stroke="#e2eaef" strokeWidth=".05" strokeLinecap="round" />
   </g>
 );
+const CLOUD = "M-.62.2a.24.24 0 0 1 .03-.47.36.36 0 0 1 .64-.13.28.28 0 0 1 .47.16.23.23 0 0 1 .04.44z";
+/** Kabut Jagat Rempah: satu hamparan awan, bukan petak berjajar. Lingkarannya saling menutup, jadi tepinya bergelombang; garis petaknya tetap samar supaya jaraknya bisa dihitung */
+export const Curtain = ({ cells }: { cells: { x: number; y: number; i: number }[] }) => {
+  const off = (i: number, k: number) => ((i * 73 + k * 151) % 97) / 97 - 0.5;
+  const row = (k: number, color: string, every: number) => <g fill={color}>{cells.map(({ x, y, i }) => (i * 7 + k * 3) % 5 < every && <path key={i} d={CLOUD} transform={`translate(${x + off(i, k) * 0.9} ${y + off(i, k + 3) * 0.7}) scale(${(off(i, k + 5) > 0 ? 1 : -1) * (1.15 + off(i, k + 1) * 0.9)} ${1 + off(i, k + 1) * 0.7})`} />)}</g>;
+  return (
+    <>
+      <g fill="#94a9b7">{cells.map(({ x, y, i }) => <circle key={i} cx={x} cy={y} r="1.03" />)}</g>
+      {row(0, "#a9bbc7", 4)}{row(1, "#c2d0d9", 3)}{row(2, "#dbe5eb", 1)}
+      <g className="rp-samar">{cells.map(({ x, y, i }) => <polygon key={i} points={hex(x, y, 1)} />)}</g>
+    </>
+  );
+};
 /** Petak yang masih tertutup kabut */
 export const FogTile = ({ x, y, id }: { x: number; y: number; id?: number }) => <g className="rp-tile rp-fog" data-tile={id}><Mist x={x} y={y} /><text x={x} y={y + 0.17}>?</text></g>;
 /** Kabut yang sedang menyingkap, sekali jalan */

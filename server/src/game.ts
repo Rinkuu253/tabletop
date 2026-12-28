@@ -26,6 +26,9 @@ export interface Game {
   readonly patient?: boolean;
   /** Lama meja kosong disimpan selama rondenya masih jalan */
   readonly keepMs?: number;
+  /** Sedang istirahat tanpa batas waktu: orang tidak pernah kehabisan waktu, dan yang keluar tetap memegang kursinya. Host bisa melanjutkannya lewat wake() */
+  readonly rests?: boolean;
+  wake?(): GameEvent[];
   /** Jeda sebelum bot bereaksi di luar giliran; bawaannya 3 detik */
   readonly reactMs?: number;
   step?(): GameEvent[];

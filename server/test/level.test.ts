@@ -9,7 +9,8 @@ import { decode, encode } from "../src/snapshot.js";
 import { seeded } from "./rng.js";
 
 const ids = Object.keys(GAMES) as GameId[];
-const solo = ids.filter((id) => !NO_LEVEL[id] && id !== "catur" && id !== "werewolf");
+// Bot Jagat Rempah tidak membayangkan permainan: langkahnya langsung dari kebiasaannya, jadi tidak ada yang perlu ditebak acak
+const solo = ids.filter((id) => !NO_LEVEL[id] && id !== "catur" && id !== "werewolf" && id !== "jagat");
 describe("bot yang membayangkan permainan tidak mengintip", () => {
   const games = solo.filter((id) => "blur" in GAMES[id].create(Array.from({ length: maxFor(id, GAMES[id].modes[0] ?? "") }, (_, i) => `p${i}`), GAMES[id].modes[0] ?? "", 0, seeded(1)));
   it("ada yang diuji", () => expect(games.length).toBeGreaterThanOrEqual(8));

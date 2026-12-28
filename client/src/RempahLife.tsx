@@ -3,6 +3,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { RempahView } from "../../server/src/protocol";
 import { gridOf, type RempahMap } from "../../server/src/rempah-map";
+import { wet } from "../../server/src/rempah-laut";
 import { Die } from "./Die";
 import { still } from "./still";
 import { viewOf, type Box, type XY } from "./RempahCamera";
@@ -115,7 +116,7 @@ function Critters({ view, map, u, asleep }: { view: Box; map: RempahMap; u: numb
   const [now, setNow] = useState<{ n: number; kind: Kind; x: number; y: number } | null>(null);
   useEffect(() => {
     if (asleep || still()) { setNow(null); return; }
-    const sea = gridOf(map.size).cells.filter((c, i) => map.island[i] < 0 && c.x > view.x && c.x < view.x + view.w && c.y > view.y && c.y < view.y + view.h && map.ports.every((p) => Math.hypot(p.x - c.x, p.y - c.y) > 0.8));
+    const sea = gridOf(map.size).cells.filter((c, i) => wet(map, i) && c.x > view.x && c.x < view.x + view.w && c.y > view.y && c.y < view.y + view.h && map.ports.every((p) => Math.hypot(p.x - c.x, p.y - c.y) > 0.8));
     if (!sea.length) return;
     let t = 0;
     const next = (first: boolean) => {

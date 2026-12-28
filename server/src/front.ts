@@ -36,7 +36,7 @@ export class Front implements Game {
   readonly turn = "";
   /** Pertandingannya panjang: yang putus ditunggu sampai waktunya habis, dan meja kosong disimpan tiga hari */
   readonly patient = true;
-  readonly keepMs = 3 * 24 * 60 * 60_000;
+  readonly keepMs = 7 * 24 * 60 * 60_000;
   lagMs = 0;
   winner: string | null = null;
   phase: FrontView["phase"] = "orders";

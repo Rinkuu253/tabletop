@@ -1,7 +1,7 @@
 // Isi laut Jalur Rempah, cuma untuk peta kepulauan: kolam ikan, harta hanyut, arus, badai keliling, dan gurita raksasa. Masing-masing bisa dinyalakan sendiri.
 // Dipakai server dan client, supaya harga jalur di layar selalu sama dengan yang ditagih.
 import type { Rng } from "./game.js";
-import { costOf, gridOf, type Extra, type Goods, type Hap, type RempahMap, type SeasonId } from "./rempah-map.js";
+import { costOf, gridOf, type Extra, type Goods, type Hap, type RempahMap, type SeasonId, vast } from "./rempah-map.js";
 
 /** Ikan dari satu kolam yang panen, dan simpanan paling banyak. 1 ikan menahan satu rampasan, atau membuat satu petakmu panen lagi */
 export const FISH = 1, FISH_MAX = 5;
@@ -11,7 +11,10 @@ export const KRAKEN_ROUND = 3, KRAKEN_HP = 3;
 export const HARPOON: Goods = [1, 0, 0, 0, 0], HARPOON_MAX = 3, HARPOON_COINS = 2, KRAKEN_POINTS = 2;
 /** Harta hanyut: peluang tiap isinya dari 100. Sisanya kartu kabar */
 export const LOOT_GOODS = 3, LOOT_ODDS = { barang: 50, mutiara: 20 };
-const AMOUNT = { besar: { flow: 6, fish: 5, loot: 4 }, kerajaan: { flow: 8, fish: 7, loot: 6 }, jagat: { flow: 10, fish: 12, loot: 10 }, samudra: { flow: 14, fish: 14, loot: 14 } };
+/** Isi harta di Jagat Rempah sudah pasti dan terlihat semua orang: tergantung petaknya, dengan perbandingan yang sama */
+export const lootAt = (c: number) => (c * 37 + 11) % 100;
+export const lootKind = (x: number) => (x < LOOT_ODDS.mutiara ? "mutiara" : x < LOOT_ODDS.mutiara + LOOT_ODDS.barang ? "barang" : "kartu");
+const AMOUNT = { besar: { flow: 6, fish: 5, loot: 4 }, kerajaan: { flow: 8, fish: 7, loot: 6 }, jagat: { flow: 10, fish: 12, loot: 10 }, samudra: { flow: 14, fish: 14, loot: 14 }, segara: { flow: 14, fish: 14, loot: 14 } };
 const FISH_NUMS = [5, 9, 4, 10, 6, 8, 3];
 
 export interface Ocean {
@@ -26,7 +29,7 @@ export interface Ocean {
   kraken: { at: number; hp: number; max: number } | null;
 }
 
-export const wet = (map: RempahMap, c: number) => map.island[c] < 0;
+export const wet = (map: RempahMap, c: number) => map.island[c] === -1;
 /** Sisi yang dua-duanya laut. Sisi pantai masih terhitung darat */
 export const seaEdge = (map: RempahMap, e: number) => gridOf(map.size).edges[e].cells.every((c) => wet(map, c));
 /** Petak laut yang tertutup badai: pusatnya dan semua laut di sebelahnya */
@@ -34,7 +37,7 @@ export const stormy = (map: RempahMap, sea: Ocean): number[] => {
   if (sea.storm < 0) return [];
   const { cells } = gridOf(map.size), ring = cells[sea.storm].near.filter((c) => wet(map, c));
   // Peta Jagat jauh lebih luas, jadi badainya dua petak ke segala arah
-  const far = map.size === "jagat" || map.size === "samudra" ? ring.flatMap((c) => cells[c].near.filter((d) => wet(map, d))) : [];
+  const far = map.size === "jagat" || vast(map.size) ? ring.flatMap((c) => cells[c].near.filter((d) => wet(map, d))) : [];
   return [...new Set([sea.storm, ...ring, ...far])];
 };
 /** Harga satu ruas jalur di sisi ini. Musim salju cuma memurahkan yang di darat, musim panas yang di laut; di arus cukup 1 kayu, di badai tambah 1 kayu */

@@ -1,6 +1,7 @@
 // Peristiwa alam di Jagat Rempah. Gempa dan Pancaroba: angka petak bertukar beberapa putaran, lalu kembali seperti semula.
 // Dadunya tetap; yang berpindah cuma angka di petaknya. Tambang tidak pernah ikut.
-// Cuaca: hujan menggandakan sebagian panen, badai menggagalkannya dan menghancurkan jembatan tanpa besi.
+// Cuaca: hujan menggandakan panen sebagian petak, badai menggagalkannya dan menghancurkan jembatan tanpa besi.
+// Semua yang akan terjadi ditentukan dan ditunjukkan satu putaran sebelumnya; waktu tiba tidak ada undian lagi.
 import { shuffle, type Rng } from "./game.js";
 import { chance } from "./rempah-map.js";
 
@@ -8,16 +9,16 @@ export type Alam = "gempa" | "pancaroba";
 export type Langit = "hujan" | "badai";
 /** Nama yang tampil di layar */
 export const TITLES: Record<Alam | Langit, string> = { gempa: "Geram Raksasa Bumi", pancaroba: "Tarian Empat Angin", hujan: "Anugerah Dewi Hujan", badai: "Murka Raja Samudra" };
-/** at = putaran mulainya. Badai diumumkan satu putaran sebelumnya, hujan langsung turun */
-export interface Sky { kind: Langit; at: number }
+/** at = putaran mulainya. Diumumkan satu putaran sebelumnya, lengkap dengan petak dan jembatan yang kena */
+export interface Sky { kind: Langit; at: number; tiles: number[]; edges: number[] }
 /** Lamanya, putaran pertama yang mungkin, dan jedanya. Badai baru ada mulai babak 2, tidak pernah dua kali berturut-turut */
 export const SKY_LAST = 2, SKY_FIRST = 3, SKY_GAP = [3, 4, 5], STORM_ACT = 2, STORM_ODDS = 0.8;
-/** Peluang panen satu pemain jadi dua kali saat hujan, peluang satu petak gagal panen saat badai, dan jembatan paling banyak yang hancur tiap pemain */
-export const BLESS = 0.25, BLIGHT = 0.35, WRECKS = 2;
+/** Bagian panen tiap pemain yang petaknya diberkahi hujan atau gagal karena badai, dan jembatan paling banyak yang hancur tiap pemain */
+export const BLESS = 0.25, BLIGHT = 0.3, WRECKS = 2;
 /** c = petak, was = angka aslinya, to = angka sementaranya */
 export interface Swap { c: number; was: number; to: number }
 /** Yang sedang diumumkan (swaps kosong) atau sedang berlaku. at = putaran mulainya, area = petak yang retak */
-export interface Shift { kind: Alam; at: number; area: number[]; swaps: Swap[] }
+export interface Shift { kind: Alam; at: number; area: number[]; swaps: Swap[]; /** Pertukaran yang akan terjadi, sudah pasti sejak diumumkan */ plan?: Swap[] }
 
 /** Babak akhir: mulai waktu ada yang poinnya sampai sekian bagian dari target. Sebelum itu tidak ada gempa atau pancaroba */
 export const LATE = 0.6;
@@ -28,8 +29,6 @@ export const ACTS: { from: number; name: string; opens: string }[] = [
   { from: LATE, name: "Babak akhir", opens: "Geram Raksasa Bumi dan Tarian Empat Angin mulai bisa mengubah angka petak." },
 ];
 export const actAt = (points: number, goal: number) => ACTS.filter((a) => points >= Math.ceil(goal * a.from)).length;
-/** Istirahat di awal babak baru menunggu semua pemain, paling lama sekian */
-export const REST_MS = 90_000;
 /** Kabar besar yang disimpan untuk dibaca lagi */
 export const NEWS_KEPT = 20;
 export type NewsKind = "inflasi" | "babak" | "tambang" | "bazaar" | "alam" | "berkah" | "badai" | "pulau";

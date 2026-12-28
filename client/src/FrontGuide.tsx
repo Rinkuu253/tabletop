@@ -29,6 +29,6 @@ export const FrontGuide = (p: { onClose: () => void; alert?: string }) => <Book 
   { id: "negara", name: "Negara", line: "Dibagikan acak", art: <Ic n="people" />, body: <Grid wide items={NATIONS.map((n) => ({ art: "flag" as const, name: n.name, about: n.perk }))} /> },
   { id: "lama", name: "Jeda", line: "Perangnya panjang", art: <Ic n="clock" />, body: <>
     <Tips items={[["clock", "Jeda", "Tombol di bawah. Waktu berhenti, silakan main yang lain."], ["turn", "Balik lagi", "Lewat Meja aktif di halaman depan."], ["bot", "Keluar tanpa jeda", "Kursimu dimainkan bot sampai kamu kembali."]]} />
-    <More><li>Paling banyak 3 meja aktif, dan meja yang dijeda disimpan 3 hari.</li></More>
+    <More><li>Paling banyak 3 meja aktif, dan meja yang dijeda disimpan 7 hari.</li></More>
   </> },
 ]} />;

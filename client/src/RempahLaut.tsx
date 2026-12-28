@@ -3,7 +3,7 @@
 import { memo, type CSSProperties, type ReactNode } from "react";
 import type { RempahView } from "../../server/src/protocol";
 import { gridOf, type RempahMap } from "../../server/src/rempah-map";
-import { shut, stormy, wet, type Ocean } from "../../server/src/rempah-laut";
+import { lootAt, lootKind, shut, stormy, wet, type Ocean } from "../../server/src/rempah-laut";
 import { onTile, type Box } from "./RempahCamera";
 import { hex, Token } from "./rempahart";
 
@@ -34,6 +34,12 @@ export const SeaMarks = memo(({ map, ocean, onPond }: { map: RempahMap; ocean: O
 }, (a, b) => JSON.stringify([a.map, a.ocean]) === JSON.stringify([b.map, b.ocean]));
 
 /** Lapisan yang bergerak: arus mengalir, peti terapung, badai berputar, gurita berpindah */
+/** Isi harta di Jagat Rempah terlihat dari petinya: mutiara, kartu, atau barang */
+export const LOOT_ART: Record<ReturnType<typeof lootKind>, ReactNode> = {
+  mutiara: <><circle cx="36" cy="12" r="8" fill="#fff" {...INK} /><path d="M32 11q1-4 5-4" fill="none" stroke="#9cc7e8" strokeWidth="2.400" /></>,
+  kartu: <><rect x="28" y="2" width="15" height="20" rx="3" fill="#fff4d6" {...INK} transform="rotate(12 35 12)" /><path d="M32 9l8 2M31 14l8 2" stroke="#b3261a" strokeWidth="2.200" /></>,
+  barang: <><rect x="27" y="5" width="16" height="14" rx="2" fill="#7fb24a" {...INK} /><path d="M35 5v14M27 12h16" {...INK} /></>,
+};
 export function SeaLife({ view, game, u, hit }: { view: Box; game: RempahView; u: number; hit: { n: number; d: number } | null }) {
   const sea = game.ocean;
   if (!sea) return null;
@@ -42,7 +48,7 @@ export function SeaLife({ view, game, u, hit }: { view: Box; game: RempahView; u
   const turn = (i: number) => { const a = cells[sea.flow[Math.max(0, i - (i === sea.flow.length - 1 ? 1 : 0))]], b = cells[sea.flow[Math.min(sea.flow.length - 1, i === sea.flow.length - 1 ? i : i + 1)]]; return (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI; };
   return <>
     {sea.flow.length > 1 && sea.flow.map((c, i) => spot(c, "rp-arus", <span style={{ rotate: `${turn(i)}deg` }}><i style={{ animationDelay: `${i * -0.35}s` }}><svg viewBox="0 0 48 48"><path d="M6 12l12 12L6 36M24 12l12 12-12 12" /></svg></i></span>, `a${c}`))}
-    {sea.loot.map((c) => spot(c, "rp-peti", <i style={{ animationDelay: `${-(c % 5) * 0.7}s` }}><svg viewBox="0 0 48 48">{SEA_ART.harta}</svg></i>, `p${c}`))}
+    {sea.loot.map((c) => spot(c, "rp-peti", <i style={{ animationDelay: `${-(c % 5) * 0.7}s` }}><svg viewBox="0 0 48 48">{SEA_ART.harta}{game.jagat && LOOT_ART[lootKind(lootAt(c))]}</svg></i>, `p${c}`))}
     {sea.storm >= 0 && spot(sea.storm, "rp-badai", <i><svg viewBox="-50 -50 100 100"><path d="M0 0c0-14 24-12 24 6 0 24-42 27-48-3C-30-30 12-48 38-22M0 0c0 12-18 9-18-3M-40 8C-36 36-4 48 20 38" /></svg></i>)}
     {sea.kraken && spot(sea.kraken.at, "rp-gurita", <><i key={hit?.n ?? 0} className={hit ? "ouch" : ""}><svg viewBox="0 0 48 48">{SEA_ART.gurita}</svg></i><b><u style={{ width: `${(100 * sea.kraken.hp) / sea.kraken.max}%` }} /></b><em>{sea.kraken.hp}</em>{hit && <strong key={`h${hit.n}`}>-{hit.d}</strong>}</>)}
   </>;
