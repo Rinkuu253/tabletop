@@ -1,5 +1,5 @@
 // Aturan tambahan di darat dan pasar Jalur Rempah: gambarnya, dan gunung serta tikus yang bergerak di atas papan. Aturannya di server/src/rempah-darat.ts.
-import { HamaPic } from "./hama";
+import { HamaPic, TIKUS } from "./hama";
 import { type CSSProperties, type ReactNode } from "react";
 import type { RempahView } from "../../server/src/protocol";
 import { gridOf } from "../../server/src/rempah-map";
@@ -31,27 +31,7 @@ export const LAND_ART = {
       />
     </>
   ),
-  tikus: (
-    <>
-      <path
-        d="M36 34c9 2 10-8 5-10"
-        fill="none"
-        {...INK}
-        strokeWidth="3.400"
-        stroke="#d98a94"
-      />
-      <path d="M7 36c0-14 8-20 18-20 9 0 14 8 14 20z" fill="#8d8794" {...INK} />
-      <circle cx="17" cy="15" r="6" fill="#d98a94" {...INK} />
-      <path d="M7 36c-6 0-6-5-2-7l6-9" fill="#8d8794" {...INK} />
-      <circle cx="13" cy="26" r="2" />
-      <path
-        d="M2 32l-1-3M9 33l9-2M9 35l9 1"
-        fill="none"
-        {...INK}
-        strokeWidth="1.300"
-      />
-    </>
-  ),
+  tikus: TIKUS,
   harga: (
     <>
       <circle cx="17" cy="27" r="14" fill="#f2b92e" {...INK} />

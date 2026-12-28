@@ -1,7 +1,6 @@
 // Hama di Jagat Rempah: aturannya sama di semua peta, gambarnya beda. Namanya di rasa.ts.
 import type { ReactNode } from "react";
 import { hama } from "./rasa";
-import { LAND_ART } from "./RempahDarat";
 
 const INK = {
     stroke: "#1b2a30",
@@ -12,6 +11,29 @@ const INK = {
   Eye = ({ x, y }: { x: number; y: number }) => (
     <circle cx={x} cy={y} r="1.900" fill="#1b2a30" />
   );
+const TIPIS = { ...INK, stroke: "#1b1512", strokeWidth: 1.8 } as const;
+/** Juga dipakai Jalur Rempah */
+export const TIKUS = (
+  <>
+    <path
+      d="M36 34c9 2 10-8 5-10"
+      fill="none"
+      {...TIPIS}
+      strokeWidth="3.400"
+      stroke="#d98a94"
+    />
+    <path d="M7 36c0-14 8-20 18-20 9 0 14 8 14 20z" fill="#8d8794" {...TIPIS} />
+    <circle cx="17" cy="15" r="6" fill="#d98a94" {...TIPIS} />
+    <path d="M7 36c-6 0-6-5-2-7l6-9" fill="#8d8794" {...TIPIS} />
+    <circle cx="13" cy="26" r="2" />
+    <path
+      d="M2 32l-1-3M9 33l9-2M9 35l9 1"
+      fill="none"
+      {...TIPIS}
+      strokeWidth="1.300"
+    />
+  </>
+);
 const ART: Record<string, ReactNode> = {
   "Rubah Salju": (
     <>
@@ -102,7 +124,7 @@ const ART: Record<string, ReactNode> = {
   ),
 };
 /** Untuk di dalam gambar papan, kotaknya 48 x 48 */
-export const HamaMark = () => <>{ART[hama() ?? ""] ?? LAND_ART.tikus}</>;
+export const HamaMark = () => <>{ART[hama() ?? ""] ?? TIKUS}</>;
 export const HamaPic = () => (
   <svg viewBox="0 0 48 48" aria-hidden="true">
     <HamaMark />
