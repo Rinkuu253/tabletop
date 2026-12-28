@@ -488,6 +488,32 @@ const SkArt = () => (
   </g>
 );
 
+// Dua anak kampung di antara peti, dengan petasan yang sumbunya menyala
+const PetasanTile = () => (
+  <>
+    <path d="M0 150h200v50H0z" fill="#c98a4b" />
+    {[[18, 112], [146, 112], [146, 68]].map(([x, y]) => (
+      <g key={`${x}${y}`} stroke={INK} strokeWidth="3" strokeLinejoin="round">
+        <rect x={x} y={y} width="40" height="40" rx="4" fill="#b9793a" />
+        <path d={`M${x} ${y + 13}h40M${x} ${y + 27}h40M${x + 8} ${y}v40M${x + 32} ${y}v40`} fill="none" />
+      </g>
+    ))}
+    <g stroke={INK} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <rect x="84" y="76" width="15" height="68" rx="4" fill="#d9381e" />
+      <rect x="101" y="68" width="15" height="76" rx="4" fill="#e5533a" />
+      <rect x="118" y="80" width="15" height="64" rx="4" fill="#d9381e" />
+      <path d="M80 108h57v12H80z" fill="#ffd34d" />
+      <path d="M108 68c0-18 16-12 16-26" fill="none" />
+      <path d="M124 22l5 12 13 1-10 8 4 13-12-8-11 8 3-13-10-8 13-1z" fill="#ffd34d" />
+      <circle cx="56" cy="78" r="22" fill="#f1c08f" />
+      <path d="M31 70l25-32 25 32z" fill="#e0b04a" />
+      <path d="M38 152v-34c0-22 36-22 36 0v34z" fill="#2f7fc4" />
+    </g>
+    <circle cx="49" cy="80" r="3" fill={INK} /><circle cx="64" cy="80" r="3" fill={INK} />
+    <path d="M50 90q7 6 14 0" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
+  </>
+);
+
 /** g: warna latar gambar, b: warna pita nama, t: warna tulisannya, room: warna ruangan lobby kalau bukan g */
 export const ART: Record<GameId, { g: string; room?: string; b: string; t: string; Draw: FC }> = {
   satu: { g: "#d9381e", b: "#8d1d0a", t: "#fff", Draw: Satu },
@@ -530,6 +556,7 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   macanan: { g: "#8a5a22", b: "#4a2c0a", t: "#fff", Draw: McArt },
   surakarta: { g: "#2e6a6e", b: "#123b3f", t: "#fff", Draw: SkArt },
   halma: { g: "#c8456b", b: "#66162f", t: "#fff", Draw: Halma },
+  petasan: { g: "#e9b96e", room: "#5b3a24", b: "#a3241a", t: "#fff", Draw: PetasanTile },
   labirin: { g: "#5f9a3f", b: "#2f5a1d", t: "#fff", Draw: LabirinTile },
   balik: { g: "#2f7f76", b: "#f6b51e", t: INK, Draw: BalikTile },
 };

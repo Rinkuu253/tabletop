@@ -14,6 +14,7 @@ const WHY: Partial<Record<GameView["kind"], string>> = {
   macanan: "Menguasai papan.", surakarta: "Bidak lawannya habis.",
   gundu: "Dapat gundu paling banyak.",
   golf: "Pukulannya paling sedikit.", boling: "Poinnya paling banyak.",
+  petasan: "Paling sering jadi yang terakhir berdiri.",
   labirin: "Sampai di seberang duluan.", balik: "Kepingnya paling banyak saat papan buntu.",
   halma: "Semua pionnya sampai di seberang duluan.", kapal: "Semua kapal lawan tenggelam.",
   kampung: "Poinnya paling banyak setelah semua ubin habis.",

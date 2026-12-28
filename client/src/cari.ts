@@ -17,6 +17,7 @@ const TAGS: Record<string, [Kind, string?]> = {
   werewolf: ["pesta", "mafia serigala"], gambar: ["pesta", "skribbl gambar pictionary"],
   golf: ["aksi", "mini golf minigolf putt putting lapangan lubang stik"], boling: ["aksi", "bowling boling pin strike spare"],
   gundu: ["aksi", "kelereng gundu guli neker marbles sentil gaco"],
+  petasan: ["aksi", "bom boman bomberman labirin ledak mercon bom-boman realtime"],
   pool: ["aksi", "biliar bilyar billiar snooker bola sodok 8 ball 9 ball eight nine kacau"], bola: ["aksi", "sepak bola futsal football"],
 };
 const SOLO_WORDS: Record<string, string> = {

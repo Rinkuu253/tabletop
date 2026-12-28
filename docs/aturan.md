@@ -463,3 +463,15 @@ Game orisinal bertema kereta barang; peta, kota, muatan, rute, teks, dan gambarn
 - Rute rahasia yang tidak tersambung mengurangi poin. Yang cuma kurang satu jalur boleh numpang di jalur lawan dengan bayar 3 poin ke pemiliknya.
 - Bonus keliling wilayah untuk jaringan terluas. Rel tinggal 2 atau kurang membunyikan peluit: putaran itu selesai, lalu satu putaran penuh lagi.
 - Yang jalan ketiga sampai kelima mulai dengan 5 kartu, bukan 4. Di simulasi bot satu permainan 16-23 putaran (Kilat 11-15).
+
+## Perang Petasan
+
+Bom-boman untuk 2 sampai 4 orang di arena 13×11. Semua bergerak bersamaan, petak demi petak.
+
+- Petasan meledak setelah 2,4 detik, lurus ke empat arah (awalnya 2 petak). Tembok menahan api; peti hancur dan menahannya.
+- Di bawah peti ada bekal: petasan tambahan (sampai 5), mesiu (ledakan sampai 6 petak), sandal jepit (lebih cepat), sarung (menahan satu ledakan).
+- Yang terakhir selamat menang ronde. Yang duluan menang 1, 2, atau 3 ronde menang; paling banyak 12 ronde.
+- Lewat 75 detik, pagar menutup arena dari tepi. Kalau semua yang tersisa berdesakan di petak terakhir, yang sampai duluan bertahan. Kalau semua orang sudah kena dan tinggal bot, pagar langsung menutup.
+- Tiga arena bergantian tiap ronde: Gang Kampung, Pasar Pagi, Pematang Sawah.
+
+Catatan implementasi: server berdetak tiap 50 ms (`tickMs` dan `pulse()` di `game.ts`). Pionmu digerakkan langsung di HP supaya tidak terasa lambat, lalu server memeriksa tiap langkah; api baru melukai 150 ms setelah muncul.

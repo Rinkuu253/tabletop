@@ -31,6 +31,7 @@ import { Ludo } from "./Ludo";
 import { Mahjong, WinningHand } from "./Mahjong";
 import { calm, useNewEvents, useTurnSound } from "./parts";
 import { Permata } from "./Permata";
+import { Petasan } from "./Petasan";
 import { Nelayan } from "./Nelayan";
 import { Duel } from "./Duel";
 import { Poker } from "./Poker";
@@ -91,6 +92,7 @@ function Screen({ view }: { view: RoomView }) {
     case "surakarta": return <Surakarta view={view} game={game} />;
     case "labirin": return <Labirin view={view} game={game} />;
     case "balik": return <Balik view={view} game={game} />;
+    case "petasan": return <Petasan view={view} game={game} />;
   }
 }
 

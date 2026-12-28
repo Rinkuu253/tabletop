@@ -125,6 +125,8 @@ export class CardRoom extends Room {
   private timers = new Map<string, { at: number; auto: boolean; timer: NodeJS.Timeout }>();
   private stepTimer?: NodeJS.Timeout;
   private reactTimer?: NodeJS.Timeout;
+  /** Detak game serentak */
+  private ticker?: NodeJS.Timeout;
   /** Batas waktu penantian yang sekarang, untuk pemain yang online */
   private deadline = 0;
   private scheduledSeq = -1;
@@ -185,6 +187,8 @@ export class CardRoom extends Room {
     }));
     // Goresan gambar dan sejenisnya: lewat jalur sendiri, tanpa mengirim ulang isi meja
     this.onMessage("live", (c, m) => this.guard(c, (seat) => {
+      // Game yang jalan terus tidak boleh bergerak selagi dijeda atau menunggu yang lain
+      if (this.game?.tickMs && (this.phase !== "playing" || this.paused || this.holding)) return;
       const back = this.game?.quick?.(seat.id, m);
       if (back !== undefined) c.send("live", back);
       this.relay();
@@ -689,6 +693,8 @@ export class CardRoom extends Room {
     this.timers.clear();
     clearTimeout(this.stepTimer);
     clearTimeout(this.reactTimer);
+    clearInterval(this.ticker);
+    this.ticker = undefined;
     this.scheduledSeq = -1;
   }
 
@@ -703,6 +709,7 @@ export class CardRoom extends Room {
     }
     clearTimeout(this.reactTimer);
     g.crew?.(this.seats.filter((s) => s.bot).map((s) => s.id), this.seats.filter((s) => !s.bot && !s.client).map((s) => s.id), this.levels);
+    if (g.tickMs) return this.beat(g);
     this.scheduleReaction();
     const now = Date.now();
     const fresh = g.seq !== this.scheduledSeq;
@@ -745,6 +752,16 @@ export class CardRoom extends Room {
     }
   }
 
+  private beat(g: Game) {
+    this.openMs = 0; this.carry = null;
+    this.ticker ??= setInterval(() => {
+      if (this.game !== g || this.phase !== "playing") return this.stopTimers();
+      let events: GameEvent[];
+      try { events = g.pulse!(); } catch (e) { return this.safely(() => { throw e; }); }
+      if (events.length || g.winner) this.safely(() => events); else this.relay();
+    }, g.tickMs);
+  }
+
   /** Waktu giliran yang tersisa dari server sebelumnya, tapi cukup untuk melihat meja dulu */
   private carried(g: Game) {
     return this.carry === null ? g.clockMs : Math.min(g.clockMs, Math.max(this.carry, LEAST_MS));
@@ -756,6 +773,7 @@ export class CardRoom extends Room {
       this.done(fn());
     } catch (e) {
       console.error(`Ronde ${this.gameId} dihentikan:`, e);
+      this.stopTimers();
       this.game = null;
       this.phase = "lobby";
       for (const c of this.clients) c.send("oops", "Ada error di server, ronde dibatalkan");
