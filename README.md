@@ -31,7 +31,7 @@ Rincian lengkapnya di [docs/fitur.md](docs/fitur.md).
 
 Jumlah pemain tiap game terlihat di menu. Aturannya ada di [docs/aturan.md](docs/aturan.md).
 
-### Berdua satu HP (`/berdua`)
+### Main satu layar, berdua di satu HP (`/berdua`)
 
 Hoki Meja, Adu Tank, Adu Cepat, Billiard, Mini Soccer, Gundu, Catur, XOX, Congklak, Balik Warna, Pagar Labirin, Macanan, Surakarta, dan Halma. Tanpa meja dan tanpa server, jadi bisa dimainkan tanpa internet.
 

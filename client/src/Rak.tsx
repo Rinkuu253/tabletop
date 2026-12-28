@@ -1,5 +1,6 @@
 // Rak game di halaman depan: kolom cari yang selalu kelihatan, lalu baris geser per jenis di HP atau kotak besar dengan saringan di laptop.
 import {
+  Fragment,
   useEffect,
   useMemo,
   useRef,
@@ -72,11 +73,14 @@ export function Rak({
   busy,
   disabled,
   onPlay,
+  promo,
 }: {
   solo: boolean;
   busy: GameId | null;
   disabled: boolean;
   onPlay: (id: GameId) => void;
+  /** Spanduk di atas baris game papan (HP saja) */
+  promo?: ReactNode;
 }) {
   const big = useWide(),
     top = useRef<HTMLDivElement>(null);
@@ -178,9 +182,12 @@ export function Rak({
               </section>
             ))
           : rows.map((r) => (
-              <Lane key={r.id} name={r.name} count={r.list.length}>
-                {(c) => show(r.list, c)}
-              </Lane>
+              <Fragment key={r.id}>
+                {r.id === "papan" && promo}
+                <Lane name={r.name} count={r.list.length}>
+                  {(c) => show(r.list, c)}
+                </Lane>
+              </Fragment>
             ))}
       </div>
     );

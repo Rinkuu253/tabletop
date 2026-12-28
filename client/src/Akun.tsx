@@ -334,8 +334,8 @@ export function AkunDoor() {
   if (!k) return null;
   return (
     <>
-      <button type="button" className="btn" onClick={() => setOpen(true)}>
-        {k.akun ? `Akun ${k.akun}` : "Masuk / daftar"}
+      <button type="button" className="akun-door" onClick={() => setOpen(true)}>
+        {k.akun ? `Akun ${k.akun}` : "Tamu · Masuk / daftar"}
       </button>
       {open && <Akun onClose={() => setOpen(false)} />}
     </>

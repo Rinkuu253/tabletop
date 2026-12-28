@@ -39,7 +39,6 @@ import { BackGuard } from "./parts";
 import { Tiles } from "./Tiles";
 import {
   duoOf,
-  openQuests,
   questOf,
   showTab,
   soloOf,
@@ -47,6 +46,8 @@ import {
   type Side,
 } from "./sendiri/route";
 import { Duo, DuoTiles } from "./berdua/Berdua";
+import { QuestDoor } from "./QuestDoor";
+import { Bidak, IkonBareng, IkonSendiri } from "./Hiasan";
 import { kata, pakai } from "./rasa";
 import { Solo } from "./sendiri/Sendiri";
 
@@ -255,34 +256,30 @@ function Home({ gone }: { gone: string }) {
             SATU <b>INTI</b>
           </span>
         </a>
-        <h1>Meja</h1>
+        <h1>
+          Meja
+          <Bidak />
+        </h1>
         <p className="lead">
           {solo
             ? "Main sendiri, di mana saja. Bisa juga tanpa internet."
-            : side === "berdua"
-              ? "Satu HP, dua pemain. Tanpa meja, tanpa kode."
-              : "Main game meja bareng, langsung dari browser."}
+            : "Main game meja bareng, langsung dari browser."}
         </p>
         <div className="sides" role="group" aria-label="Cara main">
           <button
             type="button"
-            aria-pressed={side === "bareng"}
+            aria-pressed={!solo}
             onClick={() => showTab("bareng")}
           >
+            <IkonBareng />
             Bareng teman
-          </button>
-          <button
-            type="button"
-            aria-pressed={side === "berdua"}
-            onClick={() => showTab("berdua")}
-          >
-            Berdua 1 HP
           </button>
           <button
             type="button"
             aria-pressed={solo}
             onClick={() => showTab("sendiri")}
           >
+            <IkonSendiri />
             Main sendiri
           </button>
         </div>
@@ -291,12 +288,6 @@ function Home({ gone }: { gone: string }) {
             {net.error ??
               `Meja ${gone} sudah bubar. Minta link baru, atau buka meja sendiri di sini.`}
           </p>
-        )}
-        {akun && side === "bareng" && (
-          <button type="button" className="btn quest-door" onClick={openQuests}>
-            <b>Belajar Jalur Rempah</b>
-            <small>Tutorial quest, sampai Jagat Rempah</small>
-          </button>
         )}
         {mine.length > 0 && (
           <section className="active-tables" aria-label="Meja aktif">
@@ -325,25 +316,29 @@ function Home({ gone }: { gone: string }) {
             Kembali ke meja {back}
           </button>
         )}
-        {side === "bareng" && (
+        {!solo && (
           <div className="gate">
+            <div className="pemain wide-only">
+              <span className="me-face" aria-hidden="true">
+                {name.trim() ? [...name.trim()][0].toUpperCase() : "?"}
+              </span>
+              <label htmlFor="name">Nama kamu</label>
+              <input
+                id="name"
+                value={name}
+                maxLength={14}
+                placeholder="Tulis namamu"
+                autoComplete="nickname"
+                onChange={(e) => setName(e.target.value)}
+              />
+              <AkunDoor />
+            </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (joining) enter(code);
               }}
             >
-              <label htmlFor="name" className="wide-only">
-                Nama kamu
-              </label>
-              <input
-                id="name"
-                className="wide-only"
-                value={name}
-                maxLength={14}
-                autoComplete="nickname"
-                onChange={(e) => setName(e.target.value)}
-              />
               <label htmlFor="code">Punya kode meja?</label>
               <div className="code-row">
                 <input
@@ -388,7 +383,7 @@ function Home({ gone }: { gone: string }) {
             </form>
             <div className="doors">
               <KoleksiDoor />
-              <AkunDoor />
+              {akun && <QuestDoor className="wide-only" />}
             </div>
           </div>
         )}
@@ -399,9 +394,39 @@ function Home({ gone }: { gone: string }) {
           {solo
             ? "Langsung main tanpa meja. Progres dan rekormu tersimpan di perangkat ini."
             : side === "berdua"
-              ? "Taruh HP di antara kalian, atau oper bergantian. Bisa juga tanpa internet."
+              ? "Pilih satu untuk dimainkan berdua di layar ini."
               : "Pilih satu, mejanya langsung dibuat. Ajak teman atau isi dengan bot."}
         </p>
+        {!solo && (
+          <>
+            <div
+              className="sides play-mode"
+              role="group"
+              aria-label="Main di mana"
+            >
+              <button
+                type="button"
+                aria-pressed={side === "bareng"}
+                onClick={() => showTab("bareng")}
+              >
+                Main online
+              </button>
+              <button
+                type="button"
+                aria-pressed={side === "berdua"}
+                onClick={() => showTab("berdua")}
+              >
+                Main satu layar
+              </button>
+            </div>
+            {side === "berdua" && (
+              <div className="mode-hint">
+                Berdua di satu HP, tanpa meja dan tanpa kode. Taruh di antara
+                kalian atau oper bergantian. Bisa juga tanpa internet.
+              </div>
+            )}
+          </>
+        )}
         {side === "berdua" ? (
           <DuoTiles />
         ) : (
@@ -410,6 +435,7 @@ function Home({ gone }: { gone: string }) {
             busy={busy ? game : null}
             disabled={busy}
             onPlay={play}
+            promo={akun && !solo ? <QuestDoor /> : null}
           />
         )}
       </section>

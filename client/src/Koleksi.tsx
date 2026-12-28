@@ -91,11 +91,13 @@ const Case = () => (
     <ellipse cx="80" cy="110" rx="66" ry="8" fill="#000" opacity=".25" />
     <path d="M14 52h132v48a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8z" fill="#2b5c9e" />
     <path d="M14 52h132v9H14z" fill="#1b3f70" />
-    <path
-      d="M22 18h116a10 10 0 0 1 10 10v26H12V28a10 10 0 0 1 10-10z"
-      fill="#3d7ac8"
-    />
-    <path d="M22 18h116a10 10 0 0 1 9 6H13a10 10 0 0 1 9-6z" fill="#6ea4e6" />
+    <g className="ks-lid">
+      <path
+        d="M22 18h116a10 10 0 0 1 10 10v26H12V28a10 10 0 0 1 10-10z"
+        fill="#3d7ac8"
+      />
+      <path d="M22 18h116a10 10 0 0 1 9 6H13a10 10 0 0 1 9-6z" fill="#6ea4e6" />
+    </g>
     <g fill="#f2b01e">
       <path d="M32 18h13v90H32zM115 18h13v90h-13z" />
       <path d="M12 28a10 10 0 0 1 10-10h7L12 36zM148 28a10 10 0 0 0-10-10h-7l17 18zM14 90v10a8 8 0 0 0 8 8h10zM146 90v10a8 8 0 0 1-8 8h-10z" />
@@ -638,10 +640,7 @@ export function KoleksiDoor() {
   const cases = Math.floor(k.points / CASE_PRICE);
   return (
     <KoleksiButton>
-      <span className="wide-only">
-        {cases ? "Koleksi, bisa buka peti" : "Koleksi dan peti"}
-      </span>
-      <span className={`phone-only peti${cases ? " ready" : ""}`}>
+      <span className={`peti${cases ? " ready" : ""}`}>
         <b>Koleksi</b>
         <Case />
         <small>

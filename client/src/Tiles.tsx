@@ -4,7 +4,7 @@ import type { GameId } from "../../server/src/protocol";
 import { ART, Art } from "./Art";
 
 /** Di layar sentuh tidak ada hover, jadi tiap gambar bergerak sekali saat kotaknya masuk layar */
-export function useWake() {
+export function useWake(ready = true) {
   const ref = useRef<HTMLUListElement>(null);
   useEffect(() => {
     if (
@@ -39,7 +39,7 @@ export function useWake() {
       io.disconnect();
       timers.forEach(clearTimeout);
     };
-  }, []);
+  }, [ready]);
   return ref;
 }
 

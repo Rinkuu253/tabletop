@@ -1,16 +1,18 @@
 // Halaman quest tutorial (/belajar): daftar bab, dan satu quest yang dimainkan di meja asli dengan kotak petunjuk di atasnya.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { RuleError } from "../../../server/src/game";
 import type { RoomView } from "../../../server/src/protocol";
 import { Akun } from "../Akun";
 import { lessons, passLesson, refresh, useKoleksi } from "../koleksi";
 import { oops, setLocal } from "../net";
 import { useNewEvents, useTurnSound } from "../parts";
+import { useWake } from "../Tiles";
 import { kata, pakai } from "../rasa";
 import { Rempah } from "../Rempah";
 import { closeQuest, closeQuests, openQuest } from "../sendiri/route";
 import { Shouts } from "../Show";
 import { CHAPTERS, QUESTS, questOfKey } from ".";
+import { CHAPTER_ART } from "./art";
 import { Run, YOU, type Quest } from "./run";
 import "./quest.css";
 
@@ -30,6 +32,8 @@ export function Belajar({ id }: { id: string | null }) {
   const [passed, setPassed] = useState<string[] | null>(null);
   const [failed, setFailed] = useState("");
   const [login, setLogin] = useState(false);
+  /** Bab yang dibuka; awalnya bab tempat quest berikutnya */
+  const [picked, setPicked] = useState("");
   const name = akun?.akun;
   useEffect(() => {
     refresh().catch((e: Error) => setFailed(e.message));
@@ -43,6 +47,8 @@ export function Belajar({ id }: { id: string | null }) {
     else setPassed(null);
   }, [name]);
   const quest = id ? questOfKey(id) : undefined;
+  // Kotaknya baru ada setelah progres termuat
+  const wake = useWake(!!passed && !quest);
   useEffect(() => {
     document.title = `${quest?.name ?? "Belajar"} | Meja`;
     return () => {
@@ -72,40 +78,40 @@ export function Belajar({ id }: { id: string | null }) {
   const count = passed
     ? QUESTS.filter((q) => passed.includes(q.key)).length
     : 0;
+  const chapter =
+    CHAPTERS.find((c) => c.id === (picked || next?.chapter.id)) ?? CHAPTERS[0];
+  const doneIn = (c: (typeof CHAPTERS)[number]) =>
+    c.quests.filter((q) => passed?.includes(`${c.id}-${q.id}`)).length;
   return (
     <main className="belajar">
-      <header>
-        <button type="button" className="link" onClick={closeQuests}>
-          ← Kembali
-        </button>
-      </header>
-      <h1>Belajar Jalur Rempah</h1>
-      <p className="muted">
-        Tiap quest dimainkan di papan asli, pelan-pelan, dituntun satu langkah
-        demi satu langkah. Mulai dari dasar, lalu mod, lalu Jagat Rempah dan
-        petanya.
-      </p>
-      {failed && (
-        <p className="error" role="alert">
-          {failed}
-        </p>
-      )}
-      {!akun ? (
-        !failed && <p className="muted">Memuat…</p>
-      ) : !name ? (
-        <section className="bl-tamu">
-          <p>Quest tutorial khusus yang sudah masuk, supaya progresmu ingat.</p>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() => setLogin(true)}
+      <div className="bl-door">
+        <header>
+          <a
+            className="lockup"
+            href="https://satuinti.my.id"
+            target="_blank"
+            rel="noopener"
           >
-            Masuk / daftar
+            <img src="/logo.png" alt="" width="52" height="52" />
+            <span>
+              SATU <b>INTI</b>
+            </span>
+          </a>
+          <button type="button" className="btn" onClick={closeQuests}>
+            ← Menu
           </button>
-        </section>
-      ) : (
-        passed && (
-          <>
+        </header>
+        <h1>Belajar</h1>
+        <p className="lead">
+          Main di papan asli, dituntun satu langkah demi satu langkah.
+        </p>
+        {failed && (
+          <p className="error" role="alert">
+            {failed}
+          </p>
+        )}
+        {passed && name && (
+          <div className="bl-lanjut">
             <div className="bl-jalan">
               <progress value={count} max={QUESTS.length} />
               <span>
@@ -118,7 +124,7 @@ export function Belajar({ id }: { id: string | null }) {
                 className="btn primary"
                 onClick={() => openQuest(next.key)}
               >
-                {count ? "Lanjut: " : "Mulai: "}
+                <small>{count ? "Lanjut" : "Mulai"}</small>
                 {next.name}
               </button>
             ) : (
@@ -126,22 +132,69 @@ export function Belajar({ id }: { id: string | null }) {
                 <b>Semua quest tamat. Selamat berlayar!</b>
               </p>
             )}
-            {CHAPTERS.map((c, i) => (
-              <section key={c.id}>
-                <h2>
-                  {i + 1}. {c.name}
-                  <small>
-                    {
-                      c.quests.filter((q) => passed.includes(`${c.id}-${q.id}`))
-                        .length
-                    }
-                    /{c.quests.length}
-                  </small>
-                </h2>
-                <p className="muted">{c.about}</p>
-                <ul>
-                  {c.quests.map((q) => {
-                    const key = `${c.id}-${q.id}`,
+          </div>
+        )}
+      </div>
+      <div className="shelf">
+        {!akun ? (
+          !failed && <p className="muted">Memuat…</p>
+        ) : !name ? (
+          <section className="bl-tamu">
+            <p>
+              Quest tutorial khusus yang sudah masuk, supaya progresmu ingat.
+            </p>
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => setLogin(true)}
+            >
+              Masuk / daftar
+            </button>
+          </section>
+        ) : (
+          passed && (
+            <>
+              <h2>Mau belajar apa?</h2>
+              <ul className="gboxes bl-bab" ref={wake}>
+                {CHAPTERS.map((c) => {
+                  const art = CHAPTER_ART[c.id];
+                  return (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        className="gbox"
+                        style={{ "--b": art.b, "--t": art.t } as CSSProperties}
+                        aria-pressed={c === chapter}
+                        onClick={() => setPicked(c.id)}
+                      >
+                        <svg
+                          className="gart"
+                          viewBox="0 0 200 200"
+                          preserveAspectRatio="xMidYMid slice"
+                          aria-hidden="true"
+                          style={{ background: art.g }}
+                        >
+                          <art.Draw />
+                        </svg>
+                        <span>
+                          <b>{art.name}</b>
+                          <small>
+                            {doneIn(c) === c.quests.length
+                              ? "Tamat ✓"
+                              : `${doneIn(c)}/${c.quests.length} quest`}
+                          </small>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <section aria-label={chapter.name}>
+                <h3>{chapter.name}</h3>
+                <p className="muted">{chapter.about}</p>
+                <ol>
+                  {chapter.quests.map((q, i) => {
+                    const key = `${chapter.id}-${q.id}`,
                       done = passed.includes(key);
                     return (
                       <li key={key}>
@@ -150,7 +203,12 @@ export function Belajar({ id }: { id: string | null }) {
                           className={`${done ? "done" : ""}${next?.key === key ? " next" : ""}`}
                           onClick={() => openQuest(key)}
                         >
-                          <i aria-hidden="true">{done ? "✓" : ""}</i>
+                          <i
+                            aria-hidden="true"
+                            style={{ background: CHAPTER_ART[chapter.id].g }}
+                          >
+                            {done ? "✓" : i + 1}
+                          </i>
                           <b>{q.name}</b>
                           <small>{q.about}</small>
                           {done && <span className="sr">Sudah tamat</span>}
@@ -158,12 +216,12 @@ export function Belajar({ id }: { id: string | null }) {
                       </li>
                     );
                   })}
-                </ul>
+                </ol>
               </section>
-            ))}
-          </>
-        )
-      )}
+            </>
+          )
+        )}
+      </div>
       {login && <Akun onClose={() => setLogin(false)} />}
     </main>
   );

@@ -1066,71 +1066,6 @@ button {
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .gate .doors,
-  .gate .doors > .btn:has(.peti) {
-    display: grid;
-  }
-  .gate .doors > .btn:not(:has(.peti)) {
-    display: none;
-  }
-  .gate:not(:has(.peti)) .doors {
-    display: none;
-  }
-  .gate .doors > .btn {
-    min-height: 112px;
-    padding: 0;
-    border: 0;
-    border-radius: 16px;
-    overflow: hidden;
-    background: linear-gradient(150deg, #7c3f98, #4a2160);
-    color: #fff;
-  }
-  .peti {
-    position: relative;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    justify-items: start;
-    align-items: end;
-    gap: 6px;
-    padding: 12px;
-    text-align: left;
-  }
-  .peti > b {
-    font-size: 16px;
-    line-height: 1.2;
-  }
-  .peti > small {
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.2;
-  }
-  .peti .ks-case {
-    position: absolute;
-    right: 6px;
-    top: 8px;
-    width: 74px;
-  }
-  .peti > i {
-    display: block;
-    width: 100%;
-    height: 8px;
-    border-radius: 9px;
-    overflow: hidden;
-    background: rgb(255 255 255 / 0.22);
-  }
-  .peti > i > i {
-    display: block;
-    height: 100%;
-    border-radius: 9px;
-    background: #f2b01e;
-  }
-  .peti.ready > small {
-    padding: 3px 9px;
-    border-radius: 99px;
-    background: #f2b01e;
-    color: #2a1d00;
-    font-weight: 800;
-  }
 }
 
 @media (max-width: 359px) {
@@ -7915,14 +7850,381 @@ button.pl-bar:focus-visible {
   --s11: #e0628a;
 }
 
+/* Main online atau berdua di satu layar */
+.sides.play-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 0;
+  background: none;
+}
+.sides.play-mode button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--edge);
+  border-radius: 99px;
+  background: var(--paper);
+}
+.sides.play-mode button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--floor);
+  box-shadow: none;
+}
+.mode-hint {
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.35;
+}
+@media (min-width: 900px) {
+  .mode-hint {
+    display: none;
+  }
+}
+
+/* ---------- kartu di halaman depan ---------- */
+.gate .doors > .btn {
+  position: relative;
+  min-height: 112px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(150deg, #7c3f98, #4a2160);
+  color: #fff;
+}
+.peti {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: start;
+  align-items: end;
+  gap: 6px;
+  padding: 12px;
+  text-align: left;
+}
+.peti > b {
+  font-size: 16px;
+  line-height: 1.2;
+}
+.peti > small {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.peti .ks-case {
+  position: absolute;
+  right: 6px;
+  top: 28px;
+  width: 74px;
+}
+.peti > i {
+  display: block;
+  width: 100%;
+  height: 8px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.22);
+}
+.peti > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: #f2b01e;
+}
+.peti.ready > small {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #f2b01e;
+  color: #2a1d00;
+  font-weight: 800;
+}
 /* Pintu ke quest tutorial, cuma untuk yang sudah masuk */
 .quest-door {
   display: grid;
-  gap: 2px;
-  justify-items: start;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  flex: none;
+  padding: 0 14px 0 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(120deg, #14607f, #0d3f55);
+  color: #fff;
   text-align: left;
+  touch-action: manipulation;
+}
+.quest-door svg {
+  width: 76px;
+  height: 76px;
+}
+.quest-door span {
+  display: grid;
+  gap: 3px;
+  padding: 8px 0;
+  line-height: 1.2;
+}
+.quest-door b {
+  font-size: 17px;
 }
 .quest-door small {
-  opacity: 0.75;
-  font-weight: 500;
+  font-size: 13px;
+  opacity: 0.85;
+}
+.quest-door i {
+  font-style: normal;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.akun-door {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-text);
+  font-weight: 700;
+  font-size: 14px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home h1 {
+  position: relative;
+}
+.bidak {
+  display: inline-flex;
+  margin-left: 12px;
+  vertical-align: top;
+}
+.bidak svg {
+  width: 30px;
+  height: 30px;
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.35));
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  animation: bidak-jatuh 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.bidak svg:nth-child(1) {
+  transform: rotate(-12deg);
+}
+.bidak svg:nth-child(2) {
+  margin-left: -4px;
+  transform: translateY(8px) rotate(8deg);
+  animation-delay: 0.12s;
+}
+.bidak svg:nth-child(3) {
+  margin-left: -4px;
+  transform: rotate(-4deg);
+  animation-delay: 0.24s;
+}
+@keyframes bidak-jatuh {
+  from {
+    opacity: 0;
+    translate: 0 -18px;
+  }
+}
+h1:hover .bidak svg:nth-child(1) {
+  transform: rotate(78deg);
+}
+h1:hover .bidak svg:nth-child(2) {
+  transform: translateY(-2px) rotate(-10deg);
+}
+h1:hover .bidak svg:nth-child(3) {
+  transform: translateY(-7px);
+}
+.sides:not(.play-mode) button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-block: 6px;
+}
+.sides button svg {
+  width: 30px;
+  height: 21px;
+  fill: currentColor;
+}
+.sides button[aria-pressed="true"] svg {
+  color: var(--brand-text);
+  animation: ikon-loncat 0.45s ease-out;
+}
+@keyframes ikon-loncat {
+  40% {
+    translate: 0 -5px;
+  }
+}
+.ks-lid {
+  transform-origin: 20px 54px;
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.ks-case {
+  transition: translate 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.btn:is(:hover, :focus-visible) > .peti .ks-lid {
+  transform: rotate(-12deg);
+}
+.btn:is(:hover, :focus-visible) > .peti .ks-case {
+  translate: 0 -4px;
+}
+.quest-door .mv {
+  transition-duration: 0.7s;
+}
+.quest-door:is(:hover, :focus-visible) .mv {
+  transform: var(--to);
+}
+
+@media (max-width: 899px) {
+  .bidak {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .gate .code-row svg {
+    display: none;
+  }
+  .home .door {
+    gap: 12px;
+  }
+  .home h1 {
+    font-size: 88px;
+  }
+  .home .lead {
+    font-size: 17px;
+  }
+  .sides:not(.play-mode) button {
+    min-height: 58px;
+  }
+  .gate {
+    display: grid;
+    gap: 12px;
+  }
+  .pemain {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+    padding: 12px 12px 2px;
+    border: 1.5px solid var(--edge);
+    border-radius: 16px;
+    background: var(--paper);
+  }
+  .pemain .me-face {
+    grid-row: 1 / 3;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2b5c9e, #6c3483);
+    color: #fff;
+    font-size: 24px;
+    font-weight: 800;
+  }
+  .pemain > label {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .home .pemain > input {
+    min-height: 34px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1.5px dashed var(--edge);
+    border-radius: 0;
+    font-weight: 800;
+  }
+  .pemain .akun-door {
+    grid-column: 1 / -1;
+  }
+  .home .gate > form {
+    padding: 14px;
+    border-radius: 16px;
+    background: linear-gradient(150deg, #3569b0, #234c86);
+    color: #fff;
+  }
+  .home .gate label[for="code"] {
+    margin: 0;
+  }
+  .home .gate .code-input {
+    border: 0;
+    border-radius: 12px;
+    color: var(--ink);
+  }
+  .gate .code-row .btn {
+    border: 0;
+    background: #f2b01e;
+    color: #2a1d00;
+  }
+  .gate .code-row .btn:not(:disabled):hover {
+    translate: 3px 0;
+  }
+  .gate .code-row .btn:disabled {
+    background: rgb(255 255 255 / 0.18);
+    color: #fff;
+    opacity: 1;
+  }
+  .gate .doors {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .gate .doors > .btn,
+  .gate .doors > .quest-door {
+    min-height: 128px;
+    transition: translate 0.2s;
+  }
+  .gate .doors > :hover {
+    translate: 0 -3px;
+  }
+  .gate .doors .peti .ks-case {
+    width: 66px;
+  }
+  .gate .doors > .quest-door {
+    position: relative;
+    display: block;
+    padding: 0;
+  }
+  .gate .doors .quest-door svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .gate .doors .quest-door span {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 6px 10px 8px;
+    background: rgb(8 40 56 / 0.92);
+  }
+  .gate .doors .quest-door b {
+    font-size: 15px;
+  }
+  .gate .doors .quest-door :is(small) {
+    display: none;
+  }
+  .gate .doors .quest-door i {
+    display: none;
+  }
+}
+@media (min-width: 900px) and (max-height: 760px) {
+  .home .door {
+    position: static;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bidak svg,
+  .sides button svg,
+  .ks-lid,
+  .ks-case,
+  .quest-door .mv {
+    animation: none !important;
+    transition: none !important;
+  }
 }

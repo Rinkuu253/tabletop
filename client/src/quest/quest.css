@@ -1,76 +1,137 @@
 /* Halaman quest tutorial dan kotak petunjuknya */
 .belajar {
-  max-width: 640px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 16px 16px 48px;
-  display: grid;
+  padding: calc(12px + var(--safe-t)) 20px calc(32px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.belajar :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.bl-door {
+  display: flex;
+  flex-direction: column;
   gap: 12px;
 }
-.belajar header {
+.bl-door header {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
-.belajar h1,
-.belajar h2,
-.belajar p {
-  margin: 0;
+.bl-door .lockup {
+  align-self: center;
+}
+.belajar h1 {
+  font-size: 56px;
+  line-height: 0.95;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+.bl-lanjut {
+  display: grid;
+  gap: 10px;
+}
+.bl-lanjut .btn {
+  display: grid;
+  gap: 2px;
+}
+.bl-lanjut .btn small {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.belajar h2 {
+  font-size: clamp(26px, 4vw, 40px);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.belajar .bl-bab {
+  margin: 12px 0 20px;
+  gap: 10px;
+  padding: 4px;
+}
+.bl-bab .gbox {
+  border-radius: 11px;
+}
+@media (max-width: 600px) {
+  .belajar .bl-bab {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-inline: -4px;
+  }
+  .bl-bab .gbox {
+    aspect-ratio: 5 / 8;
+  }
+  .bl-bab .gbox > span {
+    inset: 62.5% 0 0;
+    padding: 0 7cqi;
+  }
+  .bl-bab .gbox b {
+    font-size: 15cqi;
+  }
+  .bl-bab .gbox small {
+    font-size: 11px;
+  }
 }
 .belajar section {
   display: grid;
   gap: 8px;
-  margin-top: 8px;
 }
-.belajar h2 {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 1.2rem;
+.belajar h3 {
+  font-size: 21px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
-.belajar h2 small {
-  opacity: 0.7;
-}
-.belajar ul {
+.belajar ol {
   list-style: none;
-  margin: 0;
+  margin: 4px 0 0;
   padding: 0;
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 8px;
 }
 .belajar li button {
   width: 100%;
+  height: 100%;
+}
+.belajar ol button {
   display: grid;
-  grid-template-columns: 28px 1fr;
-  column-gap: 10px;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 12px;
+  align-content: center;
   align-items: center;
   text-align: left;
   padding: 10px 12px;
-  border-radius: 12px;
-  border: 2px solid color-mix(in srgb, currentColor 18%, transparent);
-  background: transparent;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: var(--tile);
   color: inherit;
-  font: inherit;
   cursor: pointer;
 }
-.belajar li button.next {
+.belajar ol button.next {
   border-color: #e8a13a;
 }
-.belajar li i {
+.belajar ol i {
   grid-row: 1 / 3;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
   font-style: normal;
-  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
-}
-.belajar li .done i {
-  background: #2f8f5b;
-  border-color: #2f8f5b;
+  font-weight: 800;
+  font-size: 19px;
   color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
 }
-.belajar li small {
+.belajar ol .done i {
+  background: #2f8f5b !important;
+}
+.belajar ol small {
   opacity: 0.75;
 }
 .belajar .sr {
@@ -84,10 +145,29 @@
 }
 .bl-jalan progress {
   flex: 1;
+  min-width: 0;
   accent-color: #2f8f5b;
 }
 .bl-tamu {
   justify-items: start;
+}
+@media (min-width: 900px) {
+  .belajar {
+    max-width: 1320px;
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: clamp(36px, 5vw, 72px);
+    align-items: start;
+    padding: 40px 40px 48px;
+  }
+  .bl-door {
+    position: sticky;
+    top: 40px;
+    gap: 16px;
+  }
+  .belajar h1 {
+    font-size: 84px;
+  }
 }
 
 /* Kotak petunjuk melayang di atas papan, tidak menutupi tombol di bawah */
