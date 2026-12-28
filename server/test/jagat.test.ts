@@ -9,6 +9,7 @@ import { loadAt } from "../src/jagat-dagang.js";
 import { ACTS, ALAM_LAST, BLESS, BLIGHT, SKY_LAST, WRECKS, effect, lateAt, QUAKE_PAIRS } from "../src/jagat-alam.js";
 import { BATU, CENGKIH, chance, DOMBA, GOODS, goodsOf, grows, gridOf, ORE, PADI, PALA, tilesOf, VOID } from "../src/rempah-map.js";
 import { frozen } from "../src/rempah-laut.js";
+import { FLEET_GAP, FLEET_LEAD, HERO_POINTS, HERO_TIE, MISSION_COUNT, MISSION_POINTS, MISSIONS, SHARE_COINS, shareOf } from "../src/jagat-armada.js";
 import { chartSea, DEEP, FISH_KINDS, floats, kindOf, SAIL, SHIP } from "../src/jagat-kapal.js";
 import { decode, encode, stale } from "../src/snapshot.js";
 import { seeded } from "./rng.js";
@@ -776,5 +777,51 @@ describe("jagat rempah", () => {
     for (let k = 0; !back.winner && k < 60_000; k++) back.bot(back.actors[0]);
     expect(back.winner).not.toBeNull();
     expect(back.kits.some((k: any) => k.ship)).toBe(true);
+  }, 120_000);
+  const raid = (given: number[]) => {
+    const g = ready(), home = [...g.towns];
+    g.fleet = { at: g.round, share: [3, 3], given, path: [] };
+    for (const [, t] of home) { t.big = true; delete t.job; delete t.top; }
+    for (const k of g.kits) k.valor = 0; for (const p of g.players) p.coins = 0;
+    const big = () => g.players.map((_: any, p: number) => g.count(p, true)), was = big();
+    g.invade([]);
+    return { g, lost: was.map((n: number, p: number) => n - big()[p]) };
+  };
+  it("armada: cukup dibayar poin dan koin, kurang menjatuhkan satu bandar milik yang paling kurang", () => {
+    const win = raid([5, 3]);
+    expect([win.g.kits.map((k: any) => k.valor), win.g.players.map((p: any) => p.coins), win.lost]).toEqual([[HERO_POINTS, 0], [SHARE_COINS, SHARE_COINS], [0, 0]]);
+    const tie = raid([4, 4]); expect(tie.g.kits.map((k: any) => k.valor)).toEqual([HERO_TIE, HERO_TIE]);
+    const lose = raid([1, 3]); expect(lose.lost).toEqual([1, 0]); expect(lose.g.kits.map((k: any) => k.valor)).toEqual([0, 0]);
+    expect([lose.g.fleet, lose.g.fleetAt]).toEqual([null, lose.g.round + FLEET_GAP]);
+  });
+  it("armada terlihat mulai babak 2 dengan bagian tiap pemain, dan setorannya batu atau logam", () => {
+    const g = ready(), p = g.cur, id = g.turn;
+    g.invade([]); expect(g.fleet).toBeNull();
+    g.stage = 2; g.invade([]);
+    const f = g.view(id).jagat.fleet;
+    expect([f.left, f.need]).toEqual([FLEET_LEAD, f.share.reduce((a: number, n: number) => a + n, 0)]);
+    expect([shareOf(0, 0), shareOf(3, 1)]).toEqual([2, 5]);
+    g.players[p].goods = [1, 0, 0, 0, 0, 1, 0]; g.kits[p].metals = [0, 0, 0, 1]; const was = g.guardOf(p);
+    g.act(id, { t: "bela", item: BATU }); g.act(id, { t: "bela", item: ORE + 3 });
+    expect([g.guardOf(p) - was, g.players[p].goods[BATU], g.kits[p].metals[3]]).toEqual([4, 0, 0]);
+    expect(() => g.act(id, { t: "bela", item: 0 })).toThrow();
+    expect(() => g.act(id, { t: "bela", item: BATU })).toThrow();
+  });
+  it("misi: dua yang pertama dapat poin, dan cuma sekali", () => {
+    const g = ready(), [a, b] = [g.cur, 1 - g.cur], was = g.open(a);
+    expect(g.quests.length).toBe(MISSION_COUNT);
+    g.quests = [{ id: "harta", by: [] }]; g.players[a].loot = MISSIONS.harta.goal;
+    g.claim([]); g.claim([]);
+    expect([g.kits[a].deeds, g.open(a) - was]).toEqual([MISSION_POINTS[0], MISSION_POINTS[0]]);
+    g.players[b].loot = 5; g.claim([]); expect([g.kits[b].deeds, g.quests[0].by]).toEqual([MISSION_POINTS[1], [a, b]]);
+  });
+  it("ronde dari sebelum ada armada dan misi selesai tanpa keduanya", () => {
+    const rng = seeded(12), g = new Jagat(who(4), 60, 0, rng) as any;
+    for (let k = 0; k < 200; k++) g.bot(g.actors[0]);
+    for (const x of ["fleet", "fleetAt", "quests"]) delete g[x]; for (const k of g.kits) for (const x of ["kinds", "ports", "dug", "deeds", "valor"]) delete k[x];
+    const back = decode<any>(encode({ game: g, recap: null }, rng), rng).game;
+    for (let k = 0; !back.winner && k < 60_000; k++) { back.bot(back.actors[0]); expect(back.fleet).toBeNull(); }
+    expect([back.winner !== null, back.quests.length, back.kits.some((k: any) => k.deeds || k.valor)]).toEqual([true, 0, false]);
+    expect(decode<any>(encode({ game: back, recap: null }, rng), rng).game.fleetAt).toBe(Infinity);
   }, 120_000);
 });

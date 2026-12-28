@@ -19,6 +19,7 @@ import type { Bekal } from "./bohong-cards.js";
 import type { CardId, Extra, Goods, Hap, QuestId, RempahMap, Season } from "./rempah-map.js";
 import type { Ocean } from "./rempah-laut.js";
 import type { Beast, Job } from "./jagat-data.js";
+import type { Mission } from "./jagat-armada.js";
 import type { Alam, Langit, News, Swap } from "./jagat-alam.js";
 import type { City } from "./jagat-dagang.js";
 import type { Land } from "./rempah-darat.js";
@@ -723,6 +724,10 @@ export interface JagatView {
   rents: { p: string; c: number; left: number }[]; rentable: number[];
   /** Barang tambahan untuk kartu kabar putaran ini */
   cardAdd: number;
+  /** Armada yang mendekat: sisa putaran, kekuatannya, bagian dan pertahanan tiap pemain (urutan kursi), dan petaknya sekarang (-1 = belum terlihat) */
+  fleet: { left: number; need: number; share: number[]; guard: number[]; at: number } | null;
+  /** Misi penjelajah: yang sudah menyelesaikan berurutan, dan kemajuan tiap pemain (urutan kursi) */
+  quests: { id: Mission; by: string[]; at: number[] }[];
   /** Kapal semua pemain, petaknya, dan sisa giliran istirahatnya */
   ships: { p: string; c: number; rest: number }[];
   /** Petak yang bisa dilayari kapalku sekarang, petak tempat kapal baru bisa dilepas, dan kolam di bawah kapalku yang bisa dijala */

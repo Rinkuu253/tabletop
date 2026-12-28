@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { GameEvent, RempahView, RoomView } from "../../server/src/protocol";
 import { GUARD_MIN, LONG_MIN, PALACE_POINTS } from "../../server/src/rempah-map";
 import { JAGAT_KERATON, ORDERS_COINS, ORDERS_POINTS, SMITHY } from "../../server/src/jagat-data";
+import { HERO_POINTS, MISSION_POINTS, MISSIONS } from "../../server/src/jagat-armada";
 import { chartOf } from "../../server/src/jagat-peta";
 import { nameIn } from "./parts";
 import { Town } from "./rempahart";
@@ -25,6 +26,9 @@ const ART = {
   bengkel: (seat: number) => <><Land /><At x={58} y={80} s={96}><Town x={0} y={0} seat={seat} job="bengkel" famed /></At><path d="M104 92h38c0 9-7 12-14 12v8h8v7h-28v-7h8v-8c-6 0-12-4-12-12z" fill="#6b7280" {...INK} /><path d="M112 82l20-16M128 58l12 13" {...INK} strokeWidth="6" /><path d="M96 80l-5-5M100 74l-2-7" stroke="#f2b92e" strokeWidth="3.400" strokeLinecap="round" /></>,
   pulau: () => <><Sea /><path d="M22 106c18-34 96-36 118 0-26 12-92 12-118 0z" fill="#f1dfb0" {...INK} /><path d="M62 88c0-18 0-32 7-46" fill="none" {...INK} strokeWidth="7" /><path d="M62 88c0-18 0-32 7-46" fill="none" stroke="#a4682f" strokeWidth="3" /><path d="M69 42c-12-14-30-10-34 2 14-5 24-3 34-2zM69 42c8-16 28-16 34-3-12-1-22 0-34 3zM69 42c-14 3-21 12-19 26 8-8 15-15 19-26zM69 42c12 5 17 14 15 27-8-7-13-15-15-27z" fill="#3f9a55" {...INK} /><path d="M108 90V48" {...INK} strokeWidth="4" /><path d="M108 49h28l-8 8 8 8h-28z" style={PC} {...INK} /></>,
   pesanan: () => <><Sea /><path d="M0 100h160v30H0z" fill="#b98d52" {...INK} /><path d="M0 114h160M40 100v14M100 100v14M70 114v16M130 114v16" stroke="#7a4522" strokeWidth="2.400" /><path d="M28 62h42v38H28zM72 74h30v26H72z" fill="#d9a35c" {...INK} /><path d="M28 62l42 38M70 62l-42 38M72 87h30" {...INK} /><path d="M106 24h40v52c0 5-3 8-8 8h-32z" fill="#fff3d0" {...INK} /><path d="M114 38h22M114 48h22" {...INK} /><circle cx="126" cy="66" r="10" style={Seat} {...INK} /><path d="M121 66l4 4 7-8" fill="none" stroke="#fff" strokeWidth="3.400" strokeLinecap="round" strokeLinejoin="round" /></>,
+  misi: () => <><Land /><path d="M34 22h84c8 0 8 14 0 14v68c0 12-14 12-14 0H34z" fill="#f3dfb0" {...INK} /><path d="M34 22c-10 0-10 14 0 14" fill="#e3c88e" {...INK} /><path d="M48 50h44M48 62h44M48 74h28" {...INK} strokeWidth="3" /><circle cx="110" cy="88" r="22" style={PC} {...INK} /><Star x={110} y={88} r={13} /></>,
+  pembela: (seat: number) => <><Sea /><path d="M0 104h160v26H0z" fill="#f1dfb0" {...INK} /><At x={46} y={82} s={74}><Town x={0} y={0} seat={seat} job="benteng" /></At><path d="M112 30c10 6 20 8 28 8 0 30-8 48-28 58-20-10-28-28-28-58 8 0 18-2 28-8z" style={PC} {...INK} strokeWidth="3.400" /><Star x={112} y={64} r={15} /></>,
+  runtuh: (seat: number) => <><Sea /><path d="M0 100h160v30H0z" fill="#b9a37e" {...INK} /><At x={80} y={78} s={78}><Town x={0} y={0} seat={seat} /></At><path d="M36 100l10-16 8 10 8-18 6 24zM102 100l8-14 8 8 10-16 8 22z" fill="#6b6778" {...INK} /><path d="M120 52c10-6 4-16 12-22M34 56c-8-8 0-16-6-24" fill="none" stroke="#5b5563" strokeWidth="6" strokeLinecap="round" /></>,
   peta: () => <><path d="M0 0h160v130H0z" fill="#8a5a2b" /><path d="M16 26l42-12 44 12 42-12v90l-42 12-44-12-42 12z" fill="#f3dfb0" {...INK} /><path d="M58 14v90M102 26v90" stroke="#c9a77a" strokeWidth="2.400" /><path d="M28 84c14-26 28-10 40-28s26-10 44-26" fill="none" stroke="#b3261e" strokeWidth="4" strokeDasharray="8 7" strokeLinecap="round" /><path d="M112 24l14 14M126 24l-14 14" stroke="#b3261e" strokeWidth="5" strokeLinecap="round" /><circle cx="118" cy="82" r="15" fill="#fffaf0" {...INK} /><path d="M118 71l5 11-5 11-5-11z" fill="#d9412f" {...INK} strokeWidth="1.600" /></>,
 };
 export interface Gelar { art: keyof typeof ART; title: string; who: string; seat: number; about: string; points: number }
@@ -48,6 +52,12 @@ export function gelarOf(view: RoomView, game: RempahView, e: GameEvent, old: Hol
   if (new RegExp(`bengkelnya ke level ${SMITHY.length}`).test(text)) return card("bengkel", "Bengkel Ternama", 1, `Bengkelnya sampai level ${SMITHY.length}, sekarang bernilai ${SMITHY.length} poin dan membuat 2 barang tiap giliran.`);
   const order = / memenuhi pesanan (?!raja)(.+?),/.exec(text);
   if (order) return card("pesanan", "Pesanan terpenuhi", ORDERS_POINTS, `Karavan mengantar pesanan kota ${order[1]}. Tambah ${ORDERS_COINS} koin juga.`);
+  const quest = / menyelesaikan misi (.+), (\d) poin/.exec(text);
+  if (quest) return card("misi", quest[1], Number(quest[2]), `${Number(quest[2]) === MISSION_POINTS[0] ? "Yang pertama" : "Yang kedua"} menyelesaikan misi ini. ${Object.values(MISSIONS).find((m) => m.name === quest[1])?.about ?? ""}`);
+  // Kalau seri, kartunya cuma untuk yang dapat, supaya tidak menumpuk
+  const guard = / jadi Pembela Pantai, (\d) poin/.exec(text);
+  if (guard && (mine || Number(guard[1]) === HERO_POINTS)) return card("pembela", "Pembela Pantai", Number(guard[1]), Number(guard[1]) === HERO_POINTS ? "Setorannya paling banyak melebihi bagiannya waktu armada datang." : "Seri dengan yang lain, jadi masing-masing dapat 1 poin.");
+  if (/^Satu bandar \{p\} dihancurkan armada/.test(text)) return card("runtuh", "Bandar dihancurkan", -1, "Pertahanan bersama kurang, dan setorannya paling jauh dari bagiannya. Bandarnya kembali jadi kampung.");
   // Memetakan kabut sering terjadi, jadi cuma diumumkan ke yang dapat
   const map = /sudah memetakan (\d+) petak/.exec(text);
   if (map && mine) return card("peta", "Penjelajah", 1, `Sudah ${map[1]} petak kabut kamu buka. Tiap ${chartOf(game.map.size)} petak dapat 1 poin.`);

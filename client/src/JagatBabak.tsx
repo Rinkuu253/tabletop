@@ -9,6 +9,7 @@ import { act, leave, send } from "./net";
 import { nameIn } from "./parts";
 import { CityTile } from "./JagatDagang";
 import { Kata } from "./JagatKata";
+import { FleetArt } from "./JagatArmada";
 import { Cracks, RainArt, StormArt } from "./JagatAlam";
 import { Tile } from "./rempahart";
 
@@ -21,11 +22,12 @@ const PICS: Record<NewsKind, ReactNode> = {
   alam: <Tilt><Tile x={0} y={0} good={0} num={5} bare /><Cracks x={0} y={0} /></Tilt>,
   berkah: <Tilt><RainArt /></Tilt>,
   badai: <Tilt><StormArt /></Tilt>,
+  armada: <svg viewBox="-1.05 -1.1 2.1 2" aria-hidden="true"><FleetArt /></svg>,
   pulau: <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 9l13-5 14 5 13-5v35l-13 5-14-5-13 5z" fill="#e9cf94" stroke="#7a4522" strokeWidth="2" strokeLinejoin="round" /><path d="M17 4v35M31 9v35" stroke="#b98d52" strokeWidth="1.500" /><path d="M10 30c4-9 9-4 13-9s8-3 13-9" fill="none" stroke="#a5231a" strokeWidth="2" strokeDasharray="3 3" /><path d="M33 8l6 7M39 8l-6 7" stroke="#a5231a" strokeWidth="2.600" strokeLinecap="round" /></svg>,
 };
-const TAGS: Record<NewsKind, string> = { inflasi: "Harga bangunan", babak: "Babak baru", tambang: "Tambang", bazaar: "Kota dagang", alam: "Alam", berkah: "Berkah", badai: "Badai", pulau: "Pulau baru" };
+const TAGS: Record<NewsKind, string> = { inflasi: "Harga bangunan", babak: "Babak baru", tambang: "Tambang", bazaar: "Kota dagang", alam: "Alam", berkah: "Berkah", badai: "Badai", pulau: "Pulau baru", armada: "Armada" };
 
-const HEADS: Partial<Record<NewsKind, string>> = { bazaar: "Surat dari pelabuhan", alam: "Maklumat", inflasi: "Papan harga", berkah: "Berkah dari langit", badai: "Peringatan", pulau: "Peta harta" };
+const HEADS: Partial<Record<NewsKind, string>> = { bazaar: "Surat dari pelabuhan", alam: "Maklumat", inflasi: "Papan harga", berkah: "Berkah dari langit", badai: "Peringatan", pulau: "Peta harta", armada: "Lonceng pantai berbunyi" };
 
 /** Tiap jenis kabar punya bentuknya sendiri: papan harga, surat pelabuhan, lempeng batu, maklumat, dan prasasti dewa untuk cuaca. Cuma memudar masuk, tidak bergerak */
 const NewsCard = ({ x }: { x: News }) => <div className={`jg-kabar ${x.kind}`} role="status">

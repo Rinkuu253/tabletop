@@ -5,6 +5,7 @@ import { affords, autoLevy, inflationAt, evenOut, INFLATION, nextInflation, BRAC
 import { BACK, GUARD_COINS, CHEAP_MAX, drift, emptyCargo, fills, HAUL, hop, KINDS, loadAt, makeCities, roundsFor, sell, stepOf, type Caravan, type Cargo, type City } from "./jagat-dagang.js";
 import { ACTS, actAt, NEWS_KEPT, type News, type NewsKind, ALAM_GAP, ALAM_LAST, effect, PANCAROBA_ODDS, QUAKE_PAIRS, QUAKE_REACH, quakeSwaps, seasonSwaps, BLESS, BLIGHT, SKY_FIRST, SKY_GAP, SKY_LAST, STORM_ACT, STORM_ODDS, TITLES, WRECKS, type Alam, type Langit, type Shift, type Sky } from "./jagat-alam.js";
 import { chartOf, fogBlobs, FOUNDER, ISLE_NAMES } from "./jagat-peta.js";
+import { drawMissions, FLEET, FLEET_ACT, FLEET_GAP, FLEET_LEAD, fleetPath, HERO_POINTS, HERO_TIE, MISSION_POINTS, MISSIONS, RANSACK, SHARE_COINS, shareOf, worthOf, type Fleet, type Mission } from "./jagat-armada.js";
 import { alive, chartSea, fishAt, floats, moveTo, NET_REST, SAIL, SHIP, stockPonds, WRECK_REST } from "./jagat-kapal.js";
 import { GUNUNG, GURUN, ICE_MINES, KUTUB, OASE, RIMBA, TERRAIN_NAMES } from "./jagat-lingkungan.js";
 import type { BotLevel } from "./bots.js";
@@ -17,7 +18,7 @@ interface Hero { at: number; hp: number; xp: number; weapon: number; armor: numb
 interface Monster { id: number; kind: Beast; at: number; hp: number; max: number; /** Arah hantamannya putaran ini, 0-5 */ dir: number }
 interface Mine { c: number; metal: number; left: number; level: number; /** Pemain yang sudah buka galian, dan yang sudah bayar tingkat sekarang */ digs: number[]; paid: number[]; /** Putaran waktu habis, -1 = masih buka */ closed: number; warned: boolean }
 interface Rent { p: number; c: number; /** Sisa giliran pemiliknya sebelum pergi */ left: number }
-interface Kit { /** Petak kapalnya, sisa giliran istirahatnya, dan berapa kali menjala */ ship: { c: number; rest: number } | null; nets: number; /** Sapi yang sudah jinak */ cows: number; /** Petak kabut yang disingkap, dan pulau yang ditemukan pertama kali */ charted: number; found: number; metals: Metals; wares: number[]; orders: number; hunted: number; /** Poin dari monster besar, dan dari aturan yang sudah dihapus atau dimatikan di tengah ronde */ trophy: number; /** Karavan yang sampai, dan koin hasilnya */ trips: number; earned: number; /** Punya brankas */ vault: boolean; hero: Hero | null }
+interface Kit { /** Petak kapalnya, sisa giliran istirahatnya, dan berapa kali menjala */ ship: { c: number; rest: number } | null; nets: number; /** Jenis ikan yang pernah dijala kapalnya, kota yang pernah dicapai karavannya, dan logam yang pernah digali */ kinds: number[]; ports: number[]; dug: number[]; /** Poin dari misi, dan dari membela pantai */ deeds: number; valor: number; /** Sapi yang sudah jinak */ cows: number; /** Petak kabut yang disingkap, dan pulau yang ditemukan pertama kali */ charted: number; found: number; metals: Metals; wares: number[]; orders: number; hunted: number; /** Poin dari monster besar, dan dari aturan yang sudah dihapus atau dimatikan di tengah ronde */ trophy: number; /** Karavan yang sampai, dan koin hasilnya */ trips: number; earned: number; /** Punya brankas */ vault: boolean; hero: Hero | null }
 
 const extraOf = (size: JagatSize): Extra => [...(vast(size) ? (["kabut"] as Extra) : []), ...(hasSea(size) ? (["ikan", "hanyut", "arus", ...(MONSTERS ? ["gurita"] : [])] as Extra) : []), "keraton"];
 type Player = Rempah["players"][number];
@@ -108,6 +109,11 @@ export class Jagat extends Rempah {
   protected strays: number[] = [];
   /** Kartu yang sudah dibeli giliran ini */
   private bought = 0;
+  /** Misi penjelajah ronde ini, dan yang sudah menyelesaikannya berurutan */
+  protected quests: { id: Mission; by: number[] }[] = [];
+  /** Armada yang sedang mendekat, dan putaran paling awal armada berikutnya terlihat (0 = begitu babaknya tiba) */
+  protected fleet: Fleet | null = null;
+  protected fleetAt = 0;
   /** Kapalnya sudah berlayar giliran ini */
   private sailed = false;
 
@@ -120,13 +126,14 @@ export class Jagat extends Rempah {
 
   constructor(ids: string[], goal: number, first: number, rng: Rng, size: JagatSize = JAGAT_SIZES[0]) {
     super(ids, goal, first, rng, size, extraOf(size), mineMap(rng, size));
-    this.kits = ids.map(() => ({ metals: METALS.map(() => 0), wares: WARES.map(() => 0), orders: 0, hunted: 0, trophy: 0, trips: 0, earned: 0, vault: false, hero: null, charted: 0, found: 0, cows: 0, ship: null, nets: 0 }));
+    this.kits = ids.map(() => ({ metals: METALS.map(() => 0), wares: WARES.map(() => 0), orders: 0, hunted: 0, trophy: 0, trips: 0, earned: 0, vault: false, hero: null, charted: 0, found: 0, cows: 0, ship: null, nets: 0, kinds: [], ports: [], dug: [], deeds: 0, valor: 0 }));
     this.mines = this.survey();
     this.lairs = this.dens();
     this.cities = this.found();
     if (this.on("kabut")) this.fog = fogBlobs(rng, this.map, ids.length, this.cities.map((x) => x.c));
     for (let k = 0; k < HERDS; k++) this.graze();
     if (this.ocean) stockPonds(rng, this.map, this.ocean);
+    this.quests = this.map.terrain?.length ? drawMissions(rng).map((id) => ({ id, by: [] })) : [];
   }
   /** Ronde lama dilengkapi. Dari sebelum ada kota dagang: kotanya didirikan di petak kosong, dan barang jualan lama jadi koin */
   mend() {
@@ -134,7 +141,7 @@ export class Jagat extends Rempah {
     // Peta segara dari sebelum ada lingkungan tetap dimainkan tanpa lingkungan
     if (this.map.size === "segara") { this.map.terrain ??= []; this.map.river ??= []; }
     if (this.shift === undefined) { this.shift = null; this.shiftAt = 0; this.lastAlam = "gempa"; this.hurtBy = []; }
-    for (const k of this.kits as (Kit & { noble?: number })[]) { k.vault ??= false; k.charted ??= 0; k.found ??= 0; k.cows ??= 0; k.ship ??= null; k.nets ??= 0; if (k.noble !== undefined) { k.trophy += k.noble; delete k.noble; } }
+    for (const k of this.kits as (Kit & { noble?: number })[]) { k.vault ??= false; k.charted ??= 0; k.found ??= 0; k.cows ??= 0; k.ship ??= null; k.nets ??= 0; k.kinds ??= []; k.ports ??= []; k.dug ??= []; k.deeds ??= 0; k.valor ??= 0; if (k.noble !== undefined) { k.trophy += k.noble; delete k.noble; } }
     // Ronde dari sebelum ada cuaca: badai keliling yang lama diganti
     if (this.sky === undefined) { this.sky = null; this.skyAt = this.round + SKY_FIRST; this.lastSky = "badai"; this.omens = []; (this as { extra: Extra }).extra = this.extra.filter((x) => x !== "topan"); if (this.ocean) this.ocean.storm = -1; }
     // Cuaca yang sudah berjalan sebelum petaknya ditunjukkan
@@ -145,6 +152,8 @@ export class Jagat extends Rempah {
     if (!this.herds) { this.herds = []; for (let k = 0; k < HERDS; k++) this.graze(); }
     if (!this.wild) this.tame();
     this.sailed ??= false;
+    // Ronde yang mulai sebelum ada armada dan misi diselesaikan tanpa keduanya
+    this.quests ??= []; if (this.fleet === undefined) { this.fleet = null; this.fleetAt = Infinity; }
     if (this.ocean?.fish.some((f) => f.left === undefined)) stockPonds(this.rng, this.map, this.ocean);
     if (typeof this.busy !== "number") this.busy = 0;
     this.merge();
@@ -438,7 +447,7 @@ export class Jagat extends Rempah {
   private fame(p: number) { let n = 0; for (const t of this.towns.values()) if (t.p === p && t.level) n += t.level - 1; return n; }
   open(p: number) {
     const k = this.kits?.[p];
-    return super.open(p) + (k ? k.orders * ORDERS_POINTS + this.fame(p) + k.trophy + Math.floor(k.charted / chartOf(this.map.size)) + k.found * FOUNDER + (k.hero ? fameOf(k.hero.xp) : 0) : 0);
+    return super.open(p) + (k ? k.orders * ORDERS_POINTS + k.deeds + k.valor + this.fame(p) + k.trophy + Math.floor(k.charted / chartOf(this.map.size)) + k.found * FOUNDER + (k.hero ? fameOf(k.hero.xp) : 0) : 0);
   }
 
   // ---------- jagoan ----------
@@ -764,6 +773,7 @@ export class Jagat extends Rempah {
       const n = Math.min(BACK, Math.floor(coins / city.cheap));
       if (n) { coins -= n * city.cheap; me.goods[city.stuff] += n; city.cheap = Math.min(CHEAP_MAX, city.cheap + 1); text = ` dan ${n} ${goodName(city.stuff).toLowerCase()}`; }
     }
+    if (!k.ports.includes(x.city)) k.ports.push(x.city);
     k.trips++; k.earned += coins; me.swaps++;
     me.coins = Math.min(this.purse, me.coins + coins);
     this.lagMs += 700;
@@ -909,6 +919,75 @@ export class Jagat extends Rempah {
     return goal >= 0 ? { t: "layar", tile: goal } : null;
   }
 
+  // ---------- armada dan misi ----------
+
+  /** Sejauh mana p di tiap misi */
+  private feat(p: number, id: Mission): number {
+    const k = this.kits[p], me = this.players[p];
+    if (id === "peta") return k.charted;
+    if (id === "harta") return me.loot ?? 0;
+    if (id === "ikan") return k.kinds.length;
+    if (id === "kota") return k.ports.length;
+    if (id === "logam") return k.dug.length;
+    if (id === "pulau") return me.isles.size;
+    return new Set([...this.towns].flatMap(([v, t]) => (t.p === p ? this.grid.verts[v].cells.map((c) => this.map.terrain?.[c] ?? 0) : [])).filter(Boolean)).size;
+  }
+  /** Misi yang baru selesai langsung dibayar. Kalau bersamaan, mulai dari yang sedang jalan */
+  private claim(ev: GameEvent[]) {
+    if (this.setup) return;
+    for (const q of this.quests) for (let i = 0; i < this.players.length && q.by.length < MISSION_POINTS.length; i++) {
+      const p = (this.cur + i) % this.players.length;
+      if (q.by.includes(p) || this.feat(p, q.id) < MISSIONS[q.id].goal) continue;
+      const n = MISSION_POINTS[q.by.push(p) - 1];
+      this.kits[p].deeds += n;
+      ev.push(say(`{p} menyelesaikan misi ${MISSIONS[q.id].name}, ${n} poin`, this.players[p].id));
+    }
+  }
+  /** Pertahanan p: yang disetor ditambah bentengnya */
+  private guardOf(p: number) { return (this.fleet?.given[p] ?? 0) + this.jobs(p, "benteng").length; }
+  /** Awal putaran: armada terlihat, mendekat, atau tiba */
+  private invade(ev: GameEvent[]) {
+    const f = this.fleet, all = this.players.map((_, p) => p);
+    if (f) { if (this.round >= f.at) this.repel(f, ev); return; }
+    if (this.stage < FLEET_ACT || this.round < this.fleetAt || !this.ocean) return;
+    const share = all.map((p) => { const top = [...this.towns.values()].filter((t) => t.p === p && t.top).length; return shareOf(this.count(p, true) - top, top); });
+    this.fleet = { at: this.round + FLEET_LEAD, share, given: all.map(() => 0), path: fleetPath(this.rng, this.map, (c) => !this.dim(c), (c) => all.some((p) => this.lives(p, c)), FLEET_LEAD + 1) };
+    this.tell("armada", `${FLEET} terlihat`, `Tiba ${FLEET_LEAD} putaran lagi dengan kekuatan ${total(wrap(share))}. Semua bersama-sama menyetor batu atau logam untuk pertahanan. Kalau kurang, yang paling kurang dari bagiannya kehilangan satu bandar.`);
+    ev.push(say(`${FLEET} terlihat di laut! Tiba ${FLEET_LEAD} putaran lagi, kekuatannya ${total(wrap(share))}`));
+  }
+  private repel(f: Fleet, ev: GameEvent[]) {
+    const all = this.players.map((_, p) => p), guard = all.map((p) => this.guardOf(p)), over = all.map((p) => guard[p] - f.share[p]), sum = guard.reduce((a, n) => a + n, 0), need = total(wrap(f.share));
+    this.fleet = null; this.fleetAt = this.round + FLEET_GAP;
+    if (sum >= need) {
+      const best = Math.max(...over), top = all.filter((p) => over[p] === best), n = top.length > 1 ? HERO_TIE : HERO_POINTS;
+      ev.push(say(`${FLEET} dipukul mundur, pertahanan ${sum} lawan ${need}`));
+      for (const p of all) if (over[p] >= 0) this.players[p].coins = Math.min(this.purse, this.players[p].coins + SHARE_COINS);
+      for (const p of top) { this.kits[p].valor += n; ev.push(say(`{p} jadi Pembela Pantai, ${n} poin`, this.players[p].id)); }
+      this.tell("armada", `${FLEET} dipukul mundur`, `Pertahanan ${sum} lawan ${need}. Semua yang memenuhi bagiannya dapat ${SHARE_COINS} koin.`);
+      return;
+    }
+    // Yang paling kurang dari bagiannya; kalau seri, yang poinnya paling tinggi
+    const worst = Math.min(...over), p = all.filter((q) => over[q] === worst).sort((a, b) => this.open(b) - this.open(a))[0], me = this.players[p];
+    const weak = [...this.towns].filter(([, t]) => t.p === p && t.big && !t.top).sort(([a], [b]) => this.yieldAt(a) - this.yieldAt(b))[0];
+    ev.push(say(`${FLEET} menembus pantai, pertahanan ${sum} lawan ${need}`));
+    if (weak) { weak[1].big = false; ev.push(say("Satu bandar {p} dihancurkan armada dan kembali jadi kampung", me.id)); }
+    else {
+      let n = 0;
+      for (; n < RANSACK && total(me.goods); n++) me.goods[me.goods.indexOf(Math.max(...me.goods))]--;
+      ev.push(say(`Armada menjarah ${n} barang {p}`, me.id));
+    }
+    this.tell("armada", `${FLEET} menembus pantai`, `Pertahanan cuma ${sum}, padahal butuh ${need}. Yang paling kurang dari bagiannya menanggung akibatnya.`);
+    this.lagMs += 900;
+  }
+  /** Setoran bot: sampai bagiannya terpenuhi. Mendekati hari tiba, barang bangunan pun dipakai */
+  private rally(p: number): object | null {
+    const f = this.fleet, me = this.players[p], k = this.kits[p];
+    if (!f || this.guardOf(p) >= f.share[p] || this.players.reduce((a, _, q) => a + this.guardOf(q), 0) >= total(wrap(f.share))) return null;
+    const late = f.at - this.round <= 2, have = (i: number) => (i < ORE ? me.goods[i] - (late ? 0 : 2) : k.metals[i - ORE] - (late ? 0 : 1));
+    const item = [ORE + 1, BATU, ORE, ORE + 2, ORE + 3].find((i) => have(i) > 0);
+    return item === undefined ? null : { t: "bela", item };
+  }
+
   // ---------- kartu ----------
 
   private get cardAdd() { return cardLevy(this.dearer); }
@@ -1029,6 +1108,7 @@ export class Jagat extends Rempah {
     this.nextAct(ev);
     this.stir(ev);
     this.heavens(ev);
+    this.invade(ev);
     if (this.round === 1 && this.wild) this.kits.forEach((k, p) => { k.hero = { at: this.home(p).at(-1)!, hp: HERO_HP, xp: 0, weapon: 0, armor: 0, potion: 0, out: false }; });
     while (this.asks.length < ORDERS_OPEN) this.asks.push(this.newAsk());
     // Pesanan yang lama tidak dipenuhi diganti, satu tiap bazaar
@@ -1150,6 +1230,7 @@ export class Jagat extends Rempah {
     let ev: GameEvent[];
     try { ev = this.command(id, m); } finally { this.levy = null; }
     this.settleMines(ev);
+    this.claim(ev);
     return ev;
   }
   private command(id: string, m: any): GameEvent[] {
@@ -1162,7 +1243,7 @@ export class Jagat extends Rempah {
       this.bought++;
       return ev;
     }
-    if (!["kapal", "layar", "jala", "jinak", "masak", "sewa", "job", "walk", "strike", "drink", "forge", "craft", "kirim", "cash", "brace", "brankas", "dig", "deepen", "recruit"].includes(t)) return super.play(id, m);
+    if (!["bela", "kapal", "layar", "jala", "jinak", "masak", "sewa", "job", "walk", "strike", "drink", "forge", "craft", "kirim", "cash", "brace", "brankas", "dig", "deepen", "recruit"].includes(t)) return super.play(id, m);
     const p = this.at(id), me = this.players[p], k = this.kits[p], ev: GameEvent[] = [];
     need(me, "Kamu tidak ikut ronde ini");
     need(!this.winner, "Permainan sudah selesai");
@@ -1187,6 +1268,16 @@ export class Jagat extends Rempah {
         k.cows++;
         this.herds = this.herds.filter((c) => c !== m.tile); this.strays.push(this.round + HERD_WAIT);
         ev.push(say(`{p} menjinakkan sapi, muatan karavannya jadi ${this.load(p)}`, id));
+        break;
+      }
+      case "bela": {
+        need(this.fleet, "Tidak ada armada yang datang");
+        const n = worthOf(m.item), metal = m.item - ORE;
+        need(n, "Pertahanan cuma dari batu atau logam");
+        need(metal >= 0 ? k.metals[metal] > 0 : me.goods[m.item] > 0, `Kamu tidak punya ${goodName(m.item).toLowerCase()}`);
+        if (metal >= 0) this.mine(p, metal, -1); else me.goods[m.item]--;
+        this.fleet.given[p] += n;
+        ev.push(say(`{p} menyetor 1 ${goodName(m.item).toLowerCase()} untuk pertahanan`, id));
         break;
       }
       case "kapal": {
@@ -1220,7 +1311,7 @@ export class Jagat extends Rempah {
         const got = [{ p: id, tile: f.c, n: fishAt(f).fish, ...(fishAt(f).coins ? { coins: fishAt(f).coins } : {}) }];
         me.fish = Math.min(FISH_MAX, (me.fish ?? 0) + got[0].n);
         // Giliran ini ikut dihitung waktu gilirannya selesai
-        k.ship.rest = NET_REST + 1; k.nets++;
+        k.ship.rest = NET_REST + 1; k.nets++; if (!k.kinds.includes(f.kind ?? 0)) k.kinds.push(f.kind ?? 0);
         ev.push({ t: "ikan", got }, say(`Kapal {p} menjala ${got[0].n} ikan`, id));
         this.fished(got, ev);
         this.lagMs += 900;
@@ -1249,7 +1340,7 @@ export class Jagat extends Rempah {
         need(this.digSpots(p).includes(m.tile), "Galian cuma di tambang sebelah kampungmu");
         this.charge(p, DIG, NONE, "Galian");
         const mine = this.mineAt(m.tile)!;
-        mine.digs.push(p);
+        mine.digs.push(p); if (!k.dug.includes(mine.metal)) k.dug.push(mine.metal);
         ev.push(say(`{p} membuka galian ${this.label(mine)}`, id));
         break;
       }
@@ -1425,6 +1516,8 @@ export class Jagat extends Rempah {
     }
     const crew = this.helm(p);
     if (crew) return crew;
+    const aid = this.rally(p);
+    if (aid) return aid;
     const herd = this.tameable(p)[0];
     if (herd !== undefined && covers(me.goods, FODDER)) return { t: "jinak", tile: herd };
     if (me.fish) {
@@ -1570,6 +1663,8 @@ export class Jagat extends Rempah {
       metals: [...(this.kits[p]?.metals ?? METALS.map(() => 0))], wares: [...(this.kits[p]?.wares ?? WARES.map(() => 0))], asks: this.asks.map((a) => ({ ...a })),
       haze: this.haze(),
       herds: this.herds.filter((c) => !this.dim(c)), tame: main ? this.tameable(p) : [], load: me ? this.load(p) : 0,
+      fleet: this.fleet && { left: this.fleet.at - this.round, need: total(wrap(this.fleet.share)), share: [...this.fleet.share], guard: this.players.map((_, q) => this.guardOf(q)), at: this.fleet.path[FLEET_LEAD - (this.fleet.at - this.round)] ?? -1 },
+      quests: this.quests.map((q) => ({ id: q.id, by: q.by.map((x) => this.players[x].id), at: this.players.map((_, x) => this.feat(x, q.id)) })),
       ships: this.kits.flatMap((x, i) => (x.ship ? [{ p: this.players[i].id, c: x.ship.c, rest: x.ship.rest }] : [])), sail: main ? this.sails(p) : [], yards: main && !this.kits[p].ship ? this.yards(p) : [], net: main && !!this.catchable(p),
       rents: this.rents.map((x) => ({ p: this.players[x.p].id, c: x.c, left: x.left })), rentable: main ? this.rentSpots(p) : [], cardAdd: this.cardAdd,
       act: this.stage, waits: [...this.waits], news: this.news,
@@ -1615,6 +1710,8 @@ export class Jagat extends Rempah {
         ...(this.wild ? [{ label: "Monster ditumbangkan", v: at.map((p) => this.kits[p].hunted) }, { label: "Level jagoan", v: at.map((p) => levelOf(this.kits[p].hero?.xp ?? 0)) }] : []),
         ...(this.on("kabut") ? [{ label: "Petak dipetakan", v: at.map((p) => this.kits[p].charted) }, { label: "Pulau ditemukan", v: at.map((p) => this.kits[p].found) }] : []),
         { label: "Sapi", v: at.map((p) => this.kits[p].cows) },
+        ...(this.quests.length ? [{ label: "Poin misi penjelajah", v: at.map((p) => this.kits[p].deeds) }] : []),
+        { label: "Poin Pembela Pantai", v: at.map((p) => this.kits[p].valor) },
         { label: "Kapal menjala", v: at.map((p) => this.kits[p].nets) },
         { label: "Karavan sampai", v: at.map((p) => this.kits[p].trips) },
         { label: "Koin dari karavan", v: at.map((p) => this.kits[p].earned) },

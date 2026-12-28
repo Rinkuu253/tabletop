@@ -11,6 +11,7 @@ import { act, send } from "./net";
 import { nameIn } from "./parts";
 import { AlamPieces } from "./JagatAlam";
 import { dagangLine, DagangPieces } from "./JagatDagang";
+import { FleetPieces, missionsLeft } from "./JagatArmada";
 import { ShipButtons, Ships } from "./JagatKapal";
 import { GoodIcon, Koin, Pile, SapiArt, SapiIcon } from "./rempahart";
 import "./jagat.css";
@@ -51,6 +52,7 @@ export function JagatPieces({ game, seatOf, onCity, onSail }: { /** Kapalku dike
       </g>)}
       {j.herds.map((c) => <g key={`s${c}`} className="jg-herd" transform={`translate(${cells[c].x} ${cells[c].y - 0.02})`}><ellipse cy=".2" rx=".55" ry=".1" /><g transform="translate(-.5 -.28) scale(.021)"><SapiArt /></g><g transform="translate(.5 -.2) scale(-.019 .019)"><SapiArt /></g></g>)}
       <DagangPieces game={game} seatOf={seatOf} onCity={onCity} />
+      <FleetPieces game={game} />
       <Ships game={game} seatOf={seatOf} onSail={onSail} />
       {j.monsters.map((m) => <g key={m.id} className={`jg-beast${m.kind === "naga" ? " boss" : ""}`} style={{ transform: `translate(${cells[m.at].x}px, ${cells[m.at].y - 0.14}px)` }}>
         <g transform={m.kind === "naga" ? "scale(1.2)" : ""}><BeastArt kind={m.kind} /></g><Bar hp={m.hp} max={m.max} color="#ff5a4d" />
@@ -83,13 +85,13 @@ function AkunChoice() {
 }
 
 /** Satu baris tentang jagoanku; ditekan untuk melihat semuanya */
-export function JagatBar({ view, game, onOpen, onTrade, onNews }: { onNews: () => void; view: RoomView; game: RempahView; onOpen: () => void; onTrade: () => void }) {
+export function JagatBar({ view, game, onOpen, onTrade, onNews, onMissions }: { onMissions: () => void; onNews: () => void; view: RoomView; game: RempahView; onOpen: () => void; onTrade: () => void }) {
   const j = game.jagat!, h = j.heroes.find((x) => x.p === view.you);
   return (
     <div className="jg-bars"><button type="button" className="jg-bar" onClick={onOpen} aria-label={MONSTERS ? "Jagoan dan bengkel" : "Bengkel dan logam"}>
       {h ? <span><b>Lv {h.level}</b><i className="hp">{"♥".repeat(h.hp)}<u>{"♥".repeat(Math.max(0, h.max - h.hp))}</u></i></span> : <span>Bengkel</span>}
       <span className="more">{h?.out ? "Gugur" : ""} ›</span>
-    </button><button type="button" className="jg-bar" onClick={onTrade} aria-label={`Kota dagang. ${dagangLine(view, game)}`}><span>{dagangLine(view, game)}</span><span className="more">›</span></button><button type="button" className="jg-bar" onClick={onNews}><span>Kabar</span><span className="more">›</span></button></div>
+    </button><button type="button" className="jg-bar" onClick={onTrade} aria-label={`Kota dagang. ${dagangLine(view, game)}`}><span>{dagangLine(view, game)}</span><span className="more">›</span></button>{j.quests.length > 0 && <button type="button" className="jg-bar" onClick={onMissions} aria-label={`Misi penjelajah, ${missionsLeft(game)} masih terbuka`}><span>Misi {missionsLeft(game)}</span><span className="more">›</span></button>}<button type="button" className="jg-bar" onClick={onNews}><span>Kabar</span><span className="more">›</span></button></div>
   );
 }
 
