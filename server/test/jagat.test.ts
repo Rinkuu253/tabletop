@@ -3,7 +3,8 @@ import { GAMES } from "../src/games.js";
 import { Jagat, mineMap } from "../src/jagat.js";
 import { DEPTHS, inflationAt, FAMED_POINTS, ORDERS_COINS, JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
 import { emptyCargo, LOAD, PACE, sell } from "../src/jagat-dagang.js";
-import { ALAM_LAST, effect, lateAt, QUAKE_PAIRS } from "../src/jagat-alam.js";
+import { loadAt } from "../src/jagat-dagang.js";
+import { ACTS, ALAM_LAST, BLESS, BLIGHT, SKY_LAST, WRECKS, effect, lateAt, QUAKE_PAIRS } from "../src/jagat-alam.js";
 import { chance, ORE } from "../src/rempah-map.js";
 import { decode, encode, stale } from "../src/snapshot.js";
 import { seeded } from "./rng.js";
@@ -55,21 +56,26 @@ describe("jagat rempah", () => {
     expect([g.monsters.length, g.kits[p].hunted, h.xp]).toEqual([0, 1, 1]);
     expect(() => g.act(id, { t: "strike", id: 9 })).toThrow();
   });
-  it("jembatan berbesi jauh lebih tahan ombak", () => {
-    let plain = 0, iron = 0;
-    for (const braced of [false, true]) {
-      const g = ready();
-      const e = [...g.routes.keys()][0], c = g.grid.edges[e].cells[0];
-      g.map = { ...g.map, island: g.map.island.map((x: number, i: number) => (g.grid.edges[e].cells.includes(i) ? -1 : x)) };
-      g.ocean.storm = c;
-      for (let k = 0; k < 400; k++) {
-        g.routes.set(e, 0);
-        if (braced) g.iron.add(e);
-        g.surf([]);
-        if (!g.routes.has(e)) braced ? iron++ : plain++;
-      }
-    }
-    expect(plain).toBeGreaterThan(iron * 3);
+  it("badai: diumumkan dulu, jembatan tanpa besi hancur paling banyak 2 tiap pemain, yang berbesi selamat", () => {
+    const g = ready(), sea = g.grid.edges.flatMap((e: any, i: number) => (e.cells.every((c: number) => g.map.island[c] < 0) ? [i] : [])), c = g.grid.edges[sea[0]].cells[0];
+    const inside = sea.filter((e: number) => g.grid.edges[e].cells.includes(c)).slice(0, 5);
+    for (const e of inside) g.routes.set(e, 0);
+    g.iron.add(inside[0]);
+    g.sky = { kind: "badai", at: g.round + 1 }; g.ocean.storm = c;
+    expect(g.view(g.turn).jagat.langit).toEqual({ kind: "badai", on: false, left: 1 });
+    expect(g.view(g.turn).jagat.risk).toEqual(expect.arrayContaining(inside.slice(1)));
+    g.round++; g.dawn([]);
+    expect(g.routes.has(inside[0])).toBe(true);
+    expect(inside.filter((e: number) => g.routes.has(e)).length).toBe(inside.length - WRECKS);
+    expect([g.view(g.turn).jagat.risk, g.view(g.turn).jagat.langit.on]).toEqual([[], true]);
+    g.round += SKY_LAST; g.dawn([]);
+    expect([g.sky, g.ocean.storm]).toEqual([null, -1]);
+  });
+  it("cuaca: hujan menggandakan sekitar seperempat panen, badai menggagalkan sekitar sepertiga petak", () => {
+    const g = ready(), [v, t] = [...g.towns].find(([v]: any) => g.grid.verts[v].cells.some((c: number) => g.shaky(c)))!, tile = g.grid.verts[v].cells.find((c: number) => g.shaky(c));
+    const count = (kind: string | null) => { g.sky = kind && { kind, at: g.round }; g.phase = "roll"; let sum = 0; for (let k = 0; k < 600; k++) { const got: any[] = [], before = g.players[t.p].goods[g.map.good[tile]]; g.reap(tile, got, t.p); const n = got.reduce((a, x) => a + x.n, 0); expect(g.players[t.p].goods[g.map.good[tile]] - before).toBe(n); g.players[t.p].goods.fill(0); sum += n; } return sum / 600; };
+    const base = count(null);
+    expect(count("hujan") / base).toBeCloseTo(1 + BLESS, 0.8); expect(count("badai") / base).toBeCloseTo(1 - BLIGHT, 0.8);
   });
   it("jalur rempah biasa tidak punya tombol jagat", () => {
     const g = GAMES.rempah.create(who(2), "sedang-10", 0, seeded(1)) as any;
@@ -354,10 +360,32 @@ describe("jagat rempah", () => {
     expect(safe).toBeGreaterThan(420); expect(safe).toBeLessThan(580);
     expect(g.foiled(1 - p)).toBe("");
   });
+  it("babak: istirahat menunggu semua pemain di awal babak 2 dan 3, dan karavan muat 6 sejak babak 2", () => {
+    const g = new Jagat(who(4), 40, 0, seeded(5)) as any, acts: number[] = [];
+    for (let k = 0; !g.winner && k < 60_000; k++) {
+      if (g.phase !== "rest") { g.bot(g.actors[0]); continue; }
+      const v = g.view("p0"), lead = Math.max(...g.players.map((_: any, p: number) => g.open(p)));
+      acts.push(v.jagat.act);
+      expect(lead).toBeGreaterThanOrEqual(Math.ceil(40 * ACTS[v.jagat.act - 1].from));
+      expect(v.jagat.news.at(-1).kind === "babak" || v.jagat.news.some((x: any) => x.kind === "babak" && x.round === g.round)).toBe(true);
+      expect(g.actors).toEqual(["p0", "p1", "p2", "p3"]);
+      expect(() => g.act("p0", { t: "roll" })).toThrow("istirahat");
+      for (const id of [...g.actors]) { expect(g.phase).toBe("rest"); g.timeout(id); }
+      expect([g.phase, g.actors]).toEqual(["roll", [g.turn]]);
+      expect(() => g.act("p0", { t: "lanjut" })).toThrow();
+    }
+    expect(acts).toEqual([2, 3]);
+    expect([loadAt(1), loadAt(2), loadAt(3)]).toEqual([4, 6, 6]);
+  });
+  it("kabar: inflasi diumumkan satu putaran sebelumnya dan waktu mulai", () => {
+    const g = ready(); g.news = [];
+    const at = (round: number) => { g.round = round; g.dawn([]); return g.view(g.turn).jagat.news.filter((x: any) => x.kind === "inflasi" && x.round === round).map((x: any) => x.title); };
+    expect([at(4), at(5), at(6)]).toEqual([[], ["Putaran depan harga naik"], ["Harga naik jadi +1"]]);
+  });
   it("ronde dari sebelum ada gempa dan brankas tetap bisa dilanjutkan", () => {
     const rng = seeded(8), g = GAMES.jagat.create(who(4), JAGAT_MODES[0], 0, rng) as any;
     for (let k = 0; k < 120; k++) g.bot(g.actors[0]);
-    for (const key of ["shift", "shiftAt", "lastAlam", "hurtBy", "late"]) delete g[key];
+    for (const key of ["shift", "shiftAt", "lastAlam", "hurtBy", "late", "stage", "waits", "news", "told", "sky", "skyAt", "lastSky", "omens"]) delete g[key];
     for (const x of g.kits) delete x.vault;
     expect(stale(encode({ game: g, recap: null }, rng), "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
     const back = decode<any>(encode(g, rng), rng);

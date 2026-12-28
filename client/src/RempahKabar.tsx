@@ -1,4 +1,5 @@
 // Peristiwa dan misi rahasia Jalur Rempah: gambarnya, bilah di atas papan, lembar penjelasan, dan pengumumannya.
+import { newsCards } from "./JagatBabak";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { CARDS, GOODS, HAP_EVERY, hapWait, HAPS, seasonLen, SEASONS, ORDER_LAST, RARITY, RULES, isHap, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type RuleId, type ThemeId, type CardId, type HapId, type QuestId } from "../../server/src/rempah-map";
@@ -161,8 +162,9 @@ export function KabarSheet({ view, game, onClose }: { view: RoomView; game: Remp
 
 /** Pengumuman singkat di tengah papan: peristiwa baru, atau misi yang tuntas. Tidak menahan permainan */
 export function KabarSplash({ view, game, busy, close }: { view: RoomView; game: RempahView; busy: boolean; close: { p: string; left: number; seat: number }[] }) {
-  const [list, setList] = useState<{ key: string; pic: ReactNode; tag: string; title: string; about: string; seat?: number; rare?: string }[]>([]);
-  const all = [
+  const [list, setList] = useState<{ key: string; pic: ReactNode; tag: string; title: string; about: string; seat?: number; rare?: string; /** Bentuk sendiri, menggantikan pita biasa */ node?: ReactNode }[]>([]);
+  const all: typeof list = [
+    ...newsCards(game),
     ...(game.full && !game.winner ? [{ key: `penuh${game.full}`, pic: <Flag />, tag: "Peta sudah penuh", title: game.full > 1 ? `${game.full} putaran lagi selesai` : "Putaran terakhir!", about: "Tidak ada lagi yang bisa dibangun. Poin terbanyak yang menang." }] : []),
     ...(game.season && game.round ? [{ key: `musim${game.round + game.season.left}`, pic: <SeasonPic id={game.season.id} />, tag: "Musim berganti", title: `Musim ${SEASONS[game.season.id].name.toLowerCase()}`, about: seasonNews(game.season.id, game.map.size) }, ...(game.season.left === 1 ? [{ key: `akbar${game.round}`, pic: <SeasonPic id={game.season.id} />, tag: `Penutup musim ${SEASONS[game.season.id].name.toLowerCase()}`, title: "Panen Akbar!", about: `Semua petak ${SEASONS[game.season.id].double.map((g) => GOODS[g].toLowerCase()).join(" dan ")} panen tanpa dadu. Putaran depan musim ${SEASONS[game.season.next].name.toLowerCase()}.` }] : [])] : []),
     ...(game.next ? [{ key: `next${game.round}`, pic: <Pic hap={game.next.id} />, tag: `Putaran depan, ${RARITY[HAPS[game.next.id].rarity].name.toLowerCase()}`, title: hapName(game.next), about: hapAbout(game.next) }] : []),
@@ -203,8 +205,9 @@ export function KabarSplash({ view, game, busy, close }: { view: RoomView; game:
   useEffect(() => {
     if (!top) return;
     if (top.key.startsWith("near")) play("turn");
-    const t = setTimeout(() => setList((x) => x.slice(1)), 4000);
+    const t = setTimeout(() => setList((x) => x.slice(1)), top.node ? 5000 : 4000);
     return () => clearTimeout(t);
   }, [top]);
+  if (top?.node) return <div key={top.key} className="jg-kabar-at">{top.node}</div>;
   return top ? <div key={top.key} className={`rp-splash${top.rare ? ` card ${top.rare}` : ""}`} role="status" style={top.seat === undefined ? undefined : ({ "--pc": `var(--s${top.seat})` } as CSSProperties)}>{top.pic}<div><small>{top.tag}</small><b>{top.title}</b><p>{top.about}</p></div></div> : null;
 }

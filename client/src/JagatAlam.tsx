@@ -1,14 +1,17 @@
-// Gempa dan Pancaroba di Jagat Rempah: retakan dan angka asli di papan, tombol di pojok peta, dan penjelasannya.
+// Peristiwa alam di Jagat Rempah: cuaca, retakan dan angka asli di papan, tombol di pojok peta, dan penjelasannya.
 // Papannya sengaja tidak bergoyang.
-import { ALAM_LAST } from "../../server/src/jagat-alam";
+import { ALAM_LAST, BLESS, BLIGHT, SKY_LAST, TITLES, WRECKS } from "../../server/src/jagat-alam";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { chance, goodName, gridOf } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
 import { hex } from "./rempahart";
 
-const NAMES = { gempa: "Gempa", pancaroba: "Pancaroba" };
+const NAMES = TITLES;
 
 export const Cracks = ({ x, y }: { x: number; y: number }) => <g className="jg-crack" transform={`translate(${x} ${y})`}><path d="M-.7-.3L-.42-.18-.36.06-.12-.04.02-.3.2-.24.34-.46.6-.42M-.36.06L-.5.4-.3.62M.2-.24L.4-.02.72.04" /></g>;
+/** Bunga padi di bawah tetes air, dan trisula di atas ombak. Dalam kotak -1 sampai 1 */
+export const RainArt = () => <g strokeLinecap="round" strokeLinejoin="round"><circle r=".94" fill="#d8f3ea" stroke="#d9a520" strokeWidth=".09" /><path d="M0-.72C.3-.3.42-.12.42.1A.42.42 0 1 1-.42.1C-.42-.12-.3-.3 0-.72z" fill="#2f9fb8" stroke="#14566b" strokeWidth=".06" /><path d="M-.2.12A.22.22 0 0 0 0 .34" fill="none" stroke="#fff" strokeWidth=".08" /><path d="M-.72.42C-.5.78-.2.86 0 .74.2.86.5.78.72.42.42.44.14.52 0 .74-.14.52-.42.44-.72.42z" fill="#4f9d45" stroke="#25571f" strokeWidth=".06" /></g>;
+export const StormArt = () => <g strokeLinecap="round" strokeLinejoin="round"><circle r=".94" fill="#1b2a55" stroke="#d9a520" strokeWidth=".09" /><path d="M0 .66V-.62M-.36-.52V-.2A.36.3 0 0 0 .36-.2V-.52" fill="none" stroke="#ffd34d" strokeWidth=".13" /><path d="M-.12-.5L0-.74.12-.5M-.46-.4L-.36-.62-.26-.4M.26-.4L.36-.62.46-.4" fill="#ffd34d" stroke="#ffd34d" strokeWidth=".05" /><path d="M-.74.36C-.56.16-.4.16-.25.36-.08.56.08.56.25.36.4.16.56.16.74.36M-.56.62C-.42.48-.3.48-.18.62-.06.74.06.74.18.62.3.48.42.48.56.62" fill="none" stroke="#7fd0ea" strokeWidth=".1" /></g>;
 export const WindArt = () => <g className="jg-wind"><path d="M-.42-.18H.18A.14.14 0 1 0 .06-.36M-.42.02H.34A.15.15 0 1 1 .2.2M-.42.22H-.02A.12.12 0 1 1-.12.38" /></g>;
 
 /** Retakan di wilayah gempa, dan angka asli yang dicoret di petak yang angkanya sedang bertukar */
@@ -25,6 +28,24 @@ const when = (a: NonNullable<NonNullable<RempahView["jagat"]>["alam"]>) => (a.sw
 export function AlamPill({ game, onOpen }: { game: RempahView; onOpen: () => void }) {
   const a = game.jagat!.alam!;
   return <button type="button" className={`jg-alam${a.swaps.length ? " on" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={onOpen}><b>{NAMES[a.kind]}</b><small>{when(a)}</small></button>;
+}
+
+export function SkyPill({ game, onOpen }: { game: RempahView; onOpen: () => void }) {
+  const s = game.jagat!.langit!;
+  return <button type="button" className={`jg-alam jg-sky ${s.kind}${s.on ? " on" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={onOpen}><svg viewBox="-1 -1 2 2" aria-hidden="true">{s.kind === "hujan" ? <RainArt /> : <StormArt />}</svg><span><b>{NAMES[s.kind]}</b><small>{s.on ? `${s.left} putaran lagi` : "putaran depan"}</small></span></button>;
+}
+export function SkySheet({ view, game, onClose }: { view: RoomView; game: RempahView; onClose: () => void }) {
+  const { kind, on, left } = game.jagat!.langit!, risk = game.jagat!.risk.filter((e) => game.routes.some((r) => r.e === e && r.p === view.you)).length;
+  return (
+    <Modal label={NAMES[kind]} onClose={onClose} className="info rp-sheet jg-sheet">
+      <h2>{NAMES[kind]} <small>{on ? `${left} putaran lagi` : "putaran depan"}</small></h2>
+      {kind === "hujan" ? <p>Tiap panen dari dadu punya peluang <b>{BLESS * 100}%</b> jadi dua kali lipat. Tambang tidak ikut.</p> : <>
+        <p>{on ? "Badai sedang mengamuk." : `Badai datang putaran depan dan berlangsung ${SKY_LAST} putaran.`} Yang terjadi:</p>
+        <ul className="jg-list"><li><span><b>Jembatan tanpa besi</b><small>{on ? "Yang ada di wilayah gelap sudah dihantam di awal badai" : `Di wilayah gelap hancur, paling banyak ${WRECKS} tiap pemain. Yang diperkuat 1 besi selamat`}</small></span></li><li><span><b>Panen</b><small>Tiap petak punya peluang {BLIGHT * 100}% gagal panen waktu angkanya keluar. Tambang aman</small></span></li><li><span><b>Laut gelap</b><small>Jalur baru di situ tambah 1 kayu, dan kolamnya tidak bisa dijala</small></span></li></ul>
+        {!on && <p className="jg-note">{risk ? `${risk} jembatanmu terancam. Perkuat dengan besi di giliranmu.` : "Tidak ada jembatanmu yang terancam."}</p>}</>}
+      <button className="btn" onClick={onClose}>Tutup</button>
+    </Modal>
+  );
 }
 
 export function AlamSheet({ view, game, onClose }: { view: RoomView; game: RempahView; onClose: () => void }) {

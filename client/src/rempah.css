@@ -1,5 +1,5 @@
 /* Suasana Jalur Rempah. Yang bergerak terus cuma transform dan opacity pada elemen HTML; isi SVG tidak dianimasikan terus-menerus. */
-.rempah { position: relative; isolation: isolate; overflow: hidden; }
+.rempah { position: relative; isolation: isolate; overflow: hidden; overflow: clip; }
 .rp-stage { position: relative; z-index: 1; container-type: size; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; } .rp-stage.near { overflow: hidden; }
 .rempah > :is(.topbar, .rp-players, .rp-dock, .rp-panel) { position: relative; z-index: 3; }
 /* will-change: papan jadi satu lembar yang tinggal digeser GPU, tidak digambar ulang tiap langkah */

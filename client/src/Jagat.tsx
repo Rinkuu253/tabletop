@@ -80,13 +80,13 @@ function AkunChoice() {
 }
 
 /** Satu baris tentang jagoanku; ditekan untuk melihat semuanya */
-export function JagatBar({ view, game, onOpen, onTrade }: { view: RoomView; game: RempahView; onOpen: () => void; onTrade: () => void }) {
+export function JagatBar({ view, game, onOpen, onTrade, onNews }: { onNews: () => void; view: RoomView; game: RempahView; onOpen: () => void; onTrade: () => void }) {
   const j = game.jagat!, h = j.heroes.find((x) => x.p === view.you);
   return (
     <div className="jg-bars"><button type="button" className="jg-bar" onClick={onOpen} aria-label={MONSTERS ? "Jagoan dan bengkel" : "Bengkel dan logam"}>
       {h ? <span><b>Lv {h.level}</b><i className="hp">{"♥".repeat(h.hp)}<u>{"♥".repeat(Math.max(0, h.max - h.hp))}</u></i></span> : <span>Bengkel</span>}
       <span className="more">{h?.out ? "Gugur" : ""} ›</span>
-    </button><button type="button" className="jg-bar" onClick={onTrade} aria-label={`Kota dagang. ${dagangLine(view, game)}`}><span>{dagangLine(view, game)}</span><span className="more">›</span></button></div>
+    </button><button type="button" className="jg-bar" onClick={onTrade} aria-label={`Kota dagang. ${dagangLine(view, game)}`}><span>{dagangLine(view, game)}</span><span className="more">›</span></button><button type="button" className="jg-bar" onClick={onNews}><span>Kabar</span><span className="more">›</span></button></div>
   );
 }
 

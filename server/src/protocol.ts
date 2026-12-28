@@ -19,7 +19,7 @@ import type { Bekal } from "./bohong-cards.js";
 import type { CardId, Extra, Goods, Hap, QuestId, RempahMap, Season } from "./rempah-map.js";
 import type { Ocean } from "./rempah-laut.js";
 import type { Beast, Job } from "./jagat-data.js";
-import type { Alam, Swap } from "./jagat-alam.js";
+import type { Alam, Langit, News, Swap } from "./jagat-alam.js";
 import type { City } from "./jagat-dagang.js";
 import type { Land } from "./rempah-darat.js";
 import type { SurakartaMove } from "./surakarta-board.js";
@@ -628,7 +628,8 @@ export interface RempahView extends BaseView {
   /** Cuma ada di Jagat Rempah, yang memakai papan dan tampilan yang sama */
   jagat?: JagatView;
   /** town dan route = menaruh kampung dan jalur awal; discard = yang kelebihan barang membuang separuh */
-  phase: "town" | "route" | "roll" | "discard" | "pirate" | "main" | "trade";
+  /** rest = istirahat antar babak, cuma di Jagat Rempah */
+  phase: "town" | "route" | "roll" | "discard" | "pirate" | "main" | "trade" | "rest";
   goal: number;
   /** Berapa giliran sudah berjalan; dipakai untuk waktu di papan */
   turnNo: number; round: number;
@@ -696,6 +697,8 @@ export interface JagatView {
   vault: boolean;
   /** Gempa atau Pancaroba. swaps kosong = baru diumumkan; left = putaran sampai mulai atau sampai angkanya kembali */
   alam: { kind: Alam; area: number[]; swaps: Swap[]; left: number } | null;
+  /** Cuaca yang sedang berlaku, atau badai yang diumumkan untuk putaran depan (on = false) */
+  langit: { kind: Langit; on: boolean; left: number } | null;
   /** Logamku (besi, perunggu, perak, emas), barang jadi, gelar, dan pesanan kota */
   metals: number[]; wares: number[]; asks: { city: number; wares: number[] }[];
   /** Kota dagang, dan kota tempat bazaar berikutnya */
@@ -709,6 +712,8 @@ export interface JagatView {
   /** Putaran sampai bazaar berikutnya, 0 = sedang buka */
   bazaar: number;
   /** Tambang: sisa isi, tingkat galian, putaran sebelum runtuh (0 = buka), pemilik galian dan yang sudah bayar tingkat ini */
+  /** Babak 1 sampai 3, yang belum menekan Lanjut waktu istirahat, dan kabar besar (yang terbaru paling akhir) */
+  act: number; waits: string[]; news: News[];
   /** Kenapa belum bisa dibangun: `short` untuk tombolnya, `note` waktu tombolnya ditekan. null = bisa */
   why: Record<"kampung" | "bandar" | "keraton" | "galian" | Job, { short: string; note: string } | null>;
   /** Barang tambahan untuk tiap bangunan putaran ini, dan kenaikan berikutnya */

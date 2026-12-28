@@ -11,7 +11,10 @@ export const emptyCargo = (): Cargo => Array<number>(KINDS).fill(0);
 
 export const CITY_NAMES = ["Karang", "Labuan", "Watu", "Muara"];
 /** Muatan paling banyak, ruas tiap putaran, dan ongkos jalan: 1 koin tiap sekian ruas */
-export const LOAD = 4, PACE = 3, HAUL = 2;
+/** Muatan karavan di babak 1, dan mulai babak 2 */
+export const LOAD = 4, LOAD_MORE = 6;
+export const loadAt = (act: number) => (act > 1 ? LOAD_MORE : LOAD);
+export const PACE = 3, HAUL = 2;
 /** Belanja pulang: hasil kota paling banyak sekian, harganya naik 1 tiap diborong */
 export const BACK = 3, CHEAP_MAX = 3;
 /** Harga barang di kota termurah sampai termahal, dan pengali untuk barang jadi */

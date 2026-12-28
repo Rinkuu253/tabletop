@@ -1,7 +1,7 @@
 // Dagang di Jagat Rempah: kota di papan, karavan yang berjalan, dan lembar untuk melihat harga dan mengirim barang.
 import { useState } from "react";
 import { BAZAAR_EVERY, MONSTERS, ORDERS_COINS, ORDERS_MAX, ORDERS_POINTS, WARES } from "../../server/src/jagat-data";
-import { BACK, emptyCargo, fills, LOAD, PACE, sell } from "../../server/src/jagat-dagang";
+import { BACK, emptyCargo, fills, loadAt, PACE, sell } from "../../server/src/jagat-dagang";
 import type { JagatView, RempahView, RoomView } from "../../server/src/protocol";
 import { goodName, gridOf, ORE, total, WARE, type Goods } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
@@ -85,13 +85,13 @@ export function DagangSheet({ view, game, first, onClose }: { view: RoomView; ga
         <GoodIcon g={iconOf(i)} /><span><b>{goodName(iconOf(i))}</b><small>punya {stock[i]}</small></span>
         <em className={`price now${rank(i)}`}><Koin />{price}</em>
         <span className="jg-all">{j.cities.map((c, k) => <em key={c.c} className={`price${rank(i, c)}${k === city ? " on" : ""}`} onClick={() => setCity(k)}><Koin />{c.now[i]}</em>)}</span>
-        <span className="jg-step"><button type="button" aria-label={`Kurangi ${goodName(iconOf(i))}`} disabled={!cargo[i]} onClick={() => put(i, -1)}>−</button><b>{cargo[i]}</b><button type="button" aria-label={`Tambah ${goodName(iconOf(i))}`} disabled={cargo[i] >= stock[i] || n >= LOAD} onClick={() => put(i, 1)}>+</button></span>
+        <span className="jg-step"><button type="button" aria-label={`Kurangi ${goodName(iconOf(i))}`} disabled={!cargo[i]} onClick={() => put(i, -1)}>−</button><b>{cargo[i]}</b><button type="button" aria-label={`Tambah ${goodName(iconOf(i))}`} disabled={cargo[i] >= stock[i] || n >= loadAt(j.act)} onClick={() => put(i, 1)}>+</button></span>
       </li>)}</ul>
       <p className="muted">Hijau: harga terbaik dari semua kota. Merah: paling murah. Tiap terjual harganya turun.</p>
       </div><div className="kirim">
       {MONSTERS && <label className="jg-check"><input type="checkbox" checked={escort} disabled={!trip?.escort} onChange={(e) => setGuard(e.target.checked)} /><span>Dikawal jagoan<small>{trip && !trip.escort ? "Jagoanmu terlalu jauh dari titik berangkat, atau sudah jalan" : "Monster dan perompak tidak bisa mencegat"}</small></span></label>}
       <label className="jg-check"><input type="checkbox" checked={back} onChange={(e) => setBack(e.target.checked)} /><GoodIcon g={x.stuff} /><span>Belanja {goodName(x.stuff).toLowerCase()} untuk dibawa pulang<small>Sampai {BACK}, {x.cheap} koin satunya</small></span></label>
-      <div className="jg-send"><span>{n ? <>Dapat <Koin /><b>{coins - buys * x.cheap + (filled ? ORDERS_COINS : 0)}</b>{buys > 0 && <> + <GoodIcon g={x.stuff} /><b>{buys}</b></>}{filled && <> + <b>{ORDERS_POINTS} poin</b></>}</> : <>Muatan paling banyak {LOAD}</>}<small>koinmu {me.coins}</small></span>
+      <div className="jg-send"><span>{n ? <>Dapat <Koin /><b>{coins - buys * x.cheap + (filled ? ORDERS_COINS : 0)}</b>{buys > 0 && <> + <GoodIcon g={x.stuff} /><b>{buys}</b></>}{filled && <> + <b>{ORDERS_POINTS} poin</b></>}</> : <>Muatan paling banyak {loadAt(j.act)}</>}<small>koinmu {me.coins}</small></span>
         <button className="btn primary" disabled={!!why} onClick={() => { act({ t: "kirim", city, cargo, escort, back }); setCargo(emptyCargo()); onClose(); }}>{why || "Kirim karavan"}</button></div>
       {j.caravans.length > 0 && <><h3>Karavan di jalan <small>{PACE} ruas tiap putaran</small></h3><ul className="jg-list">{j.caravans.map((c) => <li key={c.p}><span><b>{nameIn(view, c.p)}</b> ke {j.cities[c.city].name} <Load cargo={c.cargo} /><small>{c.rounds === 1 ? "Sampai putaran depan" : `${c.rounds} putaran lagi`}{c.safe ? ", dijaga jagoan" : ", bisa dicegat"}</small></span></li>)}</ul></>}
       </div></div>

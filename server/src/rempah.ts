@@ -1,4 +1,5 @@
 // Jalur Rempah: dagang dan membangun di kepulauan segi enam. Petanya ada di rempah-map.ts.
+import { REST_MS } from "./jagat-alam.js";
 import type { BotLevel } from "./bots.js";
 import type { Job } from "./jagat-data.js";
 import { need, RuleError, say, shuffle, type Game, type Rng } from "./game.js";
@@ -176,7 +177,7 @@ export class Rempah implements Game {
     if (this.phase === "trade") { const wait = this.waiting; return wait.length ? wait : [this.turn]; }
     return [this.turn];
   }
-  get clockMs() { return { town: 60_000, route: 40_000, roll: 25_000, discard: 30_000, pirate: 35_000, main: 80_000, trade: 22_000 }[this.phase]; }
+  get clockMs() { return { town: 60_000, route: 40_000, roll: 25_000, discard: 30_000, pirate: 35_000, main: 80_000, trade: 22_000, rest: REST_MS }[this.phase]; }
   protected get waiting() { const t = this.trade; return t ? this.players.filter((p, i) => i !== this.cur && !t.yes.includes(p.id) && !t.no.includes(p.id)).map((p) => p.id) : []; }
   protected get setup() { return this.phase === "town" || this.phase === "route"; }
 
@@ -576,7 +577,7 @@ export class Rempah implements Game {
     const sea = this.ocean, { cells } = this.grid;
     if (!sea) return;
     const mid = openSea(this.map);
-    if (sea.storm >= 0) { const to = cells[sea.storm].near.filter((c) => mid.includes(c)); if (to.length) sea.storm = to[Math.floor(this.rng() * to.length)]; }
+    if (sea.storm >= 0 && this.on("topan")) { const to = cells[sea.storm].near.filter((c) => mid.includes(c)); if (to.length) sea.storm = to[Math.floor(this.rng() * to.length)]; }
     if (this.round === KRAKEN_ROUND && this.on("gurita")) {
       const hp = KRAKEN_HP * this.players.length, deep = mid.filter((c) => !this.players.some((_, p) => this.touches(p, c)));
       sea.kraken = { at: deep[Math.floor(this.rng() * deep.length)] ?? mid[0], hp, max: hp };
@@ -1129,7 +1130,7 @@ export class Rempah implements Game {
       if (this.phase === "town") return this.act(id, { t: "town", v: pickAny(this.townSpots(p), this.rng) });
       if (this.phase === "main") return this.act(id, { t: "end" });
     }
-    if (level !== "sulit" || this.phase === "discard") return this.act(id, usual);
+    if (level !== "sulit" || this.phase === "discard" || this.phase === "rest") return this.act(id, usual);
     return this.act(id, ponder(this, id, [usual, ...this.others(id, usual)], this.rng, { ...this.thinking, habit: true, score: (g) => g.outlook(this.at(id)) }));
   }
   /** Pilihan lain yang layak dibandingkan dengan kebiasaan bot */
@@ -1208,6 +1209,7 @@ export class Rempah implements Game {
         const far = (e: number) => { const w = this.grid.edges[e].a === this.placed ? this.grid.edges[e].b : this.grid.edges[e].a; return Math.max(0, ...this.grid.verts[w].near.map((x) => (this.roomy(x) ? this.worth(p, x, st) : 0))); };
         return { t: "route", e: this.routeSpots(p).map((e) => ({ e, n: far(e) })).sort((a, b) => b.n - a.n)[0].e };
       }
+      case "rest": return { t: "lanjut" };
       case "discard": return { t: "discard", goods: this.spare(p, this.owe.get(id)!) };
       case "pirate": return this.pickPirate();
       case "trade": return this.botTrade(p);

@@ -29,8 +29,7 @@ export const CLOSED_ROUNDS = 2, WAKE = 0.35;
 /** Jagoan baru setelah yang lama gugur: 1 garam 1 padi */
 export const RECRUIT: Goods = [0, 1, 1, 0, 0];
 export const METAL_MAX = 10;
-/** Jembatan (jalur laut) yang kena badai di akhir putaran bisa hanyut. Diperkuat besi, peluangnya jauh lebih kecil */
-export const BREAK_PLAIN = 0.4, BREAK_IRON = 0.08;
+/** Memperkuat satu jembatan (jalur laut) supaya tidak hancur kena badai */
 export const BRACE: number[] = [1, 0, 0, 0];
 /** Banyaknya petak tambang tiap logam di tiap ukuran. Masing-masing mengambil tempat satu petak barang */
 export const MINES = { jagat: [8, 8, 6, 4] };
