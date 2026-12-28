@@ -40,12 +40,13 @@
 }
 .fr .btn,
 .fr .btn:is(:hover, :focus, :active):not(:disabled) {
-  color: var(--ink-f);
-  background: var(--paper-f);
+  color: var(--ink);
+  background: var(--tile);
   border-color: var(--brass-f);
 }
 .fr .btn.primary,
 .fr .btn.primary:is(:hover, :focus, :active):not(:disabled) {
+  color: var(--ink-f);
   background: var(--brass-f);
 }
 .fr .btn:disabled {
@@ -219,8 +220,8 @@
   padding: 0 14px;
   border: 0;
   border-radius: 99px;
-  background: var(--paper-f);
-  color: var(--ink-f);
+  background: var(--tile);
+  color: var(--ink);
   font: inherit;
   cursor: pointer;
 }
@@ -476,8 +477,8 @@
   height: 36px;
   border: 0;
   border-radius: 6px;
-  background: var(--paper-f);
-  color: var(--ink-f);
+  background: var(--tile);
+  color: var(--ink);
   font-size: 20px;
   font-weight: 800;
   cursor: pointer;

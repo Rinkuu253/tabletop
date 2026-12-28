@@ -325,7 +325,7 @@
 }
 .tg-choices small {
   font-weight: 600;
-  color: #525a66;
+  color: var(--muted);
 }
 .tg-near {
   position: absolute;

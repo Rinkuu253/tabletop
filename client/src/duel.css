@@ -560,6 +560,7 @@
   color: #fff;
 }
 .dl-result b.poison {
+  color: #10141c;
   background: #b7e25a;
 }
 @keyframes dl-pop {

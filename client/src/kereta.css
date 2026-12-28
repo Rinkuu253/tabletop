@@ -5,8 +5,8 @@
   --deep: #0c241f;
   --lamp: #f0b43c;
   --brass: #c9912f;
-  --paper-t: #f6e7c4;
-  --ink-t: #2c1d0f;
+  --paper-t: #2f2a22;
+  --ink-t: #f3e8cf;
   --red: #a82f1c;
   --slab: "Alfa Slab One", var(--font);
   height: 100%;
@@ -358,11 +358,11 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 2px solid var(--red);
+  border: 2px solid #ff917a;
   box-shadow:
-    inset 0 0 0 2px #ead7a8,
-    inset 0 0 0 3px var(--red);
-  color: var(--red);
+    inset 0 0 0 2px var(--tile),
+    inset 0 0 0 3px #ff917a;
+  color: #ff917a;
   font: 400 15px var(--slab);
   rotate: -9deg;
 }
@@ -372,7 +372,7 @@
   height: 19px;
 }
 .kt-goal.kilat {
-  background: #f3b85a;
+  background: color-mix(in oklab, #f3b85a 30%, var(--tile));
 }
 .kt-goal.kilat svg {
   color: var(--red);
@@ -482,7 +482,7 @@
   padding: 0 4px 0;
   border: 0;
   border-radius: 6px 6px 3px 3px;
-  background: linear-gradient(#f6e7c4, #e6cf9b);
+  background: linear-gradient(#3b3324, #2c261b);
   border-bottom: 7px solid var(--lamp);
   color: var(--ink-t);
   touch-action: manipulation;
@@ -663,11 +663,11 @@
   touch-action: manipulation;
 }
 .kt-ticket b {
-  color: var(--red);
+  color: #ff917a;
   font: 400 22px var(--slab);
 }
 .kt-ticket[aria-pressed="true"] {
-  background: var(--lamp);
+  background: color-mix(in oklab, var(--lamp) 38%, var(--tile));
   box-shadow: inset 0 0 0 3px var(--red);
 }
 

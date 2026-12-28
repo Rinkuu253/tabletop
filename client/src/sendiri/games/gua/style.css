@@ -413,6 +413,7 @@
   text-align: center;
 }
 .tg-intent.hurt {
+  color: #10141c;
   background: #ff8a70;
 }
 .tg-intent.calm {
@@ -816,7 +817,7 @@
   font-style: normal;
   font-size: 18px;
   font-weight: 800;
-  color: #8a5a00;
+  color: var(--kunyit);
 }
 .tg-page section {
   display: grid;
@@ -971,6 +972,7 @@
   opacity: 0.3;
 }
 .tg-deep [aria-pressed="true"] {
+  color: #10141c;
   background: #f2b01e;
 }
 .tg-start .btn {

@@ -5,12 +5,12 @@
   isolation: isolate;
   display: grid;
   grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
-  color: #10141c;
+  color: var(--ink);
   background: conic-gradient(
-      #ffd84d 25%,
-      #ffe88f 0 50%,
-      #ffd84d 0 75%,
-      #ffe88f 0
+      #3b3112 25%,
+      #463b18 0 50%,
+      #3b3112 0 75%,
+      #463b18 0
     )
     50% 0 / 96px 96px;
 }
@@ -119,7 +119,7 @@
   font-style: normal;
   font-size: 13px;
   font-weight: 600;
-  color: #454c58;
+  color: var(--muted);
 }
 .bh-seats li > i:not(.timer) {
   grid-row: span 2;
@@ -373,6 +373,7 @@
   color: var(--ink);
 }
 .bh .bh-dock .btn.primary {
+  color: #10141c;
   background: #ffd84d;
   border-color: #ffd84d;
 }
