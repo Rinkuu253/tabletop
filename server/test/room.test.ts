@@ -536,6 +536,7 @@ it("link undangan memperlihatkan game dan nama, tanpa id atau rahasia", async ()
     mode: "",
     phase: "lobby",
     paused: false,
+    rests: false,
     maxSeats: 4,
     host: "Ani",
     seats: [

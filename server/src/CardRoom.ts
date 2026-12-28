@@ -565,8 +565,7 @@ export class CardRoom extends Room {
     else this.lost.add(seat.id);
     seat.client = null;
     seat.reconnection = null;
-    if (!this.paused && !(this.phase === "playing" && this.game?.rests))
-      seat.gone = true;
+    if (!this.paused && !this.resting) seat.gone = true;
     if (this.phase !== "playing")
       this.seats = this.seats.filter((s) => s !== seat);
     this.hold();
@@ -604,6 +603,11 @@ export class CardRoom extends Room {
     this.emptyTimer = setTimeout(() => {
       this.autoDispose = true;
     }, ms);
+  }
+
+  /** Istirahat antar babak: kursi yang ditinggal tidak dilepas */
+  private get resting() {
+    return this.phase === "playing" && !!this.game?.rests;
   }
 
   private get keepMs() {
@@ -774,7 +778,7 @@ export class CardRoom extends Room {
     if (this.late.size)
       this.lateTimer ??= setTimeout(() => {
         const lost =
-          this.paused || (this.phase === "playing" && this.game?.rests)
+          this.paused || this.resting
             ? []
             : this.seats.filter((s) => this.late.has(s.id) && !s.client);
         this.late.clear();
@@ -1349,6 +1353,7 @@ export class CardRoom extends Room {
       mode: this.mode,
       phase: this.phase,
       paused: this.paused,
+      rests: this.resting,
       maxSeats: this.maxSeats,
       host: this.host?.name ?? null,
       seats: this.seats.map(({ name, bot }) => ({ name, bot })),
@@ -1394,6 +1399,7 @@ export class CardRoom extends Room {
       kicked: this.kicked.map(({ id, name }) => ({ id, name })),
       events: this.events,
       paused: this.paused,
+      rests: this.resting,
       resuming: this.phase === "playing" && this.holding,
       opening:
         this.phase === "playing" && this.opening

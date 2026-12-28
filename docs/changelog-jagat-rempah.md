@@ -12,6 +12,14 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.7.1 · Kembali ke meja setelah Lanjut nanti
+
+_28 Desember 2026_
+
+**Diperbaiki**
+- Setelah menekan **Lanjut nanti** di istirahat antar babak, mejanya sekarang tetap ada di **Meja aktif** di halaman depan. Meja yang sudah terlanjur hilang dari daftar itu muncul lagi selama masih disimpan.
+- Browser mengingat kursimu 7 hari, sama dengan lama mejanya disimpan. Sebelumnya cuma 3 hari.
+
 ## v3.7.0 · Panel barang yang menyala, panen lebih mulus
 
 _28 Desember 2026_

@@ -78,10 +78,12 @@ interface OldSeat {
   pid: string;
   at: number;
   left?: boolean;
+  /** Kursinya sudah dilepas, jadi mejanya tidak ditawarkan lagi */
+  gone?: boolean;
 }
 const DAY = 24 * 60 * 60 * 1000;
-/** Selama ini kursi diingat: game panjang bisa dijeda berhari-hari */
-const KEEP_MS = 3 * DAY;
+/** Selama ini kursi diingat, sama dengan umur meja Jagat Rempah yang dijeda atau istirahat di server */
+const KEEP_MS = 7 * DAY;
 const oldSeats = (): OldSeat[] => {
   try {
     const xs: unknown = JSON.parse(read(local, "meja.seats") ?? "[]");
@@ -95,13 +97,13 @@ const oldSeats = (): OldSeat[] => {
     return [];
   }
 };
-const remember = (code: string, left = false) =>
+const remember = (code: string, left = false, gone = false) =>
   write(
     local,
     "meja.seats",
     JSON.stringify(
       [
-        { code, pid, at: Date.now(), left },
+        { code, pid, at: Date.now(), left, gone },
         ...oldSeats().filter((s) => s.pid !== pid || s.code !== code),
       ].slice(0, 20),
     ),
@@ -117,6 +119,17 @@ export const activeCodes = (): string[] => {
   } catch {
     return [];
   }
+};
+/** Meja lain yang pernah kamu duduki dan kursinya belum dilepas. Ditawarkan lagi kalau ternyata masih dijeda atau istirahat */
+export const heldCodes = (): string[] => {
+  const active = activeCodes();
+  return [
+    ...new Set(
+      oldSeats()
+        .filter((s) => !s.gone)
+        .map((s) => s.code),
+    ),
+  ].filter((c) => !active.includes(c));
 };
 export const setActive = (code: string, on: boolean) => {
   const xs = activeCodes();
@@ -332,7 +345,7 @@ async function lost(code: string, reason: number) {
   room = null;
   if (reason === 4001) return reset("Meja ini dibuka di tab lain.");
   if (reason === 4002) {
-    remember(code, true);
+    remember(code, true, true);
     setActive(code, false);
     return reset("Kamu dikeluarkan host dari meja ini.");
   }
@@ -410,8 +423,9 @@ export const join = (name: string, code: string) =>
 export function leave() {
   const r = room;
   if (r) remember(r.roomId, true);
-  // Keluar tanpa menjeda melepas kursi, jadi tidak lagi tampil sebagai meja aktif
-  if (r && net.view && !net.view.paused) setActive(r.roomId, false);
+  // Keluar di tengah ronde melepas kursi, jadi tidak lagi tampil sebagai meja aktif. Waktu dijeda atau istirahat, kursinya tetap dipegang
+  if (r && net.view && !net.view.paused && !net.view.rests)
+    setActive(r.roomId, false);
   history.replaceState(null, "", "/");
   reset(null);
   void r?.leave();
@@ -430,8 +444,11 @@ export const send = (type: string, payload?: unknown) => {
 export function quit() {
   const code = room?.roomId;
   send("quit");
-  if (code) setActive(code, false);
   leave();
+  if (code) {
+    remember(code, true, true);
+    setActive(code, false);
+  }
 }
 /** Bentuk aksinya tergantung game; server yang memeriksa. */
 export const act = (a: { t: string; [k: string]: unknown }) =>
