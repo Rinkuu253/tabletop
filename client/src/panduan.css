@@ -37,6 +37,9 @@
   height: 32px;
   overflow: visible;
 }
+.rg nav button:not([aria-pressed="true"]) svg {
+  filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.75));
+}
 .rg nav button[aria-pressed="true"] {
   background: #fff;
   color: #10141c;
@@ -239,6 +242,7 @@
   gap: 12px;
 }
 :is(.rg-steps, .rg-tips) i {
+  color: #1b1512;
   flex: none;
   display: grid;
   place-items: center;

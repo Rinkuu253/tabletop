@@ -527,7 +527,7 @@
   color: inherit;
 }
 .jagat .rp-order .rp-pile .lack b {
-  color: #b3261e;
+  color: var(--bad);
 }
 .jagat .rp-order.lack {
   opacity: 1;
@@ -609,6 +609,13 @@
   flex: none;
   width: 52px;
   height: 52px;
+}
+:root[data-theme="dark"] .jg-news svg {
+  border-radius: 12px;
+  background: #f3ead2;
+}
+:root[data-theme="dark"] .jg-news p svg {
+  border-radius: 22%;
 }
 .jg-kabar-at {
   position: absolute;
@@ -957,7 +964,7 @@
 }
 .jg-why {
   max-width: 100%;
-  color: #b3261e;
+  color: var(--bad);
   font-size: 11.5px;
   font-weight: 600;
   line-height: 1.15;
@@ -1393,11 +1400,11 @@
 .jg-kota strong small {
   grid-row: 2;
   grid-column: 1 / -1;
-  color: #1c7a3c;
+  color: var(--good);
   font-weight: 700;
 }
 .jg-kota strong.best {
-  color: #1c7a3c;
+  color: var(--good);
 }
 :root[data-theme="dark"] .jg-kota :is(strong.best, strong small) {
   color: #7ddc9a;
@@ -1476,10 +1483,10 @@
   border-top: 1px solid var(--edge);
 }
 .jg-banding .best {
-  color: #1c7a3c;
+  color: var(--good);
 }
 .jg-banding .worst {
-  color: #b3261e;
+  color: var(--bad);
 }
 :root[data-theme="dark"] .jg-banding .best {
   color: #7ddc9a;
@@ -1708,10 +1715,10 @@
   border-radius: 50%;
 }
 .jg-bela li b {
-  color: #b3261e;
+  color: var(--bad);
 }
 .jg-bela li b.ok {
-  color: #1d7a3a;
+  color: var(--good);
 }
 .jg-setor {
   display: grid;
@@ -1729,7 +1736,7 @@
   flex: 1;
 }
 .jg-setor .btn b {
-  color: #1d7a3a;
+  color: var(--good);
   font-size: 18px;
 }
 .jg-setor .rp-good {
@@ -1777,7 +1784,7 @@
   background: #d5efd9;
 }
 .jg-misi > li.done > em {
-  color: #1d7a3a;
+  color: var(--good);
 }
 .jg-misi > li.shut {
   opacity: 0.6;
@@ -1845,10 +1852,10 @@
   opacity: 0.55;
 }
 .jg-ayun .naik b {
-  color: #1f7a3a;
+  color: var(--good);
 }
 .jg-ayun .turun b {
-  color: #b3261e;
+  color: var(--bad);
 }
 .jg-ayunan {
   pointer-events: none;
@@ -1914,16 +1921,28 @@
   align-items: start;
   padding: 12px;
   border-radius: 14px;
-  background: rgb(0 0 0 / 0.05);
+  background: var(--soft);
 }
 .jg-untukmu li.hot {
   background: #fff1c9;
   color: #1b1512;
   box-shadow: inset 0 0 0 2px #e0a21a;
 }
+:root[data-theme="dark"] .jg-untukmu li.hot {
+  background: #45391a;
+  color: inherit;
+}
+.jg-untukmu i {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  background: #f3ead2;
+}
 .jg-untukmu i svg {
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
 }
 .jg-untukmu p {
   margin: 2px 0 8px;

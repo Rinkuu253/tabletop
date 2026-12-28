@@ -12,6 +12,15 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.3.1 · Warna tema gelap
+
+_28 Desember 2026_
+
+**Diperbaiki**
+- Tombol di bab "Untukmu" terbaca lagi di tema gelap, dan kartu sarannya ikut gelap.
+- Gambar barang, musim, dan kabar diberi alas terang di tema gelap. Tadinya garis hitamnya menyatu dengan latar.
+- Alasan merah di tombol Bangun, kekurangan bahan, dan angka naik turun musim memakai warna yang lebih terang di tema gelap.
+
 ## v3.3.0 · Permintaan pasar, hama tiap peta, dan pilihan peta yang lebih rapi
 
 _28 Desember 2026_
