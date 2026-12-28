@@ -3,7 +3,7 @@
 // Meja bareng teman (/r/..., /meja, /matchmake, WebSocket) dan musiknya tidak disentuh sama sekali.
 const FILES = __FILES__, ENTRY = __ENTRY__, CACHE = "sendiri-__VERSION__";
 const SHELL = "/";
-const isPage = (p) => p === "/" || /^\/sendiri(\/[a-z0-9-]+)?\/?$/.test(p);
+const isPage = (p) => p === "/" || /^\/(sendiri|berdua)(\/[a-z0-9-]+)?\/?$/.test(p);
 
 /** Saat deploy, container lama bisa menjawab. Yang salah jangan pernah disimpan: lebih baik gagal memasang dan dicoba lagi di kunjungan berikutnya */
 async function take(cache, path) {

@@ -6,13 +6,13 @@ import { Confirm } from "./Modal";
 import { act, oops } from "./net";
 import { Papan, usePick } from "./Papan";
 import { CaturGuide } from "./PapanGuides";
-import { lastLine, nameIn } from "./parts";
+import { facing, lastLine, nameIn } from "./parts";
 
 const WORTH = [0, 1, 3, 3, 5, 9, 0];
 const nameOf = (s: number) => "abcdefgh"[s % 8] + (Math.floor(s / 8) + 1);
 
 export function Catur({ view, game }: { view: RoomView; game: CaturView }) {
-  const black = game.ids[1] === view.you, side = black ? 1 : 0, mine = game.turn === view.you && !game.winner;
+  const side = game.ids[1] === view.you ? 1 : 0, black = facing(view, side) === 1, mine = game.turn === view.you && !game.winner;
   const skin = (s: 0 | 1) => wornBy(view, game.ids[s], "catur");
   /** Letak petak di layar; warnamu selalu di bawah */
   const xy = (s: number): [number, number] => { const x = s % 8, y = Math.floor(s / 8); return black ? [7 - x, y] : [x, 7 - y]; };

@@ -6,7 +6,7 @@ import { Confirm } from "./Modal";
 import { PlayersMenu } from "./Kick";
 import { LAIN_GUIDES } from "./lainguides";
 import { turnBuzz } from "./awake";
-import { leave, onBack } from "./net";
+import { leave, onBack, send } from "./net";
 import { Settings } from "./Settings";
 import { CodeButton } from "./Share";
 import { announce } from "./Show";
@@ -39,13 +39,17 @@ export function around(view: RoomView): { me: SeatView; others: SeatView[] } {
   return { me: order[0], others: order.slice(1) };
 }
 
-export const nameIn = (view: RoomView, id: string) => (id === view.you ? "Kamu" : view.seats.find((s) => s.id === id)?.name ?? "Pemain");
+/** Meja satu HP tidak punya kode meja, dan "kamu"-nya berganti tiap giliran */
+export const sameDevice = (view: RoomView) => !view.code;
+/** Kursi yang sisinya ada di bawah layar: kursimu, kecuali di meja satu HP yang papannya tidak boleh berputar tiap giliran */
+export const facing = <T extends number>(view: RoomView, seat: T) => (sameDevice(view) ? 0 as T : seat);
+export const nameIn = (view: RoomView, id: string) => (id === view.you && !sameDevice(view) ? "Kamu" : view.seats.find((s) => s.id === id)?.name ?? "Pemain");
 
 /** Kalimat event dari server, dengan nama pemain; "" kalau tidak ada yang perlu dikatakan. */
 export function sayLog(e: GameEvent, view: RoomView): string {
   const who = (id: string) => nameIn(view, id);
   if (e.t === "start") return "Ronde dimulai";
-  if (e.t === "log") return e.text.replace("{p}", who(e.p)).replace("{q}", e.q === view.you ? "kamu" : who(e.q));
+  if (e.t === "log") return e.text.replace("{p}", who(e.p)).replace("{q}", e.q === view.you && !sameDevice(view) ? "kamu" : who(e.q));
   return "";
 }
 export const lastLine = (view: RoomView) => {
@@ -181,6 +185,13 @@ export function TopBar({ view, children }: { view: RoomView; children?: ReactNod
   const [asking, setAsking] = useState(false), [guide, setGuide] = useState(false);
   const playing = view.phase === "playing", Guide = LAIN_GUIDES[view.gameId];
   useEffect(() => { if (!playing) setAsking(false); }, [playing]);
+  if (sameDevice(view)) return (
+    <header className="topbar">
+      <span>{playing ? `Giliran ${view.seats.find((s) => s.id === view.you)?.name}` : gameTitle(view)}</span>
+      <span className="top-end">{children}{Guide && <button type="button" className="link" onClick={() => setGuide(true)}>Panduan</button>}<SoundButton /><Settings /><button className="link" onClick={() => send("leave")}>Keluar</button></span>
+      {Guide && guide && <Guide mode={view.mode} onClose={() => setGuide(false)} />}
+    </header>
+  );
   return (
     <header className="topbar">
       <span><CodeButton view={view} /> {gameTitle(view)}</span>

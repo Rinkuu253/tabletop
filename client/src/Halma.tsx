@@ -5,12 +5,12 @@ import { cornerPath, Marble, MARBLES, Paints, place, STAR } from "./halmaart";
 import { act, oops } from "./net";
 import { Papan, usePick } from "./Papan";
 import { HalmaGuide } from "./PapanGuides";
-import { calm, lastLine, nameIn } from "./parts";
+import { facing, calm, lastLine, nameIn } from "./parts";
 
 const LEAP_MS = 190;
 
 export function Halma({ view, game }: { view: RoomView; game: HalmaView }) {
-  const me = game.players.find((p) => p.id === view.you), turn = -(me?.corner ?? 0), mine = game.turn === view.you && !game.winner;
+  const me = game.players.find((p) => p.id === view.you), turn = -facing(view, me?.corner ?? 0), mine = game.turn === view.you && !game.winner;
   /** Warna mengikuti kursi, bukan urutan giliran */
   const color = (id: string) => Math.max(0, view.seats.findIndex((s) => s.id === id));
   const step = JSON.stringify(game.last) + game.turn;

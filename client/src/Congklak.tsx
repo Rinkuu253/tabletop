@@ -4,7 +4,7 @@ import { beatMs, beats } from "../../server/src/congklak";
 import type { CgStage, Spot } from "./congklak3d";
 import { act, oops } from "./net";
 import { useStage } from "./useStage";
-import { away, calm, Frame, lastLine, Timer, TopBar, useQueue, useViewport, schedule } from "./parts";
+import { away, calm, facing, sameDevice, Frame, lastLine, Timer, TopBar, useQueue, useViewport, schedule } from "./parts";
 import { play as sound } from "./sound";
 
 /** Titik biji yang tersebar rapi (pola bunga matahari), jumlahnya dibatasi supaya tetap terbaca */
@@ -23,7 +23,7 @@ function Board({ view, game, portrait, short }: { view: RoomView; game: Congklak
   const [pits, setPits] = useState(game.pits);
   const [hot, setHot] = useState<number | null>(null);
   const [spots, setSpots] = useState<Spot[]>([]);
-  const { canvas, stage, flat } = useStage<CgStage>(() => import("./congklak3d").then((m) => (el, giveUp) => m.congklak3d(el, game.side, portrait, calm(), setSpots, giveUp)));
+  const { canvas, stage, flat } = useStage<CgStage>(() => import("./congklak3d").then((m) => (el, giveUp) => m.congklak3d(el, facing(view, game.side), portrait, calm(), setSpots, giveUp)));
   const busy = useQueue(view, async (e: GameEvent) => {
     if (e.t !== "sow") return;
     const ms = beatMs(e.steps);
@@ -37,13 +37,13 @@ function Board({ view, game, portrait, short }: { view: RoomView; game: Congklak
     }
   }, () => { setPits(game.pits); setHot(null); stage.current?.sync(game.pits); });
 
-  const me = game.side, foe = 1 - me;
+  const me = facing(view, game.side), foe = 1 - me, turnSide = game.side;
   const mine = game.turn === view.you && !game.winner;
   const seat = (p: number) => view.seats.find((s) => s.id === game.ids[p]);
   const holes = (p: number) => [0, 1, 2, 3, 4, 5, 6].map((k) => p * 8 + k);
   // Biji berjalan searah jarum jam, dan lumbungmu di ujung barisanmu
   const top = holes(foe), bottom = holes(me).reverse();
-  const can = mine && !busy ? holes(me).filter((i) => pits[i]) : [];
+  const can = mine && !busy ? holes(turnSide).filter((i) => pits[i]) : [];
   const ready = !!stage.current;
   useEffect(() => { if (ready) stage.current?.sync(pits); }, [ready]);
   useEffect(() => stage.current?.mark(can, hot), [can.join(), hot, ready]);
@@ -54,7 +54,7 @@ function Board({ view, game, portrait, short }: { view: RoomView; game: Congklak
     act({ t: "sow", pit: i });
   };
   const pit = (i: number) => {
-    const own = i >= me * 8 && i < me * 8 + 7;
+    const own = i >= turnSide * 8 && i < turnSide * 8 + 7;
     return (
       <button key={i} className={`pit${own ? " own" : ""}${hot === i ? " hot" : ""}${own && mine && !busy && pits[i] ? " can" : ""}`} disabled={!own} onClick={() => click(i)} aria-label={`${own ? "Lubangmu" : "Lubang lawan"}, ${pits[i]} biji`}>
         <svg viewBox="0 0 100 100" aria-hidden="true">{seeds(pits[i], 24).map(([x, y], k) => <circle key={k} cx={x} cy={y} r="8" className={`sd${k % 3}`} />)}</svg><b>{pits[i]}</b>
@@ -69,7 +69,7 @@ function Board({ view, game, portrait, short }: { view: RoomView; game: Congklak
   const plate = (p: number) => {
     const active = game.turn === game.ids[p] && !game.winner;
     return (
-      <div className={active ? "active" : ""} data-seat={seat(p)?.id}><div className="plate"><span className="who">{seat(p)?.name}{p === me ? " (kamu)" : ""}{away(seat(p))}</span><b>{pits[p * 8 + 7]}</b>{active && <Timer game={game} />}</div></div>
+      <div className={active ? "active" : ""} data-seat={seat(p)?.id}><div className="plate"><span className="who">{seat(p)?.name}{p === me && !sameDevice(view) ? " (kamu)" : ""}{away(seat(p))}</span><b>{pits[p * 8 + 7]}</b>{active && <Timer game={game} />}</div></div>
     );
   };
   const status = game.winner ? "Permainan selesai" : busy ? "Biji berjalan" : mine ? "Pilih lubangmu" : `Giliran ${seat(foe)?.name}`;
@@ -82,7 +82,7 @@ function Board({ view, game, portrait, short }: { view: RoomView; game: Congklak
           <div className="cg-stage">
             <canvas ref={canvas} aria-hidden="true" />
             {spots.map((s, i) => {
-              const own = i >= me * 8 && i < me * 8 + 7, store = i % 8 === 7, whose = i < 8 === (me === 0);
+              const own = i >= turnSide * 8 && i < turnSide * 8 + 7, store = i % 8 === 7, whose = i < 8 === (me === 0);
               const label = store ? `Lumbung ${whose ? "kamu" : seat(foe)?.name}, ${pits[i]} biji` : `${own ? "Lubangmu" : "Lubang lawan"}, ${pits[i]} biji`;
               return (
                 <div key={i}>
