@@ -23,8 +23,6 @@ const ROUNDS: Partial<Record<GameId, number>> = {
   empatsatu: 6,
   bom: 24,
   gaple: 24,
-  front: 32,
-  petasan: 32,
 };
 
 describe("Sulit lebih sering menang dari Mudah", () => {

@@ -2,7 +2,6 @@
 // Kunci tiap gambar = id item di kosmetik-data.ts; tesnya memastikan tidak ada yang tertinggal.
 import { BASE, FINE, SHAPE } from "./caturart";
 import {
-  CARS,
   CUES,
   HATS,
   manLook,
@@ -472,8 +471,6 @@ const scene = (x: string) => svg(100, 100, ground + x);
 // ---------- pameran untuk kosmetik per game (gambarnya di kosmetikgame.ts), kanvas 100x100 ----------
 const folk = (hat: string) =>
   `<g transform="translate(50 56) scale(2.100)"><path d="M-10 15C-10 3-5-1 0-1S10 3 10 15Z" fill="#d9381e" stroke="#10141c" stroke-width="1.800"/><circle cy="-4" r="5.500" fill="#f0c090" stroke="#10141c" stroke-width="1.500"/>${hat}</g>`;
-const car = (deco: string) =>
-  `<path d="M2 66H98" stroke="#10141c" stroke-width="4"/><g transform="translate(50 50) scale(1.400)"><rect x="-30" y="-15" width="60" height="30" rx="7" fill="#2360c4" stroke="#10141c" stroke-width="3.500"/>${deco}</g>`;
 const plate = (art: string) =>
   `<g transform="translate(50 50) scale(.86) translate(-50 -50)">${art}<path d="M34 46q14-14 30-2 6 14-12 20-22 2-18-18z" fill="#a8521f" stroke="#10141c" stroke-width="2"/></g>`;
 const man = (skin: string, x: number, k: number, side: 0 | 1) => {
@@ -566,7 +563,6 @@ export const ART: Record<string, string> = Object.fromEntries([
   ...all("dadu", DICE, (k) => scene(DICE[k])),
   ...all("bingkai", RIM, framePreview),
   ...all("warga", HATS, (k) => scene(folk(HATS[k]))),
-  ...all("gerbong", CARS, (k) => scene(car(CARS[k]))),
   ...all("piring", PLATES, (k) => scene(plate(PLATES[k]))),
   ...all("alas", MATS, (k) => matPreview(k)),
   ...all("catur", MEN, (k) => scene(man(k, 6, 6, 0) + man(k, 40, 2, 1))),

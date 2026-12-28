@@ -107,29 +107,6 @@ const remember = (code: string, left = false) =>
     ),
   );
 
-// Game panjang yang masih jalan, supaya bisa dipilih lagi dari halaman depan
-export const activeCodes = (): string[] => {
-  try {
-    const xs: unknown = JSON.parse(read(local, "meja.aktif") ?? "[]");
-    return Array.isArray(xs)
-      ? xs.filter((x): x is string => typeof x === "string")
-      : [];
-  } catch {
-    return [];
-  }
-};
-export const setActive = (code: string, on: boolean) => {
-  const xs = activeCodes();
-  if (xs.includes(code) !== on)
-    write(
-      local,
-      "meja.aktif",
-      JSON.stringify(
-        on ? [code, ...xs].slice(0, 6) : xs.filter((x) => x !== code),
-      ),
-    );
-};
-
 /** Kunci yang sudah dipegang tab ini, supaya bisa kembali ke kursi itu setelah main di meja lain */
 const owned = new Set<string>();
 /** Memegang kunci sampai tab ditutup. false = tab lain sedang memakainya. */
@@ -228,10 +205,6 @@ function attach(r: Room) {
   room = r;
   r.onMessage("view", (view: RoomView) => {
     if (room !== r) return;
-    setActive(
-      view.code,
-      view.phase === "playing" && view.game?.kind === "front",
-    );
     set({ view, status: "on", updating: false });
   });
   r.onMessage("sticker", (m: Sticker) => {
@@ -336,7 +309,6 @@ async function lost(code: string, reason: number) {
   if (reason === 4001) return reset("Meja ini dibuka di tab lain.");
   if (reason === 4002) {
     remember(code, true);
-    setActive(code, false);
     return reset("Kamu dikeluarkan host dari meja ini.");
   }
   const updating = reason === MOVING;
@@ -413,8 +385,6 @@ export const join = (name: string, code: string) =>
 export function leave() {
   const r = room;
   if (r) remember(r.roomId, true);
-  // Keluar tanpa menjeda melepas kursi, jadi tidak lagi tampil sebagai meja aktif
-  if (r && net.view && !net.view.paused) setActive(r.roomId, false);
   history.replaceState(null, "", "/");
   reset(null);
   void r?.leave();
@@ -431,9 +401,7 @@ export const send = (type: string, payload?: unknown) => {
 };
 /** Melepas kursi di meja yang dijeda, lalu keluar */
 export function quit() {
-  const code = room?.roomId;
   send("quit");
-  if (code) setActive(code, false);
   leave();
 }
 /** Bentuk aksinya tergantung game; server yang memeriksa. */

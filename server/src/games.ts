@@ -4,7 +4,6 @@ import type { BotLevel, Levels } from "./bots.js";
 import { Balik } from "./balik.js";
 import { Bola } from "./bola.js";
 import { Blackjack } from "./blackjack.js";
-import { Bohong } from "./bohong.js";
 import { Bom } from "./bom.js";
 import { Cangkul } from "./cangkul.js";
 import {
@@ -19,8 +18,6 @@ import { Congklak } from "./congklak.js";
 import { EmpatSatu } from "./empatsatu.js";
 import { ES_ROUNDS } from "./empatsatu-rules.js";
 import { RuleError, type Game, type Rng } from "./game.js";
-import { Front } from "./front.js";
-import { MODES as FRONT_MODES } from "./front-map.js";
 import { Gambar } from "./gambar.js";
 import { GAMBAR_MODES } from "./gambar-data.js";
 import { Duel } from "./duel.js";
@@ -36,17 +33,13 @@ import { Kampung } from "./kampung.js";
 import { MODES as KAMPUNG_MODES } from "./kampung-tiles.js";
 import { readKapal } from "./kapal-map.js";
 import { Kapal, KAPAL_MODES } from "./kapal.js";
-import { Kereta } from "./kereta.js";
 import { Labirin } from "./labirin.js";
 import { Ludo } from "./ludo.js";
 import { Macanan, MACANAN_MODES, readMacanan } from "./macanan.js";
 import { Mahjong } from "./mahjong.js";
-import { Nelayan } from "./nelayan.js";
-import { Pasar } from "./pasar.js";
 import { Padang } from "./padang.js";
 import { PADANG_MODES } from "./padang-cards.js";
 import { Permata } from "./permata.js";
-import { Petasan } from "./petasan.js";
 import { MATCH_MODES, readMode } from "./pitch.js";
 import { Pool } from "./pool.js";
 import { POOL_MODES, readPool } from "./pool-modes.js";
@@ -57,7 +50,6 @@ import type {
   SatuMatch,
   XoxMode,
 } from "./protocol.js";
-import { Receh } from "./receh.js";
 import { Remi } from "./remi.js";
 import { Rempah } from "./rempah.js";
 import { Jagat } from "./jagat.js";
@@ -194,48 +186,18 @@ export const GAMES: Record<GameId, Entry> = {
     create: (ids, mode, first, rng) =>
       new EmpatSatu(ids, Number(mode) || 5, first, rng),
   },
-  pasar: {
-    modes: ["normal", "kilat"],
-    opener: "jalan duluan",
-    create: (ids, mode, first, rng) => new Pasar(ids, mode, first, rng),
-  },
   permata: {
     modes: ["normal", "kilat"],
     opener: "jalan duluan",
     create: (ids, mode, first, rng) => new Permata(ids, mode, first, rng),
   },
-  nelayan: {
-    modes: ["normal", "kilat"],
-    opener: "jalan duluan",
-    create: (ids, mode, first, rng) => new Nelayan(ids, mode, first, rng),
-  },
   duel: {
     modes: ["normal", "kilat"],
     create: (ids, mode, _f, rng) => new Duel(ids, mode, rng),
   },
-  bohong: {
-    modes: ["normal", "kilat"],
-    opener: "jalan duluan",
-    create: (ids, mode, first, rng) => new Bohong(ids, mode, first, rng),
-  },
-  receh: {
-    modes: ["5", "3", "8"],
-    opener: "jadi juri duluan",
-    create: (ids, mode, first, rng) =>
-      new Receh(ids, Number(mode) || 5, first, rng),
-  },
   padang: {
     modes: PADANG_MODES,
     create: (ids, mode, _r, rng) => new Padang(ids, Number(mode) || 3, rng),
-  },
-  kereta: {
-    modes: ["normal", "kilat"],
-    opener: "jalan duluan",
-    create: (ids, mode, first, rng) => new Kereta(ids, mode, first, rng),
-  },
-  front: {
-    modes: FRONT_MODES,
-    create: (ids, mode, _r, rng) => new Front(ids, mode, rng),
   },
   poker: {
     modes: [],
@@ -344,10 +306,6 @@ export const GAMES: Record<GameId, Entry> = {
     modes: ["normal", "kilat"],
     opener: "jalan duluan",
     create: (ids, mode, first, rng) => new Labirin(ids, mode, first, rng),
-  },
-  petasan: {
-    modes: ["2", "3", "1"],
-    create: (ids, mode, first, rng) => new Petasan(ids, mode, first, rng),
   },
   balik: {
     modes: ["8", "6"],
@@ -731,21 +689,14 @@ export const CLASSES = [
   Kampung,
   Truf,
   EmpatSatu,
-  Pasar,
-  Bohong,
-  Receh,
   Padang,
   Permata,
-  Kereta,
-  Front,
   Macanan,
   Surakarta,
   Gundu,
   Labirin,
   Balik,
   Duel,
-  Nelayan,
   Golf,
   Boling,
-  Petasan,
 ];

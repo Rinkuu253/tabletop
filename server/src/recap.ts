@@ -115,28 +115,13 @@ const ROWS: Record<GameId, [string, Count][]> = {
     ["Gundu dikeluarkan", log(/ keluarkan (\d+) gundu/)],
     ["Rampasan", log(/ rampas (\d+)/)],
   ],
-  pasar: [],
-  receh: [],
   padang: [],
   permata: [],
-  kereta: [],
-  front: [],
   duel: [],
   labirin: [],
   balik: [],
-  nelayan: [],
   golf: [],
   boling: [],
-  petasan: [["Kena petasan", log(/ kena petasan/)]],
-  bohong: [
-    ["Ketahuan bohong", log(/ ketahuan bohong/)],
-    ["Tuduhan benar", log(/ ketahuan bohong/, "q")],
-    ["Salah tuduh", log(/ salah tuduh/)],
-    [
-      "Kartu diangkut",
-      (e) => (e.t === "bohong" && e.do === "take" ? [e.p, e.n] : null),
-    ],
-  ],
 };
 /** Skor yang menarik dilihat naik turunnya. low = makin kecil makin bagus */
 const SCORE: Partial<Record<GameId, { label: string; low?: boolean }>> = {
@@ -167,17 +152,10 @@ const SCORE: Partial<Record<GameId, { label: string; low?: boolean }>> = {
   gundu: { label: "Gundu" },
   golf: { label: "Pukulan", low: true },
   boling: { label: "Poin" },
-  pasar: { label: "Lapak lengkap" },
-  bohong: { label: "Sisa kartu", low: true },
-  receh: { label: "Poin" },
   padang: { label: "Poin" },
   permata: { label: "Poin" },
-  kereta: { label: "Poin" },
-  front: { label: "Poin wilayah" },
-  nelayan: { label: "Poin" },
   labirin: { label: "Sisa jarak", low: true },
   balik: { label: "Keping" },
-  petasan: { label: "Ronde menang" },
 };
 const MAX_POINTS = 120;
 

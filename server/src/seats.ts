@@ -32,21 +32,14 @@ export const SEATS: Record<GameId, [number, number]> = {
   bom: [2, 6],
   truf: [4, 4],
   empatsatu: [2, 4],
-  pasar: [2, 5],
-  bohong: [3, 6],
-  receh: [3, 10],
   padang: [2, 6],
   permata: [2, 4],
   duel: [2, 2],
-  nelayan: [2, 4],
-  kereta: [2, 5],
-  front: [6, 6],
   gundu: [2, 2],
   golf: [2, 6],
   boling: [2, 6],
   labirin: [2, 2],
   balik: [2, 2],
-  petasan: [2, 4],
 };
 export const seatsText = (id: GameId) => {
   const [a, b] = SEATS[id];

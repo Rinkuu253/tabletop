@@ -27,5 +27,4 @@ export const LAIN_GUIDES: Partial<Record<GameId, ComponentType<GuideProps>>> = {
   gundu: part(() => import("./LainPapanGuides").then((m) => m.GunduGuide)),
   golf: part(() => import("./SasaranGuides").then((m) => m.GolfGuide)),
   boling: part(() => import("./SasaranGuides").then((m) => m.BolingGuide)),
-  petasan: part(() => import("./PetasanGuide").then((m) => m.PetasanGuide)),
 };

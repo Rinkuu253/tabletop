@@ -523,7 +523,7 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
             </ul>
             <p>
               Bot Pemula di Catur dihitung {pct(BOT_RATE.pemula)}. Bot di Ular
-              Tangga biasa dan Kartu Receh, yang tidak punya tingkat, dihitung{" "}
+              Tangga biasa, yang tidak punya tingkat, dihitung{" "}
               {pct(BOT_RATE.sama)}.
             </p>
             <table className="ks-tabel">

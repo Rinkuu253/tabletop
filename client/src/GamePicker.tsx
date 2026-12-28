@@ -87,26 +87,10 @@ const GambarGuide = part(() =>
 const MagicGuide = part(() => import("./PoolBar").then((m) => m.MagicGuide));
 const IsengGuide = part(() => import("./ularkartu").then((m) => m.IsengGuide));
 const BomGuide = part(() => import("./BomGuide").then((m) => m.BomGuide));
-const BohongGuide = part(() =>
-  import("./PasarGuides").then((m) => m.BohongGuide),
-);
-const PasarGuide = part(() =>
-  import("./PasarGuides").then((m) => m.PasarGuide),
-);
-const RecehGuide = part(() =>
-  import("./PasarGuides").then((m) => m.RecehGuide),
-);
 const PermataGuide = part(() =>
   import("./PermataGuide").then((m) => m.PermataGuide),
 );
-const NelayanGuide = part(() =>
-  import("./NelayanGuide").then((m) => m.NelayanGuide),
-);
 const DuelGuide = part(() => import("./DuelGuide").then((m) => m.DuelGuide));
-const KeretaGuide = part(() =>
-  import("./KeretaGuide").then((m) => m.KeretaGuide),
-);
-const FrontGuide = part(() => import("./FrontGuide").then((m) => m.FrontGuide));
 const MahjongGuide = part(() => import("./Guide").then((m) => m.MahjongGuide));
 const PadangGuide = part(() =>
   import("./PadangGuide").then((m) => m.PadangGuide),
@@ -908,26 +892,6 @@ export function GamePicker({
           Baru pertama main? Buka panduannya
         </button>
       )}
-      {(g.id === "pasar" || g.id === "bohong" || g.id === "receh") && (
-        <button className="link guide-link" onClick={() => setGuide(true)}>
-          Baru pertama main? Buka panduannya
-        </button>
-      )}
-      {guide && g.id === "pasar" && (
-        <PasarGuide onClose={() => setGuide(false)} />
-      )}
-      {guide && g.id === "bohong" && (
-        <BohongGuide onClose={() => setGuide(false)} />
-      )}
-      {guide && g.id === "receh" && (
-        <RecehGuide onClose={() => setGuide(false)} />
-      )}
-      {g.id === "receh" && (
-        <p className="muted bot-note">
-          Paling seru dengan sesama orang. Bot memilih kartunya asal, dan juri
-          bot ikut yang paling banyak ditertawakan.
-        </p>
-      )}
       {guide && g.id === "bom" && <BomGuide onClose={() => setGuide(false)} />}
       {g.id === "duel" && (
         <button className="link guide-link" onClick={() => setGuide(true)}>
@@ -1024,30 +988,6 @@ export function GamePicker({
       )}
       {guide && g.id === "padang" && (
         <PadangGuide onClose={() => setGuide(false)} />
-      )}
-      {g.id === "nelayan" && (
-        <button className="link guide-link" onClick={() => setGuide(true)}>
-          Baru pertama main? Buka panduannya
-        </button>
-      )}
-      {guide && g.id === "nelayan" && (
-        <NelayanGuide mode={view.mode} onClose={() => setGuide(false)} />
-      )}
-      {g.id === "kereta" && (
-        <button className="link guide-link" onClick={() => setGuide(true)}>
-          Baru pertama main? Buka panduannya
-        </button>
-      )}
-      {guide && g.id === "kereta" && (
-        <KeretaGuide onClose={() => setGuide(false)} />
-      )}
-      {g.id === "front" && (
-        <button className="link guide-link" onClick={() => setGuide(true)}>
-          Baru pertama main? Buka panduannya
-        </button>
-      )}
-      {guide && g.id === "front" && (
-        <FrontGuide onClose={() => setGuide(false)} />
       )}
       <BotPicker view={view} disabled={disabled} />
       {g.id === "macanan" &&

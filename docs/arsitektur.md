@@ -30,13 +30,7 @@ Catatan untuk yang mengubah kode.
 | `server/src/empatsatu.ts`, `empatsatu-rules.ts` | Empat Satu: aturan dan bot, dan hitungan nilai tangan (dipakai client juga). Layarnya `client/src/EmpatSatu.tsx` |
 | `client/src/KartuMeja.tsx`, `KartuGuides.tsx`, `kartumeja.css` | Kerangka layar, panduan, dan gaya Truf dan Empat Satu |
 | `server/src/permata.ts`, `permata-cards.ts` | Aturan dan bot Juragan Permata, dan isi dek serta hitungan harganya (dipakai server dan client). Layarnya `client/src/Permata.tsx`, gambarnya `permataart.tsx`, panduannya `PermataGuide.tsx` |
-| `server/src/nelayan.ts`, `nelayan-data.ts` | Aturan dan bot Desa Nelayan; tempat, bangunan, dan angkanya (dipakai server dan client). Layarnya `client/src/Nelayan.tsx`, gambarnya `nelayanart.tsx`, panduannya `NelayanGuide.tsx`, gayanya `nelayan.css` |
-| `server/src/pasar.ts`, `pasar-cards.ts` | Aturan dan bot Juragan Pasar, dan isi deknya (dipakai server dan client). Layarnya `client/src/Pasar.tsx`, gambarnya `pasarart.tsx` |
 | `server/src/padang.ts`, `padang-cards.ts` | Aturan, bot, dan hitungan piring Nasi Padang (dipakai client juga). Layarnya `client/src/Padang.tsx`, gambarnya `padangart.tsx`, panduannya `PadangGuide.tsx`, gayanya `padang.css` |
-| `server/src/bohong.ts`, `bohong-cards.ts` | Aturan dan bot Bohong Dong, dan isi kotak bekalnya. Layarnya `client/src/Bohong.tsx`, gambarnya `bohongart.tsx` |
-| `server/src/receh.ts`, `receh-cards.ts` | Aturan dan bot Kartu Receh; kalimat ada di `PROMPTS` dan jawabannya di `ANSWERS`. Layarnya `client/src/Receh.tsx`. Panduan ketiga game ini di `client/src/PasarGuides.tsx` |
-| `server/src/kereta.ts`, `kereta-map.ts` | Kereta Nusantara: aturan dan bot; peta, jalur, rute, dan hitungannya (dipakai server dan client). Layarnya `client/src/Kereta.tsx`, gambarnya `keretaart.tsx`, panduannya `KeretaGuide.tsx`, gayanya `kereta.css` |
-| `server/src/front.ts`, `front-map.ts` | Garis Depan: perintah serentak, pertempuran, diplomasi, dan bot; peta segi enam, pasukan, dan negara (dipakai server dan client). Layarnya `client/src/Front.tsx`, gambarnya `frontart.tsx`, panduannya `FrontGuide.tsx`, gayanya `front.css` |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |
 | `client/src/kit3d.ts` | Alat 3D bersama: lampu, kamera, dan pengatur kualitas. Batas fps bawaan ada di `client/src/pace.ts` (30, mini soccer 45); pemain bisa memilih 30, 45, atau 60 di menu Tampilan (localStorage `meja.fps`). Di bawah 25 fps kualitas turun bertahap; kalau tetap di bawah 20 fps, layar pindah ke versi datar dan diingat seminggu (localStorage `meja.kualitas30`) |
 | `client/src/mahjong3d.ts`, `ludo3d.ts`, `congklak3d.ts`, `juragan3d.ts`, `useStage.ts` | Panggung 3D tiap game; dadu dan pion bersama ada di `pieces3d.ts`. Hanya digambar saat ada yang bergerak |
@@ -57,7 +51,6 @@ Catatan untuk yang mengubah kode.
 | `server/src/combo.ts` | Kombinasi capsa, dipakai server dan client |
 | `server/src/games.ts` | Penghubung room dan engine; game baru didaftarkan di sini |
 | `server/src/labirin.ts`, `labirin-board.ts`, `balik.ts`, `balik-board.ts` | Pagar Labirin dan Balik Warna: aturan dan bot, dan hitungan papannya (dipakai client juga). Layarnya `client/src/Labirin.tsx` dan `Balik.tsx`, panduannya `DuaGuides.tsx` |
-| `server/src/petasan.ts`, `petasan-map.ts` | Perang Petasan: game serentak yang jalan terus. Room memanggil `pulse()` tiap `tickMs` dan menyiarkan `packets()` lewat jalur "live"; langkah dari client masuk lewat `quick()`. Arena dan angkanya dipakai client juga. Layarnya `client/src/Petasan.tsx`, panduannya `PetasanGuide.tsx`, gayanya `petasan.css` |
 | `server/src/bots.ts`, `ponder.ts` | Tingkat dan nama bot; cara bot Sulit mencoba-coba langkah. Lihat "Tingkat bot" |
 | `server/src/CardRoom.ts` | Room: kursi, giliran, timer, bot, reconnect |
 | `server/src/protocol.ts` | Tipe pesan yang dipakai server dan client |
@@ -73,7 +66,7 @@ Aturan rumah UNO dan paketnya ada di `uno-rules.ts`, permainannya di `satu.ts` (
 
 ## Tingkat bot
 
-Host memilih **Mudah**, **Sedang** (bawaan), atau **Sulit** di lobby, berlaku untuk semua bot di meja dan tetap saat ganti game. Catur punya satu lagi di bawahnya, Pemula. Ular Tangga tanpa kartu iseng murni untung-untungan dan Kartu Receh soal selera, jadi di sana tidak ada pilihannya. Kursi manusia yang ditinggal selalu dimainkan setingkat Sedang. Nama bot diacak dari daftar di `bots.ts` dan tidak pernah kembar di satu meja.
+Host memilih **Mudah**, **Sedang** (bawaan), atau **Sulit** di lobby, berlaku untuk semua bot di meja dan tetap saat ganti game. Catur punya satu lagi di bawahnya, Pemula. Ular Tangga tanpa kartu iseng murni untung-untungan jadi di sana tidak ada pilihannya. Kursi manusia yang ditinggal selalu dimainkan setingkat Sedang. Nama bot diacak dari daftar di `bots.ts` dan tidak pernah kembar di satu meja.
 
 - Bot Sulit lebih banyak berpikir, bukan mengintip: yang tidak terlihat olehnya diacak ulang dulu (`blur`), baru tiap pilihan dicoba di banyak salinan permainan (`ponder`). Jumlah langkah yang dicoba dibatasi supaya server tidak tertahan; di simulasi keputusan terlama sekitar 0,3 detik.
 - Di game yang banyak untung-untungannya bedanya tipis. Di simulasi berempat (25% kalau sama kuat) satu bot Sulit di antara tiga Sedang menang sekitar 31% di UNO dan 29% di Ludo, tapi 55% di Halma.
@@ -89,8 +82,8 @@ Menambah game: terima tingkatnya di `bot(id, level)` (juga `react` dan `crew` ka
 - Pemain dikenali dari `meja.device` di localStorage. Itu kunci koleksinya, jadi jangan pernah dikirim ke pemain lain; di database cuma sidik SHA-256-nya. Kode pindah HP membuka koleksi yang sama.
 - Seluruh fitur ini mati sendiri kalau `/data` bukan volume, supaya koleksi tidak hilang tiap deploy. `/health` menampilkannya sebagai `koleksi`. Untuk mencoba di komputer sendiri: isi `DATA_DIR` dan `KOSMETIK=1`.
 - Akun (`akun.ts`, `Akun.tsx`): nama dan sandi, tanpa email. Tamu bisa main semuanya; mendaftar menjadikan koleksi tamunya milik akun itu. Masuk menautkan browser ke koleksi akun; koleksi tamu digabung kalau dicentang, atau disisihkan (`perangkat.tamu`) dan kembali saat keluar. Sandi disegel dengan scrypt. Lupa sandi memakai kode 12 huruf yang sama dengan kode pindah HP; kodenya berganti dan browser lain keluar tiap sandi diganti. Percobaan dibatasi per alamat dan per nama, di memori.
-- Item baru: tambah namanya di `ITEMS` dan gambarnya di `kosmetikart.ts` (kosmetik yang khusus satu game, yaitu warga Kampung, gerbong Kereta, piring Padang, alas Permata, buah catur, dan stik billiard, gambarnya di `kosmetikgame.ts`). Nama yang sudah dirilis jangan diganti, karena id-nya dibuat dari situ. Corak kartu UNO harus tembus pandang supaya warnanya tetap terbaca.
-- Alas Permata juga terpasang lewat `Dress.tsx`. Kereta, Nasi Padang, Permata, dan Kampung tidak punya `.plate`, jadi bingkai namanya jadi garis tepi di panel pemain (juga di `Dress.tsx`).
+- Item baru: tambah namanya di `ITEMS` dan gambarnya di `kosmetikart.ts` (kosmetik yang khusus satu game, yaitu warga Kampung, piring Padang, alas Permata, buah catur, dan stik billiard, gambarnya di `kosmetikgame.ts`). Nama yang sudah dirilis jangan diganti, karena id-nya dibuat dari situ. Corak kartu UNO harus tembus pandang supaya warnanya tetap terbaca.
+- Alas Permata juga terpasang lewat `Dress.tsx`. Nasi Padang, Permata, dan Kampung tidak punya `.plate`, jadi bingkai namanya jadi garis tepi di panel pemain (juga di `Dress.tsx`).
 - Punggung kartu, corak UNO, dan bingkai nama terpasang sendiri di layar yang memakai `data-seat`, `.back`, dan `.plate`. Semua bunyi peti dan koleksi ada di `client/src/casesound.ts`. Rumah, pion, dan dadu 3D ada di `client/src/skins3d.ts`; layarnya memakai `wornBy()` dan `dieOf()` dari `worn.ts`. Pion di Ular Tangga memakai gambar yang sama. Papan datar Monopoly dan Ludo (perangkat tanpa 3D) tetap memakai rumah dan pion biasa.
 
 ## Quest tutorial

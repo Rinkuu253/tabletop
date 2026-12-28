@@ -10,13 +10,11 @@ import { useKoleksi } from "./koleksi";
 import { KoleksiDoor } from "./Koleksi";
 import { Modal } from "./Modal";
 import {
-  activeCodes,
   codeFromUrl,
   create,
   join,
   lastTable,
   peek,
-  setActive,
   leave,
   oops,
   saveName,
@@ -173,21 +171,8 @@ function Home({ gone }: { gone: string }) {
     yes: string;
     then: (name: string) => void;
   } | null>(null);
-  /** Game panjang yang masih kamu pegang */
-  const [mine, setMine] = useState<{ code: string; table: Peek }[]>([]);
   useEffect(() => {
     let on = true;
-    void Promise.all(
-      activeCodes().map(async (c) => {
-        // Server tidak terjangkau: biarkan di daftar, dicoba lagi nanti
-        const table = await peek(c).catch(() => undefined);
-        if (table === null || (table && table.phase !== "playing"))
-          setActive(c, false);
-        return table?.phase === "playing" ? { code: c, table } : null;
-      }),
-    ).then((xs) => {
-      if (on) setMine(xs.filter((x) => x !== null));
-    });
     void lastTable().then((c) => {
       if (on) setBack(c);
     });
@@ -289,25 +274,7 @@ function Home({ gone }: { gone: string }) {
               `Meja ${gone} sudah bubar. Minta link baru, atau buka meja sendiri di sini.`}
           </p>
         )}
-        {mine.length > 0 && (
-          <section className="active-tables" aria-label="Meja aktif">
-            <h2>
-              Meja aktif <small>{mine.length} dari 3</small>
-            </h2>
-            {mine.map(({ code: c, table }) => (
-              <button
-                key={c}
-                className="btn primary"
-                disabled={busy}
-                onClick={() => enter(c)}
-              >
-                {GAMES.find((g) => g.id === table.gameId)?.name} · {c}
-                <small>{table.paused ? "dijeda" : "sedang jalan"}</small>
-              </button>
-            ))}
-          </section>
-        )}
-        {back && !mine.some((x) => x.code === back) && (
+        {back && (
           <button
             className="btn primary"
             disabled={busy}

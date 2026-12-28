@@ -201,9 +201,7 @@ it("semua game: deploy di tengah ronde, pemain kembali ke kursi, kartu, dan gili
         expect(x, t.game).toEqual(y);
       });
       expect(back[1].first!.resuming).toBe(false);
-      // Game yang jalan terus tidak punya waktu giliran
-      if (t.game !== "petasan")
-        expect(back[1].first!.game!.remainingMs).toBeGreaterThan(0);
+      expect(back[1].first!.game!.remainingMs).toBeGreaterThan(0);
       t.people = back;
     }),
   );
