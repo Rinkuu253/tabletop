@@ -8,6 +8,7 @@ import type { Role } from "./werewolf-data.js";
 import type { Terrain, Units } from "./front-map.js";
 import type { Ship } from "./kapal-map.js";
 import type { Fence } from "./labirin-board.js";
+import type { Board } from "./petasan-map.js";
 import type { BomEventId, BomKind } from "./bom-cards.js";
 import type { Man, Part } from "./kampung-tiles.js";
 import type { Bill, Dish, DishCard } from "./padang-cards.js";
@@ -32,7 +33,7 @@ export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "truf" | "empatsatu"
   | "pasar" | "bohong" | "receh"
   | "padang" | "permata" | "kereta" | "front"
-  | "macanan" | "surakarta" | "gundu" | "labirin" | "balik" | "duel" | "nelayan" | "jagat";
+  | "macanan" | "surakarta" | "gundu" | "labirin" | "balik" | "duel" | "nelayan" | "jagat" | "petasan";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -1095,6 +1096,14 @@ export interface LabirinView extends BaseView {
 }
 
 /** Aturan jepitnya ada di balik-board.ts */
+/** Isi papannya ada di petasan-map.ts; perubahannya menyusul lewat jalur "live" */
+export interface PetasanView extends BaseView {
+  kind: "petasan";
+  ids: string[];
+  /** Ronde yang harus dimenangkan */
+  target: number;
+  s: Board;
+}
 export interface BalikView extends BaseView {
   kind: "balik";
   n: number;
@@ -1161,7 +1170,7 @@ export type GameView =
   | CaturView | KapalView | HalmaView | KampungView | BomView | WerewolfView | GambarView
   | TrufView | EmpatSatuView | PasarView | BohongView | RecehView
   | PadangView | PermataView | KeretaView | FrontView
-  | MacananView | SurakartaView | LabirinView | BalikView | DuelView | NelayanView;
+  | MacananView | SurakartaView | LabirinView | BalikView | DuelView | NelayanView | PetasanView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {

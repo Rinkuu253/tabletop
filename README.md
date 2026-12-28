@@ -8,7 +8,7 @@ Game meja dan kartu multiplayer di browser. Buat meja, bagikan link atau kode QR
 
 ## Fitur
 
-- 40 game multiplayer, 15 game berdua satu HP, dan 14 game solo
+- 41 game multiplayer, 15 game berdua satu HP, dan 14 game solo
 - Bot dengan tingkat Mudah, Sedang, dan Sulit untuk mengisi kursi kosong
 - Undangan lewat link, kode meja, atau QR
 - Putus koneksi atau refresh bisa kembali ke kursi yang sama, dan meja tetap ada saat server di-deploy ulang
@@ -27,7 +27,7 @@ Rincian lengkapnya di [docs/fitur.md](docs/fitur.md).
 | Kartu dan ubin | UNO, Capsa, Blackjack, Poker, Remi, Cangkulan, Truf, Empat Satu, Gaple, Mahjong, Kartu Bom, Juragan Pasar, Bohong Dong, Kartu Receh, Nasi Padang, Juragan Permata, Duel Pendekar |
 | Papan dan strategi | Monopoly, Jalur Rempah, Jagat Rempah, Bangun Kampung, Desa Nelayan, Kereta Nusantara, Garis Depan, Catur, Halma, Perang Kapal, Ludo, Ular Tangga, Congklak, XOX, Macanan, Surakarta, Pagar Labirin, Balik Warna |
 | Rame-rame | Werewolf, Tebak Gambar |
-| Ketangkasan | Billiard, Mini Soccer, Gundu |
+| Ketangkasan | Billiard, Mini Soccer, Gundu, Perang Petasan |
 
 Jumlah pemain tiap game terlihat di menu. Aturannya ada di [docs/aturan.md](docs/aturan.md).
 

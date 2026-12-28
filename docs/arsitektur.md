@@ -56,6 +56,7 @@ Catatan untuk yang mengubah kode.
 | `server/src/combo.ts` | Kombinasi capsa, dipakai server dan client |
 | `server/src/games.ts` | Penghubung room dan engine; game baru didaftarkan di sini |
 | `server/src/labirin.ts`, `labirin-board.ts`, `balik.ts`, `balik-board.ts` | Pagar Labirin dan Balik Warna: aturan dan bot, dan hitungan papannya (dipakai client juga). Layarnya `client/src/Labirin.tsx` dan `Balik.tsx`, panduannya `DuaGuides.tsx` |
+| `server/src/petasan.ts`, `petasan-map.ts` | Perang Petasan: game serentak yang jalan terus. Room memanggil `pulse()` tiap `tickMs` dan menyiarkan `packets()` lewat jalur "live"; langkah dari client masuk lewat `quick()`. Arena dan angkanya dipakai client juga. Layarnya `client/src/Petasan.tsx`, panduannya `PetasanGuide.tsx`, gayanya `petasan.css` |
 | `server/src/bots.ts`, `ponder.ts` | Tingkat dan nama bot; cara bot Sulit mencoba-coba langkah. Lihat "Tingkat bot" |
 | `server/src/CardRoom.ts` | Room: kursi, giliran, timer, bot, reconnect |
 | `server/src/protocol.ts` | Tipe pesan yang dipakai server dan client |

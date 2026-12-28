@@ -123,6 +123,8 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
     { id: "13", name: "13 gundu", about: "Sekitar 5 menit." }, { id: "7", name: "7 gundu", about: "Cepat, sekitar 3 menit." }, { id: "21", name: "21 gundu", about: "Lebih ramai, sekitar 8 menit." }] },
   { id: "halma", name: "Halma", about: "Lompat beruntun sampai semua pionmu pindah ke sudut seberang.", modeLabel: "Pion", modes: [
     { id: "6", name: "6 pion", about: "Lebih singkat, kira-kira 25-35 putaran." }, { id: "10", name: "10 pion", about: "Papan penuh, kira-kira 30-45 putaran." }] },
+  { id: "petasan", name: "Perang Petasan", about: "Bom-boman di gang kampung: semua gerak serentak, pasang petasan, jebak lawan. 2 sampai 4 orang.", modeLabel: "Menang", modes: [
+    { id: "2", name: "2 ronde", about: "Duluan menang dua ronde. Sekitar 5 menit." }, { id: "3", name: "3 ronde", about: "Lebih panjang, sekitar 8 menit." }, { id: "1", name: "1 ronde", about: "Sekali main, sekitar 2 menit." }] },
   { id: "labirin", name: "Pagar Labirin", about: "Balapan ke seberang sambil memasang pagar supaya lawan tersesat memutar.", modeLabel: "Papan", modes: [
     { id: "normal", name: "Normal", about: "Papan 9×9, 10 pagar tiap orang. Kira-kira 10 menit." }, { id: "kilat", name: "Kilat", about: "Papan 7×7, 7 pagar tiap orang. Kira-kira 5 menit." }] },
   { id: "balik", name: "Balik Warna", about: "Jepit keping lawan supaya berubah jadi warnamu. Bisa berbalik di langkah terakhir.", modeLabel: "Papan", modes: [
