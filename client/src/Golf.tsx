@@ -147,7 +147,9 @@ export function Golf({ view, game }: { view: RoomView; game: GolfView }) {
     const hole = HOLES[anim ? anim.hole : table.hole];
     const dots = table.players.map((p) => {
       const at = anim?.at.get(p.id) ?? { x: p.x, y: p.y, gone: p.holed };
-      return { ...at, color: colorOf(p.id), mine: p.id === view.you, name: p.id === view.you ? "" : (seat(p.id)?.name ?? "").slice(0, 7) };
+      // Di tempat mulai semua bola menumpuk, jadi namanya belum ditulis
+      const crowded = Math.abs(at.x - hole.tee[0]) < 4 && Math.abs(at.y - hole.tee[1]) < 4;
+      return { ...at, color: colorOf(p.id), mine: p.id === view.you, name: p.id === view.you || crowded ? "" : (seat(p.id)?.name ?? "").slice(0, 7) };
     });
     let line = null;
     if (canAim && me) {
@@ -213,7 +215,7 @@ export function Golf({ view, game }: { view: RoomView; game: GolfView }) {
         <div className="ss-head"><strong>Lubang {table.no}/{table.holes} · {HOLES[table.hole].name}</strong>{!moving && !game.winner && <Timer game={game} />}</div>
         <ul className="gf-players">
           {table.players.map((p) => (
-            <li key={p.id} data-seat={p.id} className={p.id === view.you ? "me" : ""} style={{ "--c": colorOf(p.id) } as CSSProperties}>
+            <li key={p.id} data-seat={p.id} className={p.id === view.you ? "you" : ""} style={{ "--c": colorOf(p.id) } as CSSProperties}>
               <i aria-hidden="true" />
               <span>{seat(p.id)?.name}{away(seat(p.id))}</span>
               <b>{p.total}</b>

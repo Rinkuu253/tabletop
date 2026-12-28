@@ -194,7 +194,7 @@ export function Boling({ view, game }: { view: RoomView; game: BolingView }) {
         <TopBar view={view} />
         <div className="bw-score">
           <table aria-label="Papan skor">
-            <thead><tr><th scope="col">Frame</th>{Array.from({ length: table.frames }, (_, f) => <th key={f} scope="col" className={f === table.frame && !game.winner ? "now" : ""}>{f + 1}</th>)}<th scope="col">Total</th></tr></thead>
+            <thead><tr><th scope="col">Frame</th>{Array.from({ length: table.frames }, (_, f) => <th key={f} scope="col" className={f === table.frame && !game.winner ? "cur" : ""}>{f + 1}</th>)}<th scope="col">Total</th></tr></thead>
             <tbody>
               {table.ids.map((id, i) => {
                 const frames = framesOf(table.rolls[i], table.frames), scores = scoresOf(table.rolls[i], table.frames);
