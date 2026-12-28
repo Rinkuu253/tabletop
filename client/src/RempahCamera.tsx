@@ -1,6 +1,6 @@
 // Kamera papan Jalur Rempah dan Bangun Kampung: digeser, dicubit, dan mendekat sendiri ke tempat yang bisa dipilih. Dibutuhkan peta Besar dan Kerajaan di layar HP.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { gridOf, VOID, type RempahMap } from "../../server/src/rempah-map";
+import { gridOf, vast, VOID, type RempahMap } from "../../server/src/rempah-map";
 import { calm } from "./parts";
 
 export interface XY { x: number; y: number }
@@ -21,7 +21,7 @@ export function viewOf(map: RempahMap): Box {
   const key = `${map.size}${map.island}${map.ports.map((p) => p.edge)}`;
   if (last?.key === key) return last.box;
   // Peta berkabut penuh: bentuk pulaunya belum diketahui, jadi bidangnya sampai tepi laut
-  if (map.size === "segara") {
+  if (vast(map.size) && map.size !== "samudra") {
     const all = gridOf(map.size).cells.filter((_, i) => map.island[i] !== VOID), xs = all.map((c) => c.x), ys = all.map((c) => c.y), x = Math.min(...xs) - 1, y = Math.min(...ys) - 1.1;
     last = { key, box: { x, y, w: Math.max(...xs) + 1 - x, h: Math.max(...ys) + 1.3 - y } }; return last.box;
   }

@@ -37,7 +37,7 @@ import { MacananGuide, SurakartaGuide } from "./JawaGuides";
 import { readMacanan } from "../../server/src/macanan";
 import { CaturGuide, HalmaGuide, KapalGuide } from "./PapanGuides";
 import { BalikGuide, LabirinGuide } from "./DuaGuides";
-import { carry, flipTheme, GROUPS, groupOf, themeRules, THEMES as MAP_THEMES, SEASON_CLASH, themesOf, themesOn, type ThemeId as MapTheme, readRempah, rempahMode, rulesOf as mapRules, ruleText, SIZE_IDS, SIZES, teamGoal, hasSea, type RuleId as MapRule, type SizeId } from "../../server/src/rempah-map";
+import { carry, flipTheme, GROUPS, groupOf, themeRules, THEMES as MAP_THEMES, SEASON_CLASH, themesOf, themesOn, type ThemeId as MapTheme, readRempah, rempahMode, rulesOf as mapRules, ruleText, SIZE_IDS, SIZES, WORLDS, teamGoal, hasSea, type RuleId as MapRule, type SizeId } from "../../server/src/rempah-map";
 import { KampungGuide } from "./KampungGuide";
 import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
 import { ARM_ART } from "./kapalart";
@@ -45,7 +45,8 @@ import { ruleArt, themeArt } from "./RempahKabar";
 import { RuleGroups, RuleTiles, UNO_ART } from "./RuleTiles";
 import { RempahGuide } from "./RempahGuide";
 import { JagatGuide } from "./JagatGuide";
-import { JAGAT_GOALS, JAGAT_SIZES, jagatMode, mineCount, readJagat } from "../../server/src/jagat-data";
+import { DuniaPicker } from "./JagatDunia";
+import { JAGAT_GOALS, jagatMode, readJagat } from "../../server/src/jagat-data";
 
 interface Option { id: string; name: string; about: string }
 /** Tema sekeluarga (WNI Simulator) jadi satu pilihan; modenya dipilih di bawahnya */
@@ -284,9 +285,9 @@ function Pairs({ view, disabled, mix = false }: { view: RoomView; disabled: bool
 /** Jagat Rempah: cuma ukuran peta dan target */
 function JagatPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
   // Meja yang dibuat sebelum peta samudra ada ikut pindah begitu targetnya dipilih
-  const { goal } = readJagat(view.mode), size = JAGAT_SIZES[0];
+  const { goal, size: asked } = readJagat(view.mode), size = (WORLDS as readonly string[]).includes(asked) ? asked : WORLDS[0];
   return <>
-    <p className="muted">Peta {SIZES[size].name}: {SIZES[size].about} {mineCount(size)} petaknya tambang.</p>
+    <DuniaPicker size={size} disabled={disabled} onPick={(x) => setMode(jagatMode(x, JAGAT_GOALS[x].includes(goal) && x !== "raya" && size !== "raya" ? goal : JAGAT_GOALS[x][0]))} />
     <Choice legend="Target" name="jagat-goal" options={[...JAGAT_GOALS[size]].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: n === JAGAT_GOALS[size][0] ? "Target yang pas untuk ukuran ini." : n < JAGAT_GOALS[size][0] ? "Lebih singkat." : "Jelajah sampai habis. Kalau petanya penuh duluan, poin terbanyak yang menang." }))} value={`${goal}`} disabled={disabled} onPick={(x) => setMode(jagatMode(size, Number(x)))} />
   </>;
 }

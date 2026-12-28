@@ -1,5 +1,5 @@
 // Kapal di Jagat Rempah: gambarnya di papan, tombolnya, dan penjelasan jenis ikan. Aturannya di server/src/jagat-kapal.ts.
-import { alive, fishAt, FISH_KINDS, SAIL, SHIP } from "../../server/src/jagat-kapal";
+import { alive, fishAt, FISH_KINDS, sailOf, SHIP } from "../../server/src/jagat-kapal";
 import type { RempahView } from "../../server/src/protocol";
 import { lootAt, lootKind } from "../../server/src/rempah-laut";
 import { gridOf } from "../../server/src/rempah-map";
@@ -42,7 +42,7 @@ export function ShipButtons({ game, onBuy, onSail }: { game: RempahView; onBuy: 
   if (!mine) return <button className={`btn rp-order${j.why.kapal ? " lack" : ""}`} onClick={onBuy}><span>Beli kapal</span><Pile goods={SHIP} have={game.hand} />{j.why.kapal && <small className="jg-why">{j.why.kapal.short}</small>}</button>;
   if (mine.rest) return <button className="btn rp-order" disabled><span>Kapal istirahat</span><small>{mine.rest > 1 ? "sampai giliran depan" : "bisa lagi giliran depan"}</small></button>;
   return <>
-    <button className={`btn rp-order${j.sail.length ? " tend" : ""}`} disabled={!j.sail.length} onClick={onSail}><span>Berlayar</span><small>{j.sail.length ? `sampai ${SAIL} petak` : "sudah giliran ini"}</small></button>
+    <button className={`btn rp-order${j.sail.length ? " tend" : ""}`} disabled={!j.sail.length} onClick={onSail}><span>Berlayar</span><small>{j.sail.length ? `sampai ${sailOf(game.map.size)} petak` : "sudah giliran ini"}</small></button>
     {pond && alive(pond) && <button className="btn rp-order tend" disabled={!j.net} onClick={() => act({ t: "jala" })}><span>Jala {fishAt(pond).name}</span><Catch n={fishAt(pond).fish} coins={fishAt(pond).coins} /></button>}
   </>;
 }

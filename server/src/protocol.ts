@@ -759,6 +759,8 @@ export interface JagatView {
   /** Kawanan sapi yang terlihat, yang bisa kujinakkan sekarang, dan muatan karavanku */
   herds: number[]; tame: number[]; load: number;
   /** Perompak sewaan (left = sisa giliran pemiliknya), dan petak yang bisa kututup dengan perompak sewaan */
+  /** Zaman Perompak: petak tiap lanun, dan petak tujuannya. -1 = tidak ada */
+  lanun: { c: number; next: number }[];
   rents: { p: string; c: number; left: number }[]; rentable: number[];
   /** Barang tambahan untuk kartu kabar putaran ini */
   cardAdd: number;

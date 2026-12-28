@@ -2,7 +2,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { evenOut, INFLATION, inflationAt, nextInflation } from "../../server/src/jagat-data";
 import { KUTUB, GURUN, GUNUNG, OASE, RIMBA } from "../../server/src/jagat-lingkungan";
-import { MUSIM, swing } from "../../server/src/jagat-musim";
+import { MUSIM, musimOf, swing } from "../../server/src/jagat-musim";
 import { MISSIONS } from "../../server/src/jagat-armada";
 import type { RempahView } from "../../server/src/protocol";
 import { chance, goodName, GOODS, gridOf, JAGAT_COST as COST, ORE, safeOf, SEASON_IDS, type SeasonId } from "../../server/src/rempah-map";
@@ -80,15 +80,15 @@ export function MusimCoba({ start = "semi" }: { start?: SeasonId }) {
 
 const easyIn = (land: string) => { const s = SEASON_IDS.find((k) => MUSIM[k].land === land); return s && <><br /><b>Musim {MUSIM[s].name.toLowerCase()}:</b> {MUSIM[s].perk}</>; };
 /** Pilih wilayah, lihat untung dan ruginya */
-export const WilayahCoba = ({ facts }: { facts: Record<number, string> }) => (
-  <Pick label="Wilayah" items={[...[GUNUNG, RIMBA, GURUN, OASE, KUTUB].map((k) => { const l = LANDS.find((x) => x.kind === k)!; return { name: l.name, art: <svg viewBox="-1 -1 2 2" aria-hidden="true"><WildTile x={0} y={0} kind={k} /></svg>, say: <>{facts[k]}<br /><b>Untung:</b> {l.good}<br /><b>Rugi:</b> {l.bad}{easyIn(l.name)}</> }; }),
-    { name: RIVER.name, art: <svg viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true"><Tile x={0} y={0} good={2} num={9} bare /><g className="jg-river"><path className="bank" d="M-.87-.5L0-1 .87-.5V.5" /><path d="M-.87-.5L0-1 .87-.5V.5" /><path className="foam" d="M-.87-.5L0-1 .87-.5V.5" /></g></svg>, say: <>{facts[-1]}<br /><b>Untung:</b> {RIVER.good}<br /><b>Rugi:</b> {RIVER.bad}{easyIn("Sungai")}</> }]} />
+export const WilayahCoba = ({ facts, still = false }: { /** Wilayah yang ada di peta ini */ facts: Partial<Record<number, string>>; still?: boolean }) => (
+  <Pick label="Wilayah" items={[...[GUNUNG, RIMBA, GURUN, OASE, KUTUB].filter((k) => facts[k]).map((k) => { const l = LANDS.find((x) => x.kind === k)!; return { name: l.name, art: <svg viewBox="-1 -1 2 2" aria-hidden="true"><WildTile x={0} y={0} kind={k} /></svg>, say: <>{facts[k]}<br /><b>Untung:</b> {l.good}<br /><b>Rugi:</b> {l.bad}{!still && easyIn(l.name)}</> }; }),
+    ...(!facts[-1] ? [] : [{ name: RIVER.name, art: <svg viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true"><Tile x={0} y={0} good={2} num={9} bare /><g className="jg-river"><path className="bank" d="M-.87-.5L0-1 .87-.5V.5" /><path d="M-.87-.5L0-1 .87-.5V.5" /><path className="foam" d="M-.87-.5L0-1 .87-.5V.5" /></g></svg>, say: <>{facts[-1]}<br /><b>Untung:</b> {RIVER.good}<br /><b>Rugi:</b> {RIVER.bad}{!still && easyIn("Sungai")}</> }])]} />
 );
 
 /** Geser putaran dan banyaknya bangunan, lihat harga kampungnya */
-export function HargaCoba({ round = 1 }: { round?: number }) {
+export function HargaCoba({ round = 1, max }: { round?: number; /** Tambahan atau potongan paling banyak di peta ini */ max?: number }) {
   const last = INFLATION.at(-1)!.from + 4, [n, setN] = useState(Math.min(last, Math.max(1, round))), [homes, setHomes] = useState(6), base = COST.kampung.reduce((a, x) => a + x, 0);
-  const rise = inflationAt(n), tilt = evenOut([homes, 6, 6, 6], 0), add = Math.max(0, rise + tilt), next = nextInflation(n);
+  const rise = inflationAt(n), tilt = evenOut([homes, 6, 6, 6], 0, max), add = Math.max(0, rise + tilt), next = nextInflation(n);
   return (
     <div className="rg-play jg-coba">
       <label className="rg-range"><span>Putaran {n}</span><input type="range" min={1} max={last} value={n} onChange={(e) => setN(Number(e.target.value))} /></label>
@@ -126,7 +126,7 @@ function tipsFor(game: RempahView, you: string): Tip[] {
   if (hand > safe) out.push({ art: <Ic n="warn" />, title: `Kamu memegang ${hand} barang`, text: `Kalau angka 7 keluar, yang memegang lebih dari ${safe} harus membuang sebagian. Belanjakan atau kirim lewat karavan.`, go: "rampok", more: "Tentang angka 7" });
   if (j.musim) {
     const { id, next, left } = j.musim, of = (n: number) => [...new Set(cells.filter((c) => swing(game.map, id, c) === n).map((c) => low(game.map.good[c])))].join(", "), up = of(1), down = of(-1);
-    out.push({ art: <SeasonPic id={id} />, title: `Musim ${MUSIM[id].name.toLowerCase()}, sisa ${left} putaran`, text: `${up ? `Petakmu yang naik: ${up}. ` : "Belum ada petakmu yang naik. "}${down ? `Yang turun: ${down}. ` : ""}Setelah ini ${MUSIM[next].name.toLowerCase()}: ${MUSIM[next].up.map(low).join(" dan ")} naik.`, go: "musim", more: "Coba tiap musim" });
+    out.push({ art: <SeasonPic id={id} />, title: left ? `Musim ${MUSIM[id].name.toLowerCase()}, sisa ${left} putaran` : `${musimOf(game.map.size, id).name} sepanjang ronde`, text: `${up ? `Petakmu yang naik: ${up}. ` : "Belum ada petakmu yang naik. "}${down ? `Yang turun: ${down}. ` : ""}${!left ? musimOf(game.map.size, id).perk : `Setelah ini ${MUSIM[next].name.toLowerCase()}: ${MUSIM[next].up.map(low).join(" dan ")} naik.`}`, go: "musim", more: "Tentang musim" });
   }
   if (j.trips.length && !j.caravans.some((c) => c.p === you)) out.push({ art: <svg viewBox="-1 -1 2 2" aria-hidden="true"><CityTile x={0} y={0} /></svg>, title: `Karavanmu bisa ke ${j.cities[j.trips[0].city].name}`, text: "Jalurmu sudah sampai ke kota dan karavanmu sedang menganggur. Kirim barang yang berlebih.", go: "dagang", more: "Tentang karavan" });
   const soon = j.inflasi.next;

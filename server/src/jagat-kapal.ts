@@ -1,13 +1,15 @@
 // Kapal Jagat Rempah: satu tiap pemain, berlayar, membuka kabut, menjala, dan mengambil harta. Juga jenis ikan dan kolam yang berpindah.
 import type { Rng } from "./game.js";
 import { openSea, wet, type Ocean, type Pond } from "./rempah-laut.js";
-import { gridOf, type Goods, type RempahMap } from "./rempah-map.js";
+import { gridOf, icy, type Goods, type RempahMap, type SizeId } from "./rempah-map.js";
 import { KUTUB } from "./jagat-lingkungan.js";
 
 /** Harga kapal, cuma sekali dan tidak ikut inflasi */
 export const SHIP: Goods = [3, 0, 0, 0, 0, 0, 2];
 /** Jarak satu layaran, dalam langkah. Petak arus cuma setengah langkah */
 export const SAIL = 3;
+/** Di Seribu Pulau kapalnya lebih gesit */
+export const sailOf = (size: SizeId) => (size === "pulau" ? 5 : SAIL);
 const stepAt = (sea: Ocean, c: number) => (sea.flow.includes(c) ? 0.5 : 1);
 /** Giliran istirahat setelah menjala, dan setelah terdampar badai */
 export const NET_REST = 1, WRECK_REST = 1;
@@ -65,5 +67,7 @@ export function chartSea(map: RempahMap, sea: Ocean, from: number, dim: (c: numb
   }
   return { far, back };
 }
+/** Armada bisa lewat sini: laut yang tidak beku, atau semua laut kalau seluruhnya beku */
+export const crossable = (map: RempahMap, c: number) => (icy(map.size) ? wet(map, c) : floats(map, c));
 /** Kapal bisa mengapung di sini: laut yang tidak beku */
 export const floats = (map: RempahMap, c: number) => wet(map, c) && map.terrain?.[c] !== KUTUB;

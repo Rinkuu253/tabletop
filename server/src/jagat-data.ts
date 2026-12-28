@@ -1,6 +1,6 @@
 // Jagat Rempah: Jalur Rempah versi petualangan. Angka yang dipakai server dan client: jurusan kampung,
 // bengkel, jagoan, dan monster.
-import { JAGAT_COST, ORE, WARE_NAMES, type CardId, type Goods, type SizeId } from "./rempah-map.js";
+import { JAGAT_COST, ORE, tilesOf, WARE_NAMES, WORLDS, type CardId, type Goods, type SizeId } from "./rempah-map.js";
 
 /** Logam di tangan, urutannya sama dengan METALS: besi, perunggu, perak, emas */
 export type Metals = number[];
@@ -42,13 +42,21 @@ export const METAL_MAX = 10;
 /** Memperkuat satu jembatan (jalur laut) supaya tidak hancur kena badai */
 export const BRACE: number[] = [1, 0, 0, 0];
 /** Banyaknya petak tambang tiap logam di tiap ukuran. Masing-masing mengambil tempat satu petak barang */
-export const MINES = { segara: [10, 9, 6, 5], samudra: [12, 11, 8, 6], jagat: [8, 8, 6, 4] };
+export const MINES = { segara: [10, 9, 6, 5], raya: [10, 9, 6, 5], beku: [16, 13, 10, 8], pulau: [11, 10, 7, 5], gersang: [10, 9, 7, 6], benua: [9, 8, 5, 4], bajak: [10, 9, 6, 5], samudra: [12, 11, 8, 6], jagat: [8, 8, 6, 4] };
 /** Sarang monster: banyaknya petak tempat monster muncul */
 export const LAIRS = 6;
 export const mineCount = (size: keyof typeof MINES) => MINES[size].reduce((a, b) => a + b, 0);
+/** Kira-kira banyaknya petak tiap barang setelah sebagian jadi tambang. Pastinya beda sedikit tiap ronde */
+export const landsOf = (size: keyof typeof MINES) => { const n = tilesOf(size), all = n.reduce((a, b) => a + b, 0); return n.map((x) => Math.round((x * (all - mineCount(size))) / all)); };
 
-/** Monster (termasuk gurita) dan jagoan. Dimatikan dulu atas permintaan; ganti jadi true untuk menyalakannya lagi di ronde baru, lengkap dengan sarang, perlengkapan, tombol, dan panduannya */
-export const MONSTERS: boolean = false;
+/** Monster (termasuk gurita) dan jagoan, lengkap dengan sarang, perlengkapan, tombol, dan panduannya: cuma di peta Jagat Raya */
+export const wildOn = (size: SizeId) => size === "raya";
+
+/** Poin paling banyak dari menumbangkan monster, supaya jagoan yang unggul duluan tidak menjauh terus */
+export const TROPHY_MAX = 5;
+/** Zaman Perompak: banyaknya lanun, putaran sampai mereka pindah, jeda armada, dan pengali hasil karavan */
+export const LANUN = 2, LANUN_STAY = 2, BAJAK_GAP = 4, BAJAK_PAY = 1.5;
+export const lanunOf = (size: SizeId) => (size === "bajak" ? LANUN : 0), payOf = (size: SizeId) => (size === "bajak" ? BAJAK_PAY : 1);
 
 /** Inflasi: mulai putaran `from`, tiap kampung, bandar, keraton, dan benteng minta tambahan `add` barang apa saja, logam juga boleh. Bengkel, jalur, jembatan, dan galian tidak ikut naik */
 export const INFLATION = [{ from: 1, add: 0 }, { from: 10, add: 1 }, { from: 17, add: 2 }, { from: 25, add: 3 }, { from: 33, add: 4 }, { from: 41, add: 5 }];
@@ -56,10 +64,12 @@ export const inflationAt = (round: number) => INFLATION.reduce((a, x) => (round 
 export const nextInflation = (round: number) => INFLATION.find((x) => x.from > round) ?? null;
 /** Penyeimbang harga: tiap `step` bangunan di atas rata-rata meja harganya naik 1, di bawahnya turun 1, paling banyak `max` */
 export const EVEN = { step: 2, max: 3 };
+/** Di Jagat Raya rondenya jauh lebih panjang, jadi yang unggul ditahan lebih kuat */
+export const evenMax = (size: SizeId) => (size === "raya" ? 6 : EVEN.max);
 /** Geseran harga untuk pemain p dari banyaknya bangunan (kampung, bandar, dan seterusnya) tiap pemain */
-export function evenOut(homes: number[], p: number) {
+export function evenOut(homes: number[], p: number, max = EVEN.max) {
   const gap = Math.trunc((homes[p] - homes.reduce((a, n) => a + n, 0) / homes.length) / EVEN.step);
-  return Math.max(-EVEN.max, Math.min(EVEN.max, gap)) || 0;
+  return Math.max(-max, Math.min(max, gap)) || 0;
 }
 /** Barang dan logam (satu deret) cukup untuk harganya ditambah inflasi */
 export const affords = (have: number[], cost: number[], add: number) => cost.every((n, i) => n <= (have[i] ?? 0)) && have.reduce((a, n) => a + n, 0) - cost.reduce((a, n) => a + n, 0) >= add;
@@ -72,9 +82,9 @@ export function autoLevy(left: number[], add: number) {
 
 /** Jurusan kampung. Bandar tetap bandar seperti di Jalur Rempah; dua ini pilihan lainnya */
 export type Job = "bengkel" | "benteng";
-export const JOBS: Record<Job, { name: string; cost: Goods; metal: Metals; max: number; gain: string }> = {
-  bengkel: { name: "Bengkel", cost: [2, 0, 0, 0, 0, 1, 0], metal: [0, 0, 0, 0], max: 1, gain: `${MONSTERS ? "Menempa perlengkapan jagoan, dan membuat" : "Membuat"} barang jadi untuk dijual ke kota` },
-  benteng: { name: "Benteng", cost: [0, 0, 0, 0, 0, 3, 0], metal: [1, 0, 0, 0], max: 2, gain: MONSTERS ? "Monster tidak bisa masuk, dan yang di dekatnya dipanah" : "Waktu angka 7, yang dibuang cuma 70% dari biasanya. Bisa dipasangi brankas" },
+export const JOBS: Record<Job, { name: string; cost: Goods; metal: Metals; max: number; gain: string; /** Penjelasannya kalau ada monster */ wild: string }> = {
+  bengkel: { name: "Bengkel", cost: [2, 0, 0, 0, 0, 1, 0], metal: [0, 0, 0, 0], max: 1, gain: "Membuat barang jadi untuk dijual ke kota", wild: "Menempa perlengkapan jagoan, dan membuat barang jadi untuk dijual ke kota" },
+  benteng: { name: "Benteng", cost: [0, 0, 0, 0, 0, 3, 0], metal: [1, 0, 0, 0], max: 2, gain: "Waktu angka 7, yang dibuang cuma 70% dari biasanya. Bisa dipasangi brankas", wild: "Monster tidak bisa masuk, dan yang di dekatnya dipanah. Waktu angka 7, yang dibuang cuma 70% dari biasanya. Bisa dipasangi brankas" },
 };
 /** Bengkel naik level di tempatnya, dan nilainya sama dengan levelnya. Biayanya tidak ikut inflasi */
 export const SMITHY: { cost: Goods; metal: Metals; gain: string }[] = [
@@ -87,7 +97,7 @@ export const jobPrice = (id: Job, level: number) => (id === "bengkel" ? SMITHY[M
 export const JOB_IDS = Object.keys(JOBS) as Job[];
 /** Keraton di Jagat: tanpa syarat pulau, tapi butuh besi dan emas, dan poinnya lebih besar */
 /** Keraton paling banyak tiap pemain */
-export const PALACES = { segara: 4, samudra: 4, jagat: 2 };
+export const PALACES = { segara: 4, raya: 6, beku: 4, pulau: 4, gersang: 4, benua: 4, bajak: 4, samudra: 4, jagat: 2 };
 export const JAGAT_KERATON: { cost: Goods; metal: Metals; points: number } = { cost: JAGAT_COST.keraton, metal: [1, 0, 0, 1], points: 5 };
 
 export type Gear = "tombak" | "zirah" | "ramuan";
@@ -133,11 +143,11 @@ export const levelOf = (xp: number) => 1 + LEVELS_XP.filter((n) => xp >= n).leng
 /** Poin gelar: level 3 dan 4 masing-masing 1 */
 export const fameOf = (xp: number) => Math.max(0, levelOf(xp) - 2);
 
-/** Yang pertama peta sekarang. `samudra` dan `jagat` peta lama: cuma untuk meja yang dibuat sebelum peta penggantinya ada */
-export const JAGAT_SIZES = ["segara", "samudra", "jagat"] as const satisfies readonly SizeId[];
+/** `samudra` dan `jagat` peta lama: cuma untuk meja yang dibuat sebelum peta penggantinya ada */
+export const JAGAT_SIZES = [...WORLDS, "samudra", "jagat"] as const satisfies readonly SizeId[];
 export type JagatSize = (typeof JAGAT_SIZES)[number];
 /** Target poin tiap ukuran; yang pertama bawaan */
-export const JAGAT_GOALS: Record<JagatSize, number[]> = { segara: [80, 60, 100], samudra: [80, 60, 100], jagat: [40, 30, 55] };
+export const JAGAT_GOALS: Record<JagatSize, number[]> = { segara: [80, 60, 100], raya: [120, 100, 150], beku: [80, 60, 100], pulau: [80, 60, 100], gersang: [80, 60, 100], benua: [80, 60, 100], bajak: [80, 60, 100], samudra: [80, 60, 100], jagat: [40, 30, 55] };
 export const jagatMode = (size: JagatSize, goal = JAGAT_GOALS[size][0]) => `${size}-${goal}`;
 export const JAGAT_MODES = JAGAT_SIZES.flatMap((s) => JAGAT_GOALS[s].map((g) => jagatMode(s, g)));
 export function readJagat(mode: string): { size: JagatSize; goal: number } {

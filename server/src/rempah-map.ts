@@ -2,7 +2,7 @@
 import { SEASON_CLASH, seasonCost, type SeasonId } from "./rempah-musim.js";
 export * from "./rempah-musim.js";
 import type { Rng } from "./game.js";
-import { GURUN, makeTerrain, OASE } from "./jagat-lingkungan.js";
+import { GURUN, KUTUB, makeTerrain, OASE, PLAINLANDS, type Lands } from "./jagat-lingkungan.js";
 
 const W = Math.sqrt(3);
 /** Barang dagangan; nomornya dipakai di mana-mana. Dua yang terakhir cuma ada di Jagat Rempah */
@@ -17,18 +17,21 @@ export const WARE_NAMES = ["Perkakas", "Gong", "Cincin Perak", "Kalung Emas"];
 export const WARE = ORE + METALS.length;
 export const goodName = (g: number): string => (g >= WARE ? WARE_NAMES[g - WARE] : g >= ORE ? METALS[g - ORE] : GOODS[g]);
 
-export type SizeId = "kecil" | "sedang" | "besar" | "kerajaan" | /** Cuma Jagat Rempah: peta sekarang, dan dua peta lama untuk ronde yang sudah jalan */ "segara" | "samudra" | "jagat";
+/** Peta yang bisa dipilih di Jagat Rempah; yang pertama bawaan */
+export const WORLDS = ["segara", "raya", "beku", "pulau", "gersang", "benua", "bajak"] as const;
+export type WorldId = (typeof WORLDS)[number];
+export type SizeId = "kecil" | "sedang" | "besar" | "kerajaan" | /** Cuma Jagat Rempah: peta yang bisa dipilih, dan dua peta lama untuk ronde yang sudah jalan */ WorldId | "samudra" | "jagat";
 /** Peta Jagat Rempah */
-export const isJagat = (size: SizeId) => size === "segara" || size === "samudra" || size === "jagat";
+export const isJagat = (size: SizeId) => size === "jagat" || vast(size);
 const BASIC = GOODS.slice(0, BATU);
 export const goodsOf = (size: SizeId) => (isJagat(size) ? GOODS : BASIC);
 /** Bagian tiap barang dari seluruh petak di Jagat Rempah: bahan bangunan paling banyak, rempah paling jarang */
 const SHARE = [27, 20, 23, 17, 17, 25, 21];
 /** Banyaknya petak tiap barang; totalnya sama dengan total angka dadunya */
 export function tilesOf(size: SizeId): number[] {
-  const { per } = SIZES[size], all = per * BASIC.length;
+  const { per, share = SHARE } = SIZES[size], all = per * BASIC.length;
   if (!isJagat(size)) return BASIC.map(() => per);
-  const sum = SHARE.reduce((a, b) => a + b, 0), out = SHARE.map((n) => Math.floor((n * all) / sum));
+  const sum = share.reduce((a, b) => a + b, 0), out = share.map((n) => Math.floor((n * all) / sum));
   for (let k = 0, left = all - out.reduce((a, b) => a + b, 0); k < left; k++) out[[KAYU, BATU, PADI, DOMBA, GARAM, CENGKIH, PALA][k]]++;
   return out;
 }
@@ -39,12 +42,14 @@ export interface Size {
   cols: number; rows: number;
   /** Petak tiap barang: jumlahnya selalu sama, yang diacak cuma letaknya */
   per: number;
+  /** Bagian tiap barang di Jagat Rempah, kalau beda dari SHARE */
+  share?: number[];
   /** Berapa petak yang memakai tiap angka dadu; totalnya 5 x per */
   nums: Record<number, number>;
   /** Pelabuhan 2:1 tiap barang, dan pelabuhan umum 3:1 */
   own: number; any: number;
   /** Pilihan peta: banyaknya petak tiap pulau. Kalau pulaunya cuma satu, laut hanya mengelilinginya dan tidak bisa dilewati jalur */
-  shapes: { name: string; isles: number[]; straits?: true; /** Barang dibagi per pulau: tiap pulau kecil punya beberapa jenis, dan angka bagusnya merata */ blend?: true; /** Bidang petanya tidak kotak: luas wilayah tempat pulaunya tumbuh, dalam petak. Di luar pantai cuma tersisa COAST petak laut */ wild?: number; /** Punya kutub, gurun, gunung, rimba, dan sungai */ terrain?: true }[];
+  shapes: { name: string; isles: number[]; straits?: true; /** Barang dibagi per pulau: tiap pulau kecil punya beberapa jenis, dan angka bagusnya merata */ blend?: true; /** Bidang petanya tidak kotak: luas wilayah tempat pulaunya tumbuh, dalam petak. Di luar pantai cuma tersisa COAST petak laut */ wild?: number; /** Punya kutub, gurun, gunung, rimba, dan sungai */ terrain?: Lands }[];
   /** Paling banyak yang bisa dipunya satu pemain */
   stock: { jalur: number; kampung: number; bandar: number };
   /** Tumpukan kartu dikali ini */
@@ -88,7 +93,45 @@ export const SIZES: Record<SizeId, Size> = {
     name: "Samudra", about: "200 petak: satu pulau besar dan 12 pulau kecil, dengan kutub, gurun, gunung, rimba, dan sungai. Sebagian besar masih tertutup kabut. Siapkan waktu yang panjang. Sampai 6 pemain.", seats: 6, cols: 25, rows: 22, per: 30, own: 3, any: 12,
     // 150 petak barang, 50 sisanya petak lingkungan yang kosong
     nums: { 2: 7, 3: 15, 4: 17, 5: 18, 6: 18, 8: 18, 9: 18, 10: 17, 11: 15, 12: 7 },
-    shapes: [{ name: "Tanah Induk", isles: [72, 16, 14, 14, 12, 12, 10, 10, 10, 8, 8, 7, 7], straits: true, blend: true, wild: 296, terrain: true }],
+    shapes: [{ name: "Tanah Induk", isles: [72, 16, 14, 14, 12, 12, 10, 10, 10, 8, 8, 7, 7], straits: true, blend: true, wild: 296, terrain: PLAINLANDS }],
+    stock: { jalur: 110, kampung: 32, bandar: 16 }, decks: 5, goals: [80, 60, 100], long: [], last: 200,
+  },
+  raya: {
+    name: "Jagat Raya", about: "Semua aturan menyala: monster, jagoan, gurita, tikus, pesanan raja, dan kartu gratis, ditambah semua isi Samudra. Targetnya paling tinggi, jadi paling lama. Sampai 6 pemain.", seats: 6, cols: 25, rows: 22, per: 30, own: 3, any: 12,
+    // 150 petak barang, 50 sisanya petak lingkungan yang kosong
+    nums: { 2: 7, 3: 15, 4: 17, 5: 18, 6: 18, 8: 18, 9: 18, 10: 17, 11: 15, 12: 7 },
+    shapes: [{ name: "Jagat Raya", isles: [72, 16, 14, 14, 12, 12, 10, 10, 10, 8, 8, 7, 7], straits: true, blend: true, wild: 296, terrain: PLAINLANDS }],
+    stock: { jalur: 140, kampung: 40, bandar: 22 }, decks: 6, goals: [120, 100, 150], long: [], last: 300,
+  },
+  beku: {
+    name: "Jagat Beku", about: "Lautnya es dan musimnya salju terus. Pangan dan rempah langka, tapi kayu, batu, dan tambang melimpah. Tidak ada kapal: jalur dan karavan menyeberang lewat es. Sampai 6 pemain.", seats: 6, cols: 25, rows: 22, per: 30, share: [43, 14, 14, 11, 11, 39, 18], own: 3, any: 12,
+    // 150 petak barang, 50 sisanya petak lingkungan yang kosong
+    nums: { 2: 7, 3: 15, 4: 17, 5: 18, 6: 18, 8: 18, 9: 18, 10: 17, 11: 15, 12: 7 },
+    shapes: [{ name: "Tanah Beku", isles: [72, 16, 14, 14, 12, 12, 10, 10, 10, 8, 8, 7, 7], straits: true, blend: true, wild: 296, terrain: { ...PLAINLANDS, poles: [{ kind: KUTUB, all: 24, bare: 10 }, { kind: KUTUB, all: 24, bare: 12 }], oases: 0, icy: true } }],
+    stock: { jalur: 110, kampung: 32, bandar: 16 }, decks: 5, goals: [80, 60, 100], long: [], last: 200,
+  },
+  pulau: {
+    name: "Seribu Pulau", about: "Tidak ada pulau besar, cuma 25 pulau kecil. Kapal berlayar lebih jauh, dan jembatan ke pulau baru jadi kunci. Sampai 6 pemain.", seats: 6, cols: 29, rows: 26, per: 33, own: 3, any: 12,
+    nums: { 2: 8, 3: 16, 4: 19, 5: 20, 6: 20, 8: 20, 9: 19, 10: 19, 11: 16, 12: 8 },
+    shapes: [{ name: "Seribu Pulau", isles: [14, 10, 10, 10, 10, 9, 9, 9, 9, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 6, 6, 6, 6, 6], straits: true, blend: true, wild: 440, terrain: { ...PLAINLANDS, ranges: [], woods: [3, 3, 3, 3, 3, 3], rivers: 0 } }],
+    stock: { jalur: 120, kampung: 32, bandar: 16 }, decks: 5, goals: [80, 60, 100], long: [], last: 200,
+  },
+  gersang: {
+    name: "Jagat Gersang", about: "Gurun luas di dua sisi, dan musimnya panas terus. Padi cuma subur di tepi sungai dan oasis, jadi titik itu diperebutkan. Kota gurun membayar mahal. Sampai 6 pemain.", seats: 6, cols: 25, rows: 22, per: 30, share: [24, 23, 21, 16, 16, 28, 22], own: 3, any: 12,
+    nums: { 2: 7, 3: 15, 4: 17, 5: 18, 6: 18, 8: 18, 9: 18, 10: 17, 11: 15, 12: 7 },
+    shapes: [{ name: "Tanah Gersang", isles: [72, 16, 14, 14, 12, 12, 10, 10, 10, 8, 8, 7, 7], straits: true, blend: true, wild: 296, terrain: { poles: [{ kind: GURUN, all: 40, bare: 20 }, { kind: GURUN, all: 40, bare: 20 }], oases: 10, ranges: [5, 5], woods: [], rivers: 2 } }],
+    stock: { jalur: 110, kampung: 32, bandar: 16 }, decks: 5, goals: [80, 60, 100], long: [], last: 200,
+  },
+  benua: {
+    name: "Benua Tunggal", about: "Satu daratan 200 petak tanpa pulau lain, dibelah empat barisan gunung panjang. Tidak ada kapal, ikan, dan armada: semua soal berebut celah dan jalur. Sampai 6 pemain.", seats: 6, cols: 25, rows: 22, per: 26, own: 2, any: 8,
+    nums: { 2: 6, 3: 13, 4: 15, 5: 16, 6: 15, 8: 15, 9: 16, 10: 15, 11: 13, 12: 6 },
+    shapes: [{ name: "Benua Tunggal", isles: [200], straits: true, blend: true, wild: 270, terrain: { ...PLAINLANDS, ranges: [9, 8, 8, 7], woods: [6, 5, 5], rivers: 4 } }],
+    stock: { jalur: 110, kampung: 32, bandar: 16 }, decks: 5, goals: [80, 60, 100], long: [], last: 200,
+  },
+  bajak: {
+    name: "Zaman Perompak", about: "Dua kapal lanun ikut berkeliaran selain perompak biasa, dan armada datang lebih sering. Imbalannya, karavan menghasilkan koin satu setengah kali lipat. Sampai 6 pemain.", seats: 6, cols: 25, rows: 22, per: 30, own: 3, any: 12,
+    nums: { 2: 7, 3: 15, 4: 17, 5: 18, 6: 18, 8: 18, 9: 18, 10: 17, 11: 15, 12: 7 },
+    shapes: [{ name: "Teluk Lanun", isles: [72, 16, 14, 14, 12, 12, 10, 10, 10, 8, 8, 7, 7], straits: true, blend: true, wild: 296, terrain: PLAINLANDS }],
     stock: { jalur: 110, kampung: 32, bandar: 16 }, decks: 5, goals: [80, 60, 100], long: [], last: 200,
   },
   // Pulau yang sama di bidang kotak: cuma untuk ronde yang mulai sebelum tepinya mengikuti pantai
@@ -107,9 +150,10 @@ export const SIZES: Record<SizeId, Size> = {
   },
 };
 /** Peta 200 petak Jagat Rempah, yang lautnya ikut tertutup kabut */
-export const vast = (size: SizeId) => size === "segara" || size === "samudra";
+export const vast = (size: SizeId) => size === "samudra" || (WORLDS as readonly SizeId[]).includes(size);
+export const icy = (size: SizeId) => !!SIZES[size].shapes[0].terrain?.icy;
 /** Ukuran yang bisa dipilih di Jalur Rempah */
-export const SIZE_IDS = (Object.keys(SIZES) as SizeId[]).filter((id) => id !== "jagat" && !vast(id)) as Exclude<SizeId, "jagat" | "samudra" | "segara">[];
+export const SIZE_IDS = (Object.keys(SIZES) as SizeId[]).filter((id) => id !== "jagat" && !vast(id)) as Exclude<SizeId, "jagat" | "samudra" | WorldId>[];
 /** Peta kepulauan, jadi ada laut yang bisa dilewati */
 export const hasSea = (size: SizeId) => SIZES[size].shapes[0].isles.length > 1;
 /** Aturan ukuran untuk target ini. Di atas target biasa, buah dan batas putarannya diperbanyak sebanding, supaya targetnya bisa dicapai. Kartunya dibatasi supaya poinnya tetap datang dari menjelajah */
@@ -355,7 +399,7 @@ export function makeMap(rng: Rng, size: SizeId = "sedang", shape = SIZES[size].s
     const island = (shape.straits ? growStraits : growIsles)(grid, shape.blend ? shape.isles : mix(shape.isles, rng), rng, shape.wild), ports = island && findPorts(grid, island, mix(kinds, rng), rng);
     if (!island || !ports) continue;
     let world = null;
-    for (let k = 0; k < 40 && shape.terrain && !world; k++) world = makeTerrain(grid, island, rng);
+    for (let k = 0; k < 40 && shape.terrain && !world; k++) world = makeTerrain(grid, island, rng, shape.terrain);
     if (shape.terrain && !world) continue;
     // Petak lingkungan yang kosong tidak kebagian barang. Di gurun tidak ada padi, dan domba cuma di tanah biasa
     const land = island.flatMap((x, c) => (x < 0 || world?.bare.has(c) ? [] : [c])), good = island.map(() => -1), num = island.map(() => 0);
@@ -398,7 +442,7 @@ export function fogOf(map: RempahMap, players: number): number[] {
 /** Pesanan yang tidak dipenuhi diganti setelah sekian putaran */
 export const ORDER_LAST = 4;
 /** Banyaknya barang di satu pesanan, dari dua jenis */
-export const ORDER_SIZE: Record<SizeId, number> = { kecil: 5, sedang: 5, besar: 6, kerajaan: 6, jagat: 6, samudra: 6, segara: 6 };
+export const ORDER_SIZE: Record<SizeId, number> = { kecil: 5, sedang: 5, besar: 6, kerajaan: 6, jagat: 6, samudra: 6, segara: 6, raya: 6, beku: 6, pulau: 6, gersang: 6, benua: 6, bajak: 6 };
 export function makeOrder(rng: Rng, size: SizeId): Goods {
   const { length } = goodsOf(size), a = Math.floor(rng() * length), b = (a + 1 + Math.floor(rng() * (length - 1))) % length, n = ORDER_SIZE[size];
   return goodsOf(size).map((_, g) => (g === a ? Math.ceil(n / 2) : g === b ? Math.floor(n / 2) : 0));
@@ -419,7 +463,7 @@ export const COST: Record<Build, Goods> = {
 export const PALACE_POINTS = 3, PALACE_MAX = 2, PALACE_ISLES = 2;
 /** Cara dapat kartu kabar tanpa membeli, beda tiap ukuran peta */
 export type Gift = "kembar" | "bandar" | "pulau" | "pelabuhan";
-export const GIFTS: Record<SizeId, Gift[]> = { kecil: ["kembar"], sedang: ["bandar"], besar: ["bandar", "pulau"], kerajaan: ["bandar", "pulau", "pelabuhan"], jagat: ["bandar", "pulau", "pelabuhan"], samudra: ["bandar", "pulau", "pelabuhan"], segara: ["bandar", "pulau", "pelabuhan"] };
+export const GIFTS: Record<SizeId, Gift[]> = { kecil: ["kembar"], sedang: ["bandar"], besar: ["bandar", "pulau"], kerajaan: ["bandar", "pulau", "pelabuhan"], jagat: ["bandar", "pulau", "pelabuhan"], samudra: ["bandar", "pulau", "pelabuhan"], segara: ["bandar", "pulau", "pelabuhan"], raya: ["pulau", "pelabuhan"], beku: ["bandar", "pulau", "pelabuhan"], pulau: ["bandar", "pulau", "pelabuhan"], gersang: ["bandar", "pulau", "pelabuhan"], benua: ["bandar", "pulau", "pelabuhan"], bajak: ["bandar", "pulau", "pelabuhan"] };
 export const GIFT_TEXT: Record<Gift, string> = {
   kembar: "Melempar dadu 1 dan 1, atau 6 dan 6", bandar: "Membangun bandar", pulau: "Merintis pulau baru", pelabuhan: "Membangun kampung di pelabuhan",
 };
@@ -492,6 +536,12 @@ export const HAP_POOL: Record<SizeId, HapId[]> = {
   kerajaan: HAP_IDS.filter((id) => id !== "pasar"),
   jagat: [],
   segara: [],
+  raya: [],
+  beku: [],
+  pulau: [],
+  gersang: [],
+  benua: [],
+  bajak: [],
   samudra: [],
 };
 /** Petak yang baru naik tidak bisa diturunkan hal lain selama sekian putaran, dan sebaliknya. Tanpa ini banyak perubahan cuma saling menghapus */

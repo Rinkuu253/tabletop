@@ -397,7 +397,9 @@ export class Rempah implements Game {
   /** Tertutup abu gunung, atau panennya dimakan tikus */
   protected ruined(tile: number) { const l = this.land; return !!l && (l.rat === tile || (!!l.volcano?.ash && (l.volcano.at === tile || this.grid.cells[l.volcano.at].near.includes(tile)))); }
   /** Petak darat yang sudah terbuka di sebelah petak ini */
-  protected beside(tile: number) { return this.grid.cells[tile].near.filter((c) => this.map.island[c] >= 0 && !this.dim(c)); }
+  protected beside(tile: number) { return this.grid.cells[tile].near.filter((c) => this.tasty(c)); }
+  /** Petak barang yang terbuka: bukan tambang, kota, atau petak lingkungan */
+  private tasty(c: number) { return !this.dim(c) && this.map.good[c] >= 0 && this.map.good[c] < this.kinds.length; }
   /** Kali lipat hasil barang ini di putaran sekarang */
   protected crop(tile: number) { const good = this.map.good[tile]; return barren(this.now, good, this.map.num[tile]) || this.ruined(tile) ? 0 : this.now?.id === "musim" && this.now.good === good ? 2 : seasonCrop(this.climate, good); }
   protected stock(p: number, good: number, n: number) { this.players[p].goods[good] += n; this.players[p].got += n; }
@@ -569,7 +571,7 @@ export class Rempah implements Game {
     const idle = idleOf(this.players.length, this.map.size), rested = !this.on("capek") ? [] : l.idle.flatMap((n, c) => { const x = this.map.num[c]; if (!x) return []; l.idle[c] = n + 1; if (n + 1 < idle || chance(x) > chance(this.origin[c]) || this.held(c, true)) return []; l.idle[c] = 0; return [c]; });
     if (rested.length) this.renumber("pulih", (n, c) => (rested.includes(c) ? richer(n) : n));
     // Yang dipilih selalu dekat kampung, supaya terasa
-    const lived = () => [...new Set([...this.towns.keys()].flatMap((v) => this.grid.verts[v].cells.filter((c) => this.map.island[c] >= 0 && !this.dim(c))))];
+    const lived = () => [...new Set([...this.towns.keys()].flatMap((v) => this.grid.verts[v].cells.filter((c) => this.tasty(c))))];
     const v = l.volcano;
     if (v?.ash) {
       const area = [v.at, ...this.grid.cells[v.at].near];

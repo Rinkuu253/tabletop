@@ -15,7 +15,7 @@ export const LOOT_GOODS = 3, LOOT_ODDS = { barang: 50, mutiara: 20 };
 /** Isi harta di Jagat Rempah sudah pasti dan terlihat semua orang: tergantung petaknya, dengan perbandingan yang sama */
 export const lootAt = (c: number) => (c * 37 + 11) % 100;
 export const lootKind = (x: number) => (x < LOOT_ODDS.mutiara ? "mutiara" : x < LOOT_ODDS.mutiara + LOOT_ODDS.barang ? "barang" : "kartu");
-const AMOUNT = { besar: { flow: 6, fish: 5, loot: 4 }, kerajaan: { flow: 8, fish: 7, loot: 6 }, jagat: { flow: 10, fish: 12, loot: 10 }, samudra: { flow: 14, fish: 14, loot: 14 }, segara: { flow: 14, fish: 14, loot: 14 } };
+const AMOUNT = { besar: { flow: 6, fish: 5, loot: 4 }, kerajaan: { flow: 8, fish: 7, loot: 6 }, jagat: { flow: 10, fish: 12, loot: 10 }, samudra: { flow: 14, fish: 14, loot: 14 }, segara: { flow: 14, fish: 14, loot: 14 }, raya: { flow: 14, fish: 14, loot: 14 }, beku: { flow: 0, fish: 8, loot: 10 }, pulau: { flow: 20, fish: 20, loot: 18 }, gersang: { flow: 14, fish: 10, loot: 14 }, bajak: { flow: 14, fish: 14, loot: 18 } };
 const FISH_NUMS = [5, 9, 4, 10, 6, 8, 3];
 
 /** Kolam ikan: petak dan angka dadunya, 0 = tanpa angka. Sisanya cuma di Jagat Rempah: jenisnya, sisa isinya, dan tujuannya kalau sudah habis (-1 = ke balik kabut) */

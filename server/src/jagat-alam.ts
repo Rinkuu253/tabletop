@@ -23,11 +23,12 @@ export interface Shift { kind: Alam; at: number; area: number[]; swaps: Swap[]; 
 /** Babak akhir: mulai waktu ada yang poinnya sampai sekian bagian dari target. Sebelum itu tidak ada gempa atau pancaroba */
 export const LATE = 0.6;
 /** Tiga babak: mulai waktu pemimpinnya mencapai sekian bagian dari target. Tiap babak membuka hal baru */
-export const ACTS: { from: number; name: string; opens: string }[] = [
+export const ACTS: { from: number; name: string; opens: string; /** Cuma di peta yang punya laut */ sea?: string }[] = [
   { from: 0, name: "Merintis", opens: "Buka lahan, tambang, dan jalur ke kota dagang." },
-  { from: 0.3, name: "Jalur dagang ramai", opens: "Karavan sekarang muat 6 barang, bukan 4. Badai Murka Raja Samudra mulai bisa datang, dan Armada Kabut Hitam mulai mengincar pantai kalian." },
+  { from: 0.3, name: "Jalur dagang ramai", opens: "Karavan sekarang muat 6 barang, bukan 4. Badai Murka Raja Samudra mulai bisa datang.", sea: "Armada Kabut Hitam mulai mengincar pantai kalian." },
   { from: LATE, name: "Babak akhir", opens: "Geram Raksasa Bumi dan Tarian Empat Angin mulai bisa mengubah angka petak. Perompak bisa disewa pakai emas." },
 ];
+export const opensAt = (i: number, sea: boolean) => [ACTS[i].opens, sea && ACTS[i].sea].filter(Boolean).join(" ");
 export const actAt = (points: number, goal: number) => ACTS.filter((a) => points >= Math.ceil(goal * a.from)).length;
 /** Kabar besar yang disimpan untuk dibaca lagi */
 export const NEWS_KEPT = 20;

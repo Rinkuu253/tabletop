@@ -1,7 +1,7 @@
 // Ancaman bersama di Jagat Rempah: armada yang datang untuk semua pemain, dan misi penjelajah yang diperebutkan.
 import { shuffle, type Rng } from "./game.js";
-import { floats } from "./jagat-kapal.js";
-import { BATU, gridOf, ORE, type RempahMap } from "./rempah-map.js";
+import { crossable } from "./jagat-kapal.js";
+import { BATU, gridOf, ORE, type RempahMap, type SizeId } from "./rempah-map.js";
 
 export const FLEET = "Armada Kabut Hitam";
 /** Muncul mulai babak ini, sekian putaran sebelum tiba, dan jeda setelah pergi */
@@ -19,7 +19,7 @@ export interface Fleet { /** Putaran tibanya */ at: number; share: number[]; giv
 
 /** Jalan armada: dari laut yang terlihat paling jauh ke pantai yang ada bangunannya, satu petak perhentian tiap putaran */
 export function fleetPath(rng: Rng, map: RempahMap, open: (c: number) => boolean, lived: (c: number) => boolean, stops: number): number[] {
-  const { cells } = gridOf(map.size), sea = (c: number) => floats(map, c) && open(c), shore = shuffle(cells.flatMap((_, c) => (sea(c) && lived(c) ? [c] : [])), rng)[0];
+  const { cells } = gridOf(map.size), sea = (c: number) => crossable(map, c) && open(c), shore = shuffle(cells.flatMap((_, c) => (sea(c) && lived(c) ? [c] : [])), rng)[0];
   if (shore === undefined) return [];
   const back = new Map([[shore, -1]]), queue = [shore];
   for (const c of queue) for (const d of cells[c].near) if (sea(d) && !back.has(d)) { back.set(d, c); queue.push(d); }
@@ -41,4 +41,7 @@ export const MISSIONS: Record<Mission, { name: string; about: string; goal: numb
 };
 /** Misi tiap ronde, terlihat semua orang sejak awal. Poin untuk yang pertama dan kedua */
 export const MISSION_COUNT = 5, MISSION_POINTS = [2, 1];
-export const drawMissions = (rng: Rng) => shuffle(Object.keys(MISSIONS) as Mission[], rng).slice(0, MISSION_COUNT);
+/** Misi yang tidak mungkin di satu peta tidak ikut diundi */
+const OUT: Partial<Record<SizeId, Mission[]>> = { beku: ["ikan", "tanah"], gersang: ["tanah"], benua: ["ikan", "harta", "pulau"] };
+export const missionsOf = (size: SizeId) => (Object.keys(MISSIONS) as Mission[]).filter((id) => !OUT[size]?.includes(id));
+export const drawMissions = (rng: Rng, size: SizeId) => shuffle(missionsOf(size), rng).slice(0, MISSION_COUNT);

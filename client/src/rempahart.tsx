@@ -1,6 +1,7 @@
 // Gambar Jalur Rempah: ikon barang, petak, kampung, dan kapal. Semua digambar sendiri dalam satuan sisi segi enam = 1.
 import type { CSSProperties, ReactNode } from "react";
 import { chance, goodName, type Goods } from "../../server/src/rempah-map";
+import { Scene } from "./petakart";
 
 /** Warna petak dan tintanya, urutannya sama dengan GOODS */
 export const LAND = ["#3f7d54", "#d9e6ec", "#c3cf5a", "#c4573f", "#eba63c", "#b7ab98", "#8fcb7e", "#7d7a85", "#9a7a66", "#9fb0c0", "#8c6f3a"];
@@ -52,28 +53,6 @@ export function Token({ x, y, n }: { x: number; y: number; n: number }) {
     </g>
   );
 }
-const Tree = ({ x, y, s = 1, crown, fruit }: { x: number; y: number; s?: number; crown: string; fruit?: string }) => (
-  <g transform={`translate(${x} ${y}) scale(${s})`}>
-    <ellipse cx=".02" cy=".02" rx=".17" ry=".05" fill="#10141c" opacity=".22" stroke="none" /><path d="M-.025 0V-.14H.025V0z" fill="#6b4423" />
-    <path d="M-.17-.17C-.2-.3-.09-.34-.07-.4 0-.48.1-.42.1-.35.2-.32.2-.18.12-.13.04-.08-.12-.08-.17-.17z" fill={crown} /><path d="M-.1-.25C-.07-.33-.03-.36.03-.37" fill="none" stroke="#fff" strokeOpacity=".45" />
-    {fruit && [[-0.08, -0.17], [0.05, -0.15], [0.1, -0.25], [-0.01, -0.27]].map(([cx, cy]) => <circle key={cx} cx={cx} cy={cy} r=".028" fill={fruit} strokeWidth=".012" />)}
-  </g>
-);
-/** Letak pohon di pinggir petak; tengahnya untuk ikon dan angka */
-const GROVE: [number, number, number][] = [[-0.36, -0.36, 0.8], [0.37, -0.34, 0.85], [-0.62, -0.02, 1], [0.62, 0.02, 1.05], [-0.56, 0.38, 0.95], [0.57, 0.42, 0.9]];
-const SCENE: ReactNode[] = [
-  <>{GROVE.map(([x, y, s]) => <Tree key={x} x={x} y={y} s={s * 1.15} crown={y < 0 ? "#2f6a44" : "#28603c"} />)}</>,
-  <>{[[-0.6, -0.22], [0.6, -0.2], [-0.6, 0.16], [0.6, 0.18]].map(([x, y], i) => <g key={x + y}><path d={`M${x - 0.17} ${y + 0.12}L${x - 0.13} ${y - 0.13}H${x + 0.17}L${x + 0.13} ${y + 0.12}z`} fill={i % 2 ? "#b9dbe8" : "#c9e6ef"} stroke="#8fa9b5" /><path d={`M${x - 0.09} ${y + 0.07}L${x} ${y - 0.09}L${x + 0.08} ${y + 0.07}z`} fill="#fff" stroke="#8fa9b5" /></g>)}</>,
-  <>{[-0.42, -0.2, 0.02, 0.24, 0.46].map((y, i) => <path key={y} d={`M${-0.76} ${y}q.19-.1.38 0t.38 0 .38 0 .38 0`} fill="none" stroke={i % 2 ? "#e0e58a" : "#94a63a"} strokeWidth=".06" />)}{[[-0.63, -0.08], [-0.5, 0.18], [0.62, -0.1], [0.5, 0.16], [-0.6, 0.4], [0.62, 0.4]].map(([x, y]) => <path key={`${x}${y}`} d={`M${x} ${y}V${y - 0.15}M${x} ${y}L${x - 0.07} ${y - 0.12}M${x} ${y}L${x + 0.07} ${y - 0.12}`} fill="none" stroke="#5d7422" strokeWidth=".035" />)}</>,
-  <>{GROVE.map(([x, y, s]) => <Tree key={x} x={x} y={y} s={s} crown="#4f7a3a" fruit="#ff6b57" />)}</>,
-  <>{GROVE.map(([x, y, s]) => <Tree key={x} x={x} y={y} s={s * 1.05} crown="#7d8f34" fruit="#ffd35c" />)}</>,
-  // Batu: bongkahan di padang kering
-  <>{GROVE.map(([x, y, s], i) => <g key={x} transform={`translate(${x} ${y}) scale(${s})`} stroke="#6d6354" strokeWidth=".025" strokeLinejoin="round"><path d="M-.19 0L-.15-.15-.02-.24.13-.19.19-.03.15 0z" fill={i % 2 ? "#8f8677" : "#9d9484"} /><path d="M-.15-.15L-.02-.24.13-.19.02-.11z" fill="#d6cebf" /></g>)}</>,
-  // Domba: padang rumput dengan domba yang merumput
-  <>{GROVE.map(([x, y, s], i) => i % 3 === 2 ? <path key={x} d={`M${x} ${y}V${y - 0.15}M${x} ${y}L${x - 0.08} ${y - 0.11}M${x} ${y}L${x + 0.08} ${y - 0.11}`} fill="none" stroke="#4f8a3f" strokeWidth=".035" /> : <g key={x} transform={`translate(${x} ${y}) scale(${x > 0 ? -s : s} ${s})`} stroke="#3b332c" strokeWidth=".02"><path d="M-.07 0V-.08M.08 0V-.08" strokeWidth=".04" /><ellipse cx=".01" cy="-.13" rx=".17" ry=".1" fill="#fff" /><ellipse cx="-.17" cy="-.12" rx=".06" ry=".075" fill="#4a3a34" /></g>)}</>,
-  // Tambang: gunung batu dengan mulut terowongan, bongkahannya sewarna logamnya
-  ...[["#5b5763", "#c9d3dc"], ["#6b4a3a", "#e08a4a"], ["#5d6b7a", "#ffffff"], ["#5a4a28", "#ffd23a"]].map(([rock, lump]) => <><path d="M-.82.02L-.52-.46-.36-.24-.14-.56.16-.02z" fill={rock} /><path d="M-.6-.33L-.52-.46-.43-.33zM-.23-.42L-.14-.56-.04-.39z" fill="#eef1f5" /><path d="M.3.06L.56-.4.82.06z" fill={rock} /><path d="M-.72.44V.26Q-.6.08-.48.26V.44z" fill="#1f1b24" stroke="#c9a15a" strokeWidth=".05" />{[[0.52, 0.38], [0.68, 0.28], [0.64, 0.46], [-0.62, -0.06]].map(([x, y]) => <circle key={x + y} cx={x} cy={y} r=".07" fill={lump} stroke="#2b2733" strokeWidth=".022" />)}</>),
-];
 export const Mist = ({ x, y }: { x: number; y: number }) => (
   <g transform={`translate(${x} ${y})`}>
     <polygon points={hex(0, 0, 0.95)} fill="#8ea4b3" />
@@ -99,17 +78,19 @@ export const FogTile = ({ x, y, id }: { x: number; y: number; id?: number }) => 
 /** Kabut yang sedang menyingkap, sekali jalan */
 export const Unfog = ({ x, y }: { x: number; y: number }) => <g className="rp-unfog"><Mist x={x} y={y} /></g>;
 /** `bare`: tanpa angka, untuk papan yang menggambar angkanya di lapisan atas */
-export function Tile({ x, y, good, num, id, bare = false }: { x: number; y: number; good: number; num: number; id?: number; bare?: boolean }) {
+export function Tile({ x, y, good, num, id, bare = false, mark = true }: { x: number; y: number; good: number; num: number; id?: number; bare?: boolean; /** Ikon barangnya; papan menggambarnya di lapisan atas bersama angkanya */ mark?: boolean }) {
   return (
     <g className="rp-tile" data-tile={id}>
       <polygon points={hex(x, y, 0.95)} fill={LAND[good]} />
       <path d={`M${x - 0.823} ${y + 0.3}V${y + 0.475}L${x} ${y + 0.95}L${x + 0.823} ${y + 0.475}V${y + 0.3}L${x} ${y + 0.775}z`} fill="#10141c" opacity=".13" /><path d={`M${x - 0.79} ${y - 0.43}L${x} ${y - 0.885}L${x + 0.79} ${y - 0.43}`} fill="none" stroke="#fff" strokeOpacity=".4" strokeWidth=".05" strokeLinecap="round" />
-      <g className="rp-scene" transform={`translate(${x} ${y})`}>{SCENE[good]}</g>
-      <Crop x={x} y={y} good={good} />
+      <g transform={`translate(${x} ${y})`}><Scene good={good} id={id} /></g>
+      {mark && <Badge x={x} y={y} good={good} />}
       {!bare && <Token x={x} y={y + 0.32} n={num} />}
     </g>
   );
 }
+/** Ikon barang kecil di atas angkanya: pemandangannya sudah bercerita, ini cuma penegas waktu papannya kecil */
+export const Badge = ({ x, y, good }: { x: number; y: number; good: number }) => <g className="rp-badge" transform={`translate(${x} ${y - 0.11})`}><circle r=".2" /><g transform="translate(-.15 -.15) scale(.0125)"><Ink g={good} /></g></g>;
 export const Crop = ({ x, y, good }: { x: number; y: number; good: number }) => <g transform={`translate(${x - 0.31} ${y - 0.72}) scale(.0258)`}><Ink g={good} /></g>;
 /** Kampung panggung; bandar punya atap bertingkat dan bendera */
 export function Town({ x, y, seat, big = false, top = false, ghost = false, fresh = false, job, famed = false }: { x: number; y: number; seat: number; big?: boolean; /** Keraton */ top?: boolean; /** Jurusan kampung di Jagat Rempah */ job?: "bengkel" | "benteng"; /** Bengkel ternama */ famed?: boolean; ghost?: boolean; fresh?: boolean }) {

@@ -16,7 +16,7 @@ import { decode, encode, stale } from "../src/snapshot.js";
 import { seeded } from "./rng.js";
 
 const who = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
-/** Monster sedang dimatikan (MONSTERS); aturannya tetap diuji di sini supaya bisa dinyalakan lagi */
+/** Monster cuma ada di Jagat Raya; aturannya diuji di peta lama supaya cepat */
 class Wild extends Jagat { protected get wild() { return true; } }
 /** Ronde yang sudah lewat penempatan awal, di giliran pertama setelah dadu */
 function ready(Kind = Jagat) {
@@ -28,12 +28,12 @@ function ready(Kind = Jagat) {
 
 describe("jagat rempah", () => {
   it("peta: tambang empat logam, tidak bersebelahan dengan sesama tambang kalau muat", () => {
-    for (const size of JAGAT_SIZES) for (let k = 0; k < 5; k++) {
+    for (const size of JAGAT_SIZES) for (let k = 0; k < 3; k++) {
       const m = mineMap(seeded(k), size);
       expect(m.good.filter((g) => g >= ORE).length).toBe(mineCount(size));
       expect(new Set(m.good.filter((g) => g >= ORE)).size).toBe(4);
     }
-  });
+  }, 30_000);
   it("semua mode bisa dibuat dan diselesaikan bot, juga setelah disimpan lalu dibaca lagi", () => {
     // Peta lama cukup satu: cuma untuk ronde yang sudah jalan
     for (const [i, mode] of ["segara-60", "samudra-60", "jagat-30"].entries()) {

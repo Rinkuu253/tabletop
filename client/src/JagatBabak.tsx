@@ -1,6 +1,6 @@
 // Babak, istirahat, dan kabar besar di Jagat Rempah
 import type { ReactNode } from "react";
-import { ACTS, type News, type NewsKind } from "../../server/src/jagat-alam";
+import { ACTS, opensAt, type News, type NewsKind } from "../../server/src/jagat-alam";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { ORE } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
@@ -64,7 +64,7 @@ export function RestSheet({ view, game }: { view: RoomView; game: RempahView }) 
     <Modal label="Istirahat" onClose={() => {}} className="info rp-sheet jg-rest">
       <p className="muted">Istirahat dulu. Putaran {game.round}, target {game.goal} poin</p>
       <h2>Babak {now}: {ACTS[now - 1].name}</h2>
-      <p className="jg-note"><b>Yang baru:</b> {ACTS[now - 1].opens}</p>
+      <p className="jg-note"><b>Yang baru:</b> {opensAt(now - 1, !!game.ocean)}</p>
       <ol>{rank.map((p) => <li key={p.id} className={p.id === view.you ? "you" : ""}><b>{p.id === view.you ? "Kamu" : nameIn(view, p.id)}</b><small>{small(p.id)} kampung, {big(p.id)} bandar, jalur {p.length}</small><i><u style={{ width: `${Math.min(100, (p.points / game.goal) * 100)}%` }} /></i><strong>{p.points}</strong></li>)}</ol>
       <p className="muted" aria-live="polite">{waits.length > Number(mine) && `Menunggu ${waits.filter((id) => id !== view.you).map((id) => nameIn(view, id)).join(", ")}. `}Tidak ada batas waktu. Boleh ditinggal: mejanya disimpan 7 hari sejak orang terakhir keluar.</p>
       <div className="rp-row"><button className="btn" onClick={leave}>Lanjut nanti</button><button className="btn primary" disabled={!mine} onClick={() => act({ t: "lanjut" })}>{mine ? "Aku siap" : "Menunggu yang lain"}</button></div>
