@@ -51,7 +51,13 @@ export function Book({
             style={
               {
                 "--n": chapters.length,
-                "--w": chapters.length > 7 ? "54px" : 0,
+                "--m":
+                  chapters.length > 10
+                    ? Math.ceil(chapters.length / 2)
+                    : chapters.length,
+                // Di HP bab ketujuh sengaja terpotong separuh, tanda deretannya bisa digeser
+                "--w":
+                  chapters.length > 7 ? "clamp(50px, 100% / 6.5, 62px)" : 0,
               } as CSSProperties
             }
           >

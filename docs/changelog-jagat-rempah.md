@@ -12,6 +12,14 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.3.2 · Semua bab panduan terlihat
+
+_28 Desember 2026_
+
+**Diperbaiki**
+- Di komputer semua bab panduan tampil sekaligus dalam dua baris. Tadinya bab setelah "Dagang" terpotong dan tidak bisa digeser pakai mouse.
+- Di HP bab terakhir yang terlihat sengaja terpotong separuh, supaya ketahuan deretannya bisa digeser.
+
 ## v3.3.1 · Warna tema gelap
 
 _28 Desember 2026_

@@ -20,6 +20,15 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
+/* Mouse tidak bisa menggeser deretan yang meluap, jadi di komputer semua bab tampil, dua baris kalau banyak */
+@media (hover: hover) and (pointer: fine) {
+  .rg nav {
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(max(62px, calc(100% / var(--m, 7) - 1px)), 1fr)
+    );
+  }
+}
 .rg nav button {
   display: grid;
   justify-items: center;
