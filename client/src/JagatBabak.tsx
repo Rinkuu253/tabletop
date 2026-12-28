@@ -60,7 +60,7 @@ export function RestSheet({ view, game }: { view: RoomView; game: RempahView }) 
       <h2>Babak {now}: {ACTS[now - 1].name}</h2>
       <p className="jg-note"><b>Yang baru:</b> {ACTS[now - 1].opens}</p>
       <ol>{rank.map((p) => <li key={p.id} className={p.id === view.you ? "you" : ""}><b>{p.id === view.you ? "Kamu" : nameIn(view, p.id)}</b><small>{small(p.id)} kampung, {big(p.id)} bandar, jalur {p.length}</small><i><u style={{ width: `${Math.min(100, (p.points / game.goal) * 100)}%` }} /></i><strong>{p.points}</strong></li>)}</ol>
-      <p className="muted" aria-live="polite">{waits.length > Number(mine) && `Menunggu ${waits.filter((id) => id !== view.you).map((id) => nameIn(view, id)).join(", ")}. `}Tidak ada batas waktu. Boleh ditinggal, mejanya disimpan 7 hari.</p>
+      <p className="muted" aria-live="polite">{waits.length > Number(mine) && `Menunggu ${waits.filter((id) => id !== view.you).map((id) => nameIn(view, id)).join(", ")}. `}Tidak ada batas waktu. Boleh ditinggal: mejanya disimpan 7 hari sejak orang terakhir keluar.</p>
       <div className="rp-row"><button className="btn" onClick={leave}>Lanjut nanti</button><button className="btn primary" disabled={!mine} onClick={() => act({ t: "lanjut" })}>{mine ? "Aku siap" : "Menunggu yang lain"}</button></div>
       {view.host === view.you && waits.some((id) => id !== view.you) && <button className="link" onClick={() => send("wake", null)}>Lanjutkan untuk semua, tanpa menunggu</button>}
     </Modal>

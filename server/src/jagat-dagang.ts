@@ -2,6 +2,8 @@
 // supaya perkiraan hasil di layar dihitung dengan cara yang sama seperti waktu karavannya sampai.
 import { bazaarPrice, WARES } from "./jagat-data.js";
 import type { Rng } from "./game.js";
+import { DESERT_PAY, GURUN, OASE, STAMINA, STEP } from "./jagat-lingkungan.js";
+import { onRiver } from "./rempah-laut.js";
 import { GOODS, gridOf, ORE, type RempahMap } from "./rempah-map.js";
 
 /** Muatan: 5 barang lalu 4 barang jadi */
@@ -26,6 +28,8 @@ export interface City {
   stuff: number; cheap: number;
   /** Harga biasa, dan harga sekarang */
   base: number[]; now: number[];
+  /** Kota di gurun: membayar lebih mahal */
+  dear?: boolean;
 }
 export interface Caravan {
   p: number; city: number; cargo: Cargo;
@@ -37,8 +41,29 @@ export interface Caravan {
 
 export const lowest = (item: number, base: number) => (item < ORE ? 1 : Math.ceil(base / 2));
 export const drop = (item: number) => (item < ORE ? 1 : 2);
-/** Berapa putaran untuk sekian ruas */
-export const roundsFor = (length: number) => Math.max(1, Math.ceil(length / PACE));
+/** Tenaga untuk satu ruas: di sungai ringan, di gurun berat kecuali di tepi oasis */
+export function stepOf(map: RempahMap, e: number) {
+  if (!map.terrain?.length) return STEP.biasa;
+  const at = gridOf(map.size).edges[e].cells.map((c) => map.terrain![c]);
+  return onRiver(map, e) ? STEP.sungai : at.includes(GURUN) && !at.includes(OASE) ? STEP.gurun : STEP.biasa;
+}
+/** Sampai titik ke berapa karavan di titik `at` berjalan dalam satu putaran */
+export function hop(map: RempahMap, path: number[], at: number) {
+  const { verts, edges } = gridOf(map.size);
+  for (let left = STAMINA; at < path.length - 1; at++) {
+    const e = verts[path[at]].edges.find((x) => edges[x].a === path[at + 1] || edges[x].b === path[at + 1])!;
+    if ((left -= stepOf(map, e)) < 0) break;
+  }
+  return at;
+}
+/** Berapa putaran sampai ujung jalannya */
+export function roundsFor(map: RempahMap, path: number[]) {
+  let n = 0;
+  for (let at = 0; at < path.length - 1; n++) at = hop(map, path, at);
+  return Math.max(1, n);
+}
+/** Tambahan harga di kota gurun */
+const pay = (city: Pick<City, "dear">, item: number) => (!city.dear ? 0 : item < ORE ? DESERT_PAY.good : DESERT_PAY.ware);
 
 /** Pesanan berisi satu atau dua barang jadi, boleh kembar. Cukup atau tidak dari stok ini (nomor barang jadi → banyaknya) */
 export const fills = (wares: number[], stock: number[]) => wares.every((w) => stock[w] >= wares.filter((x) => x === w).length);
@@ -58,13 +83,13 @@ export function sell(city: Pick<City, "now" | "base">, cargo: Cargo, fair: boole
 
 const shuffled = (rng: Rng, xs: number[]) => { const a = [...xs]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-/** Empat kota berjauhan, tersebar di pulau yang berbeda dulu. `ok` = petak yang boleh dipakai */
+/** Empat kota berjauhan, tersebar di pulau yang berbeda dulu. `ok` = petak yang boleh dipakai. Kalau petanya punya gurun, kota terakhir berdiri di pasirnya */
 export function makeCities(rng: Rng, map: RempahMap, ok: (c: number) => boolean): City[] {
   const { cells } = gridOf(map.size), size = (k: number) => map.island.filter((x) => x === k).length;
-  const isles = [...new Set(map.island.filter((x) => x >= 0))].sort((a, b) => size(b) - size(a)), spots = map.island.flatMap((x, c) => (x >= 0 && ok(c) ? [c] : [])), at: number[] = [];
+  const isles = [...new Set(map.island.filter((x) => x >= 0))].sort((a, b) => size(b) - size(a)), spots = map.island.flatMap((x, c) => (x >= 0 && ok(c) ? [c] : [])), sand = map.island.flatMap((x, c) => (x >= 0 && map.good[c] < 0 && map.terrain?.[c] === GURUN ? [c] : [])), at: number[] = [];
   const inland = (c: number) => cells[c].near.filter((d) => map.island[d] >= 0).length;
   for (let i = 0; i < CITY_NAMES.length; i++) {
-    const here = spots.filter((c) => map.island[c] === isles[i % isles.length] && !at.includes(c)), pool = here.length ? here : spots.filter((c) => !at.includes(c));
+    const here = spots.filter((c) => map.island[c] === isles[i % isles.length] && !at.includes(c)), pool = sand.length && i === CITY_NAMES.length - 1 ? sand : here.length ? here : spots.filter((c) => !at.includes(c));
     const gap = (c: number) => Math.min(6, ...at.map((d) => Math.hypot(cells[c].x - cells[d].x, cells[c].y - cells[d].y)));
     // Jauh dari kota lain, dan sebisanya dikelilingi darat supaya mudah didatangi dari semua arah
     const best = pool.map((c) => ({ c, n: gap(c) * 2 + inland(c) + rng() })).sort((a, b) => b.n - a.n)[0];
@@ -77,7 +102,7 @@ export function makeCities(rng: Rng, map: RempahMap, ok: (c: number) => boolean)
     if (i < ORE && home < n) { const k = row.indexOf(0); [row[k], row[home]] = [row[home], row[k]]; }
     return row.map((k) => (i < ORE ? RAW[k] : Math.round(WARES[i - ORE].price * WARE_SPREAD[k])));
   });
-  return at.map((c, k) => { const base = table.map((row) => row[k]); return { c, name: CITY_NAMES[k], stuff: stuffs[k], cheap: 1, base, now: [...base] }; });
+  return at.map((c, k) => { const dear = sand.includes(c) ? { dear: true as const } : {}, base = table.map((row, i) => row[k] + pay(dear, i)); return { c, name: CITY_NAMES[k], stuff: stuffs[k], cheap: 1, base, now: [...base], ...dear }; });
 }
 
 /** Tiap putaran: harga kembali 1 ke harga biasanya, dan sesekali dua kota bertukar selera untuk satu barang */
@@ -89,7 +114,7 @@ export function drift(rng: Rng, cities: City[]): { item: number; city: City } | 
   const item = Math.floor(rng() * KINDS), free = cities.filter((x) => x.stuff !== item);
   if (free.length < 2) return null;
   const [a, b] = shuffled(rng, free.map((_, i) => i)).map((i) => free[i]);
-  [a.base[item], b.base[item]] = [b.base[item], a.base[item]];
+  [a.base[item], b.base[item]] = [b.base[item] - pay(b, item) + pay(a, item), a.base[item] - pay(a, item) + pay(b, item)];
   const city = a.base[item] > b.base[item] ? a : b;
   return city.base[item] - (city === a ? b : a).base[item] > (item < ORE ? 1 : 3) ? { item, city } : null;
 }

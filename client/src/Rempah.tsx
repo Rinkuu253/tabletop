@@ -28,11 +28,13 @@ import { SMITHY, affords, autoLevy, HEIRLOOMS, JAGAT_KERATON, ORE_PRICE, JOBS, t
 import { AutoButton, JagatActions, JagatBar, JagatPieces, JagatSheet, JagatTabs, BAGIAN, LevyPick, Naik, naikLine, priceOf, Why, type Bagian } from "./Jagat";
 import { AlamPill, AlamSheet, SkyPill, SkySheet } from "./JagatAlam";
 import { CityTile, DagangSheet } from "./JagatDagang";
+import { Haze, hides, IceSea, LandSheet, Rim, Rivers, spans, WildTile } from "./JagatLahan";
+import { GURUN, KUTUB, TERRAIN_NAMES } from "../../server/src/jagat-lingkungan";
 import { JagatGuide } from "./JagatGuide";
 
 type Mode = "jalur" | "kampung" | "bandar" | "keraton" | "perompak" | "panen" | "ekspedisi" | "ikan" | "petak" | "sebelah" | "tikus" | "jagoan" | "gali" | "dalam" | "kuat" | Job | null;
 const SLIM = "meja.rempah.ringkas";
-type Sheet = "pilih" | "tim" | "tukar" | "ikan" | "musim" | "kartu" | "panduan" | "kabar" | "jagat" | "dagang" | "alam" | "langit" | "berita" | null;
+type Sheet = "pilih" | "tim" | "tukar" | "ikan" | "musim" | "kartu" | "panduan" | "kabar" | "jagat" | "dagang" | "lahan" | "alam" | "langit" | "berita" | null;
 const zero = (): Goods => GOODS.map(() => 0);
 /** Jagat Rempah: barang lalu logam, jadi satu daftar */
 const stashOf = (game: RempahView) => (game.jagat ? [...game.hand, ...game.jagat.metals, ...game.jagat.wares] : game.hand) as Goods;
@@ -79,17 +81,19 @@ function fly(tile: number, seat: string, good: number, n: number, mine: boolean)
 const boxOf = (map: RempahMap) => { const v = viewOf(map); return `${v.x} ${v.y} ${v.w} ${v.h}`; };
 const landOf = (map: RempahMap) => gridOf(map.size).cells.map((c, i) => ({ c, i })).filter(({ i }) => map.island[i] >= 0);
 /** Lapisan bawah yang tidak berubah selama satu ronde: jalur laut, tebing, pantai, dan petaknya */
-const Land = memo(({ map, season, fog, city = false }: { /** Jagat Rempah: petak tertutup yang belum diketahui darat atau laut */ fog?: number[]; /** Jagat Rempah: petak tanpa barang adalah kota dagang, bukan kabut */ city?: boolean; map: RempahMap; season?: SeasonId }) => {
+const Land = memo(({ map, season, fog, haze, city }: { /** Jagat Rempah: wilayah yang samar terlihat di balik kabut */ haze?: { c: number; kind: number }[]; /** Jagat Rempah: petak tertutup yang belum diketahui darat atau laut */ fog?: number[]; /** Jagat Rempah: petak kota dagang. Petak lain yang tanpa barang adalah lingkungan, bukan kabut */ city?: number[]; map: RempahMap; season?: SeasonId }) => {
   const land = landOf(map);
   return (
     <svg className="rp-board" viewBox={boxOf(map)} aria-hidden="true">
       {sailable(map) && <g className="rp-lanes">{gridOf(map.size).cells.map((c, i) => wet(map, i) && <g key={i}><polygon points={hex(c.x, c.y, 1)} /><path d={`M${c.x - 0.38} ${c.y - 0.1}q.13-.14.26 0t.26 0M${c.x - 0.05} ${c.y + 0.18}q.13-.14.26 0t.26 0`} /></g>)}</g>}
+      {map.terrain && <IceSea map={map} />}
       <g className="rp-shoal">{land.map(({ c, i }) => <polygon key={i} points={hex(c.x, c.y, 1.16)} />)}</g>
       <g className="rp-cliff deep">{land.map(({ c, i }) => <polygon key={i} points={hex(c.x, c.y + 0.26, 1.03)} />)}</g>
       <g className="rp-cliff">{land.map(({ c, i }) => <polygon key={i} points={hex(c.x, c.y + 0.15, 1.02)} />)}</g>
       <g className="rp-sand">{land.map(({ c, i }) => <polygon key={i} points={hex(c.x, c.y, 1.02)} />)}</g>
-      {land.map(({ c, i }) => map.good[i] < 0 ? city ? <CityTile key={i} id={i} x={c.x} y={c.y} /> : <FogTile key={i} id={i} x={c.x} y={c.y} /> : <Tile key={i} id={i} x={c.x} y={c.y} good={map.good[i]} num={map.num[i]} bare />)}
-      {fog && <g className="rp-tirai"><Curtain cells={fog.map((i) => ({ i, x: gridOf(map.size).cells[i].x, y: gridOf(map.size).cells[i].y }))} /></g>}
+      {land.map(({ c, i }) => map.good[i] < 0 ? city ? map.terrain?.[i] && !city.includes(i) ? <WildTile key={i} id={i} x={c.x} y={c.y} kind={map.terrain[i]} /> : <CityTile key={i} id={i} x={c.x} y={c.y} /> : <FogTile key={i} id={i} x={c.x} y={c.y} /> : <Tile key={i} id={i} x={c.x} y={c.y} good={map.good[i]} num={map.num[i]} bare />)}
+      {map.terrain && <>{land.map(({ c, i }) => map.good[i] >= 0 && [KUTUB, GURUN].includes(map.terrain![i]) && <Rim key={i} x={c.x} y={c.y} kind={map.terrain![i]} />)}<Rivers map={map} /></>}
+      {fog && <g className="rp-tirai"><Curtain cells={fog.map((i) => ({ i, x: gridOf(map.size).cells[i].x, y: gridOf(map.size).cells[i].y }))} />{haze && <Haze map={map} haze={haze} />}</g>}
       {season && <Ground map={map} id={season} />}
       <g className="rp-shade">{land.map(({ c, i }) => <g key={i}><polygon points={hex(c.x, c.y, 1.23)} /><polygon points={hex(c.x, c.y + 0.15, 1.06)} /></g>)}</g>
     </svg>
@@ -115,20 +119,22 @@ function Marks({ map }: { map: RempahMap }) {
   );
 }
 
-/** Dijaga keraton: perompak tidak bisa masuk */
-const guarded = (game: RempahView, c: number) => game.towns.some((t) => t.top && gridOf(game.map.size).cells[c].verts.includes(t.v));
+/** Dijaga keraton, atau di sebelah rimba: perompak tidak bisa masuk */
+const guarded = (game: RempahView, c: number) => hides(game.map, c) || game.towns.some((t) => t.top && gridOf(game.map.size).cells[c].verts.includes(t.v));
+/** Petak tanpa barang di Jagat Rempah: kota dagang atau lingkungan */
+const landName = (game: RempahView, c: number) => (game.jagat!.cities.some((x) => x.c === c) ? "kota dagang" : TERRAIN_NAMES[game.map.terrain?.[c] ?? 0].toLowerCase() || "daratan kosong");
 /** Petak darat di sebelahnya yang angkanya beda */
 const besides = (game: RempahView, c: number) => gridOf(game.map.size).cells[c].near.filter((d) => game.map.num[d] > 0 && game.map.num[d] !== game.map.num[c]);
 type Harvested = Extract<GameEvent, { t: "yield" }>["got"];
-function Board({ game, mode, sel, onPick, hot, got, seatOf, first, onPond, onCity }: { onCity: (city: number) => void; /** Kolam ikan diketuk */ onPond: () => void; game: RempahView; mode: Mode; sel: number | null; /** Rotasi tanam: petak pertama yang sudah dipilih */ first: number | null; onPick: (n: number) => void; hot: number[]; got: Harvested; seatOf: (id: string) => number }) {
+function Board({ game, mode, sel, onPick, hot, got, seatOf, first, onPond, onCity, onLand }: { /** Petak lingkungan diketuk */ onLand: (tile: number) => void; onCity: (city: number) => void; /** Kolam ikan diketuk */ onPond: () => void; game: RempahView; mode: Mode; sel: number | null; /** Rotasi tanam: petak pertama yang sudah dipilih */ first: number | null; onPick: (n: number) => void; hot: number[]; got: Harvested; seatOf: (id: string) => number }) {
   const { map } = game, me = seatOf(game.turn), GRID = gridOf(map.size);
   const art = useMemo(() => <Marks map={map} />, [JSON.stringify(map)]);
-  const sea = (e: number) => GRID.edges[e].cells.every((c) => map.island[c] < 0);
+  const sea = (e: number) => spans(map, e), river = new Set(map.river?.flat()), wood = game.jagat ? new Set(game.jagat.cities.map((x) => x.c)) : null;
   // Ruas yang lebih murah (arus) atau lebih mahal (badai) dari biasanya diberi warna lain
   const base = total(costOf("jalur", game.now, game.season?.id)), toll = (e: number) => { const n = total(routeCost(map, game.ocean, game.now, e, game.season?.id)); return n < base ? " cheap" : n > base ? " dear" : ""; };
   const ends = (e: number) => ({ a: GRID.verts[GRID.edges[e].a], b: GRID.verts[GRID.edges[e].b] });
   const pick = (n: number, label: string) => ({ role: "button", tabIndex: 0, "aria-label": label, "aria-pressed": sel === n, onClick: () => onPick(n), onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(n); } } });
-  const around = (v: number) => GRID.verts[v].cells.filter((c) => map.island[c] >= 0).map((c) => (map.good[c] < 0 ? game.jagat ? "kota dagang" : "kabut" : `${low(map.good[c])} ${map.num[c]}`)).join(", ");
+  const around = (v: number) => GRID.verts[v].cells.filter((c) => map.island[c] >= 0).map((c) => (map.good[c] < 0 ? game.jagat ? landName(game, c) : "kabut" : `${low(map.good[c])} ${map.num[c]}`)).join(", ");
   const mine = new Set(game.towns.filter((t) => t.p === game.turn).map((t) => t.v));
   // Yang sudah ada saat layar dibuka tidak ikut dianimasikan
   const known = useRef<Set<string> | null>(null);
@@ -173,10 +179,10 @@ function Board({ game, mode, sel, onPick, hot, got, seatOf, first, onPond, onCit
       {hot.map((t) => <polygon key={t} className="rp-hot" points={hex(GRID.cells[t].x, GRID.cells[t].y, 0.93)} />)}
       {hot.map((t) => <g key={`c${t}`} className="rp-crop"><Crop x={GRID.cells[t].x} y={GRID.cells[t].y} good={map.good[t]} /></g>)}
       {tiles.map((t) => <polygon key={t} className={`rp-pick${sel === t ? " on" : ""}`} points={hex(GRID.cells[t].x, GRID.cells[t].y, 0.93)} {...pick(t, `${goodName(map.good[t] < 0 ? 0 : map.good[t])} ${map.num[t]}`)} />)}
-      {game.routes.map((r) => <Route key={r.e} {...ends(r.e)} seat={seatOf(r.p)} sea={sea(r.e)} fresh={fresh(`r${r.e}`)} bridge={game.jagat && (game.jagat.iron.includes(r.e) ? "besi" : "kayu")} />)}
+      {game.routes.map((r) => <Route key={r.e} {...ends(r.e)} seat={seatOf(r.p)} sea={sea(r.e) || river.has(r.e)} fresh={fresh(`r${r.e}`)} bridge={game.jagat && (game.jagat.iron.includes(r.e) ? "besi" : "kayu")} />)}
       {game.jagat?.risk.map((e) => <circle key={`w${e}`} className="jg-risk" cx={GRID.edges[e].x} cy={GRID.edges[e].y} r=".3" />)}
       {edges.map((e) => <g key={e} className="rp-spot" {...pick(e, `Jalur ${sea(e) ? "laut" : "darat"}`)}>
-        {sel === e ? <Route {...ends(e)} seat={me} sea={sea(e)} ghost /> : <path className={`lane${toll(e)}`} d={`M${GRID.edges[e].x + (ends(e).a.x - GRID.edges[e].x) * 0.55} ${GRID.edges[e].y + (ends(e).a.y - GRID.edges[e].y) * 0.55}L${GRID.edges[e].x + (ends(e).b.x - GRID.edges[e].x) * 0.55} ${GRID.edges[e].y + (ends(e).b.y - GRID.edges[e].y) * 0.55}`} />}
+        {sel === e ? <Route {...ends(e)} seat={me} sea={sea(e) || river.has(e)} ghost /> : <path className={`lane${toll(e)}`} d={`M${GRID.edges[e].x + (ends(e).a.x - GRID.edges[e].x) * 0.55} ${GRID.edges[e].y + (ends(e).a.y - GRID.edges[e].y) * 0.55}L${GRID.edges[e].x + (ends(e).b.x - GRID.edges[e].x) * 0.55} ${GRID.edges[e].y + (ends(e).b.y - GRID.edges[e].y) * 0.55}`} />}
         <circle className="rp-hit" cx={GRID.edges[e].x} cy={GRID.edges[e].y} r=".42" />
       </g>)}
       {game.towns.map((t) => <Yard key={`y${t.v}`} x={GRID.verts[t.v].x} y={GRID.verts[t.v].y} big={t.big} level={GRID.verts[t.v].edges.filter((e) => game.routes.some((r) => r.e === e && r.p === t.p)).length} />)}
@@ -189,6 +195,7 @@ function Board({ game, mode, sel, onPick, hot, got, seatOf, first, onPond, onCit
       </g>)}
       {got.map((g, i) => { const k = got.slice(0, i).filter((o) => o.tile === g.tile).length, c = GRID.cells[g.tile]; return <text key={`p${g.tile}${g.p}${g.good}${i}`} className="rp-plus" x={c.x + (k % 3 ? (k % 3 === 1 ? -0.5 : 0.5) : 0)} y={c.y - 0.12 - (k > 2 ? 0.42 : 0)} style={{ fill: `var(--s${seatOf(g.p)})` }}>+{g.n}</text>; })}
       {game.jagat && <JagatPieces game={game} seatOf={seatOf} onCity={mode ? undefined : onCity} />}
+      {!mode && wood && map.terrain?.map((k, c) => k > 0 && map.island[c] >= 0 && map.good[c] < 0 && !wood.has(c) && <polygon key={`l${c}`} className="jg-wild" points={hex(GRID.cells[c].x, GRID.cells[c].y, 0.93)} role="button" aria-label={`${TERRAIN_NAMES[k]}, lihat gunanya`} onClick={() => onLand(c)} />)}
       <Pirate x={den?.x ?? viewOf(map).x} y={den ? den.y - 0.42 : GRID.h / 2} away={!den} />
     </svg>
   );
@@ -418,10 +425,10 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   // Pilihan lama tidak boleh ikut ke langkah berikutnya
   const [first, setFirst] = useState<number | null>(null);
   useEffect(() => { if (chosen !== "sebelah") setFirst(null); }, [chosen]);
-  const [town, setTown] = useState<number | null>(null), openCity = (c: number | null) => { setTown(c); setSheet("dagang"); };
+  const [land, setLand] = useState(-1), [town, setTown] = useState<number | null>(null), openCity = (c: number | null) => { setTown(c); setSheet("dagang"); };
   const step = `${game.turn}${game.phase}${game.towns.length}-${game.routes.length}-${game.towns.filter((t) => t.big).length}-${game.towns.filter((t) => t.top).length}-${game.pirate}`;
   useEffect(() => { setChosen(null); setSel(null); }, [step]);
-  useEffect(() => { if (!mine || (game.phase !== "main" && game.phase !== "roll")) setSheet((s) => (s === "panduan" || s === "kabar" || s === "tim" || s === "jagat" || s === "dagang" || s === "alam" || s === "langit" || s === "berita" ? s : null)); }, [mine, game.phase]);
+  useEffect(() => { if (!mine || (game.phase !== "main" && game.phase !== "roll")) setSheet((s) => (s === "panduan" || s === "kabar" || s === "tim" || s === "jagat" || s === "dagang" || s === "lahan" || s === "alam" || s === "langit" || s === "berita" ? s : null)); }, [mine, game.phase]);
 
   const toll = (e: number) => routeCost(game.map, game.ocean, game.now, e, game.season?.id);
   /** Ruas yang dipilih tidak terbeli, misalnya karena ada badai di atasnya */
@@ -456,7 +463,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   /** Peluang rampasannya berhasil, kalau korbannya punya perlindungan */
   const odds = (id: string) => { const k = game.jagat?.kits.find((x) => x.p === id); return k?.barred ? `, pasti gagal karena ${k.by}` : ""; };
   const victims = mode === "perompak" && sel !== null ? game.players.filter((p) => p.id !== view.you && !p.safe && !game.mates.some((m) => m.id === p.id) && p.goods > 0 && game.towns.some((t) => t.p === p.id && GRID.cells[sel].verts.includes(t.v))) : [];
-  const harvest = (v: number) => GRID.verts[v].cells.filter((c) => map.island[c] >= 0).map((c) => (map.good[c] < 0 ? game.jagat ? "kota dagang" : "petak berkabut" : `${low(map.good[c])} (${map.num[c]})`)).join(", ");
+  const harvest = (v: number) => GRID.verts[v].cells.filter((c) => map.island[c] >= 0).map((c) => (map.good[c] < 0 ? game.jagat ? landName(game, c) : "petak berkabut" : `${low(map.good[c])} (${map.num[c]})`)).join(", ");
   const last = view.events.map((x) => sayLog(x.e, view)).filter(Boolean);
   const who = nameIn(view, game.turn), opening = game.towns.length < game.players.length;
   const [title, hint] = ((): [string, string] => {
@@ -561,7 +568,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   const quiet = useSyncExternalStore(stillness.watch, still);
   const board = (
     <Camera view={viewOf(map)} spots={spots} stay={mine || !!game.jagat} start={game.jagat && game.phase !== "town" && game.phase !== "route" ? GRID.verts[game.towns.find((t) => t.p === view.you)?.v ?? -1] : null} head={game.season ? 50 : 0} over={<><div className="rp-pojok"><Clock hour={hourOf(game)} />{game.jagat && !game.winner && <AutoButton on={auto} />}{game.jagat?.alam && !game.winner && <AlamPill game={game} onOpen={() => setSheet("alam")} />}{game.jagat?.langit && !game.winner && <SkyPill game={game} onOpen={() => setSheet("langit")} />}{game.season && <SeasonPill season={game.season} onOpen={() => setSheet("musim")} />}</div>{roll && <Dice roll={roll} />}<KabarSplash view={view} game={game} busy={busy} close={game.players.flatMap((p, i) => (near(game, i) && (!game.extra.includes("tim") || i < 2) ? [{ p: p.id, left: Math.max(1, toGo(game, i)), seat: i }] : []))} /></>}>
-      {(u) => <><Land map={map} season={game.season?.id} city={!!game.jagat} fog={game.jagat && game.fog} /><Board onCity={openCity} onPond={() => setSheet("ikan")} game={game} mode={mode} sel={sel} hot={hot} got={got} seatOf={seatOf} first={mode === "sebelah" ? first : null} onPick={(n) => (sel === n && !(mode === "perompak" && victims.length > 1) ? put() : setSel(n))} /><Life key={quiet ? "diam" : "gerak"} game={game} u={u} hit={hit} asleep={asleep} seatOf={seatOf} nameOf={(id) => nameIn(view, id)} /></>}
+      {(u) => <><Land map={map} season={game.season?.id} city={game.jagat?.cities.map((x) => x.c)} haze={game.jagat?.haze} fog={game.jagat && game.fog} /><Board onCity={openCity} onLand={(c) => { setLand(c); setSheet("lahan"); }} onPond={() => setSheet("ikan")} game={game} mode={mode} sel={sel} hot={hot} got={got} seatOf={seatOf} first={mode === "sebelah" ? first : null} onPick={(n) => (sel === n && !(mode === "perompak" && victims.length > 1) ? put() : setSel(n))} /><Life key={quiet ? "diam" : "gerak"} game={game} u={u} hit={hit} asleep={asleep} seatOf={seatOf} nameOf={(id) => nameIn(view, id)} /></>}
     </Camera>
   );
   const tense = game.players.some((_, i) => near(game, i));
@@ -591,6 +598,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
       {game.phase === "rest" && !busy && !game.winner && sheet !== "panduan" && <RestSheet key={game.jagat!.act} view={view} game={game} />}
       {sheet === "langit" && game.jagat?.langit && !asked && !owes && <SkySheet view={view} game={game} onClose={() => setSheet(null)} />}
       {sheet === "alam" && game.jagat?.alam && !asked && !owes && <AlamSheet view={view} game={game} onClose={() => setSheet(null)} />}
+      {sheet === "lahan" && !asked && !owes && <LandSheet game={game} tile={land} onClose={() => setSheet(null)} />}
       {sheet === "dagang" && game.jagat && !asked && !owes && <DagangSheet view={view} game={game} first={town} onClose={() => setSheet(null)} />}
       {sheet === "panduan" && (game.jagat ? <JagatGuide size={game.map.size} goal={game.goal} alert={alert} onClose={() => setSheet(null)} /> : <RempahGuide size={game.map.size} extra={game.extra} goal={game.goal} alert={alert} onClose={() => setSheet(null)} />)}
     </Frame>

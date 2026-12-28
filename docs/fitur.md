@@ -21,4 +21,4 @@ Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly*
 
 ## Game panjang
 
-Garis Depan bisa makan berjam-jam, jadi beberapa hal berbeda dari game lain (`patient` dan `keepMs` di kontrak `Game`): yang koneksinya putus tetap diberi waktu giliran penuh, mejanya disimpan 7 hari, dan bisa dijeda. Meja yang dijeda tidak menjalankan waktu, dan yang pergi tetap memegang kursinya. Satu orang paling banyak memegang 3 meja yang rondenya belum selesai.
+Garis Depan bisa makan berjam-jam, jadi beberapa hal berbeda dari game lain (`patient` dan `keepMs` di kontrak `Game`): yang koneksinya putus tetap diberi waktu giliran penuh, mejanya disimpan 7 hari sejak orang terakhir keluar, dan bisa dijeda. Meja yang dijeda tidak menjalankan waktu, dan yang pergi tetap memegang kursinya. Satu orang paling banyak memegang 3 meja yang rondenya belum selesai.

@@ -3,10 +3,12 @@ import { GAMES } from "../src/games.js";
 import { Jagat, mineMap } from "../src/jagat.js";
 import { DEPTHS, inflationAt, FAMED_POINTS, ORDERS_COINS, JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
 import { chartOf } from "../src/jagat-peta.js";
-import { emptyCargo, LOAD, PACE, sell } from "../src/jagat-dagang.js";
+import { emptyCargo, hop, LOAD, PACE, roundsFor, sell, stepOf } from "../src/jagat-dagang.js";
+import { BARE, DESERT_PAY, GUNUNG, GURUN, ICE, KUTUB, OASE, RIMBA, RIVERS, SAND, STEP } from "../src/jagat-lingkungan.js";
 import { loadAt } from "../src/jagat-dagang.js";
 import { ACTS, ALAM_LAST, BLESS, BLIGHT, SKY_LAST, WRECKS, effect, lateAt, QUAKE_PAIRS } from "../src/jagat-alam.js";
-import { chance, ORE, VOID } from "../src/rempah-map.js";
+import { chance, gridOf, ORE, VOID } from "../src/rempah-map.js";
+import { frozen } from "../src/rempah-laut.js";
 import { decode, encode, stale } from "../src/snapshot.js";
 import { seeded } from "./rng.js";
 
@@ -120,7 +122,7 @@ describe("jagat rempah", () => {
       const m = mineMap(seeded(k + 20), "segara"), size = new Map<number, number>();
       for (const x of m.island) if (x >= 0) size.set(x, (size.get(x) ?? 0) + 1);
       expect([size.size, [...size.values()].reduce((a, b) => a + b)]).toEqual([13, 200]); expect(size.get(0)).toBe(Math.max(...size.values())); expect(Math.min(...size.values())).toBeGreaterThanOrEqual(6);
-      for (let i = 1; i < 13; i++) expect(new Set(m.good.filter((g, c) => m.island[c] === i && g < ORE)).size).toBeLessThanOrEqual(2);
+      for (let i = 1; i < 13; i++) expect(new Set(m.good.filter((g, c) => m.island[c] === i && g >= 0 && g < ORE)).size).toBeLessThanOrEqual(2);
     }
   });
   it("kabut: acak di darat dan laut, isinya tidak bocor ke layar, kota selalu kelihatan, dan membukanya memberi poin", () => {
@@ -241,11 +243,66 @@ describe("jagat rempah", () => {
   }
   const cargo = (...xs: [number, number][]) => { const out = emptyCargo(); for (const [i, n] of xs) out[i] = n; return out; };
 
+  it("lingkungan: ukurannya tetap dan letaknya acak, tanpa padi di gurun, dan sungainya dari gunung sampai laut", () => {
+    const places = new Set<string>();
+    for (let k = 0; k < 6; k++) {
+      const m = mineMap(seeded(k + 40), "segara"), { cells, edges, verts } = gridOf("segara"), t = m.terrain!, land = (kind: number) => cells.flatMap((_, c) => (t[c] === kind && m.island[c] >= 0 ? [c] : []));
+      const ice = land(KUTUB), sand = [...land(GURUN), ...land(OASE)], empty = (cs: number[]) => cs.filter((c) => m.good[c] < 0).length;
+      expect([ice.length, empty(ice), sand.length, empty(sand), land(OASE).length, land(GUNUNG).length, land(RIMBA).length]).toEqual([ICE.all, ICE.bare, SAND.all, SAND.bare, SAND.oases, 14, 14]);
+      expect(m.good.filter((g, c) => m.island[c] >= 0 && g < 0).length).toBe(BARE);
+      expect([...land(GUNUNG), ...land(RIMBA)].every((c) => m.good[c] < 0)).toBe(true);
+      expect(sand.some((c) => m.good[c] === 2)).toBe(false);
+      for (let i = 0; i < 13; i++) expect(m.good.filter((g, c) => g >= 0 && m.island[c] === i).length).toBeGreaterThanOrEqual(4);
+      expect(m.river).toHaveLength(RIVERS);
+      for (const r of m.river!) {
+        const ends = (e: number) => [edges[e].a, edges[e].b], at = (e: number) => ends(e).flatMap((v) => verts[v].cells);
+        expect(at(r[0]).some((c) => t[c] === GUNUNG)).toBe(true); expect(at(r.at(-1)!).some((c) => m.island[c] < 0)).toBe(true);
+        r.slice(1).forEach((e, n) => expect(ends(e).some((v) => ends(r[n]).includes(v))).toBe(true));
+      }
+      places.add(ice.join());
+    }
+    expect(places.size).toBe(6);
+  });
+  it("lingkungan: gunung menutup jalur, rimba menahan perompak, es dan sungai mengubah harga jalur", () => {
+    const g = new Jagat(who(4), 60, 0, seeded(3)) as any, t = g.map.terrain, { edges, cells } = g.grid, all = edges.map((_: any, e: number) => e);
+    g.fog.clear();
+    const peaks = all.filter((e: number) => edges[e].cells.length === 2 && edges[e].cells.every((c: number) => t[c] === GUNUNG));
+    expect(peaks.length).toBeGreaterThan(8); expect(peaks.some((e: number) => g.passable(e))).toBe(false);
+    const woods = t.flatMap((x: number, c: number) => (x === RIMBA ? [c] : [])), beside = cells[woods[0]].near.find((c: number) => g.map.good[c] >= 0);
+    expect(g.guarded(woods[0])).toBe(true); if (beside !== undefined) expect(g.guarded(beside)).toBe(true);
+    const river = g.map.river[0][1], iced = all.find((e: number) => frozen(g.map, e)), wood = all.find((e: number) => edges[e].cells.length === 2 && edges[e].cells.every((c: number) => t[c] === RIMBA));
+    expect([g.toll(river), g.toll(iced), g.toll(wood)]).toEqual([[2, 1, 0, 0, 0], [1, 0, 0, 0, 0], [2, 1, 0, 0, 0]]);
+    // Di laut beku bukan jembatan: tidak bisa diperkuat, dan tidak jadi sasaran badai
+    g.routes.set(iced, 0); expect(g.bracing(0)).not.toContain(iced);
+    // Yang masih tertutup tidak membocorkan harga atau isinya
+    for (const c of woods) g.fog.add(c);
+    expect(g.toll(wood)).toEqual([1, 1, 0, 0, 0]);
+    expect(woods.every((c: number) => g.view("p0").map.terrain[c] === 0)).toBe(true);
+    expect(g.view("p0").jagat.haze.every((h: any) => g.fog.has(h.c))).toBe(true);
+  });
+  it("lingkungan: bandar di kutub panen 1, kampung di kaki gunung menyingkap lebih jauh, kota gurun membayar lebih", () => {
+    const g = new Jagat(who(4), 60, 0, seeded(3)) as any, t = g.map.terrain, { cells, verts } = g.grid;
+    const c = cells.findIndex((_: any, c: number) => t[c] === KUTUB && g.map.good[c] >= 0 && g.map.good[c] < ORE), got: any[] = [];
+    g.towns.set(cells[c].verts[0], { p: 0, big: true }); g.reap(c, got); expect(got[0].n).toBe(1);
+    const v = verts.findIndex((x: any) => x.cells.length === 3 && x.cells.filter((d: number) => t[d] === GUNUNG).length === 1 && x.cells.every((d: number) => g.map.island[d] === 0)), around = [...new Set(verts[v].cells.flatMap((d: number) => cells[d].verts.flatMap((w: number) => verts[w].cells)))] as number[];
+    for (const d of around) g.fog.add(d);
+    g.phase = "main"; g.settle(0, v, []); expect(around.some((d) => g.fog.has(d))).toBe(false);
+    const dear = g.cities.filter((x: any) => x.dear);
+    expect(dear).toHaveLength(1); expect(t[dear[0].c]).toBe(GURUN);
+  });
+  it("karavan: sungai dua kali lebih cepat, gurun lebih lambat, kecuali di tepi oasis", () => {
+    const m = mineMap(seeded(41), "segara"), { edges, verts } = gridOf("segara"), walk = (r: number[]) => { const out = [[edges[r[0]].a, edges[r[0]].b].find((v) => ![edges[r[1]].a, edges[r[1]].b].includes(v))!]; for (const e of r) out.push(edges[e].a === out.at(-1) ? edges[e].b : edges[e].a); return out; };
+    const r = m.river![0], path = walk(r);
+    expect([hop(m, path, 0), roundsFor(m, path)]).toEqual([Math.min(6, r.length), Math.ceil(r.length / 6)]);
+    const at = (e: number) => edges[e].cells.map((c) => m.terrain![c]), sandy = edges.findIndex((x, e) => at(e).every((k) => k === GURUN) && x.cells.length === 2), oasis = edges.findIndex((x, e) => at(e).includes(OASE) && at(e).includes(GURUN) && !m.river!.flat().includes(e));
+    expect([stepOf(m, sandy), stepOf(m, oasis), stepOf({ ...m, terrain: undefined }, sandy)]).toEqual([STEP.gurun, STEP.biasa, STEP.biasa]);
+    expect(verts.length).toBeGreaterThan(0);
+  });
   it("kota dagang: empat, petaknya tidak panen, dan tiap barang punya kota murah dan mahal", () => {
     for (let k = 0; k < 4; k++) {
       const g = new Jagat(who(4), 40, 0, seeded(k)) as any;
       expect(new Set(g.cities.map((x: any) => x.c)).size).toBe(4);
-      for (const x of g.cities) { expect([g.map.good[x.c], g.map.num[x.c]]).toEqual([-1, 0]); expect(x.base[x.stuff]).toBe(1); expect(g.lairs).not.toContain(x.c); }
+      for (const x of g.cities) { expect([g.map.good[x.c], g.map.num[x.c]]).toEqual([-1, 0]); expect(x.base[x.stuff]).toBe(x.dear ? 1 + DESERT_PAY.good : 1); expect(g.lairs).not.toContain(x.c); }
       for (let i = 0; i < 9; i++) { const all = g.cities.map((x: any) => x.base[i]); expect(Math.max(...all)).toBeGreaterThan(Math.min(...all)); }
     }
   });
@@ -511,6 +568,7 @@ describe("jagat rempah", () => {
     // Emas tidak dipilihkan selama masih ada barang lain
     expect(left()).toEqual([0, 1, 0, 0, 0, 0, 0, 0, 1]);
     // Jalur tidak ikut naik
+    g.fog.clear();
     give([1, 1, 0, 0, 0], [0, 0, 0, 0]);
     const e = g.routeSpots(p).find((x: number) => g.toll(x).reduce((a: number, b: number) => a + b, 0) === 2);
     g.act(id, { t: "route", e });

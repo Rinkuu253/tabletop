@@ -121,3 +121,10 @@
 .jg-was.next circle { stroke-dasharray: .08 .05; stroke-width: .045; }
 .jg-offer { grid-template-columns: 1fr 1fr; }
 .rp-samar polygon { fill: none; stroke: #4d6473; stroke-opacity: .16; stroke-width: .03; }
+
+/* Lingkungan */
+.jg-ice polygon { fill: #cfe8f3; } .jg-ice path { fill: none; stroke: #9ccbe0; stroke-width: .035; stroke-linecap: round; }
+.jg-river { fill: none; stroke-linecap: round; stroke-linejoin: round; } .jg-river path { stroke: #4bbbd6; stroke-width: .2; } .jg-river .bank { stroke: #1c6f8c; stroke-width: .3; } .jg-river .foam { stroke: #d6f5fb; stroke-width: .035; stroke-dasharray: .16 .22; }
+.jg-haze { opacity: .5; } .jg-haze.kutub { fill: #eefaff; } .jg-haze.gurun { fill: #eab765; }
+.jg-wild { fill: transparent; cursor: help; }
+.jg-lahan { display: flex; align-items: center; gap: .75rem; } .jg-lahan svg { width: 4.5rem; flex: none; }

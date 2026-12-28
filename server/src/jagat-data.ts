@@ -33,7 +33,7 @@ export const METAL_MAX = 10;
 /** Memperkuat satu jembatan (jalur laut) supaya tidak hancur kena badai */
 export const BRACE: number[] = [1, 0, 0, 0];
 /** Banyaknya petak tambang tiap logam di tiap ukuran. Masing-masing mengambil tempat satu petak barang */
-export const MINES = { segara: [12, 11, 8, 6], samudra: [12, 11, 8, 6], jagat: [8, 8, 6, 4] };
+export const MINES = { segara: [10, 9, 6, 5], samudra: [12, 11, 8, 6], jagat: [8, 8, 6, 4] };
 /** Sarang monster: banyaknya petak tempat monster muncul */
 export const LAIRS = 6;
 export const mineCount = (size: keyof typeof MINES) => MINES[size].reduce((a, b) => a + b, 0);

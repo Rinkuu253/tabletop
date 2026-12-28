@@ -715,6 +715,8 @@ export interface JagatView {
   bazaar: number;
   /** Tambang: sisa isi, tingkat galian, putaran sebelum runtuh (0 = buka), pemilik galian dan yang sudah bayar tingkat ini */
   /** Babak 1 sampai 3, yang belum menekan Lanjut waktu istirahat, dan kabar besar (yang terbaru paling akhir) */
+  /** Petak berkabut yang wilayahnya samar terlihat: kutub atau gurun */
+  haze: { c: number; kind: number }[];
   act: number; waits: string[]; news: News[];
   /** Kenapa belum bisa dibangun: `short` untuk tombolnya, `note` waktu tombolnya ditekan. null = bisa */
   why: Record<"kampung" | "bandar" | "keraton" | "galian" | Job, { short: string; note: string } | null>;

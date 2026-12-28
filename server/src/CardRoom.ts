@@ -467,7 +467,7 @@ export class CardRoom extends Room {
     if (this.holding) this.holdTimer ??= setTimeout(() => { this.go(); this.changed(); }, HOLD_MS);
     // Sama seperti jatah menyambung lagi: yang tidak kembali dianggap pergi
     if (this.late.size) this.lateTimer ??= setTimeout(() => {
-      const lost = this.paused ? [] : this.seats.filter((s) => this.late.has(s.id) && !s.client);
+      const lost = this.paused || (this.phase === "playing" && this.game?.rests) ? [] : this.seats.filter((s) => this.late.has(s.id) && !s.client);
       this.late.clear();
       for (const s of lost) s.gone = true;
       if (this.phase !== "playing") this.seats = this.seats.filter((s) => !lost.includes(s));
