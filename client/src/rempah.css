@@ -3722,3 +3722,10 @@
     display: none;
   }
 }
+
+/* Layar pendek: daftar kejadian cuma kebagian setengah baris, dan isinya sudah ada di kalimat status */
+@media (max-height: 950px) {
+  .rp-panel:has(> .rp-gudang) > .log {
+    display: none;
+  }
+}
