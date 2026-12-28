@@ -1,6 +1,6 @@
 // Peta-peta Jagat Rempah: gambar kecilnya, pilihannya waktu membuat meja, dan bab "Peta ini" di panduan
 import { useState, type ReactNode } from "react";
-import { barang, goodName, hama, kata, khas, pakai, rasa } from "./rasa";
+import { DERET, barang, goodName, hama, kata, khas, pakai, rasa } from "./rasa";
 import {
   BAJAK_GAP,
   BAJAK_PAY,
@@ -205,10 +205,10 @@ export function DuniaPicker({
         ))}
       </div>
       <p className="jg-barang" aria-label="Barang di peta ini">
-        {barang().map((name, g) => (
+        {DERET.map((g) => (
           <span key={g}>
             <GoodIcon g={g} />
-            {name}
+            {goodName(g)}
           </span>
         ))}
       </p>
@@ -424,12 +424,12 @@ const USES = [
   "Jalur, bandar, benteng, keraton, dan bahan arca.",
   "Kampung, keraton, membuka galian, dan bahan kain. Cuma ada di tanah biasa, tidak di kutub atau gurun.",
 ];
-/** Tujuh barang mentah di peta ini: gambarnya, banyak petaknya, dan gunanya */
+/** Tujuh barang mentah di peta ini, menurut DERET: gambarnya, banyak petaknya, dan gunanya */
 export const goodsOfMap = (size: JagatSize): Item[] =>
-  USES.map((use, g) => [
+  DERET.map((g) => [
     <GoodIcon g={g} />,
     `${goodName(g)}, sekitar ${landsOf(size)[g]} petak`,
-    kata(use),
+    kata(USES[g]),
   ]);
 
 /** Mengganti rasa untuk bagian yang digambar sesudahnya */
@@ -509,13 +509,16 @@ export function PetaIni({ size }: { size: SizeId }) {
         )}
         <Steps
           items={goodsOfMap(seen as JagatSize).map(
-            ([art, name, use], g): Item => [
-              art,
-              name,
-              goodName(g) === GOODS[g]
-                ? use
-                : `${use} Di Samudra: ${GOODS[g].toLowerCase()}.`,
-            ],
+            ([art, name, use], k): Item => {
+              const g = DERET[k];
+              return [
+                art,
+                name,
+                goodName(g) === GOODS[g]
+                  ? use
+                  : `${use} Di Samudra: ${GOODS[g].toLowerCase()}.`,
+              ];
+            },
           )}
         />
       </Box>

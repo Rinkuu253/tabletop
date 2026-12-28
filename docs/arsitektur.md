@@ -92,6 +92,10 @@ Menambah game: terima tingkatnya di `bot(id, level)` (juga `react` dan `crew` ka
 - Peta tiap quest diacak dengan benih tetap. Tiap langkah punya `solve`, dan `client/test/quest.test.ts` menamatkan semua quest: kalau aturan salah satu game ini berubah, tes ini yang memberi tahu quest mana yang rusak. Petunjuk yang menyebut nama tombol harus ikut diubah kalau tombolnya ganti nama.
 - Progres disimpan di tabel `quest` (`dompet.ts`), lewat `POST /koleksi` (`belajar`, `lulus`). Tidak memberi poin atau hadiah.
 
+## Urutan barang Rempah
+
+- Nomor barang (`GOODS`) tetap, tapi urutan tampilnya menurut guna: `DERET`, `deret()`, dan `urut()` di `client/src/rasa.ts`. Daftar barang baru di layar harus memakainya, juga di Jalur Rempah.
+
 ## Latihan Jagat Rempah
 
 - `client/src/latihan/`: `meja.ts` menjalankan class `Jagat` di browser dengan satu pemain, `Latihan.tsx` layarnya, dan `simpan.ts` menyimpan satu meja di IndexedDB. Semua cheat ada di `meja.ts` dan mengubah isi meja dari luar; server tidak mengenal cheat sama sekali. Karena memakai nama field yang tertutup di `Jagat` (`sky`, `shift`, `fleet`, `stir()`, `heavens()`, `invade()`), ganti nama di sana harus diikuti di sini; `client/test/latihan.test.ts` yang memberi tahu.

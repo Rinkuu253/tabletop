@@ -49,7 +49,7 @@ import {
   type SeasonId,
   SEASONS,
 } from "../../server/src/rempah-map";
-import { barang, goodName, kata, pakai, rasa } from "./rasa";
+import { barang, deret, goodName, kata, pakai, rasa } from "./rasa";
 import { Die } from "./Die";
 import { Modal } from "./Modal";
 import { act, oops, send } from "./net";
@@ -220,7 +220,9 @@ const stashOf = (game: RempahView) =>
     : game.hand) as Goods;
 const low = (g: number) => goodName(g).toLowerCase();
 const words = (g: Goods) =>
-  g.flatMap((n, i) => (n ? [`${n} ${low(i)}`] : [])).join(" + ");
+  deret(g.length)
+    .flatMap((i) => (g[i] ? [`${g[i]} ${low(i)}`] : []))
+    .join(" + ");
 
 /** Koin dan ikan ikut terbang seperti barang, dengan nomor di belakang barang terakhir */
 const COIN = GOODS.length + METALS.length,
@@ -1143,7 +1145,7 @@ const Pick = ({
   <fieldset className="rp-pickgood">
     <legend>{legend}</legend>
     <div className={count > 5 ? "seven" : ""}>
-      {[...barang(), ...METALS].slice(0, count).map((label, g) => (
+      {deret(count).map((g) => (
         <label
           key={g}
           className={`${value === g ? "on" : ""}${off?.(g) ? " off" : ""}`}
@@ -1156,7 +1158,7 @@ const Pick = ({
             onChange={() => onPick(g)}
           />
           <GoodIcon g={g} />
-          <span>{label}</span>
+          <span>{goodName(g)}</span>
           {note && <small>{note(g)}</small>}
         </label>
       ))}
@@ -1237,53 +1239,51 @@ function TradeSheet({
                 </span>
               </h3>
               <ul>
-                {goodsOf(game.map.size)
-                  .map((_, g) => goodName(g))
-                  .map((label, g) => {
-                    const buy = coinPrice(game.now, game.prices, g),
-                      sell = sellPrice(game.prices!, g);
-                    return (
-                      <li key={g}>
-                        <GoodIcon g={g} />
-                        <span>
-                          <b>{label}</b>
-                          <small>punya {game.hand[g]}</small>
-                        </span>
-                        <i
-                          role="img"
-                          aria-label={`Harga ${game.prices![g]} dari ${PRICE_MAX}`}
-                        >
-                          {Array.from({ length: PRICE_MAX }, (_, k) => (
-                            <u
-                              key={k}
-                              className={k < game.prices![g] ? "on" : ""}
-                            />
-                          ))}
-                        </i>
-                        <button
-                          type="button"
-                          className="btn"
-                          disabled={
-                            !game.hand[g] ||
-                            !sell ||
-                            coins >= PURSE ||
-                            game.dealt[g] > 0
-                          }
-                          onClick={() => act({ t: "sell", give: g })}
-                        >
-                          Jual{sell > 0 && <b>+{sell}</b>}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn primary"
-                          disabled={coins < buy || game.dealt[g] < 0}
-                          onClick={() => act({ t: "coin", get: g })}
-                        >
-                          Beli<b>{buy}</b>
-                        </button>
-                      </li>
-                    );
-                  })}
+                {deret(game.hand.length).map((g) => {
+                  const buy = coinPrice(game.now, game.prices, g),
+                    sell = sellPrice(game.prices!, g);
+                  return (
+                    <li key={g}>
+                      <GoodIcon g={g} />
+                      <span>
+                        <b>{goodName(g)}</b>
+                        <small>punya {game.hand[g]}</small>
+                      </span>
+                      <i
+                        role="img"
+                        aria-label={`Harga ${game.prices![g]} dari ${PRICE_MAX}`}
+                      >
+                        {Array.from({ length: PRICE_MAX }, (_, k) => (
+                          <u
+                            key={k}
+                            className={k < game.prices![g] ? "on" : ""}
+                          />
+                        ))}
+                      </i>
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={
+                          !game.hand[g] ||
+                          !sell ||
+                          coins >= PURSE ||
+                          game.dealt[g] > 0
+                        }
+                        onClick={() => act({ t: "sell", give: g })}
+                      >
+                        Jual{sell > 0 && <b>+{sell}</b>}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn primary"
+                        disabled={coins < buy || game.dealt[g] < 0}
+                        onClick={() => act({ t: "coin", get: g })}
+                      >
+                        Beli<b>{buy}</b>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
               <p className="muted">
                 Beli menaikkan harganya 1, jual menurunkannya 1. Tiap putaran
@@ -2652,25 +2652,18 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
       role="group"
       aria-label="Barangmu"
     >
-      {goodsOf(map.size)
-        .map((_, g) => goodName(g))
-        .map((n, g) => (
-          <span
-            key={g}
-            data-good={g}
-            className={shown.hand[g] ? "" : "none"}
-            title={n}
-          >
-            <GoodIcon g={g} />
-            <b>{shown.hand[g]}</b>
-            <small>{n}</small>
-          </span>
-        ))}
-      <span data-good={COIN} className={me.coins ? "" : "none"} title="Koin">
-        <Koin />
-        <b>{me.coins}</b>
-        <small>Koin</small>
-      </span>
+      {deret(game.hand.length).map((g) => (
+        <span
+          key={g}
+          data-good={g}
+          className={shown.hand[g] ? "" : "none"}
+          title={goodName(g)}
+        >
+          <GoodIcon g={g} />
+          <b>{shown.hand[g]}</b>
+          <small>{goodName(g)}</small>
+        </span>
+      ))}
       {game.jagat &&
         METALS.map((n, m) => (
           <span
@@ -2684,20 +2677,6 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
             <small>{n}</small>
           </span>
         ))}
-      {game.extra.includes("ikan") && (
-        <button
-          type="button"
-          data-good={FISH}
-          className={me.fish ? "" : "none"}
-          aria-label={`Ikan: ${me.fish}. Lihat gunanya`}
-          onClick={() => setSheet("ikan")}
-        >
-          <Fish />
-          <b>{me.fish}</b>
-          <small>Ikan</small>
-          <em aria-hidden="true">?</em>
-        </button>
-      )}
       {game.jagat && (
         <button
           type="button"
@@ -2710,6 +2689,26 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
           />
           <b>{total(game.jagat.wares as Goods)}</b>
           <small>Barang jadi</small>
+        </button>
+      )}
+      <span data-good={COIN} className={me.coins ? "" : "none"} title="Koin">
+        <Koin />
+        <b>{me.coins}</b>
+        <small>Koin</small>
+      </span>
+      {/* Paling belakang: tidak semua peta punya ikan, jadi yang lain tidak ikut bergeser */}
+      {game.extra.includes("ikan") && (
+        <button
+          type="button"
+          data-good={FISH}
+          className={me.fish ? "" : "none"}
+          aria-label={`Ikan: ${me.fish}. Lihat gunanya`}
+          onClick={() => setSheet("ikan")}
+        >
+          <Fish />
+          <b>{me.fish}</b>
+          <small>Ikan</small>
+          <em aria-hidden="true">?</em>
         </button>
       )}
     </div>

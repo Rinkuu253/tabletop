@@ -1,7 +1,7 @@
 // Gambar Jalur Rempah: ikon barang, petak, kampung, dan kapal. Semua digambar sendiri dalam satuan sisi segi enam = 1.
 import type { CSSProperties, ReactNode } from "react";
 import { chance, type Goods } from "../../server/src/rempah-map";
-import { goodName } from "./rasa";
+import { deret, goodName } from "./rasa";
 import { Scene } from "./petakart";
 import { khasOf } from "./petakkhas";
 import "./rempah.css";
@@ -293,12 +293,15 @@ export const Pile = ({
   /** Kalau diisi, barang yang masih kurang ditandai merah */ have?: Goods;
 }) => (
   <span className="rp-pile">
-    {goods.map(
-      (n, g) =>
-        n > 0 && (
-          <i key={g} className={have && (have[g] ?? 0) < n ? "lack" : ""}>
+    {deret(goods.length).map(
+      (g) =>
+        goods[g] > 0 && (
+          <i
+            key={g}
+            className={have && (have[g] ?? 0) < goods[g] ? "lack" : ""}
+          >
             <GoodIcon g={g} label />
-            <b>x{n}</b>
+            <b>x{goods[g]}</b>
           </i>
         ),
     )}

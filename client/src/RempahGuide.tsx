@@ -1,5 +1,6 @@
 // Panduan Jalur Rempah. Angkanya diambil dari server/src/rempah-map.ts supaya tidak pernah beda dengan aturannya.
 // Isinya sengaja sedikit teks: tiap bab punya peraga yang bisa ditekan, dan rinciannya dilipat di "Aturan lengkapnya".
+import { deret } from "./rasa";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   groupOf,
@@ -289,11 +290,11 @@ function Harvest() {
         </button>
       </div>
       <ul className="rg-hand">
-        {GOODS.map((name, g) => (
-          <li key={name} className={goods[g] ? "on" : ""}>
+        {deret(GOODS.length).map((g) => (
+          <li key={g} className={goods[g] ? "on" : ""}>
             <GoodIcon g={g} />
             <b>{goods[g]}</b>
-            <small>{name}</small>
+            <small>{GOODS[g]}</small>
           </li>
         ))}
         <li className={coins ? "on" : ""}>

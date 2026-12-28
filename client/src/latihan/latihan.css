@@ -21,6 +21,7 @@
   letter-spacing: -0.05em;
 }
 .lt-alat {
+  width: min(390px, calc(100vw - 16px));
   /* Tombol kapal di pojok bawah papan tetap kelihatan */
   max-height: calc(100dvh - 210px);
   overflow-y: auto;
@@ -75,6 +76,14 @@
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 4px;
+}
+/* Barang mentah, logam, lalu barang jadi dan koin, masing-masing satu baris */
+.lt-barang {
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.lt-barang > :is(:nth-child(8), :nth-child(12)) {
+  grid-column-start: 1;
 }
 .lt-kejadian {
   grid-template-columns: repeat(3, 1fr);

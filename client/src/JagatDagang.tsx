@@ -31,7 +31,7 @@ import {
   WARE,
   type Goods,
 } from "../../server/src/rempah-map";
-import { goodName } from "./rasa";
+import { deret, goodName } from "./rasa";
 import { Modal } from "./Modal";
 import { act } from "./net";
 import { nameIn } from "./parts";
@@ -43,12 +43,12 @@ import "./rempah.css";
 const iconOf = (i: number) => (i < ORE ? i : WARE + i - ORE);
 const Load = ({ cargo }: { cargo: number[] }) => (
   <span className="rp-pile">
-    {cargo.map(
-      (n, i) =>
-        n > 0 && (
+    {deret(cargo.length).map(
+      (i) =>
+        cargo[i] > 0 && (
           <i key={i}>
             <GoodIcon g={iconOf(i)} label />
-            <b>x{n}</b>
+            <b>x{cargo[i]}</b>
           </i>
         ),
     )}
@@ -335,9 +335,6 @@ export function DagangSheet({
     ask && !filled && orders < ORDERS_MAX && fills(ask.wares, j.wares)
       ? ask.wares
       : null;
-  const list = x.now
-    .map((_, i) => i)
-    .sort((a, b) => Number(stock[b] > 0) - Number(stock[a] > 0) || a - b);
   return (
     <Modal
       label="Kota dagang"
@@ -415,7 +412,7 @@ export function DagangSheet({
           />
           <Rak
             label="Muat"
-            items={list.map((i) => ({
+            items={x.now.map((_, i) => ({
               g: iconOf(i),
               n: cargo[i],
               max: Math.min(stock[i], cargo[i] + j.load - n),
@@ -443,7 +440,7 @@ export function DagangSheet({
                 </tr>
               </thead>
               <tbody>
-                {x.now.map((_, i) => (
+                {deret(x.now.length).map((i) => (
                   <tr key={i}>
                     <th>
                       <GoodIcon g={iconOf(i)} />

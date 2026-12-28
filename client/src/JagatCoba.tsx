@@ -26,7 +26,7 @@ import {
   SEASON_IDS,
   type SeasonId,
 } from "../../server/src/rempah-map";
-import { barang, goodName, kata, rasa } from "./rasa";
+import { DERET, barang, goodName, kata, rasa } from "./rasa";
 import { Die } from "./Die";
 import { FleetArt } from "./JagatArmada";
 import { CityTile } from "./JagatDagang";
@@ -197,11 +197,11 @@ export function Giliran() {
         </button>
       </div>
       <ul className="rg-hand">
-        {barang().map((name, g) => (
-          <li key={name} className={goods[g] ? "on" : ""}>
+        {DERET.map((g) => (
+          <li key={g} className={goods[g] ? "on" : ""}>
             <GoodIcon g={g} />
             <b>{goods[g]}</b>
-            <small>{name}</small>
+            <small>{goodName(g)}</small>
           </li>
         ))}
       </ul>
@@ -257,16 +257,16 @@ export function MusimCoba({ start = "semi" }: { start?: SeasonId }) {
         <SeasonPic id={id} />
       </div>
       <ul className="rg-hand">
-        {barang().map((name, g) => (
+        {DERET.map((g) => (
           <li
-            key={name}
+            key={g}
             className={
               x.up.includes(g) ? "on naik" : x.down.includes(g) ? "turun" : "on"
             }
           >
             <GoodIcon g={g} />
             <b>{n(g)}</b>
-            <small>{name}</small>
+            <small>{goodName(g)}</small>
           </li>
         ))}
       </ul>

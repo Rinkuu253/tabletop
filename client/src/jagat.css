@@ -113,7 +113,11 @@
   vertical-align: middle;
 }
 .rp-pickgood div.seven {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* Bahan dan pangan di baris pertama, dagangan di baris kedua, logam di baris ketiga */
+.rp-pickgood div.seven > :nth-child(8) {
+  grid-column-start: 1;
 }
 .rp-route.bridge .planks {
   stroke: #e8c48a;
@@ -2190,4 +2194,10 @@
 }
 .jg-city .jg-minta text {
   fill: #12305f;
+}
+/* Muatan karavan: barang mentah sebaris, barang jadi di baris berikutnya */
+@media (min-width: 1000px) {
+  .jg-sheet.dagang .rp-rak {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
 }

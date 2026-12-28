@@ -12,6 +12,15 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.4.1 · Posisi barang tetap
+
+_28 Desember 2026_
+
+**Diperbaiki**
+- Barang diurutkan menurut gunanya, dan urutannya sama di semua peta dan semua layar: bahan bangunan (kayu, batu), pangan (padi, domba), dagangan (garam, cengkih, pala), lalu logam, barang jadi, koin, dan ikan.
+- Barang jadi dan koin tidak lagi bergeser di peta yang tidak punya ikan.
+- Di layar kota dagang, barang yang kamu punya tidak lagi pindah ke depan.
+
 ## v3.4.0 · Latihan sendirian
 
 _28 Desember 2026_

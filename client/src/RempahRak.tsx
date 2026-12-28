@@ -1,8 +1,7 @@
 // Rak dan baki: cara memilih barang di lembar tukar, barter, buang, dan karavan.
 // Ketuk barang di rak untuk menaruhnya di baki, ketuk yang di baki untuk mengembalikannya.
 import type { ReactNode } from "react";
-import {} from "../../server/src/rempah-map";
-import { goodName } from "./rasa";
+import { goodName, urut } from "./rasa";
 import { GoodIcon, Koin } from "./rempahart";
 
 export interface Taruh {
@@ -24,27 +23,29 @@ export const Rak = ({
   onPut: (g: number) => void;
 }) => (
   <div className="rp-rak" role="group" aria-label={label}>
-    {items.map((x) => (
-      <button
-        key={x.g}
-        type="button"
-        className={`${x.n ? "on" : ""}${x.max ? "" : " none"}`}
-        disabled={x.n >= x.max}
-        aria-label={`${label} ${goodName(x.g)}${x.price === undefined ? "" : `, harga ${x.price}`}, sudah ${x.n}`}
-        onClick={() => onPut(x.g)}
-      >
-        <GoodIcon g={x.g} />
-        <b>{goodName(x.g)}</b>
-        {x.note !== undefined && <small>{x.note}</small>}
-        {x.price !== undefined && (
-          <i className={`harga${x.tone ?? ""}`}>
-            <Koin />
-            {x.price}
-          </i>
-        )}
-        {x.n > 0 && <em key={x.n}>{x.n}</em>}
-      </button>
-    ))}
+    {[...items]
+      .sort((a, b) => urut(a.g, b.g))
+      .map((x) => (
+        <button
+          key={x.g}
+          type="button"
+          className={`${x.n ? "on" : ""}${x.max ? "" : " none"}`}
+          disabled={x.n >= x.max}
+          aria-label={`${label} ${goodName(x.g)}${x.price === undefined ? "" : `, harga ${x.price}`}, sudah ${x.n}`}
+          onClick={() => onPut(x.g)}
+        >
+          <GoodIcon g={x.g} />
+          <b>{goodName(x.g)}</b>
+          {x.note !== undefined && <small>{x.note}</small>}
+          {x.price !== undefined && (
+            <i className={`harga${x.tone ?? ""}`}>
+              <Koin />
+              {x.price}
+            </i>
+          )}
+          {x.n > 0 && <em key={x.n}>{x.n}</em>}
+        </button>
+      ))}
   </div>
 );
 
@@ -67,13 +68,15 @@ export function Baki({
   onTake?: (i: number) => void;
 }) {
   const n = goods.reduce((a, x) => a + x, 0),
-    units = goods.flatMap((k, i) =>
-      slots
-        ? Array.from({ length: k }, (_, u) => ({ i, u, k: 1 }))
-        : k
-          ? [{ i, u: 0, k }]
-          : [],
-    );
+    units = goods
+      .flatMap((k, i) =>
+        slots
+          ? Array.from({ length: k }, (_, u) => ({ i, u, k: 1 }))
+          : k
+            ? [{ i, u: 0, k }]
+            : [],
+      )
+      .sort((a, b) => urut(a.i, b.i));
   return (
     <div className={`baki${slots ? " muat" : ""}`}>
       <p>

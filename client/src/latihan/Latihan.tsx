@@ -9,7 +9,6 @@ import {
 } from "../../../server/src/jagat-data";
 import type { RoomView } from "../../../server/src/protocol";
 import {
-  GOODS,
   METALS,
   ORE,
   SIZES,
@@ -20,7 +19,7 @@ import { DuniaPicker } from "../JagatDunia";
 import { setSong, songNamed } from "../music";
 import { oops, savedName, setLocal } from "../net";
 import { useNewEvents, useTurnSound } from "../parts";
-import { goodName, pakai } from "../rasa";
+import { DERET, goodName, pakai } from "../rasa";
 import { GoodIcon, Koin } from "../rempahart";
 import { Rempah } from "../Rempah";
 import { closeLatihan } from "../sendiri/route";
@@ -280,7 +279,7 @@ function Alat({
           <section>
             <h3>Tambah barang</h3>
             <div className="lt-barang">
-              {GOODS.map((_, i) => barang(i, me.goods[i]))}
+              {DERET.map((i) => barang(i, me.goods[i]))}
               {METALS.map((_, i) => barang(ORE + i, kit.metals[i]))}
               {WARE_NAMES.map((_, i) =>
                 barang(WARE + i, kit.wares[i], kit.wares[i] >= WARE_MAX),

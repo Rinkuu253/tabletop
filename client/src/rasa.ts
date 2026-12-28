@@ -2,6 +2,13 @@
 // nama dan gambarnya. Server tetap memakai nama biasa, dan semua tulisan diterjemahkan di sini waktu ditampilkan.
 import { cloneElement, isValidElement, type ReactNode } from "react";
 import {
+  BATU,
+  CENGKIH,
+  DOMBA,
+  GARAM,
+  KAYU,
+  PADI,
+  PALA,
   goodName as plain,
   GOODS,
   WARE,
@@ -81,6 +88,14 @@ export const hama = () => pest;
 export const khas = () => now;
 export const goodName = (g: number) =>
   (now && (KHAS[now]![g] ?? KHAS_JADI[now]?.[g - WARE])) || plain(g);
+/** Urutan tampil barang mentah menurut gunanya: bahan bangunan (kayu, batu), pangan (padi, domba), lalu dagangan (garam, cengkih, pala).
+ *  Cuma untuk layar; nomor barangnya tetap. Logam dan barang jadi menyusul sesuai nomornya */
+export const DERET = [KAYU, BATU, PADI, DOMBA, GARAM, CENGKIH, PALA];
+const pangkat = (g: number) => (g < DERET.length ? DERET.indexOf(g) : g);
+export const urut = (a: number, b: number) => pangkat(a) - pangkat(b);
+/** Nomor 0 sampai n-1 dalam urutan tampil. Jalur Rempah cuma punya lima barang pertama */
+export const deret = (n: number) =>
+  Array.from({ length: n }, (_, g) => g).sort(urut);
 export const barang = () => GOODS.map((_, g) => goodName(g));
 
 /** Semua nama yang bisa berganti dan nomor barangnya; barang jadi duluan karena namanya bisa dua kata */
