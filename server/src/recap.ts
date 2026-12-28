@@ -32,7 +32,7 @@ const ROWS: Record<GameId, [string, Count][]> = {
   bola: [["Tendangan", on("kick")], ["Gol", log(/ GOL,/)], ["Gol bunuh diri", log(/ bunuh diri/)]],
   catur: [], macanan: [], surakarta: [], kapal: [], halma: [], kampung: [],
   gundu: [["Sentilan", on("flick")], ["Gundu dikeluarkan", log(/ keluarkan (\d+) gundu/)], ["Rampasan", log(/ rampas (\d+)/)]],
-  pasar: [], receh: [], padang: [], permata: [], kereta: [], front: [], duel: [], labirin: [], balik: [], nelayan: [],
+  pasar: [], receh: [], padang: [], permata: [], kereta: [], front: [], duel: [], labirin: [], balik: [], nelayan: [], golf: [], boling: [],
   bohong: [["Ketahuan bohong", log(/ ketahuan bohong/)], ["Tuduhan benar", log(/ ketahuan bohong/, "q")], ["Salah tuduh", log(/ salah tuduh/)], ["Kartu diangkut", (e) => (e.t === "bohong" && e.do === "take" ? [e.p, e.n] : null)]],
 };
 /** Skor yang menarik dilihat naik turunnya. low = makin kecil makin bagus */
@@ -42,7 +42,7 @@ const SCORE: Partial<Record<GameId, { label: string; low?: boolean }>> = {
   gambar: { label: "Poin" }, truf: { label: "Poin tim" }, empatsatu: { label: "Poin" },
   xox: { label: "Poin" }, rempah: { label: "Poin" }, jagat: { label: "Poin" }, bola: { label: "Skor" }, pool: { label: "Skor" }, juragan: { label: "Total" },
   catur: { label: "Nilai buah" }, surakarta: { label: "Bidak tersisa" }, kapal: { label: "Kapal tersisa" }, halma: { label: "Pion sampai" }, kampung: { label: "Poin" },
-  gundu: { label: "Gundu" },
+  gundu: { label: "Gundu" }, golf: { label: "Pukulan", low: true }, boling: { label: "Poin" },
   pasar: { label: "Lapak lengkap" }, bohong: { label: "Sisa kartu", low: true }, receh: { label: "Poin" }, padang: { label: "Poin" }, permata: { label: "Poin" }, kereta: { label: "Poin" }, front: { label: "Poin wilayah" },
   nelayan: { label: "Poin" }, labirin: { label: "Sisa jarak", low: true }, balik: { label: "Keping" },
 };

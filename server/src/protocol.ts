@@ -32,7 +32,7 @@ export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "truf" | "empatsatu"
   | "pasar" | "bohong" | "receh"
   | "padang" | "permata" | "kereta" | "front"
-  | "macanan" | "surakarta" | "gundu" | "labirin" | "balik" | "duel" | "nelayan" | "jagat";
+  | "macanan" | "surakarta" | "gundu" | "labirin" | "balik" | "duel" | "nelayan" | "jagat" | "golf" | "boling";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -78,6 +78,10 @@ export type GameEvent =
   | { t: "play"; p: string; card: Card; color: Color }
   | { t: "draw"; p: string; n: number; why: "ambil" | "hukuman" | "mesin" }
   | { t: "pass"; p: string }
+  /** Mini Golf: semua pukulan dilepas bersamaan di lubang `hole` (golf-rules.ts) */
+  | { t: "golf"; hole: number; shots: GolfShot[]; no: number }
+  /** Bowling: satu lemparan ke pin `from` yang masih berdiri (boling-rules.ts) */
+  | { t: "boling"; p: string; x: number; a: number; power: number; spin: number; from: number[]; no: number }
   /** Gundu: gaco disentil; `from` posisi semua gundu sebelumnya (lihat gundu-rules.ts) */
   | { t: "flick"; p: string; vx: number; vy: number; from: number[]; no: number }
   /** UNO: p menantang +4 dari q. ok = q memang masih punya warnanya */
@@ -479,6 +483,34 @@ export interface BolaView extends BaseView {
 export type MagicId = "bom" | "berat" | "licin" | "karet" | "hantu" | "emas";
 /** Bola nomor berapa punya efek apa */
 export type Magic = Record<number, MagicId>;
+export interface GolfShot { p: string; x: number; y: number; vx: number; vy: number }
+export interface GolfView extends BaseView {
+  kind: "golf";
+  /** Nomor lubang di HOLES (golf-rules.ts) */
+  hole: number;
+  /** Lubang ke berapa dari `holes` */
+  no: number;
+  holes: number;
+  volleys: number;
+  /** Yang masih membidik */
+  waiting: string[];
+  /** Bidikanmu yang belum dilepas */
+  shot: [number, number] | null;
+  players: { id: string; x: number; y: number; strokes: number; holed: boolean; total: number }[];
+}
+export interface BolingView extends BaseView {
+  kind: "boling";
+  ids: string[];
+  frames: number;
+  /** Mulai dari 0 */
+  frame: number;
+  /** Nomor pin yang masih berdiri */
+  standing: number[];
+  /** Jumlah pin tiap lemparan, urut sesuai ids */
+  rolls: number[][];
+  throws: number;
+}
+
 export interface GunduView extends BaseView {
   kind: "gundu";
   ids: string[];
@@ -1157,7 +1189,7 @@ export interface SurakartaView extends BaseView {
 
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
-  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | GunduView | CangkulView | RempahView
+  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | GunduView | GolfView | BolingView | CangkulView | RempahView
   | CaturView | KapalView | HalmaView | KampungView | BomView | WerewolfView | GambarView
   | TrufView | EmpatSatuView | PasarView | BohongView | RecehView
   | PadangView | PermataView | KeretaView | FrontView

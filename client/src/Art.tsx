@@ -315,6 +315,27 @@ const GunduTile = () => <>
   <Mv to="translate(46px, -46px)"><Kelereng x={50} y={160} r={28} c={RED} /></Mv>
 </>;
 
+/* ---------- Mini Golf dan Bowling ---------- */
+const GolfTile = () => <>
+  <path d="M-10 150C40 120 90 170 210 130V210H-10z" fill="#2c7a3a" />
+  <ellipse cx="134" cy="126" rx="24" ry="9" fill="#12240f" />
+  <path d="M134 126V36" stroke={PAPER} strokeWidth="6" strokeLinecap="round" />
+  <path d="M137 38L184 54 137 72z" fill={RED} />
+  <path d="M58 156C78 140 96 132 116 128" stroke={PAPER} strokeWidth="5" strokeDasharray="8 10" strokeLinecap="round" fill="none" />
+  <Mv to="translate(70px, -28px) scale(.72)" o="46px 160px"><ellipse cx="50" cy="168" rx="22" ry="7" fill={SHADE} /><circle cx="46" cy="156" r="22" fill={PAPER} /><g fill="#cfc8b6"><circle cx="40" cy="148" r="3" /><circle cx="52" cy="152" r="3" /><circle cx="42" cy="162" r="3" /></g></Mv>
+</>;
+const Pin = ({ x, y }: { x: number; y: number }) => <g transform={`translate(${x} ${y})`}>
+  <ellipse cx="3" cy="42" rx="17" ry="6" fill={SHADE} /><path d="M-7-34C-7-46 7-46 7-34 7-24 3-22 6-12 12 2 17 12 15 24 13 36 8 42 0 42S-13 36-15 24C-17 12-12 2-6-12-3-22-7-24-7-34z" fill={PAPER} />
+  <path d="M-6-22h12M-6-15h12" stroke={RED} strokeWidth="4" />
+</g>;
+const BolingTile = () => <>
+  <path d="M60-10H140L210 210H-10z" fill="#d9a860" />
+  <Mv to="translate(-16px, -6px) rotate(-22deg)" o="66px 100px" d={120}><Pin x={66} y={66} /></Mv>
+  <Mv to="translate(2px, -18px) rotate(8deg)" o="100px 90px" d={150}><Pin x={100} y={54} /></Mv>
+  <Mv to="translate(18px, -4px) rotate(26deg)" o="134px 100px" d={130}><Pin x={134} y={66} /></Mv>
+  <Mv to="translate(2px, -30px)"><ellipse cx="108" cy="170" rx="38" ry="12" fill={SHADE} /><circle cx="100" cy="146" r="40" fill={BLUE} /><g fill="#10233f"><circle cx="92" cy="130" r="6" /><circle cx="111" cy="134" r="6" /><circle cx="97" cy="150" r="6" /></g><circle cx="78" cy="132" r="7" fill="#fff" opacity=".35" /></Mv>
+</>;
+
 /* ---------- Billiard ---------- */
 const Bola8 = ({ c, n, band }: { c: string; n: string; band?: boolean }) => <>
   <ellipse cx="6" cy="9" rx="29" ry="28" fill={SHADE} /><circle r="28" fill={band ? PAPER : c} />{band && <path d="M-25-13H25A28 28 0 0 1 25 13H-25A28 28 0 0 1-25-13z" fill={c} />}
@@ -500,6 +521,8 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   ular: { g: "#c5da82", room: "#6c3483", b: "#6c3483", t: "#fff", Draw: Ular },
   pool: { g: "#1d6fa8", b: "#0f3f63", t: "#fff", Draw: Pool },
   gundu: { g: "#c58f55", b: "#6b3f1d", t: "#fff", Draw: GunduTile },
+  golf: { g: "#4caf5a", b: "#1f5c2b", t: "#fff", Draw: GolfTile },
+  boling: { g: "#3a2740", b: "#c42f17", t: "#fff", Draw: BolingTile },
   bola: { g: "#4b9b3e", b: "#fffdf7", t: INK, Draw: Bola },
   catur: { g: "#353d4d", b: "#efe3cb", t: INK, Draw: Catur },
   kapal: { g: "#f0896a", room: "#1b5f86", b: "#0f2f47", t: "#fff", Draw: Kapal },
