@@ -727,7 +727,8 @@ export interface JagatView {
   /** Kenapa belum bisa dibangun: `short` untuk tombolnya, `note` waktu tombolnya ditekan. null = bisa */
   why: Record<"kampung" | "bandar" | "keraton" | "kartu" | "galian" | Job, { short: string; note: string } | null>;
   /** Barang tambahan untuk tiap bangunan putaran ini, dan kenaikan berikutnya */
-  inflasi: { add: number; next: { from: number; add: number } | null };
+  /** add = tambahan yang kamu bayar, sudah termasuk tilt: geseran harga dari banyaknya bangunanmu */
+  inflasi: { add: number; tilt: number; next: { from: number; add: number } | null };
   mines: { c: number; metal: number; left: number; level: number; closing: number; digs: string[]; paid: string[] }[];
   /** Tambang yang bisa kubuka galiannya, yang bisa kugali lebih dalam, bisa merekrut jagoan, dan petak yang terancam monster */
   digs: number[]; deeps: { c: number; level: number; coins: number; cost: number[] }[]; recruit: boolean; areas: number[]; /** Sarang monster */ lairs: number[];

@@ -50,10 +50,17 @@ export const mineCount = (size: keyof typeof MINES) => MINES[size].reduce((a, b)
 /** Monster (termasuk gurita) dan jagoan. Dimatikan dulu atas permintaan; ganti jadi true untuk menyalakannya lagi di ronde baru, lengkap dengan sarang, perlengkapan, tombol, dan panduannya */
 export const MONSTERS: boolean = false;
 
-/** Inflasi: mulai putaran `from`, tiap kampung, bandar, keraton, bengkel, dan benteng minta tambahan `add` barang apa saja, logam juga boleh. Jalur, jembatan, dan galian tidak ikut naik */
+/** Inflasi: mulai putaran `from`, tiap kampung, bandar, keraton, dan benteng minta tambahan `add` barang apa saja, logam juga boleh. Bengkel, jalur, jembatan, dan galian tidak ikut naik */
 export const INFLATION = [{ from: 1, add: 0 }, { from: 10, add: 1 }, { from: 17, add: 2 }, { from: 25, add: 3 }, { from: 33, add: 4 }, { from: 41, add: 5 }];
 export const inflationAt = (round: number) => INFLATION.reduce((a, x) => (round >= x.from ? x.add : a), 0);
 export const nextInflation = (round: number) => INFLATION.find((x) => x.from > round) ?? null;
+/** Penyeimbang harga: tiap `step` bangunan di atas rata-rata meja harganya naik 1, di bawahnya turun 1, paling banyak `max` */
+export const EVEN = { step: 2, max: 3 };
+/** Geseran harga untuk pemain p dari banyaknya bangunan (kampung, bandar, dan seterusnya) tiap pemain */
+export function evenOut(homes: number[], p: number) {
+  const gap = Math.trunc((homes[p] - homes.reduce((a, n) => a + n, 0) / homes.length) / EVEN.step);
+  return Math.max(-EVEN.max, Math.min(EVEN.max, gap)) || 0;
+}
 /** Barang dan logam (satu deret) cukup untuk harganya ditambah inflasi */
 export const affords = (have: number[], cost: number[], add: number) => cost.every((n, i) => n <= (have[i] ?? 0)) && have.reduce((a, n) => a + n, 0) - cost.reduce((a, n) => a + n, 0) >= add;
 /** Usul pembayaran tambahan dari sisa setelah harga pokok: yang paling banyak dulu, perak dan emas paling akhir */
@@ -69,11 +76,11 @@ export const JOBS: Record<Job, { name: string; cost: Goods; metal: Metals; max: 
   bengkel: { name: "Bengkel", cost: [2, 0, 0, 0, 0, 1, 0], metal: [0, 0, 0, 0], max: 1, gain: `${MONSTERS ? "Menempa perlengkapan jagoan, dan membuat" : "Membuat"} barang jadi untuk dijual ke kota` },
   benteng: { name: "Benteng", cost: [0, 0, 0, 0, 0, 3, 0], metal: [1, 0, 0, 0], max: 2, gain: MONSTERS ? "Monster tidak bisa masuk, dan yang di dekatnya dipanah" : "Waktu angka 7, yang dibuang cuma 70% dari biasanya. Bisa dipasangi brankas" },
 };
-/** Bengkel naik level di tempatnya. Biaya naik level ikut inflasi, bahan barang jadinya tidak */
+/** Bengkel naik level di tempatnya, dan nilainya sama dengan levelnya. Biayanya tidak ikut inflasi */
 export const SMITHY: { cost: Goods; metal: Metals; gain: string }[] = [
-  { cost: JOBS.bengkel.cost, metal: JOBS.bengkel.metal, gain: "Pilih satu: Perkakas atau Gong" },
-  { cost: [1, 0, 0, 0, 0, 1, 0], metal: [1, 1, 0, 0], gain: "Tambah satu perhiasan: Cincin Perak atau Kalung Emas" },
-  { cost: [1, 0, 0, 0, 0, 1, 0], metal: [1, 0, 2, 0], gain: "Membuat 2 barang tiap giliran, dan bengkelnya jadi ternama: 2 poin, bukan 1" },
+  { cost: JOBS.bengkel.cost, metal: JOBS.bengkel.metal, gain: "1 poin. Pilih satu: Perkakas atau Gong" },
+  { cost: [1, 0, 0, 0, 0, 1, 0], metal: [1, 1, 0, 0], gain: "2 poin. Tambah satu perhiasan: Cincin Perak atau Kalung Emas" },
+  { cost: [1, 0, 0, 0, 0, 1, 0], metal: [1, 0, 2, 0], gain: "3 poin dan jadi ternama. Membuat 2 barang tiap giliran" },
 ];
 /** Harga jurusan; level = level bengkel yang sekarang, 0 = belum punya */
 export const jobPrice = (id: Job, level: number) => (id === "bengkel" ? SMITHY[Math.min(level, SMITHY.length - 1)] : JOBS[id]);
@@ -81,7 +88,7 @@ export const JOB_IDS = Object.keys(JOBS) as Job[];
 /** Keraton di Jagat: tanpa syarat pulau, tapi butuh besi dan emas, dan poinnya lebih besar */
 /** Keraton paling banyak tiap pemain */
 export const PALACES = { segara: 4, samudra: 4, jagat: 2 };
-export const JAGAT_KERATON: { cost: Goods; metal: Metals; points: number } = { cost: JAGAT_COST.keraton, metal: [1, 0, 0, 1], points: 4 };
+export const JAGAT_KERATON: { cost: Goods; metal: Metals; points: number } = { cost: JAGAT_COST.keraton, metal: [1, 0, 0, 1], points: 5 };
 
 export type Gear = "tombak" | "zirah" | "ramuan";
 export const GEAR: Record<Gear, { name: string; cost: Goods; metal: Metals; max: number; gain: string }> = {
@@ -93,10 +100,10 @@ export const GEAR_IDS = Object.keys(GEAR) as Gear[];
 
 /** Barang jadi, urutannya sama dengan WARE_NAMES. jewel = perhiasan, harganya dobel waktu bazaar. price = harga rata-rata di kota dagang */
 export const WARES: { name: string; cost: Goods; metal: Metals; price: number; jewel?: true }[] = [
-  { name: WARE_NAMES[0], cost: [2, 0, 0, 0, 0, 0, 0], metal: [1, 0, 0, 0], price: 10 },
-  { name: WARE_NAMES[1], cost: [1, 0, 0, 0, 0, 0, 0], metal: [0, 2, 0, 0], price: 12 },
-  { name: WARE_NAMES[2], cost: [0, 0, 0, 1, 0, 0, 0], metal: [0, 0, 2, 0], price: 18, jewel: true },
-  { name: WARE_NAMES[3], cost: [0, 0, 0, 0, 1, 0, 0], metal: [0, 0, 0, 2], price: 24, jewel: true },
+  { name: WARE_NAMES[0], cost: [2, 0, 0, 0, 0, 0, 0], metal: [1, 0, 0, 0], price: 13 },
+  { name: WARE_NAMES[1], cost: [1, 0, 0, 0, 0, 0, 0], metal: [0, 2, 0, 0], price: 16 },
+  { name: WARE_NAMES[2], cost: [0, 0, 0, 1, 0, 0, 0], metal: [0, 0, 2, 0], price: 23, jewel: true },
+  { name: WARE_NAMES[3], cost: [0, 0, 0, 0, 1, 0, 0], metal: [0, 0, 0, 2], price: 31, jewel: true },
 ];
 export const WARE_MAX = 3, JAGAT_PURSE = 60;
 /** Kartu Pusaka yang dihitung tiap pemain */
@@ -104,8 +111,6 @@ export const HEIRLOOMS = 2;
 /** Bazaar: tiap sekian putaran di satu kota, untuk karavan yang sampai di putaran itu. Perhiasan laku dua kali lipat, barang lain satu setengah */
 export const BAZAAR_EVERY = 4;
 export const bazaarPrice = (price: number, jewel: boolean, open: boolean) => (!open ? price : jewel ? price * 2 : Math.ceil(price * 1.5));
-/** Nilai bengkel ternama (level paling atas) */
-export const FAMED_POINTS = 2;
 /** Pesanan kota: tiga terbuka (satu selalu cuma minta 1 barang), diantar karavan, tiap pemain paling banyak sekian kali, sekian poin dan koin tiap pesanan */
 export const ORDERS_OPEN = 3, ORDERS_MAX = 3, ORDERS_POINTS = 2, ORDERS_COINS = 8;
 

@@ -1,5 +1,5 @@
 // Gambar Jalur Rempah: ikon barang, petak, kampung, dan kapal. Semua digambar sendiri dalam satuan sisi segi enam = 1.
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { chance, goodName, type Goods } from "../../server/src/rempah-map";
 
 /** Warna petak dan tintanya, urutannya sama dengan GOODS */
@@ -128,6 +128,7 @@ export function Town({ x, y, seat, big = false, top = false, ghost = false, fres
       </> : <>
         <path d="M-.22.26V.02H.22V.26z" /><path d="M-.36.06C-.22-.04-.24-.2-.3-.32-.1-.2.1-.2.3-.32.24-.2.22-.04.36.06z" /><path className="door" d="M-.06.26V.1H.06V.26z" />
       </>}</g>
+      {fresh && <g className="rp-debu" aria-hidden="true">{[-0.5, -0.3, -0.1, 0.1, 0.3, 0.5].map((dx) => <circle key={dx} cx={dx * 0.5} cy=".28" r=".11" style={{ "--dx": `${dx * 1.3}px` } as CSSProperties} />)}</g>}
     </g>
   );
 }

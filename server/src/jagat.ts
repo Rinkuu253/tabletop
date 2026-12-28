@@ -1,7 +1,7 @@
 // Jagat Rempah: Jalur Rempah ditambah jurusan kampung (tambang, bengkel, benteng), satu jagoan tiap pemain,
 // dan monster. Dagang, jalur, perompak, dan panennya tetap dari Rempah.
 import { need, RuleError, say, shuffle, type Rng } from "./game.js";
-import { affords, autoLevy, inflationAt, INFLATION, nextInflation, BRACE, LAIRS, CLOSED_ROUNDS, DEEPEST, depthAt, DIG, jobPrice, SMITHY, METAL_RATE, METAL_VALUE, MINE_NUMBERS, ORE_PRICE, RECRUIT, WAKE, BAZAAR_EVERY, BEASTS, BRUTE_ROUND, CASH, DRAGON_PER, DRAGON_ROUND, EMAS, fameOf, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, JAGAT_KERATON, PALACES, JAGAT_PURSE, JAGAT_SIZES, JOB_IDS, JOBS, LEVELS_XP, levelOf, METAL_MAX, MONSTERS, MINES, FAMED_POINTS, ORDERS_COINS, ORDERS_MAX, ORDERS_OPEN, ORDERS_POINTS, PERAK, SPAWN_EVERY, SPAWN_FIRST, HEIRLOOMS, lostOf, SHIELDS, VAULT, WARE_MAX, CARD_BUYS, CARD_HOLD, CARD_REFUND, cardLevy, COW_LOAD, COWS_MAX, FODDER, HERDS, HERD_WAIT, RENT_ACT, RENT_GAP, RENT_GOLD, RENT_HITS, RENT_MAX, RENT_ROUNDS, WARES, type Beast, type Gear, type Job, type JagatSize, type Metals } from "./jagat-data.js";
+import { affords, autoLevy, inflationAt, evenOut, INFLATION, nextInflation, BRACE, LAIRS, CLOSED_ROUNDS, DEEPEST, depthAt, DIG, jobPrice, SMITHY, METAL_RATE, METAL_VALUE, MINE_NUMBERS, ORE_PRICE, RECRUIT, WAKE, BAZAAR_EVERY, BEASTS, BRUTE_ROUND, CASH, DRAGON_PER, DRAGON_ROUND, EMAS, fameOf, GEAR, GEAR_IDS, HERO_HP, HERO_MOVE, JAGAT_KERATON, PALACES, JAGAT_PURSE, JAGAT_SIZES, JOB_IDS, JOBS, LEVELS_XP, levelOf, METAL_MAX, MONSTERS, MINES, ORDERS_COINS, ORDERS_MAX, ORDERS_OPEN, ORDERS_POINTS, PERAK, SPAWN_EVERY, SPAWN_FIRST, HEIRLOOMS, lostOf, SHIELDS, VAULT, WARE_MAX, CARD_BUYS, CARD_HOLD, CARD_REFUND, cardLevy, COW_LOAD, COWS_MAX, FODDER, HERDS, HERD_WAIT, RENT_ACT, RENT_GAP, RENT_GOLD, RENT_HITS, RENT_MAX, RENT_ROUNDS, WARES, type Beast, type Gear, type Job, type JagatSize, type Metals } from "./jagat-data.js";
 import { BACK, GUARD_COINS, CHEAP_MAX, drift, emptyCargo, fills, HAUL, hop, KINDS, loadAt, makeCities, roundsFor, sell, stepOf, type Caravan, type Cargo, type City } from "./jagat-dagang.js";
 import { ACTS, actAt, NEWS_KEPT, type News, type NewsKind, ALAM_GAP, ALAM_LAST, effect, PANCAROBA_ODDS, QUAKE_PAIRS, QUAKE_REACH, quakeSwaps, seasonSwaps, BLESS, BLIGHT, SKY_FIRST, SKY_GAP, SKY_LAST, STORM_ACT, STORM_ODDS, TITLES, WRECKS, type Alam, type Langit, type Shift, type Sky } from "./jagat-alam.js";
 import { chartOf, fogBlobs, FOUNDER, ISLE_NAMES } from "./jagat-peta.js";
@@ -110,6 +110,8 @@ export class Jagat extends Rempah {
 
   /** Harga bangunan naik mengikuti putaran. Ronde yang mulai sebelum aturan ini ada tetap memakai harga lama */
   protected inflates = true;
+  /** Yang bangunannya jauh di atas rata-rata bayar lebih mahal, yang di bawah lebih murah. Ronde lama tidak */
+  protected evens = true;
   /** Barang tambahan yang dipilih pemain untuk bangunan yang sedang dibelinya; kosong = dipilihkan */
   private levy: unknown = null;
 
@@ -133,7 +135,7 @@ export class Jagat extends Rempah {
     if (this.sky === undefined) { this.sky = null; this.skyAt = this.round + SKY_FIRST; this.lastSky = "badai"; this.omens = []; (this as { extra: Extra }).extra = this.extra.filter((x) => x !== "topan"); if (this.ocean) this.ocean.storm = -1; }
     // Cuaca yang sudah berjalan sebelum petaknya ditunjukkan
     if (this.sky && !this.sky.tiles) { this.sky.tiles = this.omen(this.sky.kind); this.sky.edges = this.sky.kind === "badai" && this.round < this.sky.at ? this.doomed() : []; }
-    this.late ??= false; this.stage ??= this.late ? 3 : 1; this.waits ??= []; this.news ??= []; this.told ??= 0; this.inflates ??= false; this.levy ??= null;
+    this.late ??= false; this.stage ??= this.late ? 3 : 1; this.waits ??= []; this.news ??= []; this.told ??= 0; this.inflates ??= false; this.evens ??= false; this.levy ??= null;
     this.widen();
     this.rents ??= []; this.calm ??= new Map(); this.bought ??= 0; this.captain ??= -1; this.strays ??= [];
     if (!this.herds) { this.herds = []; for (let k = 0; k < HERDS; k++) this.graze(); }
@@ -423,7 +425,7 @@ export class Jagat extends Rempah {
   protected get heirlooms() { return HEIRLOOMS; }
   protected get palaceWorth() { return JAGAT_KERATON.points; }
   protected famed(t: { level?: number }) { return (t.level ?? 0) >= SMITHY.length; }
-  private fame(p: number) { let n = 0; for (const t of this.towns.values()) if (t.p === p && this.famed(t)) n += FAMED_POINTS - 1; return n; }
+  private fame(p: number) { let n = 0; for (const t of this.towns.values()) if (t.p === p && t.level) n += t.level - 1; return n; }
   open(p: number) {
     const k = this.kits?.[p];
     return super.open(p) + (k ? k.orders * ORDERS_POINTS + this.fame(p) + k.trophy + Math.floor(k.charted / chartOf(this.map.size)) + k.found * FOUNDER + (k.hero ? fameOf(k.hero.xp) : 0) : 0);
@@ -830,7 +832,7 @@ export class Jagat extends Rempah {
 
   // ---------- kartu ----------
 
-  private get cardAdd() { return cardLevy(this.surcharge); }
+  private get cardAdd() { return cardLevy(this.dearer); }
   private inHand(p: number) { return this.players[p].cards.filter((c) => c.id !== "pusaka").length; }
   /** Kartu gratis waktu tangannya penuh jadi koin */
   protected pocket(p: Player, ev: GameEvent[]) {
@@ -940,10 +942,10 @@ export class Jagat extends Rempah {
     if (this.sky?.kind === "badai" && this.round === this.sky.at) this.surf(ev);
     if (this.round > 1) { this.rampage(ev); this.ambush(ev); }
     super.dawn(ev);
-    if (this.inflates && INFLATION.some((x) => x.add && x.from === this.round)) ev.push(say(`Harga naik! Mulai putaran ini tiap bangunan minta ${this.surcharge} barang tambahan`));
+    if (this.inflates && INFLATION.some((x) => x.add && x.from === this.round)) ev.push(say(`Harga naik! Mulai putaran ini tiap bangunan minta ${this.dearer} barang tambahan`));
     const soon = this.inflates ? nextInflation(this.round) : null;
-    if (this.inflates && INFLATION.some((x) => x.add && x.from === this.round)) this.tell("inflasi", `Harga naik jadi +${this.surcharge}`, `Kampung, bandar, keraton, bengkel, dan benteng minta ${this.surcharge} barang tambahan.${soon ? ` Naik lagi di putaran ${soon.from}.` : ""}`, [inflationAt(this.round - 1), this.surcharge]);
-    else if (soon?.from === this.round + 1) this.tell("inflasi", "Putaran depan harga naik", `Tiap bangunan jadi +${soon.add} barang. Kalau bisa, bangun sekarang.`, [this.surcharge, soon.add]);
+    if (this.inflates && INFLATION.some((x) => x.add && x.from === this.round)) this.tell("inflasi", `Harga naik jadi +${this.dearer}`, `Kampung, bandar, keraton, dan benteng minta ${this.dearer} barang tambahan.${soon ? ` Naik lagi di putaran ${soon.from}.` : ""}`, [inflationAt(this.round - 1), this.dearer]);
+    else if (soon?.from === this.round + 1) this.tell("inflasi", "Putaran depan harga naik", `Tiap bangunan jadi +${soon.add} barang. Kalau bisa, bangun sekarang.`, [this.dearer, soon.add]);
     this.nextAct(ev);
     this.stir(ev);
     this.heavens(ev);
@@ -1003,12 +1005,16 @@ export class Jagat extends Rempah {
     if (what === "jalur") return super.buy(p, what, price);
     if (what === "kartu") return this.charge(i, price, NONE, "kartu kabar", this.cardAdd);
     if (what === "keraton") need(this.stocked(i, JAGAT_KERATON.metal), "Keraton butuh 1 besi dan 1 emas");
-    this.charge(i, price, what === "keraton" ? JAGAT_KERATON.metal : NONE, what, this.surcharge);
+    this.charge(i, price, what === "keraton" ? JAGAT_KERATON.metal : NONE, what, this.surcharge(i));
   }
-  /** Tambahan harga bangunan putaran ini */
-  private get surcharge() { return this.inflates ? inflationAt(this.round) : 0; }
+  /** Tambahan harga bangunan putaran ini, sama untuk semua */
+  private get dearer() { return this.inflates ? inflationAt(this.round) : 0; }
+  /** Geseran harga untuk p: positif kalau bangunannya jauh di atas rata-rata, negatif kalau jauh di bawah */
+  private tilt(p: number) { if (p < 0 || !this.inflates || !this.evens) return 0; const homes = this.players.map(() => 0); for (const t of this.towns.values()) homes[t.p]++; return evenOut(homes, p); }
+  /** Tambahan harga yang benar-benar dibayar p */
+  private surcharge(p: number) { return Math.max(0, this.dearer + this.tilt(p)); }
   private stash(p: number) { return [...this.players[p].goods, ...this.kits[p].metals]; }
-  private canPay(p: number, cost: Goods, metal: Metals) { return affords(this.stash(p), [...cost, ...metal], this.surcharge); }
+  private canPay(p: number, cost: Goods, metal: Metals, add = this.surcharge(p)) { return affords(this.stash(p), [...cost, ...metal], add); }
   protected affords(p: number, what: Build) { return what === "jalur" ? super.affords(p, what) : what === "kartu" ? !this.cardStop(p) && affords(this.stash(p), [...this.cost(what), ...NONE], this.cardAdd) : this.canPay(p, this.cost(what), what === "keraton" ? JAGAT_KERATON.metal : NONE); }
   /** Kenapa p tidak boleh membeli kartu lagi sekarang */
   private cardStop(p: number) {
@@ -1018,7 +1024,7 @@ export class Jagat extends Rempah {
   /** Alasan sebuah bangunan belum bisa dibuat: syarat tempatnya dulu, lalu bahannya */
   private why(p: number): JagatView["why"] {
     const mine = [...this.towns.values()].filter((t) => t.p === p), { stock } = this.size, plain = (short: string, note = short) => ({ short, note });
-    const lack = (cost: Goods, metal: Metals = NONE, add = this.surcharge) => {
+    const lack = (cost: Goods, metal: Metals = NONE, add = this.surcharge(p)) => {
       const have = this.stash(p), all = [...cost, ...metal], short = all.flatMap((n, i) => (n > have[i] ? [`${n - have[i]} ${goodName(i).toLowerCase()}`] : []));
       if (short.length) return plain(`Kurang ${short.join(", ")}`);
       const more = add - have.reduce((a, n, i) => a + n - all[i], 0);
@@ -1026,9 +1032,9 @@ export class Jagat extends Rempah {
     };
     const near = this.mines.filter((m) => m.closed < 0 && this.lives(p, m.c));
     const job = (id: Job) => { const { name, max } = JOBS[id], level = id === "bengkel" ? this.level(p) : 0, { cost, metal } = jobPrice(id, level);
-      if (level) return level < SMITHY.length ? lack(cost, metal) : plain("Sudah level paling atas", `Bengkelmu sudah level ${level}, paling atas`);
+      if (level) return level < SMITHY.length ? lack(cost, metal, 0) : plain("Sudah level paling atas", `Bengkelmu sudah level ${level}, paling atas`);
       return this.jobs(p, id).length >= max ? plain(`Sudah mentok ${max}`, `${name} paling banyak ${max} tiap pemain`)
-        : !this.jobSpots(p, id).length ? plain("Tidak ada kampung biasa", `${name} dibangun di atas kampung biasa. Bangun kampung baru dulu`) : lack(cost, metal); };
+        : !this.jobSpots(p, id).length ? plain("Tidak ada kampung biasa", `${name} dibangun di atas kampung biasa. Bangun kampung baru dulu`) : lack(cost, metal, id === "bengkel" ? 0 : undefined); };
     return {
       bengkel: job("bengkel"), benteng: job("benteng"),
       kampung: this.count(p, false) >= stock.kampung ? plain(`Sudah mentok ${stock.kampung}`, `Kampung paling banyak ${stock.kampung} sekaligus. Naikkan satu jadi bandar dulu`)
@@ -1085,10 +1091,10 @@ export class Jagat extends Rempah {
       case "job": {
         need(JOB_IDS.includes(m.job) && this.jobSpots(p, m.job as Job).includes(m.v), "Pilih kampungmu yang belum punya jurusan");
         const job = m.job as Job, name = JOBS[job].name.toLowerCase(), from = this.level(p), price = jobPrice(job, from), up = job === "bengkel" && from > 0;
-        this.charge(p, price.cost, price.metal, up ? `Bengkel level ${from + 1}` : name, this.surcharge);
+        this.charge(p, price.cost, price.metal, up ? `Bengkel level ${from + 1}` : name, job === "bengkel" ? 0 : this.surcharge(p));
         if (up) this.shop(p)!.level = from + 1;
         else this.towns.set(m.v, { p, big: false, job, ...(job === "bengkel" ? { level: 1 } : {}) });
-        ev.push(say(up ? `{p} menaikkan bengkelnya ke level ${from + 1}${from + 1 === SMITHY.length ? `, sekarang ternama dan bernilai ${FAMED_POINTS} poin` : ""}` : `{p} membangun ${name}`, id));
+        ev.push(say(up ? `{p} menaikkan bengkelnya ke level ${from + 1}, sekarang bernilai ${from + 1} poin` : `{p} membangun ${name}`, id));
         break;
       }
       case "jinak": {
@@ -1318,7 +1324,7 @@ export class Jagat extends Rempah {
     }
     // Bahan bangunan yang diincar tidak dipakai untuk hal lain
     const wish = this.wishes(p).find((w) => w === "kampung" || w === "bandar" || w === "keraton"), keep = wish ? this.cost(wish) : GOODS.map(() => 0);
-    const spare = (cost: Goods) => covers(me.goods.map((n, i) => n - Math.min(n, keep[i])), cost), add = this.surcharge, rich = total(me.goods) > 7 + add;
+    const spare = (cost: Goods) => covers(me.goods.map((n, i) => n - Math.min(n, keep[i])), cost), add = this.surcharge(p), rich = total(me.goods) > 7 + add;
     const nowBuild = (["keraton", "kampung", "bandar"] as Build[]).some((w) => this.wishes(p).includes(w) && this.affords(p, w));
     // Harga pokoknya sudah lengkap, tinggal tambahan inflasinya: dibeli pakai koin kalau cukup
     const near = add && !nowBuild ? this.wishes(p).find((w) => w !== "jalur" && w !== "kartu" && !total(this.lack(p, w)) && (w !== "keraton" || this.stocked(p, JAGAT_KERATON.metal))) : undefined;
@@ -1358,7 +1364,7 @@ export class Jagat extends Rempah {
       for (const job of (level < SMITHY.length ? smith ? ["bengkel", "benteng"] : ["bengkel"] : ["benteng"]) as Job[]) {
         const spots = this.jobSpots(p, job).sort((a, b) => this.yieldAt(a) - this.yieldAt(b));
         const price = jobPrice(job, level);
-        if ((free || (smith && job === "bengkel")) && spots.length && this.canPay(p, price.cost, price.metal)) return { t: "job", job, v: spots[0] };
+        if ((free || (smith && job === "bengkel")) && spots.length && this.canPay(p, price.cost, price.metal, job === "bengkel" ? 0 : undefined)) return { t: "job", job, v: spots[0] };
       }
       // Besi atau perunggu kurang dan barang menumpuk: tukar di pasar
       const short = [0, 1].find((m) => !k.metals[m]), from = me.goods.findIndex((n, i) => n - keep[i] >= this.rate(p, i) * ORE_PRICE);
@@ -1390,7 +1396,7 @@ export class Jagat extends Rempah {
       }
       if (!total(wrap(cargo))) continue;
       const coins = sell(city, cargo, fair).coins + trip.bonus, n = (coins + (ask ? 40 : 0)) / (trip.rounds + 0.5);
-      if (coins + (ask ? 40 : 0) < 6 || (best && best.n >= n)) continue;
+      if (coins + (ask ? 40 : 0) < 12 || (best && best.n >= n)) continue;
       const h = k.hero, busy = this.targets(p).length > 0;
       best = { n, move: { t: "kirim", city: trip.city, cargo, escort: !busy && !!h && h.hp > 1 && coins + (ask ? 40 : 0) >= 18 && this.canEscort(p, trip.path[0]), back: me.coins >= 12 && full < 5, guard: me.coins >= GUARD_COINS && (trip.danger || coins + (ask ? 40 : 0) >= 20) } };
     }
@@ -1415,7 +1421,7 @@ export class Jagat extends Rempah {
     const p = this.at(id);
     if (this.phase === "main" && !this.free) { const move = this.venture(p); if (move) return move; }
     // Yang menabung untuk harga yang sedang naik tidak menghabiskannya untuk kartu
-    const move = super.habit(id, st && { ...st, card: st.card + this.surcharge }) as { t: string };
+    const move = super.habit(id, st && { ...st, card: st.card + this.surcharge(this.cur) }) as { t: string };
     return move.t === "buy" ? { ...move, pick: this.fancy(p) } : move;
   }
   /** Kartu yang lebih berguna dari dua yang terlihat */
@@ -1443,7 +1449,7 @@ export class Jagat extends Rempah {
       rents: this.rents.map((x) => ({ p: this.players[x.p].id, c: x.c, left: x.left })), rentable: main ? this.rentSpots(p) : [], cardAdd: this.cardAdd,
       act: this.stage, waits: [...this.waits], news: this.news,
       why: main ? this.why(p) : { kampung: null, bandar: null, keraton: null, kartu: null, galian: null, bengkel: null, benteng: null },
-      inflasi: { add: this.surcharge, next: this.inflates ? nextInflation(this.round) : null },
+      inflasi: { add: this.surcharge(p), tilt: this.tilt(p), next: this.inflates ? nextInflation(this.round) : null },
       bazaar: this.bazaar ? 0 : BAZAAR_EVERY - (this.round % BAZAAR_EVERY),
       forge: main && me ? this.idle(p) : 0,
       smithy: me ? this.level(p) : 0,

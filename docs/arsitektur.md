@@ -18,7 +18,7 @@ Catatan untuk yang mengubah kode.
 | `tools/pasang-musik.ts`, `tools/loop.ts` | Memasang lagu jadi: `node tools/pasang-musik.ts lagu.mp3 ludo --bpm=112` memotongnya jadi loop, menyamakan volumenya, dan mencatat panjangnya di `panjang.json`. Butuh Node 22.18 ke atas dan ffmpeg |
 | `server/src/seats.ts` | Jumlah pemain tiap game, dipakai room dan menu |
 | `server/src/juragan-data.ts` | Papan, harga, dan tema Monopoly (di kode namanya `juragan`) |
-| `server/src/rempah-map.ts` | Peta, harga, dan kartu Jalur Rempah, dipakai server dan client. Gambarnya di `client/src/rempahart.tsx`, panduannya di `RempahGuide.tsx` |
+| `server/src/rempah-map.ts` | Peta, harga, dan kartu Jalur Rempah, dipakai server dan client. Gambarnya di `client/src/rempahart.tsx`, panduannya di `RempahGuide.tsx`, rak dan baki untuk memilih barang di `RempahRak.tsx`, kartu gelar di `RempahGelar.tsx`, gerak kecil di `RempahGerak.ts` |
 | `server/src/jagat.ts`, `jagat-data.ts`, `jagat-dagang.ts`, `jagat-alam.ts`, `jagat-peta.ts`, `jagat-lingkungan.ts` | Aturan, bot, angka, kota dan karavan, peta dan kabut, lingkungan, serta babak, cuaca, Gempa, dan Pancaroba di Jagat Rempah, turunan dari `Rempah`. Layarnya memakai `Rempah.tsx` ditambah `client/src/Jagat.tsx`, `JagatDagang.tsx`, `JagatAlam.tsx` (peristiwa alam), `JagatLahan.tsx` (lingkungan), `JagatBabak.tsx` (kabar besar dan istirahat), `JagatKata.tsx` (ikon di catatan ronde), dan `JagatGuide.tsx` |
 | `server/src/catur-rules.ts` | Langkah catur dan mesin berpikir botnya, tingkatnya di `LEVELS`. Batas `nodes` menjaga server tidak tertahan: tingkat Sulit paling lama sekitar 0,2 detik tiap langkah |
 | `server/src/kapal-map.ts`, `halma-board.ts` | Armada dan laut Perang Kapal, papan bintang dan lompatan Halma; dipakai server dan client |

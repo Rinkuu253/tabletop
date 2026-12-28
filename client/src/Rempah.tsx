@@ -25,6 +25,8 @@ import { SHOO } from "../../server/src/rempah-darat";
 import { HARPOON, HARPOON_COINS, routeCost, wet } from "../../server/src/rempah-laut";
 import "./rempah.css";
 import { CARD_HOLD, JAGAT_CARDS, RENT_GOLD, RENT_ROUNDS, SMITHY, affords, autoLevy, JAGAT_KERATON, ORE_PRICE, JOBS, type Job } from "../../server/src/jagat-data";
+import { bump, lempar, seatEl, useTangan } from "./RempahGerak";
+import { Baki, Rak } from "./RempahRak";
 import { AutoButton, JagatActions, JagatBar, JagatPieces, JagatSheet, JagatTabs, BAGIAN, LevyPick, Naik, naikLine, priceOf, Why, type Bagian } from "./Jagat";
 import { AlamPill, AlamSheet, SkyPill, SkySheet } from "./JagatAlam";
 import { CityTile, DagangSheet } from "./JagatDagang";
@@ -61,27 +63,12 @@ const TASTE: ((at: number, tone: Parameters<Parameters<typeof fx>[0]>[0], noise:
   (at, tone) => { tone(at, 1319, 0.5, 0.14); tone(at + 0.07, 1976, 0.5, 0.1); },
 ];
 const taste = (goods: number[]) => fx((tone, noise) => [...new Set(goods)].forEach((g, k) => TASTE[g](k * 0.17, tone, noise)));
-/** Sentakan kecil di tempat barangnya mendarat */
-const bump = (el: Element | null) => el?.animate([{ transform: "scale(1)" }, { transform: "scale(1.14)" }, { transform: "scale(1)" }], { duration: 320, easing: "ease-out" });
-
-/** Ikon barang terbang dari petak ke pemiliknya */
-function fly(tile: number, seat: string, good: number, n: number, mine: boolean) {
-  const a = document.querySelector(`[data-tile="${tile}"]`)?.getBoundingClientRect(), b = document.querySelector(`[data-seat="${seat}"]`)?.getBoundingClientRect(), art = document.querySelector(`.rp-hand [data-good="${good}"] svg`);
-  if (!a || !b || !art || document.hidden || calm()) return;
-  for (let i = 0; i < n; i++) {
-    const el = document.createElement("div");
-    el.className = "rp-fly"; el.setAttribute("aria-hidden", "true"); el.append(art.cloneNode(true));
-    document.body.append(el);
-    const x = a.left + a.width / 2 - 18 + i * 14, y = a.top + a.height / 2 - 18, tx = b.left + b.width / 2 - 18, ty = b.top + b.height / 2 - 18;
-    el.animate([
-      { transform: `translate(${x}px, ${y}px) scale(.5)`, opacity: 0 }, { transform: `translate(${x}px, ${y - 16}px) scale(1.25)`, opacity: 1, offset: 0.25 },
-      { transform: `translate(${tx}px, ${ty}px) scale(.7)`, opacity: 1, offset: 0.92 }, { transform: `translate(${tx}px, ${ty}px) scale(.4)`, opacity: 0 },
-    ], { duration: 850, delay: i * 90, easing: "cubic-bezier(.4, .1, .4, 1)", fill: "both" }).onfinish = () => {
-      el.remove(); bump(document.querySelector(`[data-seat="${seat}"]`));
-      if (mine) bump(document.querySelector(`.rp-hand [data-good="${good}"]`));
-    };
-  }
-}
+/** Hasil petak terbang ke pemiliknya */
+const fly = (tile: number, seat: string, good: number, n: number, mine: boolean) => {
+  for (let i = 0; i < n; i++) lempar(good, document.querySelector(`[data-tile="${tile}"]`), seatEl(seat), { delay: i * 90, shift: i * 14, onLand: () => { bump(seatEl(seat)); if (mine) bump(document.querySelector(`.rp-hand [data-good="${good}"]`)); } });
+};
+/** Barter: isi tawarannya bertukar tempat di antara dua pemain */
+const flySwap = (t: { by: string; give: Goods; get: Goods }, other: string) => [[t.give, t.by, other], [t.get, other, t.by]].forEach(([goods, a, b]) => (goods as Goods).flatMap((n, g) => (n && g < COIN ? [g] : [])).slice(0, 4).forEach((g, i) => lempar(g, seatEl(a as string), seatEl(b as string), { delay: i * 90, shift: i * 14, onLand: () => bump(seatEl(b as string)) })));
 
 const boxOf = (map: RempahMap) => { const v = viewOf(map); return `${v.x} ${v.y} ${v.w} ${v.h}`; };
 const landOf = (map: RempahMap) => gridOf(map.size).cells.map((c, i) => ({ c, i })).filter(({ i }) => map.island[i] >= 0);
@@ -240,11 +227,8 @@ function Players({ view, game, goods, onTeam }: { view: RoomView; game: RempahVi
   );
 }
 
-const Stepper = ({ label, g, n, max, onSet }: { label: string; g: number; n: number; max: number; onSet: (n: number) => void }) => (
-  <div className={`rp-step${n ? " on" : ""}`} role="group" aria-label={`${label} ${goodName(g)}`}>
-    <GoodIcon g={g} /><button type="button" aria-label={`Kurangi ${goodName(g)}`} disabled={!n} onClick={() => onSet(n - 1)}>−</button><b aria-live="polite">{n}</b><button type="button" aria-label={`Tambah ${goodName(g)}`} disabled={n >= max} onClick={() => onSet(n + 1)}>+</button>
-  </div>
-);
+/** Anak panah di antara dua baki; `dua` = bolak-balik */
+const Panah = ({ dua = false }: { dua?: boolean }) => <svg className="panah" viewBox="0 0 40 28" aria-hidden="true">{dua ? <path d="M4 9h28M25 2l8 7-8 7M36 20H8M15 13l-8 7 8 7" /> : <path d="M4 14h30M24 4l11 10-11 10" />}</svg>;
 const swap = (xs: Goods, g: number, n: number) => xs.map((x, i) => (i === g ? n : x));
 const Pick = ({ name, legend, value, off, note, onPick, count }: { /** Banyaknya pilihan; di Jagat Rempah logam ada di belakang barang */ count: number; name: string; legend: string; value: number | null; off?: (g: number) => boolean; note?: (g: number) => string; onPick: (g: number) => void }) => (
   <fieldset className="rp-pickgood"><legend>{legend}</legend><div className={count > 5 ? "seven" : ""}>{[...GOODS, ...METALS].slice(0, count).map((label, g) => <label key={g} className={`${value === g ? "on" : ""}${off?.(g) ? " off" : ""}`}><input type="radio" name={name} checked={value === g} disabled={off?.(g)} onChange={() => onPick(g)} /><GoodIcon g={g} /><span>{label}</span>{note && <small>{note(g)}</small>}</label>)}</div></fieldset>
@@ -261,33 +245,48 @@ function TradeSheet({ view, game, onClose }: { view: RoomView; game: RempahView;
   const enough = from === "koin" ? coins >= price : from !== null && stash[from] >= need(from);
   const ready = total(give) > 0 && total(get) > 0;
   return (
-    <Modal label="Tukar barang" onClose={onClose} className="info rp-sheet">
+    <Modal label="Tukar barang" onClose={onClose} className="info rp-sheet lebar">
       <h2>Tukar barang</h2>
       <div className="chips" role="group" aria-label="Tukar dengan">{([["pasar", "Pasar"], ["pemain", "Barter"], ...(game.extra.includes("tim") ? [["teman", "Kirim ke teman"] as const] : [])] as const).map(([id, name]) => <label key={id} className={tab === id ? "on" : ""}><input type="radio" name="rp-tab" checked={tab === id} onChange={() => setTab(id)} />{name}</label>)}</div>
       {tab === "pasar" ? <>
         {game.prices && <section className="rp-market" aria-label="Pasar hidup"><h3>Pasar hidup<span><Koin />{coins}<small>dari {PURSE}</small></span></h3><ul>{goodsOf(game.map.size).map((label, g) => { const buy = coinPrice(game.now, game.prices, g), sell = sellPrice(game.prices!, g); return (
           <li key={g}><GoodIcon g={g} /><span><b>{label}</b><small>punya {game.hand[g]}</small></span><i role="img" aria-label={`Harga ${game.prices![g]} dari ${PRICE_MAX}`}>{Array.from({ length: PRICE_MAX }, (_, k) => <u key={k} className={k < game.prices![g] ? "on" : ""} />)}</i>
             <button type="button" className="btn" disabled={!game.hand[g] || !sell || coins >= PURSE || game.dealt[g] > 0} onClick={() => act({ t: "sell", give: g })}>Jual{sell > 0 && <b>+{sell}</b>}</button><button type="button" className="btn primary" disabled={coins < buy || game.dealt[g] < 0} onClick={() => act({ t: "coin", get: g })}>Beli<b>{buy}</b></button></li>); })}</ul><p className="muted">Beli menaikkan harganya 1, jual menurunkannya 1. Tiap putaran harganya bergeser 1 ke arah {COIN_PRICE}. Barang yang baru dibeli tidak bisa dijual di giliran yang sama, begitu juga sebaliknya.</p></section>}
-        <Pick name="rp-from" legend={game.prices ? "Atau tukar langsung, kamu serahkan" : "Kamu serahkan"} count={stash.length - (game.jagat?.wares.length ?? 0)} value={from === "koin" ? null : from} off={(g) => stash[g] < need(g)} note={(g) => `${need(g)} dari ${stash[g]}`} onPick={(g) => { setFrom(g); if (to === g) setTo(null); }} />
-        {!game.prices && <label className={`rp-coinrow${from === "koin" ? " on" : ""}${coins < price ? " off" : ""}`}><input type="radio" name="rp-from" checked={from === "koin"} disabled={coins < price} onChange={() => setFrom("koin")} /><Koin />{price} koin<small>kamu punya {coins}</small></label>}
+        <div className="rp-dua">
+          <div>
+            <Pick name="rp-from" legend={game.prices ? "Atau tukar langsung, kamu serahkan" : "Kamu serahkan"} count={stash.length - (game.jagat?.wares.length ?? 0)} value={from === "koin" ? null : from} off={(g) => stash[g] < need(g)} note={(g) => `${need(g)} dari ${stash[g]}`} onPick={(g) => { setFrom(g); if (to === g) setTo(null); }} />
+            {!game.prices && <label className={`rp-coinrow${from === "koin" ? " on" : ""}${coins < price ? " off" : ""}`}><input type="radio" name="rp-from" checked={from === "koin"} disabled={coins < price} onChange={() => setFrom("koin")} /><Koin />{price} koin<small>kamu punya {coins}</small></label>}
+          </div>
+          <div>
+            <Pick name="rp-to" legend="Kamu dapat 1" count={game.jagat ? ORE + 2 : game.hand.length} value={to} off={(g) => g === from} onPick={setTo} />
+            {game.jagat && <p className="muted">Besi dan perunggu 2 jadi 1 barang, perak dan emas 1. Membeli besi atau perunggu harganya dua kali.</p>}
+          </div>
+        </div>
         {game.fair && <Fever view={view} game={game} />}
-        {game.jagat && <p className="muted">Besi dan perunggu 2 jadi 1 barang, perak dan emas 1. Membeli besi atau perunggu harganya dua kali.</p>}
-        <Pick name="rp-to" legend="Kamu dapat 1" count={game.jagat ? ORE + 2 : game.hand.length} value={to} off={(g) => g === from} onPick={setTo} />
         {game.wind ? <p className="muted">Angin Muson: semua barang 2 banding 1 sampai giliranmu selesai.</p> : game.now && ["pasar", "badai", "saudagar"].includes(game.now.id) && <p className="muted">{hapName(game.now)}: {hapAbout(game.now)}</p>}
-        <div className="choices"><button className="btn" onClick={onClose}>Tutup</button><button className="btn primary" disabled={!enough || to === null} onClick={() => { act(from === "koin" ? { t: "coin", get: to } : { t: "bank", give: from, get: to }); setFrom(null); setTo(null); }}>{!enough || to === null ? "Pilih barangnya" : "Tukar"}</button></div>
+        <div className="rp-kaki"><span className="tukaran">{from !== null && <i key={`a${from}`}>{from === "koin" ? <Koin /> : <GoodIcon g={from} />}<b>{from === "koin" ? price : need(from)}</b></i>}{(from !== null || to !== null) && <Panah />}{to !== null && <i key={`b${to}`}><GoodIcon g={to} /><b>1</b></i>}</span>
+          <button className="btn" onClick={onClose}>Tutup</button><button className="btn primary" disabled={!enough || to === null} onClick={() => { act(from === "koin" ? { t: "coin", get: to } : { t: "bank", give: from, get: to }); setFrom(null); setTo(null); }}>{!enough || to === null ? "Pilih barangnya" : "Tukar"}</button></div>
       </> : tab === "teman" ? <>
         {game.mates.length > 1 && <div className="chips" role="group" aria-label="Kirim ke siapa">{game.mates.map((m) => <label key={m.id} className={to2 === m.id ? "on" : ""}><input type="radio" name="rp-pal" checked={to2 === m.id} onChange={() => setTo2(m.id)} />{nameIn(view, m.id)}</label>)}</div>}
         {pal && <div className="rp-pal"><b>Punya {nameIn(view, pal.id)}</b>{total(pal.goods) ? <Pile goods={pal.goods} /> : <small>Belum ada barang</small>}</div>}
-        <div className="rp-cols one"><div>{game.hand.map((_, g) => <Stepper key={g} label="Kirim" g={g} n={gift[g]} max={Math.min(game.hand[g], gift[g] + SEND_MAX - total(gift))} onSet={(n) => setGift(swap(gift, g, n))} />)}</div></div>
+        <Baki title="Dikirim" side={<small>{total(gift)}/{SEND_MAX}</small>} empty="Ketuk barang di bawah" goods={gift} onTake={(g) => setGift(swap(gift, g, gift[g] - 1))} />
+        <Rak label="Kirim" items={game.hand.map((n, g) => ({ g, n: gift[g], max: Math.min(n, gift[g] + SEND_MAX - total(gift)), note: `punya ${n}` }))} onPut={(g) => setGift(swap(gift, g, gift[g] + 1))} />
         <p className="muted">{game.can.send ? `Gratis, sekali tiap giliran, paling banyak ${SEND_MAX} barang.` : "Kamu sudah mengirim barang di giliran ini."}</p>
         <div className="choices"><button className="btn" onClick={onClose}>Tutup</button><button className="btn primary" disabled={!game.can.send || !total(gift)} onClick={() => { act({ t: "send", to: to2, goods: gift }); onClose(); }}>{total(gift) ? "Kirim" : "Pilih barangnya"}</button></div>
       </> : <>
-        <div className="rp-cols">
-          <div><b>Kamu beri</b>{kinds.filter((g) => !game.jagat || stash[g] > 0).map((g) => <Stepper key={g} label="Beri" g={g} n={give[g]} max={get[g] ? 0 : stash[g]} onSet={(n) => setGive(swap(give, g, n))} />)}</div>
-          <div><b>Kamu minta</b>{kinds.map((g) => <Stepper key={g} label="Minta" g={g} n={get[g]} max={give[g] ? 0 : 9} onSet={(n) => setGet(swap(get, g, n))} />)}</div>
+        <div className="rp-dua barter">
+          <div>
+            <Baki title="Kamu beri" empty="Ketuk barangmu di bawah" goods={give} onTake={(g) => setGive(swap(give, g, give[g] - 1))} />
+            <Rak label="Beri" items={kinds.map((g) => ({ g, n: give[g], max: get[g] ? 0 : stash[g], note: `punya ${stash[g]}` }))} onPut={(g) => setGive(swap(give, g, give[g] + 1))} />
+          </div>
+          <Panah dua />
+          <div>
+            <Baki title="Kamu minta" empty="Ketuk yang kamu cari" goods={get} onTake={(g) => setGet(swap(get, g, get[g] - 1))} />
+            <Rak label="Minta" items={kinds.map((g) => ({ g, n: get[g], max: give[g] ? 0 : 9, note: `punya ${stash[g]}` }))} onPut={(g) => setGet(swap(get, g, get[g] + 1))} />
+          </div>
         </div>
         {!game.can.offer && <p className="muted">Jatah 3 tawaran di giliran ini sudah habis.</p>}
-        <div className="choices"><button className="btn" onClick={onClose}>Tutup</button><button className="btn primary" disabled={!ready || !game.can.offer} onClick={() => { act({ t: "offer", give, get }); onClose(); }}>{ready ? "Tawarkan ke semua" : "Isi dua-duanya"}</button></div>
+        <div className="rp-kaki">{(total(give) > 0 || total(get) > 0) && <button className="link" onClick={() => { setGive(blank()); setGet(blank()); }}>Kosongkan</button>}<button className="btn" onClick={onClose}>Tutup</button><button className="btn primary" disabled={!ready || !game.can.offer} onClick={() => { act({ t: "offer", give, get }); onClose(); }}>{ready ? "Tawarkan ke semua" : "Isi dua-duanya"}</button></div>
       </>}
     </Modal>
   );
@@ -322,10 +321,10 @@ function TeamSheet({ view, game, onClose }: { view: RoomView; game: RempahView; 
 function OfferAnswer({ view, game }: { view: RoomView; game: RempahView }) {
   const t = game.trade!, stash = stashOf(game), can = t.get.every((n, i) => n <= stash[i]);
   return (
-    <Modal label="Tawaran barter" onClose={() => {}} className="info rp-sheet">
+    <Modal label="Tawaran barter" onClose={() => {}} className="info rp-sheet sedang">
       <h2>{nameIn(view, t.by)} mau barter</h2>
       <span className="turn-bar wide"><Timer game={game} /></span>
-      <div className="rp-cols offer"><div><b>Kamu dapat</b><Pile goods={t.give} /><small>{words(t.give)}</small></div><div><b>Kamu lepas</b><Pile goods={t.get} have={stash} /><small>{words(t.get)}</small></div></div>
+      <div className="rp-dua barter jawab"><Baki title="Kamu dapat" side={<small>{words(t.give)}</small>} empty="" goods={t.give} /><Panah dua /><Baki title="Kamu lepas" side={<small>{words(t.get)}</small>} empty="" goods={t.get} /></div>
       <p className="muted">{can ? `Barangmu: ${words(stash)}` : "Barangmu tidak cukup untuk tawaran ini."}</p>
       <div className="choices"><button className="btn" onClick={() => act({ t: "decline" })}>Tolak</button><button className="btn primary" disabled={!can} onClick={() => act({ t: "accept" })}>Mau</button></div>
     </Modal>
@@ -335,12 +334,13 @@ function OfferAnswer({ view, game }: { view: RoomView; game: RempahView }) {
 function DiscardSheet({ view, game, owes }: { view: RoomView; game: RempahView; owes: number }) {
   const [out, setOut] = useState(() => zero(game)), left = owes - total(out), shield = game.jagat?.kits.find((k) => k.p === view.you);
   return (
-    <Modal label="Buang barang" onClose={() => {}} className="info rp-sheet">
+    <Modal label="Buang barang" onClose={() => {}} className="info rp-sheet sedang">
       <h2>Buang {owes} barang</h2>
       <span className="turn-bar wide"><Timer game={game} /></span>
       <p>Angka 7 keluar dan kamu memegang lebih dari {safeOf(game.map.size)} barang. Pilih yang dilepas; kalau waktunya habis, dipilihkan otomatis.</p>
       {shield && shield.share < 100 && <p className="muted">Berkat {shield.by}, yang hilang cuma {shield.share}% dari separuh barangmu.</p>}
-      <div className="rp-cols one"><div>{game.hand.map((_, g) => game.hand[g] > 0 && <Stepper key={g} label="Buang" g={g} n={out[g]} max={Math.min(game.hand[g], out[g] + left)} onSet={(n) => setOut(swap(out, g, n))} />)}</div></div>
+      <Baki title="Dibuang" side={<small>{total(out)}/{owes}</small>} empty="Ketuk barang yang mau dilepas" goods={out} onTake={(g) => setOut(swap(out, g, out[g] - 1))} />
+      <Rak label="Buang" items={game.hand.flatMap((n, g) => (n ? [{ g, n: out[g], max: Math.min(n, out[g] + left), note: `punya ${n}` }] : []))} onPut={(g) => setOut(swap(out, g, out[g] + 1))} />
       <button className="btn primary" disabled={left !== 0} onClick={() => act({ t: "discard", goods: out })}>{left ? `Pilih ${left} lagi` : "Buang"}</button>
     </Modal>
   );
@@ -395,6 +395,8 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   const [hit, setHit] = useState<{ n: number; d: number } | null>(null);
   const asleep = useAsleep(), GRID = gridOf(game.map.size);
   const seatOf = (id: string) => Math.max(0, game.players.findIndex((p) => p.id === id));
+  const lastTrade = useRef(game.trade);
+  if (game.trade) lastTrade.current = game.trade;
   const busy = useQueue(view, async (e: GameEvent) => {
     if (e.t === "roll") { 
       const t: Throw = { n: ++throws.current, dice: e.dice, seat: Math.round((((seatOf(e.p) - seatOf(view.you) + game.players.length) % game.players.length) * 4) / game.players.length) % 4, still: false };
@@ -419,6 +421,11 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
       await wait(850);
       setGot([]);
     }
+    else if (e.t === "log" && lastTrade.current && / sepakat barter/.test(e.text) && e.q) { flySwap(lastTrade.current, e.p === lastTrade.current.by ? e.q : e.p); lastTrade.current = null; }
+    else if (e.t === "log" && game.jagat && /^Karavan \{p\} sampai di /.test(e.text)) {
+      const name = /sampai di (.+?), dapat (\d+) koin/.exec(e.text), city = game.jagat.cities.find((x) => x.name === name?.[1]);
+      if (city && Number(name![2])) fly(city.c, e.p, COIN, Math.min(4, Number(name![2])), e.p === view.you);
+    }
     else if (e.t === "gurita") {
       setHit((h) => ({ n: (h?.n ?? 0) + 1, d: e.hit }));
       fx((tone, noise) => { noise(0, 420, 0.12, 0.6, 1.2); tone(0.05, 170, 0.35, 0.4, "sawtooth", 60); if (!e.hp) tone(0.4, 90, 0.8, 0.4, "triangle", 40); });
@@ -442,7 +449,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   /** Ruas yang dipilih tidak terbeli, misalnya karena ada badai di atasnya */
   const dear = mode === "jalur" && sel !== null && game.phase === "main" && !game.free && !covers(game.hand, toll(sel));
   /** Inflasi di Jagat: sisa barang setelah harga pokok bangunan yang dipilih, dan yang dipakai membayar tambahannya */
-  const add = game.jagat?.inflasi.add ?? 0, price = !add || game.phase !== "main" ? null : mode === "kampung" || mode === "ekspedisi" ? priceTag(game, "kampung") : mode === "bandar" ? priceTag(game, "bandar") : mode === "keraton" ? [...JAGAT_KERATON.cost, ...JAGAT_KERATON.metal] : mode === "bengkel" || mode === "benteng" ? priceOf(game, mode) : null;
+  const add = mode === "bengkel" ? 0 : game.jagat?.inflasi.add ?? 0, price = !add || game.phase !== "main" ? null : mode === "kampung" || mode === "ekspedisi" ? priceTag(game, "kampung") : mode === "bandar" ? priceTag(game, "bandar") : mode === "keraton" ? [...JAGAT_KERATON.cost, ...JAGAT_KERATON.metal] : mode === "bengkel" || mode === "benteng" ? priceOf(game, mode) : null;
   const left = price && [...game.hand, ...game.jagat!.metals].map((n, i) => n - (price[i] ?? 0));
   const [picked, setPicked] = useState<number[] | null>(null);
   useEffect(() => setPicked(null), [mode, step]);
@@ -524,6 +531,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
       {phone && <button type="button" className="rp-slim" aria-pressed={slim} onClick={toggle}>{slim ? "Lengkap" : "Ringkas"}</button>}
     </div>
   );
+  useTangan([...shown.hand, ...(game.hand.length < GOODS.length ? Array<number>(GOODS.length - game.hand.length).fill(0) : []), ...METALS.map((_, m) => shown.metals[m] ?? 0), me.coins, me.fish]);
   const hand = (
     <div className={`rp-hand${game.jagat ? " two-rows" : game.extra.includes("ikan") ? " seven" : ""}`} role="group" aria-label="Barangmu">
       {goodsOf(map.size).map((n, g) => <span key={g} data-good={g} className={shown.hand[g] ? "" : "none"} title={n}><GoodIcon g={g} /><b>{shown.hand[g]}</b><small>{n}</small></span>)}

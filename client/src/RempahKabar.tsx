@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { CARDS, GOODS, HAP_EVERY, hapWait, HAPS, seasonLen, SEASONS, ORDER_LAST, RARITY, RULES, isHap, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type RuleId, type ThemeId, type CardId, type HapId, type QuestId } from "../../server/src/rempah-map";
 import { KRAKEN_POINTS } from "../../server/src/rempah-laut";
+import { GelarCard, gelarOf, holders } from "./RempahGelar";
 import { SeasonPic, seasonNews, YEAR_ART } from "./RempahMusim";
 import { JAGAT_CARDS } from "../../server/src/jagat-data";
 import { Modal } from "./Modal";
@@ -197,6 +198,13 @@ export function KabarSplash({ view, game, busy, close }: { view: RoomView; game:
     // Yang sudah ada saat layar dibuka tidak diumumkan lagi
     if (old) setList((x) => [...x, ...all.filter((y) => !old.has(y.key))]);
   }, [keys, busy]);
+  // Gelar dan pencapaian: kartunya sendiri, dengan gambar dan poinnya
+  const titles = useRef(holders(game));
+  useNewEvents(view, (e) => {
+    const x = gelarOf(view, game, e, titles.current);
+    if (x) setList((l) => [...l, { key: `gelar${++seq.current}`, pic: null, tag: x.who, title: x.title, about: x.about, node: <GelarCard x={x} /> }]);
+  });
+  useEffect(() => { titles.current = holders(game); }, [view.events]);
   // Kartu yang dimainkan orang lain dijelaskan satu kalimat, supaya tidak perlu buka Panduan
   useNewEvents(view, (e) => {
     if (e.t !== "log" || e.p === view.you) return;
@@ -207,9 +215,10 @@ export function KabarSplash({ view, game, busy, close }: { view: RoomView; game:
   useEffect(() => {
     if (!top) return;
     if (top.key.startsWith("near")) play("turn");
+    if (top.key.startsWith("gelar")) play("build");
     const t = setTimeout(() => setList((x) => x.slice(1)), top.node ? 5000 : 4000);
     return () => clearTimeout(t);
   }, [top]);
-  if (top?.node) return <div key={top.key} className="jg-kabar-at">{top.node}</div>;
+  if (top?.node) return <div key={top.key} className={`jg-kabar-at${top.key.startsWith("gelar") ? " gelar" : ""}`}>{top.node}</div>;
   return top ? <div key={top.key} className={`rp-splash${top.rare ? ` card ${top.rare}` : ""}`} role="status" style={top.seat === undefined ? undefined : ({ "--pc": `var(--s${top.seat})` } as CSSProperties)}>{top.pic}<div><small>{top.tag}</small><b>{top.title}</b><p>{top.about}</p></div></div> : null;
 }

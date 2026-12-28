@@ -8,6 +8,7 @@ import { Modal } from "./Modal";
 import { act } from "./net";
 import { nameIn } from "./parts";
 import { GoodIcon, hex, Koin } from "./rempahart";
+import { Baki, Rak } from "./RempahRak";
 
 /** Nomor muatan (barang lalu barang jadi) ke nomor di daftar gabungan */
 const iconOf = (i: number) => (i < ORE ? i : WARE + i - ORE);
@@ -68,36 +69,41 @@ export function DagangSheet({ view, game, first, onClose }: { view: RoomView; ga
   const buys = back ? Math.min(BACK, Math.floor(coins / x.cheap)) : 0;
   const put = (i: number, d: number) => setCargo(cargo.map((k, a) => (a === i ? Math.max(0, k + d) : k)));
   const rank = (i: number, at = x) => { const all = j.cities.map((c) => c.now[i]), n = at.now[i]; return n === Math.max(...all) && Math.min(...all) < n ? " best" : n === Math.min(...all) && Math.max(...all) > n ? " worst" : ""; };
-  const signs = (i: number) => `${j.asks.some((a) => a.city === i) ? " !" : ""}${j.fairAt === i ? " ★" : ""}`;
   const why = !turn ? "Kirim di giliranmu" : mine ? "Karavanmu masih di jalan" : !trip ? "Jalurmu belum sampai" : !n ? "Pilih muatannya" : "";
+  /** Hasil kotor muatan sekarang di kota k, supaya keempat kota bisa dibandingkan */
+  const worth = (k: number) => { const t = j.trips.find((y) => y.city === k), a = j.asks.find((y) => y.city === k), left = [...cargo], done = !!a && orders < ORDERS_MAX && fills(a.wares, cargo.slice(ORE)); if (done) for (const w of a!.wares) left[ORE + w]--; return { coins: sell(j.cities[k], left, !!t && j.fairAt === k && game.round + t.rounds === nextFair(game)).coins + (t?.bonus ?? 0) + (done ? ORDERS_COINS : 0), points: done ? ORDERS_POINTS : 0 }; };
+  const top = n ? Math.max(...j.cities.map((_, k) => (j.trips.some((t) => t.city === k) ? worth(k).coins : 0))) : 0;
+  const wanted = ask && !filled && orders < ORDERS_MAX && fills(ask.wares, j.wares) ? ask.wares : null;
+  const list = x.now.map((_, i) => i).sort((a, b) => Number(stock[b] > 0) - Number(stock[a] > 0) || a - b);
   return (
     <Modal label="Kota dagang" onClose={onClose} className="info rp-sheet jg-sheet dagang">
-      <h2>Kota dagang</h2>
-      <div className="chips" role="group" aria-label="Pilih kota">{j.cities.map((c, i) => <label key={c.c} className={city === i ? "on" : ""}><input type="radio" name="jg-kota" checked={city === i} onChange={() => setCity(i)} />{c.name}{signs(i)}</label>)}</div>
-      <div className="jg-trade"><div className="kabar">
-      {mine && <p className="jg-note">Karavanmu menuju <b>{j.cities[mine.city].name}</b>, sampai {mine.rounds === 1 ? "putaran depan" : `${mine.rounds} putaran lagi`}{mine.guard && ", dikawal"}{mine.robbed && ", sudah kecurian 1 muatan"}{mine.escort && ", dikawal jagoan"}. <Load cargo={mine.cargo} /></p>}
-      {ask && <p className="jg-note order"><b>! Pesanan:</b> {askText(ask)} jadi <b>{ORDERS_POINTS} poin dan {ORDERS_COINS} koin</b> <small>({orders}/{ORDERS_MAX} pesananmu)</small></p>}
-      {j.fairAt === city && <p className="jg-note fair"><b>★ Bazaar putaran {nextFair(game)}</b> (sekarang {game.round}). Perhiasan dua kali lipat, barang jadi lain satu setengah.</p>}
-      <p className="muted">{trip ? <>{trip.path.length > 1 ? `Lewat jalurmu ${trip.path.length - 1} ruas` : "Kampungmu di sebelah kota ini"}, sampai putaran {arrive}.{trip.bonus > 0 && ` Ongkos jalan +${trip.bonus} koin.`}{x.dear && " Kota gurun, membayar lebih mahal dari kota lain."}</> : <>Jalurmu belum menyentuh {x.name}. Bangun jalur sampai ke petaknya dulu.</>}</p>
-      </div><div className="harga">
-      <div className="jg-cities" aria-hidden="true">{j.cities.map((c, k) => <button key={c.c} type="button" tabIndex={-1} className={k === city ? "on" : ""} onClick={() => setCity(k)}>{c.name}{signs(k)}</button>)}</div>
-      <ul className="jg-prices">{x.now.map((price, i) => <li key={i} className={cargo[i] ? "on" : ""}>
-        <GoodIcon g={iconOf(i)} /><span><b>{goodName(iconOf(i))}</b><small>punya {stock[i]}</small></span>
-        <em className={`price now${rank(i)}`}><Koin />{price}</em>
-        <span className="jg-all">{j.cities.map((c, k) => <em key={c.c} className={`price${rank(i, c)}${k === city ? " on" : ""}`} onClick={() => setCity(k)}><Koin />{c.now[i]}</em>)}</span>
-        <span className="jg-step"><button type="button" aria-label={`Kurangi ${goodName(iconOf(i))}`} disabled={!cargo[i]} onClick={() => put(i, -1)}>−</button><b>{cargo[i]}</b><button type="button" aria-label={`Tambah ${goodName(iconOf(i))}`} disabled={cargo[i] >= stock[i] || n >= j.load} onClick={() => put(i, 1)}>+</button></span>
-      </li>)}</ul>
-      <p className="muted">Hijau: harga terbaik dari semua kota. Merah: paling murah. Tiap terjual harganya turun.</p>
+      <h2>Kota dagang <small>pilih kota, isi muatan, lalu kirim</small></h2>
+      <div className="jg-kota" role="radiogroup" aria-label="Pilih kota">{j.cities.map((c, i) => { const t = j.trips.find((y) => y.city === i), w = worth(i); return (
+        <label key={c.c} className={`${city === i ? "on" : ""}${t ? "" : " jauh"}`}><input type="radio" name="jg-kota" checked={city === i} onChange={() => setCity(i)} />
+          <svg viewBox="-1 -1 2 2" aria-hidden="true"><CityTile x={0} y={0} /></svg>
+          <span><b>{c.name}</b><small>{t ? (t.rounds === 1 ? "sampai putaran depan" : `${t.rounds} putaran`) : "jalurmu belum sampai"}</small>
+            <span className="tanda">{j.asks.some((a) => a.city === i) && <em className="pesan">Pesanan</em>}{j.fairAt === i && <em className="bazaar">Bazaar {nextFair(game)}</em>}{t?.danger && <em className="awas">Perompak</em>}</span></span>
+          {n > 0 && t && <strong key={w.coins} className={w.coins === top ? "best" : ""}><Koin />{w.coins}{w.points > 0 && <small>+{w.points} poin</small>}</strong>}
+        </label>); })}</div>
+      <div className="jg-trade"><div className="isi">
+        <Baki title="Muatan karavan" side={<small>{n}/{j.load}</small>} empty="" goods={cargo} slots={j.load} icon={iconOf} onTake={(i) => put(i, -1)} />
+        <Rak label="Muat" items={list.map((i) => ({ g: iconOf(i), n: cargo[i], max: Math.min(stock[i], cargo[i] + j.load - n), note: `punya ${stock[i]}`, price: x.now[i], tone: rank(i) }))} onPut={(g) => put(g < ORE ? g : ORE + g - WARE, 1)} />
+        <p className="muted">Angka di koin: harga di {x.name}. Hijau paling mahal dari semua kota, merah paling murah. Tiap terjual harganya turun.</p>
+        <details className="jg-banding"><summary>Bandingkan harga semua kota</summary><table><thead><tr><th /> {j.cities.map((c, k) => <th key={c.c} className={k === city ? "on" : ""}>{c.name}</th>)}</tr></thead><tbody>{x.now.map((_, i) => <tr key={i}><th><GoodIcon g={iconOf(i)} />{goodName(iconOf(i))}</th>{j.cities.map((c) => <td key={c.c} className={rank(i, c)}>{c.now[i]}</td>)}</tr>)}</tbody></table></details>
       </div><div className="kirim">
+      {mine && <p className="jg-note">Karavanmu menuju <b>{j.cities[mine.city].name}</b>, sampai {mine.rounds === 1 ? "putaran depan" : `${mine.rounds} putaran lagi`}{mine.guard && ", dikawal"}{mine.robbed && ", sudah kecurian 1 muatan"}{mine.escort && ", dikawal jagoan"}. <Load cargo={mine.cargo} /></p>}
+      {ask && <div className={`jg-pesan${filled ? " ok" : ""}`}><span><b>{filled ? "Pesanan terisi" : `Pesanan ${x.name}`}</b><small>{ORDERS_POINTS} poin dan {ORDERS_COINS} koin, kamu sudah {orders}/{ORDERS_MAX}</small></span><i>{ask.wares.map((w, i) => <GoodIcon key={i} g={WARE + w} label />)}</i>{wanted && <button type="button" className="btn" disabled={n + wanted.length > j.load} onClick={() => { const next = [...cargo]; for (const w of new Set(wanted)) next[ORE + w] = Math.max(next[ORE + w], wanted.filter((y) => y === w).length); setCargo(next); }}>Muat</button>}</div>}
+      {j.fairAt === city && <p className="jg-note fair"><b>Bazaar putaran {nextFair(game)}</b> (sekarang {game.round}). Perhiasan dua kali lipat, barang jadi lain satu setengah.</p>}
+      <p className="muted">{trip ? <>{trip.path.length > 1 ? `Lewat jalurmu ${trip.path.length - 1} ruas` : "Kampungmu di sebelah kota ini"}, sampai putaran {arrive}.{trip.bonus > 0 && ` Ongkos jalan +${trip.bonus} koin.`}{x.dear && " Kota gurun, membayar lebih mahal dari kota lain."}</> : <>Jalurmu belum menyentuh {x.name}. Bangun jalur sampai ke petaknya dulu.</>}</p>
       {MONSTERS && <label className="jg-check"><input type="checkbox" checked={escort} disabled={!trip?.escort} onChange={(e) => setGuard(e.target.checked)} /><span>Dikawal jagoan<small>{trip && !trip.escort ? "Jagoanmu terlalu jauh dari titik berangkat, atau sudah jalan" : "Monster dan perompak tidak bisa mencegat"}</small></span></label>}
       {!MONSTERS && trip && <p className={`jg-note${trip.danger ? " awas" : ""}`}>{trip.danger ? <><b>Lewat di tepi perompak.</b> Tanpa pengawal, 1 muatan pasti dicuri. Barang mentah diambil duluan.</> : <>Jalannya aman sekarang, tapi perompak bisa pindah waktu angka 7 keluar.</>}</p>}
       {!MONSTERS && <label className="jg-check"><input type="checkbox" checked={hired} disabled={me.coins < GUARD_COINS} onChange={(e) => setGuard(e.target.checked)} /><Koin /><span>Bayar pengawal {GUARD_COINS} koin<small>{me.coins < GUARD_COINS ? "Koinmu belum cukup" : "Perompak tidak bisa mencuri sampai karavannya tiba"}</small></span></label>}
       <label className="jg-check"><input type="checkbox" checked={back} onChange={(e) => setBack(e.target.checked)} /><GoodIcon g={x.stuff} /><span>Belanja {goodName(x.stuff).toLowerCase()} untuk dibawa pulang<small>Sampai {BACK}, {x.cheap} koin satunya</small></span></label>
-      <div className="jg-send"><span>{n ? <>Dapat <Koin /><b>{coins - buys * x.cheap + (filled ? ORDERS_COINS : 0)}</b>{buys > 0 && <> + <GoodIcon g={x.stuff} /><b>{buys}</b></>}{filled && <> + <b>{ORDERS_POINTS} poin</b></>}</> : <>Muatan paling banyak {j.load}</>}<small>koinmu {me.coins}{hired && `, bayar pengawal ${GUARD_COINS} sekarang`}</small></span>
-        <button className="btn primary" disabled={!!why} onClick={() => { act({ t: "kirim", city, cargo, escort, guard: hired, back }); setCargo(emptyCargo()); onClose(); }}>{why || "Kirim karavan"}</button></div>
       {j.caravans.length > 0 && <><h3>Karavan di jalan <small>biasanya {PACE} ruas tiap putaran</small></h3><ul className="jg-list">{j.caravans.map((c) => <li key={c.p}><span><b>{nameIn(view, c.p)}</b> ke {j.cities[c.city].name} <Load cargo={c.cargo} /><small>{c.rounds === 1 ? "Sampai putaran depan" : `${c.rounds} putaran lagi`}{c.safe ? ", dijaga jagoan" : c.guard ? ", dikawal" : c.robbed ? ", sudah kecurian" : ", tanpa pengawal"}</small></span></li>)}</ul></>}
       </div></div>
-      <button className="btn" onClick={onClose}>Tutup</button>
+      <div className="rp-kaki"><span className="tukaran">{n ? <>Dapat <i key={coins}><Koin /><b>{coins - buys * x.cheap + (filled ? ORDERS_COINS : 0)}</b></i>{buys > 0 && <i><GoodIcon g={x.stuff} /><b>{buys}</b></i>}{filled && <b>+{ORDERS_POINTS} poin</b>}</> : `Paling banyak ${j.load} muatan`}<small>koinmu {me.coins}{hired && `, bayar pengawal ${GUARD_COINS} sekarang`}</small></span>
+        {n > 0 && <button className="link" onClick={() => setCargo(emptyCargo())}>Kosongkan</button>}<button className="btn" onClick={onClose}>Tutup</button>
+        <button className="btn primary" disabled={!!why} onClick={() => { act({ t: "kirim", city, cargo, escort, guard: hired, back }); setCargo(emptyCargo()); onClose(); }}>{why || "Kirim karavan"}</button></div>
     </Modal>
   );
 }

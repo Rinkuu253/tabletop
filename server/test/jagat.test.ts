@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GAMES } from "../src/games.js";
 import { Jagat, mineMap } from "../src/jagat.js";
-import { DEPTHS, inflationAt, FAMED_POINTS, ORDERS_COINS, JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
+import { DEPTHS, inflationAt, evenOut, ORDERS_COINS, JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
 import { chartOf } from "../src/jagat-peta.js";
 import { emptyCargo, GUARD_COINS, hop, KINDS, LOAD, PACE, roundsFor, sell, stepOf } from "../src/jagat-dagang.js";
 import { BARE, DESERT_PAY, GUNUNG, GURUN, ICE, KUTUB, OASE, RIMBA, RIVERS, SAND, STEP } from "../src/jagat-lingkungan.js";
@@ -318,7 +318,7 @@ describe("jagat rempah", () => {
     g.travel([]);
     expect(g.caravans[0].at).toBe(PACE);
     g.travel([]);
-    expect([g.caravans.length, g.players[p].coins, g.kits[p].trips]).toEqual([0, coins + 2, 1]);
+    expect([g.caravans.length, g.players[p].coins, g.kits[p].trips]).toEqual([0, coins + 1, 1]);
     expect(city.now[0]).toBeLessThan(before);
   });
   it("pesanan kota dipenuhi karavan yang membawa dua barangnya, dan bazaar menaikkan harga perhiasan", () => {
@@ -327,7 +327,7 @@ describe("jagat rempah", () => {
     g.act(id, { t: "kirim", city: 0, cargo: cargo([ORE, 2]) });
     const coins = g.players[p].coins;
     g.travel([]);
-    expect([g.open(p) - was, g.players[p].coins - coins]).toEqual([2, ORDERS_COINS + 1]);
+    expect([g.open(p) - was, g.players[p].coins - coins]).toEqual([2, ORDERS_COINS]);
     expect(sell(g.cities[0], cargo([ORE + 3, 1]), true).coins).toBe(sell(g.cities[0], cargo([ORE + 3, 1]), false).coins * 2);
   });
   it("karavan dicegat monster, tapi tidak kalau dikawal", () => {
@@ -377,15 +377,15 @@ describe("jagat rempah", () => {
     // Naik level ikut inflasi, bahan barang jadi tidak
     g.round = 19; rich();
     g.act(id, { t: "job", job: "bengkel", v, levy: [0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0] });
-    expect([t().level, g.players[p].goods, g.kits[p].metals]).toEqual([2, [8, 9, 9, 9, 7, 8, 9], [8, 8, 9, 9]]);
+    expect([t().level, g.players[p].goods, g.kits[p].metals]).toEqual([2, [8, 9, 9, 9, 9, 8, 9], [8, 8, 9, 9]]);
     g.act(id, { t: "craft", ware: 3 });
-    expect([t().skill, t().jewel, g.players[p].goods[4], g.kits[p].metals[3], g.open(p) - was]).toEqual([0, 3, 6, 7, 0]);
+    expect([t().skill, t().jewel, g.players[p].goods[4], g.kits[p].metals[3], g.open(p) - was]).toEqual([0, 3, 8, 7, 1]);
     g.busy = 0;
     expect(() => g.act(id, { t: "craft", ware: 2 })).toThrow("ahli");
     rich(); g.act(id, { t: "job", job: "bengkel", v });
     g.act(id, { t: "craft", ware: 0 }); g.act(id, { t: "craft", ware: 3 });
     expect(() => g.act(id, { t: "craft", ware: 0 })).toThrow("sudah bekerja");
-    expect([t().level, g.open(p) - was, !!g.view(id).towns.find((x: any) => x.v === v).famed]).toEqual([3, FAMED_POINTS - 1, true]);
+    expect([t().level, g.open(p) - was, !!g.view(id).towns.find((x: any) => x.v === v).famed]).toEqual([3, 2, true]);
     expect(() => g.act(id, { t: "job", job: "bengkel", v })).toThrow();
     expect(g.view(id).jagat.why.bengkel.short).toBe("Sudah level paling atas");
   });
@@ -400,14 +400,14 @@ describe("jagat rempah", () => {
     const data = encode({ game: g, recap: null }, rng), back = decode<any>(data, rng).game;
     expect(stale(data, "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
     expect([0, 1, 2, 3].map((p) => [back.level(p), back.skills(p), back.jobs(p).length])).toEqual([[3, [0, 3], 1], [2, [1], 1], [1, [1], 1], [0, [], 0]]);
-    // Dua bengkel ternama dulu bernilai 4: sekarang ternama 2, kampung 1, dan 1 poin simpanan
-    expect(back.open(0) - g.open(0)).toBe(2); expect(back.open(1)).toBe(g.open(1));
+    // Dua bengkel ternama dulu bernilai 4: sekarang ternama 3, kampung 1, dan 1 poin simpanan
+    expect(back.open(0) - g.open(0)).toBe(3); expect(back.open(1) - g.open(1)).toBe(1);
     const was = back.open(0); back.mend(); expect(back.open(0)).toBe(was);
   });
-  it("keraton 4 poin di sini, dan selalu ada satu pesanan yang minta 1 barang", () => {
+  it("keraton 5 poin di sini, dan selalu ada satu pesanan yang minta 1 barang", () => {
     const g = ready(), p = g.cur, t = [...g.towns.values()].find((x: any) => x.p === p) as any, was = g.open(p);
     t.big = t.top = true;
-    expect(g.open(p) - was).toBe(3);
+    expect(g.open(p) - was).toBe(4);
     for (let k = 0; k < 30; k++) {
       expect(g.asks.map((a: any) => a.wares.length).sort()).toEqual([1, 2, 2]);
       expect(new Set(g.asks.map((a: any) => a.city)).size).toBe(3);
@@ -547,7 +547,7 @@ describe("jagat rempah", () => {
     const g = ready(), p = g.cur, id = g.turn, v = [...g.towns].find(([, t]: any) => t.p === p)![0];
     const give = (goods: number[], metals: number[]) => { g.players[p].goods = [...goods]; g.kits[p].metals = [...metals]; }, left = () => [...g.players[p].goods, ...g.kits[p].metals];
     g.round = 19;
-    expect(g.view(id).jagat.inflasi).toEqual({ add: 2, next: { from: 25, add: 3 } });
+    expect(g.view(id).jagat.inflasi).toEqual({ add: 2, tilt: 0, next: { from: 25, add: 3 } });
     give([0, 2, 1, 0, 0, 2, 0], [1, 0, 0, 0]);
     expect(g.view(id).can.bandar).toBe(false);
     expect(() => g.act(id, { t: "city", v })).toThrow("2 barang tambahan");
@@ -560,14 +560,29 @@ describe("jagat rempah", () => {
     const w = [...g.towns].find(([, t]: any) => t.p === p && !t.big)![0];
     give([4, 1, 0, 0, 0, 1, 0], [0, 0, 0, 1]);
     g.act(id, { t: "job", job: "bengkel", v: w });
-    // Emas tidak dipilihkan selama masih ada barang lain
-    expect(left()).toEqual([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    // Bengkel tidak ikut naik
+    expect(left()).toEqual([2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
     // Jalur tidak ikut naik
     g.fog.clear();
     give([1, 0, 0, 0, 0, 1, 0], [0, 0, 0, 0]);
     const e = g.routeSpots(p).find((x: number) => g.toll(x).reduce((a: number, b: number) => a + b, 0) === 2);
     g.act(id, { t: "route", e });
     expect(left()).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+  it("penyeimbang harga: bangunan jauh di atas rata-rata bayar lebih mahal, jauh di bawah lebih murah", () => {
+    expect([evenOut([2, 2, 2, 2], 0), evenOut([8, 2, 2, 2], 0), evenOut([8, 2, 2, 2], 1), evenOut([4, 2, 2, 2], 0), evenOut([40, 2, 2, 2], 0), evenOut([2, 20, 20, 20], 0)]).toEqual([0, 2, 0, 0, 3, -3]);
+    const g = ready(), p = g.cur, id = g.turn, add = () => g.view(id).jagat.inflasi, free = [...g.grid.verts.keys()].filter((v: number) => !g.towns.has(v));
+    g.round = 19;
+    for (let k = 0; k < 6; k++) g.towns.set(free[k], { p, big: false });
+    const homes = () => g.players.map((_: any, q: number) => [...g.towns.values()].filter((t: any) => t.p === q).length);
+    const up = evenOut(homes(), p); expect(up).toBeGreaterThan(0); expect([add().add, add().tilt]).toEqual([2 + up, up]);
+    for (let k = 0; k < 6; k++) g.towns.set(free[k], { p: (p + 1 + k % (g.players.length - 1)) % g.players.length, big: false });
+    for (let k = 6; k < 12; k++) g.towns.set(free[k], { p: (p + 1 + k % (g.players.length - 1)) % g.players.length, big: false });
+    const down = evenOut(homes(), p); expect(down).toBeLessThan(0); expect([add().add, add().tilt]).toEqual([Math.max(0, 2 + down), down]);
+    // Di awal, potongannya tidak membuat harga pokok berkurang; dan penonton atau ronde lama tidak bergeser
+    g.round = 1; expect(add().add).toBe(0);
+    g.round = 19; expect(g.view("penonton").jagat.inflasi.add).toBe(2);
+    g.evens = false; expect([add().add, add().tilt]).toEqual([2, 0]);
   });
   it("tombol yang belum bisa dipakai menyebutkan alasannya", () => {
     const g = ready(), p = g.cur, why = () => g.view(g.turn).jagat.why, own = () => [...g.towns].filter(([, t]: any) => t.p === p);
@@ -591,7 +606,7 @@ describe("jagat rempah", () => {
     g.round = 20; delete g.inflates; delete g.levy;
     const data = encode({ game: g, recap: null }, rng), back = decode<any>(data, rng).game;
     expect(stale(data, "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
-    expect(back.view("p0").jagat.inflasi).toEqual({ add: 0, next: null });
+    expect(back.view("p0").jagat.inflasi).toEqual({ add: 0, tilt: 0, next: null });
   });
   it("cuma 2 Pusaka yang dihitung, dan barang jadi tidak bisa dijual di tempat", () => {
     const g = ready(), p = g.cur, id = g.turn, open = g.open(p);

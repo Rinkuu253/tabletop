@@ -1,4 +1,18 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+
+/** Popup yang ditutup memudar turun, bukan hilang mendadak. Yang bergerak salinannya, jadi aplikasinya tidak menunggu */
+function fadeOut(el: HTMLDialogElement | null) {
+  if (!el?.open || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = el.getBoundingClientRect(), copy = document.createElement("div");
+  if (!box.width) return;
+  copy.className = `${el.className} pergi`; copy.inert = true; copy.setAttribute("aria-hidden", "true");
+  copy.append(...[...el.childNodes].map((x) => x.cloneNode(true)));
+  copy.querySelectorAll("[name], [autofocus]").forEach((x) => { x.removeAttribute("name"); x.removeAttribute("autofocus"); });
+  Object.assign(copy.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+  const top = el.scrollTop;
+  document.body.append(copy); copy.scrollTop = top;
+  copy.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(10px) scale(.985)" }], { duration: 150, easing: "ease-in", fill: "both" }).onfinish = () => copy.remove();
+}
 
 /** Popup standar. Tutup lewat Esc, klik di luar, atau tombol di dalamnya. Pakai ini, jangan confirm/alert/prompt. */
 export function Modal({ label, onClose, className = "", children }: { label: string; onClose: () => void; className?: string; children: ReactNode }) {
@@ -9,6 +23,7 @@ export function Modal({ label, onClose, className = "", children }: { label: str
     ref.current?.scrollTo(0, 0); // fokus otomatis ke tombol di bawah bisa menggulung isinya
     opened.current = performance.now();
   }, []);
+  useLayoutEffect(() => { const el = ref.current; return () => fadeOut(el); }, []);
   return (
     <dialog ref={ref} className={`sheet ${className}`} aria-label={label}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
