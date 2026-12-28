@@ -1,0 +1,2 @@
+.kp-fit { position: relative; width: 100%; height: 100%; display: grid; place-items: center; touch-action: none; }
+.kp-fit p { position: absolute; bottom: 24%; margin: 0; padding: 6px 14px; border-radius: 99px; background: #14304acc; color: #fff; font-weight: 700; pointer-events: none; }

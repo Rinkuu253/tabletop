@@ -8,7 +8,7 @@ Game meja dan kartu multiplayer di browser. Buat meja, bagikan link atau kode QR
 
 ## Fitur
 
-- 40 game multiplayer, 15 game berdua satu HP, dan 14 game solo
+- 40 game multiplayer, 14 game berdua satu HP, dan 24 game solo
 - Bot dengan tingkat Mudah, Sedang, dan Sulit untuk mengisi kursi kosong
 - Undangan lewat link, kode meja, atau QR
 - Putus koneksi atau refresh bisa kembali ke kursi yang sama, dan meja tetap ada saat server di-deploy ulang
@@ -37,7 +37,7 @@ Hoki Meja, Adu Tank, Adu Cepat, Billiard, Mini Soccer, Gundu, Catur, XOX, Congkl
 
 ### Main sendiri (`/sendiri`)
 
-2048, Susun Balok, Pecah Bata, Tembak Gelembung, Nonogram, Sambung Pipa, Tebak Kata, Ular, Solitaire, Sudoku, Penyapu Ranjau, Sortir Warna, Menara Kartu, dan Turun Gua. Progres disimpan di perangkat, dan setelah sekali dibuka bisa dimainkan tanpa internet.
+2048, Susun Balok, Pecah Bata, Tembak Gelembung, Nonogram, Sambung Pipa, Tebak Kata, Ular, Solitaire, Sudoku, Penyapu Ranjau, Sortir Warna, Menara Kartu, Turun Gua, Kepak Lebah, Lari Kancil, Susun Gedung, Geser Ubin, Matikan Lampu, Dorong Peti, Cari Pasangan, Banjir Warna, Ingat Urutan, dan Bongkar Sandi. Progres disimpan di perangkat, dan setelah sekali dibuka bisa dimainkan tanpa internet.
 
 ## Teknologi
 

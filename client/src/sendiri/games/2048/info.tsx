@@ -17,6 +17,6 @@ const Draw = () => <>
 </>;
 
 export default {
-  id: "2048", name: "2048", about: "Geser dan gabungkan", order: 10, g: "#5fb3a6", b: "#17383a", t: "#fff", Draw,
+  id: "2048", name: "2048", about: "Geser dan gabungkan", order: 10, kind: "teka", g: "#5fb3a6", b: "#17383a", t: "#fff", Draw,
   best: () => { const b = stats("2048").best; return b ? `Terbaik ${angka(b)}` : null; },
 } satisfies SoloInfo;

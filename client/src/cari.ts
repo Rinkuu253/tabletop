@@ -20,6 +20,7 @@ const TAGS: Record<string, [Kind, string?]> = {
 };
 const SOLO_WORDS: Record<string, string> = {
   "2048": "angka geser", balok: "tetris block blast blok", kata: "wordle katla tebak", ranjau: "minesweeper bom", solitaire: "kartu klondike soliter", sudoku: "angka", ular: "snake uler", warna: "water sort tabung air", menara: "poker balatro joker kartu", gua: "dungeon roguelike petualangan kartu slay spire",
+  kepak: "flappy bird burung terbang", lari: "dino runner lompat", gedung: "stack tower tumpuk menara", ubin: "15 puzzle sliding angka", peti: "sokoban gudang kotak", lampu: "lights out", pasangan: "memory kartu ingatan", banjir: "flood fill warna", ulang: "simon says nada ingatan", sandi: "mastermind tebak warna",
 };
 
 export interface Seek { id: string; name: string; about: string; solo: boolean; /** Paling sedikit dan paling banyak pemain */ seats?: [number, number] }

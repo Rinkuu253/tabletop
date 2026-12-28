@@ -14,6 +14,6 @@ const Draw = () => <>
   <Mv to="translate(0, -12px) rotate(8deg)" o="128px 90px" d={70}><At x={98} y={20} s={2.9}><Flag /></At></Mv>
 </>;
 export default {
-  id: "ranjau", name: "Penyapu Ranjau", about: "Tanpa menebak", order: 70, g: "#b9dfe4", b: "#1b4c5a", t: "#fff", Draw,
+  id: "ranjau", name: "Penyapu Ranjau", about: "Tanpa menebak", order: 70, kind: "teka", g: "#b9dfe4", b: "#1b4c5a", t: "#fff", Draw,
   best: () => { for (const [m, n] of [["sulit", "Sulit"], ["sedang", "Sedang"], ["mudah", "Mudah"]]) { const b = stats("ranjau", m).best; if (b !== null) return `${n} ${jam(b)}`; } return null; },
 } satisfies SoloInfo;

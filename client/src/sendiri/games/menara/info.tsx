@@ -18,6 +18,6 @@ const Draw = () => <>
 </>;
 
 export default {
-  id: "menara", name: "Menara Kartu", about: "Poker, tapi menara", order: 90, g: "#79c3e6", b: "#7a2412", t: "#fff", Draw,
+  id: "menara", name: "Menara Kartu", about: "Poker, tapi menara", order: 90, kind: "santai", g: "#79c3e6", b: "#7a2412", t: "#fff", Draw,
   best: () => { const s = stats("menara"); return s.wins ? `Menang ${s.wins} kali` : s.best ? `Sampai tingkat ${Math.floor(s.best / 3) + 1}` : null; },
 } satisfies SoloInfo;
