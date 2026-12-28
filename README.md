@@ -94,6 +94,7 @@ docs/     dokumentasi
 |---|---|
 | [Fitur](docs/fitur.md) | Semua yang bisa dilakukan di meja |
 | [Aturan game](docs/aturan.md) | Aturan dan catatan implementasi tiap game |
+| [Changelog Jagat Rempah](docs/changelog-jagat-rempah.md) | Riwayat perubahan Jagat Rempah, ditambah tiap rilis |
 | [Arsitektur](docs/arsitektur.md) | Struktur file, tingkat bot, kosmetik dan akun, mode tanpa internet |
 | [Deploy](docs/deploy.md) | Coolify, meja tahan deploy, client di Vercel |
 | [Game solo](client/src/sendiri/README.md) | Cara menambah game solo |
