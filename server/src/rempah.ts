@@ -1,15 +1,14 @@
 // Jalur Rempah: dagang dan membangun di kepulauan segi enam. Petanya ada di rempah-map.ts.
-import { REST_MS } from "./jagat-alam.js";
 import type { BotLevel } from "./bots.js";
 import type { Job } from "./jagat-data.js";
 import { need, RuleError, say, shuffle, type Game, type Rng } from "./game.js";
 import { pickAny, ponder, slips } from "./ponder.js";
 import type { GameEvent, RempahView } from "./protocol.js";
-import { FISH, FISH_MAX, HARPOON, HARPOON_COINS, HARPOON_MAX, KRAKEN_HP, KRAKEN_POINTS, KRAKEN_ROUND, LOOT_GOODS, LOOT_ODDS, makeOcean, openSea, routeCost, seaEdge, shut, swim, wet, type Ocean } from "./rempah-laut.js";
+import { FISH, FISH_MAX, HARPOON, HARPOON_COINS, HARPOON_MAX, KRAKEN_HP, KRAKEN_POINTS, KRAKEN_ROUND, LOOT_GOODS, lootKind, makeOcean, openSea, routeCost, seaEdge, shut, swim, wet, type Ocean } from "./rempah-laut.js";
 import { FEVER_EVERY, FEVER_MIN, idleOf, HOARD, LOT_STEPS, RAT_ROUND, SHOO, SMOKE_EVERY, SMOKE_FIRST, wearOf, type Fair, type Land } from "./rempah-darat.js";
 import {
   barren, poorer, richer, shifted, cardCount, CARDS, FULL_LAST, COST, PALACE_ISLES, PALACE_MAX, PALACE_POINTS, hasSea, hapTurn, seasonAt, seasonCrop, SEASON_IDS, SEASONS, suits, type Season, type SeasonId, fogOf, makeOrder, ORDER_LAST, chance, COIN_MAX, coinPrice, costOf, covers, GIFTS, goodName, GOODS, gridOf, HAPS, HOLD, drawable, RARITY, hapAbout, hapName, PLAIN, COIN_PRICE, groupOf, isHap, kept, PRICE_MAX, PRICE_MIN, PURSE, renew, sellPrice, type RuleId, sizeFor, teamGoal, SEND_MAX, QUEST_POINTS, questGoal, QUESTS, questsOf, GUARD_MIN, islandAt, LONG_MIN, makeMap, portAt, SAFE, sailable, SIZES, total,
-  type Build, type CardId, type Extra, type Gift, type Goods, type Hap, type HapId, type QuestId, type RempahMap, type SizeId,
+  VOID, type Build, type CardId, type Extra, type Gift, type Goods, type Hap, type HapId, type QuestId, type RempahMap, type SizeId,
 } from "./rempah-map.js";
 
 const MAX_OFFERS = 3;
@@ -177,7 +176,7 @@ export class Rempah implements Game {
     if (this.phase === "trade") { const wait = this.waiting; return wait.length ? wait : [this.turn]; }
     return [this.turn];
   }
-  get clockMs() { return { town: 60_000, route: 40_000, roll: 25_000, discard: 30_000, pirate: 35_000, main: 80_000, trade: 22_000, rest: REST_MS }[this.phase]; }
+  get clockMs() { return { town: 60_000, route: 40_000, roll: 25_000, discard: 30_000, pirate: 35_000, main: 80_000, trade: 22_000, /** Tidak dipakai: istirahatnya tanpa batas waktu */ rest: 60_000 }[this.phase]; }
   protected get waiting() { const t = this.trade; return t ? this.players.filter((p, i) => i !== this.cur && !t.yes.includes(p.id) && !t.no.includes(p.id)).map((p) => p.id) : []; }
   protected get setup() { return this.phase === "town" || this.phase === "route"; }
 
@@ -247,7 +246,7 @@ export class Rempah implements Game {
     return [...new Set(from.flatMap((v) => this.grid.verts[v].edges))].filter((e) => !this.routes.has(e) && this.passable(e)).sort((a, b) => a - b);
   }
   /** Di peta satu daratan, jalur tidak bisa keluar ke laut */
-  protected passable(e: number) { return (this.sea && this.now?.id !== "badai") || this.grid.edges[e].cells.some((c) => this.map.island[c] >= 0); }
+  protected passable(e: number) { return this.grid.edges[e].cells.every((c) => this.map.island[c] !== VOID) && ((this.sea && this.now?.id !== "badai") || this.grid.edges[e].cells.some((c) => this.map.island[c] >= 0)); }
   /** Jalur terpanjang tanpa melewati sisi yang sama dua kali; terputus oleh kampung lawan */
   length(p: number) {
     const used = new Set<number>();
@@ -324,17 +323,21 @@ export class Rempah implements Game {
     for (const c of this.grid.edges[e].cells.filter((x) => sea.loot.includes(x))) {
       sea.loot = sea.loot.filter((x) => x !== c);
       me.loot = (me.loot ?? 0) + 1;
-      const x = this.rng() * 100;
-      if (x < LOOT_ODDS.mutiara) { me.pearls = (me.pearls ?? 0) + 1; ev.push(say("{p} menemukan harta hanyut: mutiara, 1 poin", me.id)); }
-      else if (x < LOOT_ODDS.mutiara + LOOT_ODDS.barang || !this.deck.length) {
-        const got = none();
-        for (let k = 0; k < LOOT_GOODS; k++) got[Math.floor(this.rng() * GOODS.length)]++;
+      const kind = lootKind(this.prize(c));
+      if (kind === "mutiara") { me.pearls = (me.pearls ?? 0) + 1; ev.push(say("{p} menemukan harta hanyut: mutiara, 1 poin", me.id)); }
+      else if (kind === "barang" || !this.deck.length) {
+        const got = this.windfall(p, LOOT_GOODS);
         this.give(me, got);
         ev.push(say(`{p} menemukan harta hanyut: ${list(got)}`, me.id), { t: "yield", got: got.flatMap((n, good) => (n ? [{ p: me.id, good, n, tile: c }] : [])), dry: [] });
       } else { me.cards.push({ id: this.deck.pop()!, turn: this.turnNo }); ev.push(say("{p} menemukan harta hanyut: kartu kabar", me.id)); }
       this.lagMs += 900;
     }
   }
+  /** Undian isi harta di petak ini, 0-100, dan barang gratis untuk p. Di Jagat Rempah dua-duanya sudah bisa ditebak */
+  protected prize(_c: number) { return this.rng() * 100; }
+  protected windfall(_p: number, n: number) { const got = none(); for (let k = 0; k < n; k++) got[Math.floor(this.rng() * GOODS.length)]++; return got; }
+  /** Kartu yang diambil waktu membeli; Jagat Rempah memilih satu dari dua */
+  protected topCard(_pick: unknown): CardId { return this.deck.pop()!; }
   protected settle(p: number, v: number, ev: GameEvent[]) {
     this.towns.set(v, { p, big: false });
     const me = this.players[p], isle = islandAt(this.map, v);
@@ -789,7 +792,7 @@ export class Rempah implements Game {
       case "buy":
         need(this.deck.length, "Kartunya sudah habis");
         this.buy(me, "kartu");
-        me.cards.push({ id: this.deck.pop()!, turn: this.turnNo });
+        me.cards.push({ id: this.topCard(m.pick), turn: this.turnNo });
         me.bought++;
         ev.push(say("{p} beli kartu kabar", id));
         break;

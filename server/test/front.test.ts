@@ -148,6 +148,34 @@ describe("jeda", () => {
     await a.room.leave();
   }, 30_000);
 
+  it("Jagat Rempah: istirahat antar babak tanpa batas waktu, kursi tetap dipegang, dan cuma host yang bisa melanjutkan untuk semua", async () => {
+    const a = track(await client().create("kartu", { pid: "h".repeat(20), device: "h".repeat(20), name: "Host", game: "jagat" }));
+    await until(() => a.view);
+    const tamu = { pid: "t".repeat(20), device: "t".repeat(20), name: "Tamu" }, b = track(await client().joinById(a.room.roomId, tamu));
+    await until(() => b.view);
+    for (let i = 0; i < 2; i++) { const n = a.view!.seats.length; a.room.send("addBot"); await until(() => a.view!.seats.length > n); }
+    a.room.send("start");
+    await until(() => a.view!.game);
+    const room = matchMaker.getLocalRoomById(a.room.roomId) as any, g = room.game;
+    g.waits = g.players.map((p: any) => p.id); g.enter("rest"); room.changed();
+    // Bot langsung siap, orang ditunggu tanpa hitungan waktu
+    await until(() => g.waits.length === 2);
+    expect([a.view!.game!.totalMs, room.timers.size]).toEqual([0, 0]);
+    await b.room.leave();
+    await until(() => !room.seats.find((s: any) => s.name === "Tamu").client);
+    expect([room.seats.find((s: any) => s.name === "Tamu").gone, room.timers.size, g.phase]).toEqual([false, 0, "rest"]);
+    const c = track(await client().joinById(a.room.roomId, tamu));
+    await until(() => c.view?.game);
+    c.room.send("wake", null);
+    await until(() => c.oops.length);
+    expect([c.oops[0], g.phase]).toEqual(["Cuma host yang bisa melanjutkan untuk semua", "rest"]);
+    a.room.send("wake", null);
+    await until(() => g.phase === "roll");
+    expect(g.waits).toEqual([]);
+    a.room.send("quit"); c.room.send("quit");
+    await a.room.leave(); await c.room.leave();
+  }, 30_000);
+
   it("Auto di Jagat Rempah: tamu ditolak, yang punya akun jalan sendiri lalu bisa diambil alih lagi", async () => {
     const a = track(await client().create("kartu", { ...me, pid: "j".repeat(20), device: "j".repeat(20), game: "jagat" }));
     await until(() => a.view);

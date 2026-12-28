@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { GAMES } from "../src/games.js";
 import { Jagat, mineMap } from "../src/jagat.js";
 import { DEPTHS, inflationAt, FAMED_POINTS, ORDERS_COINS, JAGAT_GOALS, JAGAT_MODES, JAGAT_SIZES, mineCount } from "../src/jagat-data.js";
-import { CHART } from "../src/jagat-peta.js";
+import { chartOf } from "../src/jagat-peta.js";
 import { emptyCargo, LOAD, PACE, sell } from "../src/jagat-dagang.js";
 import { loadAt } from "../src/jagat-dagang.js";
 import { ACTS, ALAM_LAST, BLESS, BLIGHT, SKY_LAST, WRECKS, effect, lateAt, QUAKE_PAIRS } from "../src/jagat-alam.js";
-import { chance, ORE } from "../src/rempah-map.js";
+import { chance, ORE, VOID } from "../src/rempah-map.js";
 import { decode, encode, stale } from "../src/snapshot.js";
 import { seeded } from "./rng.js";
 
@@ -15,7 +15,7 @@ const who = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
 class Wild extends Jagat { protected get wild() { return true; } }
 /** Ronde yang sudah lewat penempatan awal, di giliran pertama setelah dadu */
 function ready(Kind = Jagat) {
-  const g = new Kind(who(2), JAGAT_GOALS.samudra[0], 0, seeded(5), Kind === Wild ? "jagat" : "samudra") as any;
+  const g = new Kind(who(2), JAGAT_GOALS.segara[0], 0, seeded(5), Kind === Wild ? "jagat" : "segara") as any;
   while (g.phase === "town" || g.phase === "route") g.bot(g.turn);
   g.phase = "main";
   return g;
@@ -31,7 +31,7 @@ describe("jagat rempah", () => {
   });
   it("semua mode bisa dibuat dan diselesaikan bot, juga setelah disimpan lalu dibaca lagi", () => {
     // Peta lama cukup satu: cuma untuk ronde yang sudah jalan
-    for (const [i, mode] of ["samudra-60", "samudra-80", "jagat-30"].entries()) {
+    for (const [i, mode] of ["segara-60", "samudra-60", "jagat-30"].entries()) {
       const rng = seeded(i + 1);
       let g = GAMES.jagat.create(who(4 + i), mode, i % 4, rng) as Jagat;
       for (let k = 0; !g.winner && k < 80_000; k++) {
@@ -59,31 +59,67 @@ describe("jagat rempah", () => {
     expect(() => g.act(id, { t: "strike", id: 9 })).toThrow();
   });
   it("badai: diumumkan dulu, jembatan tanpa besi hancur paling banyak 2 tiap pemain, yang berbesi selamat", () => {
-    const g = ready(), sea = g.grid.edges.flatMap((e: any, i: number) => (e.cells.every((c: number) => g.map.island[c] < 0) ? [i] : [])), c = g.grid.edges[sea[0]].cells[0];
+    const g = ready(), sea = g.grid.edges.flatMap((e: any, i: number) => (e.cells.every((c: number) => g.map.island[c] === -1) ? [i] : [])), c = g.grid.edges[sea[0]].cells[0];
     const inside = sea.filter((e: number) => g.grid.edges[e].cells.includes(c)).slice(0, 5);
     for (const e of inside) g.routes.set(e, 0);
     g.iron.add(inside[0]);
-    g.sky = { kind: "badai", at: g.round + 1 }; g.ocean.storm = c;
-    expect(g.view(g.turn).jagat.langit).toEqual({ kind: "badai", on: false, left: 1 });
-    expect(g.view(g.turn).jagat.risk).toEqual(expect.arrayContaining(inside.slice(1)));
+    g.ocean.storm = c; g.sky = { kind: "badai", at: g.round + 1, tiles: g.omen("badai"), edges: g.doomed() };
+    const doomed = [...g.sky.edges]; expect(doomed.length).toBe(WRECKS); expect(doomed.every((e: number) => inside.slice(1).includes(e))).toBe(true);
+    expect(g.view(g.turn).jagat.langit).toMatchObject({ kind: "badai", on: false, left: 1, tiles: g.sky.tiles });
+    expect(g.view(g.turn).jagat.risk).toEqual(doomed);
+    // Diperkuat setelah diumumkan: selamat, dan tidak ada gantinya
+    g.iron.add(doomed[0]);
     g.round++; g.dawn([]);
-    expect(g.routes.has(inside[0])).toBe(true);
-    expect(inside.filter((e: number) => g.routes.has(e)).length).toBe(inside.length - WRECKS);
+    expect(inside.filter((e: number) => !g.routes.has(e))).toEqual([doomed[1]]);
     expect([g.view(g.turn).jagat.risk, g.view(g.turn).jagat.langit.on]).toEqual([[], true]);
     g.round += SKY_LAST; g.dawn([]);
     expect([g.sky, g.ocean.storm]).toEqual([null, -1]);
   });
-  it("cuaca: hujan menggandakan sekitar seperempat panen, badai menggagalkan sekitar sepertiga petak", () => {
+  it("cuaca: petaknya diumumkan dulu, hujan menggandakan dan badai menggagalkan tepat di situ, dan bagiannya mirip untuk semua", () => {
     const g = ready(), [v, t] = [...g.towns].find(([v]: any) => g.grid.verts[v].cells.some((c: number) => g.shaky(c)))!, tile = g.grid.verts[v].cells.find((c: number) => g.shaky(c));
-    const count = (kind: string | null) => { g.sky = kind && { kind, at: g.round }; g.phase = "roll"; let sum = 0; for (let k = 0; k < 600; k++) { const got: any[] = [], before = g.players[t.p].goods[g.map.good[tile]]; g.reap(tile, got, t.p); const n = got.reduce((a, x) => a + x.n, 0); expect(g.players[t.p].goods[g.map.good[tile]] - before).toBe(n); g.players[t.p].goods.fill(0); sum += n; } return sum / 600; };
+    const count = (kind: string | null, tiles = [tile]) => { g.sky = kind && { kind, at: g.round, tiles, edges: [] }; g.phase = "roll"; const got: any[] = [], before = g.players[t.p].goods[g.map.good[tile]]; g.reap(tile, got, t.p); const n = got.reduce((a, x) => a + x.n, 0); expect(g.players[t.p].goods[g.map.good[tile]] - before).toBe(n); return n; };
     const base = count(null);
-    expect(count("hujan") / base).toBeCloseTo(1 + BLESS, 0.8); expect(count("badai") / base).toBeCloseTo(1 - BLIGHT, 0.8);
+    expect([count("hujan"), count("badai"), count("hujan", []), count("badai", [])]).toEqual([base * 2, 0, base, base]);
+    const big = GAMES.jagat.create(who(4), "segara-60", 0, seeded(3)) as any;
+    while (big.round < 25) big.bot(big.actors[0]);
+    big.players.forEach((_: any, p: number) => { const w = big.weights()[p], worth = (cs: number[]) => cs.reduce((a, c) => a + chance(big.map.num[c]) * w[c], 0), all = w.flatMap((n: number, c: number) => (n && big.shaky(c) ? [c] : [])), hit = big.omen("hujan"); expect(Math.abs(worth(hit) / worth(all) - BLESS)).toBeLessThan(0.3); });
+    const v2 = [...big.towns].find(([, x]: any) => !x.big && !x.job)?.[0]; if (v2 !== undefined) { big.towns.get(v2).job = "benteng"; for (let k = 0; k < 20; k++) expect(big.omen("badai").some((c: number) => big.grid.verts[v2].cells.includes(c))).toBe(false); }
+    expect(BLIGHT).toBeLessThan(0.5);
+  });
+  it("tepi peta mengikuti pantai: laut paling jauh 3 petak dari darat, di luarnya tidak ada kabut, jalur, atau isi laut", () => {
+    for (let k = 0; k < 4; k++) {
+      const g = new Jagat(who(4), 60, 0, seeded(k)) as any, { cells, edges } = g.grid, off = (c: number) => g.map.island[c] === VOID;
+      const far = cells.map((_: any, c: number) => (g.map.island[c] >= 0 ? 0 : 99)), queue = cells.flatMap((_: any, c: number) => (far[c] ? [] : [c]));
+      for (const c of queue) for (const d of cells[c].near) if (far[d] === 99) { far[d] = far[c] + 1; queue.push(d); }
+      cells.forEach((_: any, c: number) => { if (far[c] <= 2) expect(off(c)).toBe(false); if (far[c] > 4) expect(off(c)).toBe(true); });
+      expect([...g.fog, ...g.ocean.loot, ...g.ocean.flow, ...g.ocean.fish.map((f: any) => f.c)].some(off)).toBe(false);
+      edges.forEach((e: any, i: number) => { if (e.cells.some(off)) expect(g.passable(i)).toBe(false); });
+      // Garis tepinya terlihat dari awal, tapi isinya tidak
+      expect(g.view("p0").map.island.every((x: number, c: number) => (off(c) ? x === VOID : !g.fog.has(c) || x === -1))).toBe(true);
+    }
+  });
+  it("kartu: memilih satu dari dua yang jenisnya beda, sisanya ke dasar, dan cuma terlihat di giliran sendiri", () => {
+    const g = ready(), id = g.turn, p = g.cur, n = g.deck.length;
+    g.deck.push("jaga", "panen", "panen"); const [a, b] = ["panen", "jaga"];
+    g.players[p].goods = [9, 9, 9, 9, 9];
+    expect([g.view(id).jagat.offer, g.view(g.players[1 - p].id).jagat.offer]).toEqual([[a, b], []]);
+    expect(() => g.act(id, { t: "buy", pick: 2 })).toThrow();
+    g.act(id, { t: "buy", pick: 1 });
+    expect([g.players[p].cards.at(-1).id, g.deck[0], g.deck.length]).toEqual([b, a, n + 2]);
+    g.deck = ["panen", "panen"]; expect(g.view(id).jagat.offer).toEqual(["panen"]);
+  });
+  it("harta dan rampasan bisa ditebak: isinya tergantung petak, yang diambil barang terbanyak", () => {
+    const g = ready(), [a, b] = g.players;
+    a.goods = [1, 5, 0, 0, 2]; b.goods = [0, 0, 0, 0, 0]; g.kits.forEach((k: any) => k.metals.fill(0));
+    g.take(a, b); expect([a.goods, b.goods]).toEqual([[1, 4, 0, 0, 2], [0, 1, 0, 0, 0]]);
+    expect(g.windfall(1, 3)).toEqual([1, 0, 1, 1, 0]);
+    expect(g.prize(7)).toBe(g.prize(7));
   });
   it("samudra: pulau pertama paling besar, tiap pulau kecil paling banyak dua jenis barang", () => {
     for (let k = 0; k < 4; k++) {
-      const m = mineMap(seeded(k + 20), "samudra"), size = new Map<number, number>();
+      const m = mineMap(seeded(k + 20), "segara"), size = new Map<number, number>();
       for (const x of m.island) if (x >= 0) size.set(x, (size.get(x) ?? 0) + 1);
-      expect([size.size, size.get(0), [...size.values()].reduce((a, b) => a + b)]).toEqual([13, 72, 200]);
+      expect([size.size, [...size.values()].reduce((a, b) => a + b)]).toEqual([13, 200]); expect(size.get(0)).toBe(Math.max(...size.values())); expect(Math.min(...size.values())).toBeGreaterThanOrEqual(6);
       for (let i = 1; i < 13; i++) expect(new Set(m.good.filter((g, c) => m.island[c] === i && g < ORE)).size).toBeLessThanOrEqual(2);
     }
   });
@@ -99,15 +135,15 @@ describe("jagat rempah", () => {
     }
     expect(shapes.size).toBe(4);
     const g = ready(), p = g.cur, was = g.open(p); g.kits[p].charted = 0;
-    const base = g.open(p), some = [...g.fog].slice(0, CHART).flatMap((c: number) => g.grid.cells[c].verts);
+    const base = g.open(p), some = [...g.fog].slice(0, chartOf("segara")).flatMap((c: number) => g.grid.cells[c].verts);
     g.clear(p, some, []);
-    expect(g.kits[p].charted).toBeGreaterThanOrEqual(CHART);
-    expect(g.open(p) - base).toBe(Math.floor(g.kits[p].charted / CHART)); expect(was).toBeGreaterThanOrEqual(base);
+    expect(g.kits[p].charted).toBeGreaterThanOrEqual(chartOf("segara"));
+    expect(g.open(p) - base).toBe(Math.floor(g.kits[p].charted / chartOf("segara"))); expect(was).toBeGreaterThanOrEqual(base);
   });
   it("penemu pulau dapat 2 poin, yang menyusul 1", () => {
     const g = ready(), isle = [...new Set(g.map.island as number[])].find((x) => x > 0 && !g.players.some((q: any) => q.isles.has(x)))!;
     const at = () => g.grid.verts.findIndex((_: any, v: number) => g.roomy(v) && g.map.island[g.grid.verts[v].cells.find((c: number) => g.map.island[c] >= 0)] === isle);
-    const gain = (p: number) => { const chart = () => Math.floor(g.kits[p].charted / CHART), was = g.open(p) - chart(); g.settle(p, at(), []); return g.open(p) - chart() - was; };
+    const gain = (p: number) => { const chart = () => Math.floor(g.kits[p].charted / chartOf("segara")), was = g.open(p) - chart(); g.settle(p, at(), []); return g.open(p) - chart() - was; };
     // Kampungnya sendiri 1 poin
     expect([gain(0), gain(1)]).toEqual([3, 2]);
   });
@@ -347,13 +383,15 @@ describe("jagat rempah", () => {
   it("gempa: diumumkan dulu, 4 petak bertukar 3 putaran, kembali persis, dan tidak merugikan orang yang sama dua kali", () => {
     for (let k = 0; k < 20; k++) {
       const g = ready(), before = [...g.map.num];
-      g.rng = seeded(k); g.lastAlam = "pancaroba"; g.late = true; g.round = g.shiftAt = 9;
-      g.stir([]);
-      expect([g.shift.kind, g.shift.swaps.length, g.map.num]).toEqual(["gempa", 0, before]);
-      g.hurtBy = [k % 2]; g.round++;
+      g.rng = seeded(k); g.lastAlam = "pancaroba"; g.late = true; g.round = g.shiftAt = 9; g.hurtBy = [k % 2];
       const weigh = g.weights();
       g.stir([]);
-      const swaps = g.shift?.swaps ?? [];
+      if (!g.shift) continue;
+      expect([g.shift.kind, g.shift.swaps.length, g.map.num]).toEqual(["gempa", 0, before]);
+      // Pertukarannya sudah pasti dan terlihat sejak diumumkan
+      const plan = g.shift.plan; expect(plan.length).toBeGreaterThan(0);
+      g.round++; g.stir([]);
+      const swaps = g.shift?.swaps ?? []; expect(swaps).toEqual(plan);
       expect(swaps.length % 2).toBe(0); expect(swaps.length).toBeLessThanOrEqual(QUAKE_PAIRS * 2);
       for (const s of swaps) { expect(g.map.good[s.c]).toBeLessThan(ORE); expect(g.map.num[s.c]).toBe(s.to); expect(g.lasting(s.c)).toBe(before[s.c]); }
       expect([...g.map.num].sort()).toEqual([...before].sort());
@@ -378,7 +416,7 @@ describe("jagat rempah", () => {
     g.round += ALAM_LAST; g.stir([]);
     expect(g.map.num).toEqual(before);
   });
-  it("rampok: 16 barang kehilangan 8, 7, 6, atau 4, dan perompak gagal sekitar separuh kalau ada brankas", () => {
+  it("rampok: 16 barang kehilangan 8, 7, 6, atau 4, dan perompak gagal selang-seling kalau ada brankas", () => {
     const g = ready(), p = g.cur, id = g.turn, v = [...g.towns].find(([, t]: any) => t.p === p)![0];
     const seen = [g.lost(p, 8)];
     g.towns.set(v, { p, big: true }); seen.push(g.lost(p, 8));
@@ -389,9 +427,9 @@ describe("jagat rempah", () => {
     expect(seen).toEqual([8, 7, 6, 4]);
     expect(g.kits[p].metals).toEqual([0, 0, 0, 0]);
     expect(() => g.act(id, { t: "brankas" })).toThrow();
-    let safe = 0;
-    for (let k = 0; k < 1000; k++) if (g.foiled(p)) safe++;
-    expect(safe).toBeGreaterThan(420); expect(safe).toBeLessThan(580);
+    // Selang-seling, bukan undian, dan giliran gagalnya terlihat
+    const seen2 = Array.from({ length: 6 }, () => { const said = g.view(id).jagat.kits[p].barred; expect(!!g.foiled(p)).toBe(said); return said; });
+    expect(seen2).toEqual([true, false, true, false, true, false]);
     expect(g.foiled(1 - p)).toBe("");
   });
   it("babak: istirahat menunggu semua pemain di awal babak 2 dan 3, dan karavan muat 6 sejak babak 2", () => {
