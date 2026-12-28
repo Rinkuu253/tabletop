@@ -126,7 +126,7 @@ export type GameEvent =
   /** Jalur Rempah: hasil panen satu lemparan; dry = yang tidak dapat apa-apa dan menerima 1 koin */
   | { t: "yield"; got: { p: string; good: number; n: number; tile: number }[]; dry: string[] }
   /** Jalur Rempah: kolam ikan yang panen, dan pukulan p ke gurita */
-  | { t: "ikan"; got: { p: string; tile: number; n: number }[] }
+  | { t: "ikan"; got: { p: string; tile: number; n: number; /** Jagat Rempah: koin dari jenis ikannya */ coins?: number }[] }
   | { t: "gurita"; p: string; tile: number; hit: number; hp: number }
   /** Catur: satu buah berpindah; take = memakan */
   | { t: "place"; p: string; take: boolean }
@@ -755,9 +755,13 @@ export interface JagatView {
   rents: { p: string; c: number; left: number }[]; rentable: number[];
   /** Barang tambahan untuk kartu kabar putaran ini */
   cardAdd: number;
+  /** Kapal semua pemain, petaknya, dan sisa giliran istirahatnya */
+  ships: { p: string; c: number; rest: number }[];
+  /** Petak yang bisa dilayari kapalku sekarang, petak tempat kapal baru bisa dilepas, dan kolam di bawah kapalku yang bisa dijala */
+  sail: number[]; yards: number[]; net: boolean;
   act: number; waits: string[]; news: News[];
   /** Kenapa belum bisa dibangun: `short` untuk tombolnya, `note` waktu tombolnya ditekan. null = bisa */
-  why: Record<"kampung" | "bandar" | "keraton" | "kartu" | "galian" | Job, { short: string; note: string } | null>;
+  why: Record<"kampung" | "bandar" | "keraton" | "kartu" | "galian" | "kapal" | Job, { short: string; note: string } | null>;
   /** Barang tambahan untuk tiap bangunan putaran ini, dan kenaikan berikutnya */
   /** add = tambahan yang kamu bayar, sudah termasuk tilt: geseran harga dari banyaknya bangunanmu */
   inflasi: { add: number; tilt: number; next: { from: number; add: number } | null };

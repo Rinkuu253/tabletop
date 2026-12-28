@@ -240,13 +240,13 @@
 .rp-dua .panah { justify-self: center; width: 40px; rotate: 90deg; }
 .panah { width: 34px; flex: none; fill: none; stroke: currentColor; stroke-width: 3.400; stroke-linecap: round; stroke-linejoin: round; }
 @media (min-width: 720px) { .rp-dua { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; } .rp-dua.barter { grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); gap: 14px; } .rp-dua .panah { rotate: none; margin-top: 52px; } }
-.rak { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 7px; }
-.rak button { position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 74px; padding: 6px 2px; border: 2px solid var(--edge); border-radius: 12px; background: var(--paper); color: inherit; font: inherit; line-height: 1.2; cursor: pointer; transition: translate .14s ease-out, border-color .14s; }
-.rak button:not(:disabled):hover { translate: 0 -3px; border-color: var(--brand); } .rak button:not(:disabled):active { translate: 0 1px; scale: .96; } .rak button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.rak button.on { border-color: var(--brand); } .rak button:disabled { cursor: default; } .rak button.none { opacity: .42; }
-.rak .rp-good { width: 30px; height: 30px; } .rak b { font-size: 13.5px; text-align: center; } .rak small { font-size: 12.5px; color: var(--muted); }
-.rak em { position: absolute; right: -6px; top: -7px; min-width: 25px; height: 25px; padding: 0 5px; display: grid; place-items: center; border-radius: 13px; background: var(--brand); color: #fff; font-size: 14px; font-style: normal; font-weight: 800; animation: rp-poin .22s cubic-bezier(.3, 1.500, .5, 1); }
-.rak .harga { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border-radius: 8px; font-style: normal; font-weight: 800; } .rak .harga .rp-good { width: 15px; height: 15px; } .rak .harga.best { background: #cdeed5; color: #12451f; } .rak .harga.worst { background: #f8d5cf; color: #6b1a10; }
+.rp-rak { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 7px; }
+.rp-rak button { position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 74px; padding: 6px 2px; border: 2px solid var(--edge); border-radius: 12px; background: var(--paper); color: inherit; font: inherit; line-height: 1.2; cursor: pointer; transition: translate .14s ease-out, border-color .14s; }
+.rp-rak button:not(:disabled):hover { translate: 0 -3px; border-color: var(--brand); } .rp-rak button:not(:disabled):active { translate: 0 1px; scale: .96; } .rp-rak button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.rp-rak button.on { border-color: var(--brand); } .rp-rak button:disabled { cursor: default; } .rp-rak button.none { opacity: .42; }
+.rp-rak .rp-good { width: 30px; height: 30px; } .rp-rak b { font-size: 13.5px; text-align: center; } .rp-rak small { font-size: 12.5px; color: var(--muted); }
+.rp-rak em { position: absolute; right: -6px; top: -7px; min-width: 25px; height: 25px; padding: 0 5px; display: grid; place-items: center; border-radius: 13px; background: var(--brand); color: #fff; font-size: 14px; font-style: normal; font-weight: 800; animation: rp-poin .22s cubic-bezier(.3, 1.500, .5, 1); }
+.rp-rak .harga { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border-radius: 8px; font-style: normal; font-weight: 800; } .rp-rak .harga .rp-good { width: 15px; height: 15px; } .rp-rak .harga.best { background: #cdeed5; color: #12451f; } .rp-rak .harga.worst { background: #f8d5cf; color: #6b1a10; }
 .baki { padding: 8px 12px 12px; border-radius: 14px; background: #a8703f; box-shadow: inset 0 0 0 3px #7a4a25, inset 0 5px 10px rgb(0 0 0 / .28); color: #fff; }
 .baki p { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 6px; } .baki p small { font-size: 14px; }
 .baki > div { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-height: 50px; } .baki > div > small { font-size: 14.5px; }
@@ -257,7 +257,7 @@
 .rp-kaki { position: sticky; bottom: -24px; z-index: 2; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin: 0 -24px -24px; padding: 12px 24px 16px; border-top: 1px solid var(--edge); background: var(--floor); } .rp-kaki .btn { min-width: 120px; } .rp-kaki .btn.primary { min-width: 180px; }
 .rp-kaki .tukaran { flex: 1; min-width: 150px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; text-align: left; font-weight: 700; } .tukaran i { display: inline-flex; align-items: center; gap: 4px; font-style: normal; animation: rak-masuk .22s ease-out; } .tukaran b { font-size: 20px; } .tukaran .rp-good { width: 26px; height: 26px; } .tukaran small { flex-basis: 100%; font-weight: 500; color: var(--muted); }
 @media (max-width: 560px) { .rp-kaki .btn, .rp-kaki .btn.primary { min-width: 0; flex: 1; padding-inline: 10px; } .rp-kaki .btn.primary { flex-basis: 100%; } .rp-kaki .tukaran { flex-basis: 100%; } }
-@media (prefers-reduced-motion: reduce) { .rak em, .baki *, .tukaran i, .jg-kota strong { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .rp-rak em, .baki *, .tukaran i, .jg-kota strong { animation: none !important; } }
 
 /* ---------- gerak kecil ---------- */
 .rp-selisih { position: fixed; left: 0; top: 0; z-index: 61; pointer-events: none; padding: 1px 8px; border-radius: 10px; background: #1c7a3c; color: #fff; font-size: 15px; font-weight: 800; } .rp-selisih.kurang { background: #b3261e; }

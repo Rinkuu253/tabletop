@@ -19,6 +19,6 @@ const Draw = () => <>
 </>;
 
 export default {
-  id: "warna", name: "Sortir Warna", about: "500 level", order: 80, g: "#6d45bd", b: "#2b1658", t: "#fff", Draw,
+  id: "warna", name: "Sortir Warna", about: "500 level", order: 80, kind: "teka", g: "#6d45bd", b: "#2b1658", t: "#fff", Draw,
   best: () => { const n = load<number>("warna", "level", Number.isInteger); return n && n > 1 ? `Level ${Math.min(n, 500)}` : null; },
 } satisfies SoloInfo;

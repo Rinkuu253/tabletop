@@ -13,6 +13,6 @@ const Draw = () => <>
   <Ball x={100} y={166} c={0} />
 </>;
 export default {
-  id: "gelembung", name: "Tembak Gelembung", about: "Tiga sewarna pecah", order: 45, g: "#2f6f9f", b: "#0f2c45", t: "#fff", Draw,
+  id: "gelembung", name: "Tembak Gelembung", about: "Tiga sewarna pecah", order: 45, kind: "aksi", g: "#2f6f9f", b: "#0f2c45", t: "#fff", Draw,
   best: () => { const b = stats("gelembung").best; return b ? `Terbaik ${angka(b)}` : null; },
 } satisfies SoloInfo;

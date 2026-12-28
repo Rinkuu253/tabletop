@@ -20,7 +20,7 @@ const Draw = () => <>
 </>;
 
 export default {
-  id: "kata", name: "Tebak Kata", about: "Satu kata tiap hari", order: 30, g: "#e8a33a", b: "#5a2f12", t: "#fff", Draw,
+  id: "kata", name: "Tebak Kata", about: "Satu kata tiap hari", order: 30, kind: "otak", g: "#e8a33a", b: "#5a2f12", t: "#fff", Draw,
   best: () => {
     const s = load<{ last: number; streak: number; first: number }>("kata", "hasil", (x) => typeof x?.last === "number" && typeof x.first === "number");
     if (!s) return null;
