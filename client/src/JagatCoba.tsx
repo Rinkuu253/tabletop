@@ -2,7 +2,12 @@
 import { HamaPic } from "./hama";
 import { useRef, useState, type ReactNode } from "react";
 import {
+  DIG,
   evenOut,
+  FODDER,
+  JAGAT_KERATON,
+  JOBS,
+  WARES,
   type Rise,
   inflationAt,
   nextInflation,
@@ -14,19 +19,23 @@ import {
   OASE,
   RIMBA,
 } from "../../server/src/jagat-lingkungan";
+import { SHIP } from "../../server/src/jagat-kapal";
 import { MUSIM, musimOf, swing } from "../../server/src/jagat-musim";
 import { MISSIONS } from "../../server/src/jagat-armada";
 import type { RempahView } from "../../server/src/protocol";
 import {
+  CENGKIH,
   chance,
   gridOf,
   JAGAT_COST as COST,
   ORE,
+  PALA,
   safeOf,
   SEASON_IDS,
   type SeasonId,
 } from "../../server/src/rempah-map";
 import { DERET, barang, goodName, kata, rasa } from "./rasa";
+import { gambar, type Bangunan } from "./JagatBangun";
 import { Die } from "./Die";
 import { FleetArt } from "./JagatArmada";
 import { CityTile } from "./JagatDagang";
@@ -423,6 +432,184 @@ export function HargaCoba({
   );
 }
 
+// ---------- kegunaan tiap barang ----------
+
+/** Semua yang memakan barang itu, dibaca dari daftar harganya supaya tidak pernah ketinggalan */
+const guna = (g: number, laut: boolean) => {
+  const di = (list: [string, number[]][]) =>
+      list.flatMap(([name, cost]) => (cost[g] ? [`${name} (${cost[g]})`] : [])),
+    wares = WARES.filter((w) => w.cost[g] > 0);
+  return {
+    bangun: di([
+      ["Jalur", COST.jalur],
+      ["Kampung", COST.kampung],
+      ["Bandar", COST.bandar],
+      ["Keraton", JAGAT_KERATON.cost],
+      ["Bengkel", JOBS.bengkel.cost],
+      ["Benteng", JOBS.benteng.cost],
+      ["Buka galian", DIG],
+      ...(laut ? ([["Kapal", SHIP]] as [string, number[]][]) : []),
+    ]),
+    lain: di([
+      ["Kartu kabar", COST.kartu],
+      ["Menjinakkan sapi", FODDER],
+    ]),
+    wares,
+  };
+};
+/** Pilih barang, lihat dipakai untuk apa saja */
+export function GunaCoba({ laut }: { laut: boolean }) {
+  return (
+    <Pick
+      label="Barang"
+      items={DERET.map((g) => {
+        const x = guna(g, laut);
+        return {
+          name: goodName(g),
+          art: (
+            <span className="jg-guna">
+              <GoodIcon g={g} />
+            </span>
+          ),
+          say: (
+            <>
+              {x.bangun.length > 0 ? (
+                <>
+                  <b>Membangun:</b> {x.bangun.join(", ")}.{" "}
+                </>
+              ) : (
+                <>
+                  <b>Tidak dipakai membangun</b>, gunanya untuk dagang.{" "}
+                </>
+              )}
+              {x.lain.length > 0 && (
+                <>
+                  <b>Lainnya:</b> {x.lain.join(", ")}.{" "}
+                </>
+              )}
+              {x.wares.length > 0 && (
+                <>
+                  <b>Bahan barang jadi:</b>{" "}
+                  {x.wares
+                    .map(
+                      (w) =>
+                        `${kata(w.name)}, laku sekitar ${w.price} koin${w.jewel ? " dan dobel waktu bazaar" : ""}`,
+                    )
+                    .join("; ")}
+                  .{" "}
+                </>
+              )}
+              {(g === CENGKIH || g === PALA) &&
+                "Dijual mentah lewat karavan pun lebih mahal 1 koin dari barang lain."}
+            </>
+          ),
+        };
+      })}
+    />
+  );
+}
+
+// ---------- panel barang dan bangunan ----------
+
+const PUNYA = [3, 1, 2, 2, 1, 0, 3, 1, 0, 0, 0],
+  CONTOH: { id: Bangunan; name: string; cost: number[]; worth: string }[] = [
+    {
+      id: "jalur",
+      name: "Jalur",
+      cost: COST.jalur,
+      worth: "membuka tempat baru",
+    },
+    { id: "kampung", name: "Kampung", cost: COST.kampung, worth: "+1 poin" },
+    { id: "bandar", name: "Bandar", cost: COST.bandar, worth: "jadi 2 poin" },
+    {
+      id: "keraton",
+      name: "Keraton",
+      cost: [...JAGAT_KERATON.cost, ...JAGAT_KERATON.metal],
+      worth: `jadi ${JAGAT_KERATON.points} poin`,
+    },
+    {
+      id: "galian",
+      name: "Galian",
+      cost: DIG,
+      worth: "tambangnya mulai panen",
+    },
+  ];
+/** Panel kanan dalam bentuk kecil: tekan bangunan, bahannya menyala di deretan barang */
+export function PanelCoba() {
+  const [id, setId] = useState<Bangunan | null>(null),
+    on = CONTOH.find((x) => x.id === id),
+    lack = (cost: number[]) =>
+      cost.reduce((a, n, g) => a + Math.max(0, n - PUNYA[g]), 0);
+  return (
+    <div className="rg-play jg-coba">
+      <div className="jg-gudang jg-panelcoba">
+        <div className="rp-hand two-rows">
+          {[...DERET, ...[0, 1, 2, 3].map((m) => ORE + m)].map((g) => {
+            const need = on?.cost[g] ?? 0;
+            return (
+              <span key={g}>
+                <GoodIcon g={g} />
+                <b
+                  className={
+                    !on
+                      ? ""
+                      : !need
+                        ? "lain"
+                        : PUNYA[g] < need
+                          ? "kurang"
+                          : "cukup"
+                  }
+                >
+                  {PUNYA[g]}
+                  {need > 0 && <small>/{need}</small>}
+                </b>
+              </span>
+            );
+          })}
+        </div>
+        <section className="jg-bangun" aria-label="Contoh bangunan">
+          <div>
+            {CONTOH.map((x) => {
+              const n = lack(x.cost);
+              return (
+                <button
+                  key={x.id}
+                  type="button"
+                  className={`${n ? "belum" : "ok"}${x.id === id ? " sorot" : ""}`}
+                  aria-pressed={x.id === id}
+                  onClick={() => {
+                    setId(x.id === id ? null : x.id);
+                    play("step");
+                  }}
+                >
+                  <i aria-hidden="true">{gambar(x.id, 0)}</i>
+                  <span>{x.name}</span>
+                  {n > 0 && <em aria-hidden="true">-{n}</em>}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+      <p className="rg-say" aria-live="polite">
+        {!on ? (
+          "Tekan salah satu bangunan."
+        ) : lack(on.cost) ? (
+          <>
+            <b>{on.name}</b> masih kurang {lack(on.cost)} barang, yaitu yang
+            menyala <b>merah</b>. Yang hijau sudah cukup.
+          </>
+        ) : (
+          <>
+            Bahan <b>{on.name}</b> cukup, semuanya hijau ({on.worth}). Di meja,
+            tekan ikonnya sekali lalu pilih tempatnya di papan.
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
 // ---------- untukmu sekarang ----------
 
 interface Tip {
@@ -517,7 +704,7 @@ function tipsFor(game: RempahView, you: string): Tip[] {
             text:
               can.length > 1
                 ? `Bisa juga: ${can.slice(1).join(", ")}. Yang memberi poin: kampung, bandar, keraton, dan bengkel.`
-                : "Tekan tombolnya di bagian Bangun, lalu pilih tempatnya di papan.",
+                : "Tekan ikonnya di bagian Bangun, lalu pilih tempatnya di papan.",
             go: "bangun",
             more: "Tentang bangunan",
             hot: true,

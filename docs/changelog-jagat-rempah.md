@@ -12,6 +12,20 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.7.0 · Panel barang yang menyala, panen lebih mulus
+
+_28 Desember 2026_
+
+**Berubah**
+- Bagian bawah panel kanan didesain ulang. Barangmu dan bangunan sekarang satu kotak, dan tiap bangunan jadi satu ikon yang tempatnya tetap. Sorot sebuah bangunan (di HP: ketuk), dan bahannya menyala di deretan barang: hijau cukup, merah kurang, yang tidak dipakai meredup.
+- Ikon berbingkai hijau siap dibangun. Yang belum siap redup dengan jumlah barang yang kurang, dan alasannya tertulis di bawahnya. Harganya bisa dilihat juga waktu bukan giliranmu.
+- Tukar, Karavan, Bengkel, dan Kartu satu baris. Titik hijau berarti ada yang bisa dikirim atau dibuat.
+- Jumlah barang dan batas aman dari angka 7 tertulis di atas deretan barang.
+- Panduan bab Bangun punya panel contoh yang bisa dicoba, dan bab Barang punya **Dipakai untuk apa?**: pilih barang, terlihat semua gunanya, termasuk cengkih dan pala yang khusus untuk dagang.
+
+**Diperbaiki**
+- Patah-patah waktu banyak petak panen sekaligus: yang menyala sekarang lembar kecil di atas papan, jadi seluruh papan tidak digambar ulang. Kalau yang panen lebih dari 8, tiap petak mengirim satu ikon barang, paling banyak 16 bersamaan. Hasil panennya sama. Berlaku juga di Jalur Rempah.
+
 ## v3.6.0 · Mata Dewa Langit
 
 _28 Desember 2026_

@@ -82,6 +82,7 @@ import {
   Town,
   Unfog,
 } from "./rempahart";
+import { Bangun, Punya, type Bangunan } from "./JagatBangun";
 import { NewsSheet, RestSheet } from "./JagatBabak";
 import { PoinSheet } from "./RempahPoin";
 import { Fever, KabarBar, KabarSheet, KabarSplash } from "./RempahKabar";
@@ -132,7 +133,8 @@ import {
   type Job,
   wildOn,
 } from "../../server/src/jagat-data";
-import { bump, lempar, seatEl, useTangan } from "./RempahGerak";
+import { panen, Panen } from "./RempahPanen";
+import { bump, lempar, lemparSemua, seatEl, useTangan } from "./RempahGerak";
 import { Baki, Rak } from "./RempahRak";
 import {
   AutoButton,
@@ -286,30 +288,31 @@ const taste = (goods: number[]) =>
   fx((tone, noise) =>
     [...new Set(goods)].forEach((g, k) => TASTE[g](k * 0.17, tone, noise)),
   );
-/** Hasil petak terbang ke pemiliknya */
-const fly = (
-  tile: number,
-  seat: string,
-  good: number,
-  n: number,
-  mine: boolean,
-) => {
-  for (let i = 0; i < n; i++)
-    lempar(
-      good,
-      document.querySelector(`[data-tile="${tile}"]`),
-      seatEl(seat),
-      {
-        delay: i * 90,
-        shift: i * 14,
-        onLand: () => {
-          bump(seatEl(seat));
-          if (mine)
-            bump(document.querySelector(`.rp-hand [data-good="${good}"]`));
-        },
-      },
-    );
-};
+/** Hasil petak terbang ke pemiliknya. Kalau yang panen banyak, tiap petak cukup mengirim satu, dan punyamu didahulukan */
+const flyAll = (
+  list: { tile: number; p: string; good: number; n: number; mine: boolean }[],
+) =>
+  lemparSemua(
+    [...list]
+      .sort((a, b) => +b.mine - +a.mine)
+      .slice(0, TERBANG)
+      .flatMap((x) =>
+        Array.from({ length: list.length > 8 ? 1 : x.n }, (_, i) => ({
+          good: x.good,
+          from: document.querySelector(`[data-tile="${x.tile}"]`),
+          to: seatEl(x.p),
+          delay: i * 90,
+          shift: i * 14,
+          onLand: () => {
+            bump(seatEl(x.p));
+            if (x.mine)
+              bump(document.querySelector(`.rp-hand [data-good="${x.good}"]`));
+          },
+        })),
+      ),
+  );
+/** Paling banyak barang yang terbang bersamaan */
+const TERBANG = 16;
 /** Barter: isi tawarannya bertukar tempat di antara dua pemain */
 const flySwap = (t: { by: string; give: Goods; get: Goods }, other: string) =>
   [
@@ -606,14 +609,11 @@ const Sorot = ({ game, good }: { game: RempahView; good: number }) => {
     </g>
   );
 };
-type Harvested = Extract<GameEvent, { t: "yield" }>["got"];
 function Board({
   game,
   mode,
   sel,
   onPick,
-  hot,
-  got,
   seatOf,
   first,
   cari,
@@ -632,8 +632,6 @@ function Board({
   /** Rotasi tanam: petak pertama yang sudah dipilih */ first: number | null;
   /** Barang yang petaknya sedang disorot */ cari: number | null;
   onPick: (n: number) => void;
-  hot: number[];
-  got: Harvested;
   seatOf: (id: string) => number;
 }) {
   const { map } = game,
@@ -857,18 +855,6 @@ function Board({
       {gone.map((c) => (
         <Unfog key={`f${c}`} x={GRID.cells[c].x} y={GRID.cells[c].y} />
       ))}
-      {hot.map((t) => (
-        <polygon
-          key={t}
-          className="rp-hot"
-          points={hex(GRID.cells[t].x, GRID.cells[t].y, 0.93)}
-        />
-      ))}
-      {hot.map((t) => (
-        <g key={`c${t}`} className="rp-crop">
-          <Crop x={GRID.cells[t].x} y={GRID.cells[t].y} good={map.good[t]} />
-        </g>
-      ))}
       {tiles.map((t) => (
         <polygon
           key={t}
@@ -946,23 +932,6 @@ function Board({
           }
         />
       ))}
-      {/* Kampung yang ikut panen bersorak */}
-      {game.towns
-        .filter((t) =>
-          got.some(
-            (g) => g.p === t.p && GRID.verts[t.v].cells.includes(g.tile),
-          ),
-        )
-        .map((t) => (
-          <circle
-            key={`h${t.v}`}
-            className="rp-cheer"
-            cx={GRID.verts[t.v].x}
-            cy={GRID.verts[t.v].y}
-            r=".45"
-            style={{ stroke: `var(--s${seatOf(t.p)})` }}
-          />
-        ))}
       {game.towns.map((t) => (
         <Town
           key={`${t.v}${t.big}${t.top}${t.job ?? ""}${t.famed ? "*" : ""}`}
@@ -1015,21 +984,6 @@ function Board({
           />
         </g>
       ))}
-      {got.map((g, i) => {
-        const k = got.slice(0, i).filter((o) => o.tile === g.tile).length,
-          c = GRID.cells[g.tile];
-        return (
-          <text
-            key={`p${g.tile}${g.p}${g.good}${i}`}
-            className="rp-plus"
-            x={c.x + (k % 3 ? (k % 3 === 1 ? -0.5 : 0.5) : 0)}
-            y={c.y - 0.12 - (k > 2 ? 0.42 : 0)}
-            style={{ fill: `var(--s${seatOf(g.p)})` }}
-          >
-            +{g.n}
-          </text>
-        );
-      })}
       {game.jagat && (
         <JagatPieces
           game={game}
@@ -2054,9 +2008,9 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     }
   });
   const slim = phone && hidden;
-  /** Jagat di HP, dan peta Raya di laptop: tombolnya dibagi beberapa bagian, dan cuma yang terbuka yang tampil */
+  /** Jagat di HP: tombolnya dibagi beberapa bagian, dan cuma yang terbuka yang tampil */
   const [part, setPart] = useState<Bagian | null>("bangun"),
-    parts = !!game.jagat && (phone || (h < 960 && wildOn(game.map.size)));
+    parts = !!game.jagat && phone;
   /** Di HP keraton baru muncul kalau bahannya cukup */
   const palaceWorth = game.jagat ? JAGAT_KERATON.points : PALACE_POINTS;
   const toggle = () => {
@@ -2075,9 +2029,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   });
   /** Yang tampil: barang baru bertambah setelah dadunya berhenti */
   const [shown, setShown] = useState(real);
-  const [rolling, setRolling] = useState(false),
-    [hot, setHot] = useState<number[]>([]),
-    [got, setGot] = useState<Harvested>([]);
+  const [rolling, setRolling] = useState(false);
   const [chosen, setChosen] = useState<Mode>(null),
     [sel, setSel] = useState<number | null>(null),
     [sheet, setSheet] = useState<Sheet>(null);
@@ -2148,30 +2100,26 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         // Panen baru jalan setelah dadunya minggir, supaya angka +n tidak tertutup
         await wait(850);
       } else if (e.t === "yield") {
-        setHot(
-          [...new Set(e.got.map((g) => g.tile))].filter(
-            (t) => game.map.good[t] >= 0,
-          ),
-        );
-        setGot(e.got);
-        for (const g of e.got) fly(g.tile, g.p, g.good, g.n, g.p === view.you);
+        panen(e.got);
+        flyAll(e.got.map((g) => ({ ...g, mine: g.p === view.you })));
         taste(e.got.map((g) => g.good));
         if (e.got.length) await wait(850);
-        setHot([]);
-        setGot([]);
+        panen();
       } else if (e.t === "ikan") {
-        setGot(e.got.map((g) => ({ ...g, good: FISH })));
-        for (const g of e.got) {
-          fly(g.tile, g.p, FISH, g.n, g.p === view.you);
-          if (g.coins) fly(g.tile, g.p, COIN, g.coins, g.p === view.you);
-        }
+        panen(e.got.map((g) => ({ ...g, good: FISH })));
+        flyAll(
+          e.got.flatMap((g) => {
+            const x = { ...g, good: FISH, mine: g.p === view.you };
+            return g.coins ? [x, { ...x, good: COIN, n: g.coins }] : [x];
+          }),
+        );
         fx((tone, noise) => {
           noise(0, 900, 0.22, 0.3, 0.8);
           tone(0.16, 1320, 0.14, 0.12);
           tone(0.26, 1760, 0.2, 0.1);
         });
         await wait(850);
-        setGot([]);
+        panen();
       } else if (
         e.t === "log" &&
         lastTrade.current &&
@@ -2188,13 +2136,15 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         const name = /sampai di (.+?), dapat (\d+) koin/.exec(e.text),
           city = game.jagat.cities.find((x) => x.name === name?.[1]);
         if (city && Number(name![2]))
-          fly(
-            city.c,
-            e.p,
-            COIN,
-            Math.min(4, Number(name![2])),
-            e.p === view.you,
-          );
+          flyAll([
+            {
+              tile: city.c,
+              p: e.p,
+              good: COIN,
+              n: Math.min(4, Number(name![2])),
+              mine: e.p === view.you,
+            },
+          ]);
       } else if (e.t === "gurita") {
         setHit((h) => ({ n: (h?.n ?? 0) + 1, d: e.hit }));
         fx((tone, noise) => {
@@ -2206,8 +2156,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
       }
     },
     () => {
-      setGot([]);
-      setHot([]);
+      panen();
       if (!tossed.current) {
         setRolling(false);
         setRoll((r) => (r?.still ? r : null));
@@ -2454,6 +2403,21 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
       );
     setChosen(what as Mode);
     setSel(null);
+  };
+
+  /** Ikon di bagian Bangun Jagat Rempah */
+  const pilih = (id: Bangunan) => {
+    if (id !== "galian" && id !== "bengkel" && id !== "benteng")
+      return start(id);
+    const no = game.jagat!.why[id];
+    if (no) return oops(no.note);
+    const what = id === "galian" ? "gali" : id;
+    setChosen(chosen === what ? null : what);
+    setSel(
+      id === "bengkel" && game.jagat!.smithy
+        ? (game.jagat!.jobs.bengkel[0] ?? null)
+        : null,
+    );
   };
 
   const { map } = game;
@@ -2795,6 +2759,8 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     me.coins,
     me.fish,
   ]);
+  /** Yang dihitung waktu angka 7 keluar; logam dan koin tidak ikut */
+  const stok = total(shown.hand as Goods);
   const sorot = (g: number) => {
     if (cari === g) return setCari(null);
     if (!sumber(game, g).length) {
@@ -2821,7 +2787,11 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
           onClick={() => sorot(g)}
         >
           <GoodIcon g={g} />
-          <b>{shown.hand[g]}</b>
+          {game.jagat ? (
+            <Punya g={g} n={shown.hand[g]} />
+          ) : (
+            <b>{shown.hand[g]}</b>
+          )}
           <small>{goodName(g)}</small>
         </button>
       ))}
@@ -2838,7 +2808,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
             onClick={() => sorot(ORE + m)}
           >
             <GoodIcon g={ORE + m} />
-            <b>{shown.metals[m] ?? 0}</b>
+            <Punya g={ORE + m} n={shown.metals[m] ?? 0} />
             <small>{n}</small>
           </button>
         ))}
@@ -2917,23 +2887,14 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
           className={`btn${!live ? " idle" : game.can[b.id as "jalur"] && { jalur: game.spots.route, kampung: game.spots.town, bandar: game.spots.city }[b.id as "jalur"].length ? " ok" : " lack"}`}
           onClick={() => start(b.id)}
         >
-          <b>
-            {b.name}
-            {b.id !== "jalur" && <Naik game={game} />}
-          </b>
+          <b>{b.name}</b>
           {live && b.id === "jalur" && game.free ? (
             <small>Gratis</small>
           ) : (
-            <Pile
-              goods={game.jagat ? JAGAT_COST[b.id] : costOf(b.id, game.now)}
-              have={shown.hand}
-            />
+            <Pile goods={costOf(b.id, game.now)} have={shown.hand} />
           )}
           {live && b.id === "jalur" && noRoute && (
             <small className="jg-why">{noRoute}</small>
-          )}
-          {live && (b.id === "kampung" || b.id === "bandar") && (
-            <Why game={game} what={b.id} />
           )}
         </button>
       ))}
@@ -2942,27 +2903,23 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   const palaceButton = (
     <button
       key="keraton"
-      className={`btn rp-order palace${(game.jagat ? affords([...game.hand, ...game.jagat.metals], [...JAGAT_KERATON.cost, ...JAGAT_KERATON.metal], game.jagat.inflasi.add) : covers(game.hand, COST.keraton)) ? "" : " lack"}`}
+      className={`btn rp-order palace${covers(game.hand, COST.keraton) ? "" : " lack"}`}
       onClick={() => start("keraton")}
     >
-      <span>
-        Keraton
-        <Naik game={game} />
-      </span>
-      <Pile
-        goods={
-          game.jagat
-            ? [...JAGAT_KERATON.cost, ...JAGAT_KERATON.metal]
-            : COST.keraton
-        }
-        have={game.jagat ? [...shown.hand, ...shown.metals] : shown.hand}
-      />
-      {game.jagat?.why.keraton ? (
-        <Why game={game} what="keraton" />
-      ) : (
-        <b>{palaceWorth} poin</b>
-      )}
+      <span>Keraton</span>
+      <Pile goods={COST.keraton} have={shown.hand} />
+      <b>{palaceWorth} poin</b>
     </button>
+  );
+  const bangun = game.jagat && (
+    <Bangun
+      game={game}
+      seat={seatOf(view.you)}
+      live={settled && game.phase === "main"}
+      chosen={mode === "gali" ? "galian" : mode}
+      noRoute={noRoute}
+      onPick={pilih}
+    />
   );
   const huntButton = (
     <button
@@ -3004,7 +2961,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   ) : !settled ? (
     preview && (
       <>
-        {builds(false)}
+        {bangun || builds(false)}
         <div className="rp-row">
           <button className="btn idle" disabled>
             {mine ? "Sebentar…" : `Menunggu ${who}`}
@@ -3134,7 +3091,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     </>
   ) : game.phase === "roll" ? (
     <>
-      {preview && builds(false)}
+      {preview && (bangun || builds(false))}
       <div className="rp-row">
         {game.cards.some((c) => c.ready) && cardsButton}
         <RollButton
@@ -3163,22 +3120,13 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
           className="jg-part"
           aria-label={bagianOf(game).find((x) => x.id === b)!.name}
         >
-          {!parts && (
-            <h3>
-              {bagianOf(game).find((x) => x.id === b)!.name}
-              {b === "bangun" && <small>{naikLine(game)}</small>}
-            </h3>
-          )}
-          {parts && b === "bangun" && (
-            <p className="jg-soon">{naikLine(game)}</p>
-          )}
-          {b === "bangun" && builds(true)}
+          {parts && b === "bangun" && bangun}
           <JagatActions
             game={game}
             part={b}
             first={
               b === "bangun"
-                ? palaceButton
+                ? null
                 : b === "jagoan"
                   ? game.ocean?.hit && huntButton
                   : game.spots.feast.length > 0 && feastButton
@@ -3186,12 +3134,6 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
             onSwap={() => setSheet("tukar")}
             onWalk={() => {
               setChosen(chosen === "jagoan" ? null : "jagoan");
-              setSel(null);
-            }}
-            onDig={() => {
-              const no = game.jagat!.why.galian;
-              if (no) return oops(no.note);
-              setChosen("gali");
               setSel(null);
             }}
             onDeep={() => {
@@ -3214,27 +3156,18 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
             }}
             onSail={sail}
             onBuy={launch}
-            onJob={(j) => {
-              const no = game.jagat!.why[j];
-              if (no) return oops(no.note);
-              setChosen(j);
-              setSel(
-                j === "bengkel" && game.jagat!.smithy
-                  ? (game.jagat!.jobs.bengkel[0] ?? null)
-                  : null,
-              );
-            }}
             onBrace={() => {
               setChosen("kuat");
               setSel(null);
             }}
             onOpen={() => setSheet("jagat")}
             onTrade={() => openCity(null)}
+            last={!parts && b === "dagang" && cardsButton}
           />
         </section>
       ))}
       <div className="rp-row">
-        {cardsButton}
+        {parts && cardsButton}
         <button className="btn primary" onClick={() => act({ t: "end" })}>
           Selesai
         </button>
@@ -3494,8 +3427,6 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
             game={game}
             mode={mode}
             sel={sel}
-            hot={hot}
-            got={got}
             seatOf={seatOf}
             first={mode === "sebelah" ? first : null}
             cari={mode ? null : cari}
@@ -3507,6 +3438,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
                 : setSel(n)
             }
           />
+          <Panen game={game} u={u} seatOf={seatOf} />
           <Life
             key={quiet ? "diam" : "gerak"}
             game={game}
@@ -3617,7 +3549,24 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
               </ul>
             )}
             {status}
-            {hand}
+            {game.jagat && !phone ? (
+              <div className="jg-gudang">
+                <h3>
+                  Barangmu
+                  <small
+                    className={
+                      stok > safeOf(game.map.size) ? "penuh" : undefined
+                    }
+                  >
+                    {stok} barang, batas aman {safeOf(game.map.size)}
+                  </small>
+                </h3>
+                {hand}
+                {!parts && game.round > 0 && !game.winner && !auto && bangun}
+              </div>
+            ) : (
+              hand
+            )}
             <div className="rp-actions">{buttons}</div>
           </aside>
         </div>

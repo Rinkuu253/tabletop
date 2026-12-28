@@ -143,8 +143,8 @@ export const JAGAT: Chapter = {
               "Petak tambang menghasilkan besi, perunggu, perak, atau emas. Kampungmu di sebelahnya baru dapat hasil setelah kamu membuka galian: 1 kayu dan 1 domba.",
             ),
             {
-              say: "Tekan Buka galian, pilih tambang di sebelah kampungmu.",
-              point: "Buka galian",
+              say: "Tekan ikon Galian, pilih tambang di sebelah kampungmu.",
+              point: "Galian",
               allow: ["dig"],
               done: (g) => g.mines.some((m: any) => m.digs.includes(0)),
               solve: () => ({ t: "dig", tile: mine.c }),
@@ -179,7 +179,7 @@ export const JAGAT: Chapter = {
               "Kampung bisa diberi jurusan. Bengkel (2 kayu, 1 batu) membuat barang jadi untuk dijual ke kota dagang.",
             ),
             {
-              say: "Tekan Bengkel, pilih kampungmu.",
+              say: "Tekan ikon Bengkel di bagian Bangun, pilih kampungmu.",
               point: "Bengkel",
               allow: ["job"],
               done: (g) =>

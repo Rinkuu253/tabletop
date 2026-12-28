@@ -2380,3 +2380,255 @@
   gap: 8px 32px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
 }
+
+/* ---------- barang dan bangunan dalam satu kotak (JagatBangun.tsx) ---------- */
+.jg-gudang {
+  display: grid;
+  gap: 7px;
+  padding: 9px 10px;
+  border: 1.5px solid var(--edge);
+  border-radius: 14px;
+  background: rgb(20 28 43 / 0.94);
+  color: var(--ink);
+}
+.jg-gudang h3,
+.jg-bangun h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.2;
+}
+.jg-gudang h3 small,
+.jg-bangun h3 small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+.jg-bangun h3 small {
+  color: #ffd98a;
+}
+.jg-gudang h3 .penuh {
+  color: var(--bad);
+}
+.jg-gudang .rp-hand > :is(span, button) {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 4px 0 2px;
+  border-color: transparent;
+  background: none;
+}
+.jg-gudang .rp-hand > button:hover {
+  background: var(--soft);
+}
+.jg-gudang .rp-hand > button[aria-pressed="true"] {
+  border-color: #ffe14d;
+}
+.jg-gudang .rp-hand .rp-good {
+  width: 28px;
+  height: 28px;
+}
+.jg-gudang .rp-hand > :nth-child(-n + 7) .rp-good {
+  width: 32px;
+  height: 32px;
+}
+.jg-gudang .rp-hand > :is(span, button) > b {
+  font-size: 15px;
+  line-height: 1.15;
+}
+.jg-gudang .rp-hand > button em {
+  right: 2px;
+  top: -2px;
+}
+/* Bahan bangunan yang sedang disorot */
+.rp-hand.two-rows b > small {
+  display: inline;
+  font-size: 0.8em;
+  font-weight: 700;
+}
+.rp-hand.two-rows > :is(span, button):has(> b.cukup) {
+  border-color: var(--good);
+  background: #21443d;
+  opacity: 1;
+}
+.rp-hand.two-rows > :is(span, button):has(> b.kurang) {
+  border-color: var(--bad);
+  background: #4a2b33;
+  opacity: 1;
+}
+.rp-hand.two-rows b.kurang {
+  color: var(--bad);
+}
+.rp-hand.two-rows:has(b:is(.cukup, .kurang))
+  > :is(span, button):not(:has(> b:is(.cukup, .kurang))) {
+  opacity: 0.38;
+}
+.jg-bangun {
+  display: grid;
+  gap: 6px;
+}
+.jg-gudang .jg-bangun {
+  padding-top: 8px;
+  border-top: 1px solid var(--edge);
+}
+.jg-bangun > div {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.jg-bangun button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+  height: 60px;
+  padding: 5px 0 4px;
+  border: 2px solid var(--edge);
+  border-radius: 11px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.jg-bangun button > i {
+  width: 34px;
+  height: 31px;
+}
+.jg-bangun button svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.jg-bangun button > span {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.jg-bangun button > em {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  padding: 0 4px;
+  border-radius: 7px;
+  background: #5a2f36;
+  color: #ffc2b3;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 15px;
+}
+.jg-bangun .ok {
+  border-color: var(--good);
+  background: #21443d;
+}
+.jg-bangun .belum > i {
+  opacity: 0.5;
+}
+.jg-bangun .belum > span {
+  color: var(--muted);
+}
+.jg-bangun button.sorot {
+  border-color: #ffd34d;
+}
+.jg-bangun .sorot > i {
+  opacity: 1;
+}
+.jg-bangun .sorot > span {
+  color: var(--ink);
+}
+.jg-bangun button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.jg-bangun p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.jg-bangun p > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.jg-bangun p small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.jg-bangun p span small {
+  color: #ffd98a;
+}
+.jg-bangun p .no {
+  color: var(--bad);
+}
+.jg-bangun p .ya {
+  color: var(--good);
+}
+.jg-bangun p > em {
+  flex: none;
+  color: var(--kunyit);
+  font-style: normal;
+  font-weight: 800;
+}
+.jg-tetap {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.jagat .jg-tetap .btn {
+  position: relative;
+  min-height: 40px;
+  padding: 0 4px;
+  font-size: 14px;
+}
+.jg-tetap .siap {
+  border-color: var(--good);
+}
+.jg-tetap .siap::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--good);
+}
+.jg-bangun button > span {
+  max-width: 100%;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.jg-panelcoba .jg-bangun > div {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+/* HP: ikon dan jumlahnya berdampingan, jadi waktu disorot hurufnya dikecilkan supaya "2/1" muat */
+.rp-dock .rp-hand.two-rows b:is(.cukup, .kurang),
+.short .rp-hand.two-rows b:is(.cukup, .kurang) {
+  font-size: 13px;
+  letter-spacing: -0.04em;
+}
+.rp-dock .rp-hand.two-rows > button:has(> b:is(.cukup, .kurang)),
+.short .rp-hand.two-rows > button:has(> b:is(.cukup, .kurang)) {
+  gap: 1px;
+}
+.rp-dock .jg-bangun button > span,
+.short .jg-bangun button > span {
+  font-size: 10px;
+}
+.short .jg-bangun > div {
+  gap: 4px;
+}
+.jg-guna .rp-good {
+  width: 56px;
+  height: 56px;
+}

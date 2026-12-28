@@ -113,6 +113,8 @@ import type { RempahView } from "../../server/src/protocol";
 import {
   Giliran,
   HargaCoba,
+  GunaCoba,
+  PanelCoba,
   MusimCoba,
   Untukmu,
   WilayahCoba,
@@ -601,6 +603,9 @@ export function JagatGuide({
               <Box title="Tujuh barang" tint="sea">
                 <Steps items={goodsOfMap(size as JagatSize)} />
               </Box>
+              <Box title="Dipakai untuk apa?" tint="clove">
+                <GunaCoba laut={hasSea(size)} />
+              </Box>
               <Box title="Harga bangunan" tint="clove">
                 <ul>
                   <li>
@@ -889,6 +894,35 @@ export function JagatGuide({
           ),
           body: (
             <>
+              <Box title="Membaca panel barang dan bangunan" tint="sea">
+                <p>
+                  Arahkan kursor ke sebuah bangunan (di HP: ketuk), dan bahannya{" "}
+                  <b>menyala di deretan barangmu</b>. Coba di sini:
+                </p>
+                <PanelCoba />
+                <ul className="rg-list">
+                  <li>
+                    <b>Bingkai hijau</b>: bisa dibangun sekarang. Tekan, lalu
+                    pilih tempatnya di papan.
+                  </li>
+                  <li>
+                    <b>Redup dengan angka merah</b>: masih kurang sebanyak itu.
+                    Redup tanpa angka: bahannya ada, tapi ada syarat lain, dan
+                    alasannya tertulis di bawah deretan ikon.
+                  </li>
+                  <li>
+                    <b>3/1</b> berarti kamu punya 3 dan butuh 1.
+                  </li>
+                  <li>
+                    <b>Titik hijau</b> di Karavan atau Bengkel: ada yang bisa
+                    dikirim atau dibuat sekarang.
+                  </li>
+                  <li>
+                    Tekan <b>barangnya</b> untuk melihat petak mana yang
+                    menghasilkannya.
+                  </li>
+                </ul>
+              </Box>
               <p>
                 Kampung bisa diberi <b>satu</b> jurusan. Pilihannya permanen:
                 bengkel dan benteng{" "}
@@ -1685,7 +1719,7 @@ export function JagatGuide({
                   ))}
                 </ul>
                 <p>
-                  Naik level lewat tombol Bengkel di bagian Bangun, atau dari
+                  Naik level lewat ikon Bengkel di bagian Bangun, atau dari
                   lembar Bengkel (tekan jumlah barang jadimu). Bahan yang masih
                   kurang tertulis di sana.
                 </p>

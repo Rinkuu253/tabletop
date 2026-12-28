@@ -693,11 +693,10 @@ export function JagatActions({
   game,
   part,
   first,
+  last,
   onSwap,
   onWalk,
-  onDig,
   onDeep,
-  onJob,
   onBrace,
   onOpen,
   onTrade,
@@ -715,12 +714,11 @@ export function JagatActions({
   game: RempahView;
   part: Bagian;
   first?: ReactNode;
+  /** Tombol tambahan di ujung deretan Dagang */ last?: ReactNode;
   onSwap: () => void;
   onTrade: () => void;
   onWalk: () => void;
-  onDig: () => void;
   onDeep: () => void;
-  onJob: (j: Job) => void;
   onBrace: () => void;
   onOpen: () => void;
 }) {
@@ -730,17 +728,6 @@ export function JagatActions({
   const hunts = on("jagoan") ? j.targets : [];
   const list = [
     first,
-    on("bangun") && (
-      <button
-        key="dig"
-        className={`btn rp-order${j.why.galian ? " lack" : ""}`}
-        onClick={onDig}
-      >
-        <span>Buka galian</span>
-        <Pile goods={DIG} have={game.hand} />
-        <Why game={game} what="galian" />
-      </button>
-    ),
     on("bangun") && j.deeps.length > 0 && (
       <button key="deep" className="btn rp-order" onClick={onDeep}>
         <span>Gali tingkat {j.deeps[0].level}</span>
@@ -772,22 +759,6 @@ export function JagatActions({
         <GoodIcon g={ORE} />
       </button>
     ),
-    ...(on("bangun") ? JOB_IDS : []).map((id) => (
-      <button
-        key={id}
-        className={`btn rp-order${j.why[id] ? " lack" : ""}`}
-        onClick={() => onJob(id)}
-      >
-        <span>
-          {jobName(game, id)}
-          {id !== "bengkel" && <Naik game={game} />}
-        </span>
-        {!(id === "bengkel" && j.smithy >= SMITHY.length) && (
-          <Pile goods={priceOf(game, id)} have={have} />
-        )}
-        <Why game={game} what={id} />
-      </button>
-    )),
     on("bangun") && game.spots.rat.length > 0 && (
       <button key="hama" className="btn rp-order rat" onClick={onShoo}>
         <i className="jg-hama">
@@ -829,6 +800,9 @@ export function JagatActions({
     on("kapal") && (
       <ShipButtons key="kapal" game={game} onBuy={onBuy} onSail={onSail} />
     ),
+  ].filter(Boolean);
+  // Selalu ada dan selalu di tempat yang sama. Titik hijau = bisa dipakai sekarang
+  const tetap = [
     on("dagang") && (
       <button key="swap" className="btn" onClick={onSwap}>
         Tukar
@@ -837,7 +811,7 @@ export function JagatActions({
     on("dagang") && (
       <button
         key="trade"
-        className={`btn${canShip(game) ? " rp-order tend" : ""}`}
+        className={`btn${canShip(game) ? " siap" : ""}`}
         onClick={onTrade}
       >
         Karavan
@@ -846,12 +820,13 @@ export function JagatActions({
     (on("jagoan") || on("dagang")) && (
       <button
         key="open"
-        className={`btn${on("dagang") && canCraft(game) ? " rp-order tend" : ""}`}
+        className={`btn${on("dagang") && canCraft(game) ? " siap" : ""}`}
         onClick={onOpen}
       >
         {part === "jagoan" ? "Perlengkapan" : "Bengkel"}
       </button>
     ),
+    last,
   ].filter(Boolean);
   return (
     <>
@@ -875,6 +850,7 @@ export function JagatActions({
         </div>
       )}
       {list.length > 0 && <div className="rp-extra">{list}</div>}
+      {tetap.length > 0 && <div className="jg-tetap">{tetap}</div>}
     </>
   );
 }
