@@ -11,7 +11,7 @@ export const KRAKEN_ROUND = 3, KRAKEN_HP = 3;
 export const HARPOON: Goods = [1, 0, 0, 0, 0], HARPOON_MAX = 3, HARPOON_COINS = 2, KRAKEN_POINTS = 2;
 /** Harta hanyut: peluang tiap isinya dari 100. Sisanya kartu kabar */
 export const LOOT_GOODS = 3, LOOT_ODDS = { barang: 50, mutiara: 20 };
-const AMOUNT = { besar: { flow: 6, fish: 5, loot: 4 }, kerajaan: { flow: 8, fish: 7, loot: 6 }, jagat: { flow: 10, fish: 12, loot: 10 } };
+const AMOUNT = { besar: { flow: 6, fish: 5, loot: 4 }, kerajaan: { flow: 8, fish: 7, loot: 6 }, jagat: { flow: 10, fish: 12, loot: 10 }, samudra: { flow: 14, fish: 14, loot: 14 } };
 const FISH_NUMS = [5, 9, 4, 10, 6, 8, 3];
 
 export interface Ocean {
@@ -34,7 +34,7 @@ export const stormy = (map: RempahMap, sea: Ocean): number[] => {
   if (sea.storm < 0) return [];
   const { cells } = gridOf(map.size), ring = cells[sea.storm].near.filter((c) => wet(map, c));
   // Peta Jagat jauh lebih luas, jadi badainya dua petak ke segala arah
-  const far = map.size === "jagat" ? ring.flatMap((c) => cells[c].near.filter((d) => wet(map, d))) : [];
+  const far = map.size === "jagat" || map.size === "samudra" ? ring.flatMap((c) => cells[c].near.filter((d) => wet(map, d))) : [];
   return [...new Set([sea.storm, ...ring, ...far])];
 };
 /** Harga satu ruas jalur di sisi ini. Musim salju cuma memurahkan yang di darat, musim panas yang di laut; di arus cukup 1 kayu, di badai tambah 1 kayu */
@@ -59,7 +59,7 @@ export function openSea(map: RempahMap): number[] {
 export function makeOcean(rng: Rng, map: RempahMap, on: Extra): Ocean {
   const { cells } = gridOf(map.size), all = openSea(map), pick = (xs: number[]) => xs[Math.floor(rng() * xs.length)];
   const sea: Ocean = { fish: [], loot: [], flow: [], storm: on.includes("topan") ? pick(all) : -1, kraken: null };
-  const most = AMOUNT[map.size === "jagat" || map.size === "kerajaan" ? map.size : "besar"], want = { flow: on.includes("arus") ? most.flow : 0, fish: on.includes("ikan") ? most.fish : 0, loot: on.includes("hanyut") ? most.loot : 0 };
+  const most = AMOUNT[map.size in AMOUNT ? (map.size as keyof typeof AMOUNT) : "besar"], want = { flow: on.includes("arus") ? most.flow : 0, fish: on.includes("ikan") ? most.fish : 0, loot: on.includes("hanyut") ? most.loot : 0 };
   // Arus: rangkaian petak laut yang menyambung. Dari beberapa percobaan diambil yang terpanjang
   for (let k = 0; k < 12 && sea.flow.length < want.flow; k++) {
     const path = [pick(all)];

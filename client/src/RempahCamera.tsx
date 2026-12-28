@@ -20,6 +20,8 @@ let last: { key: string; box: Box } | null = null;
 export function viewOf(map: RempahMap): Box {
   const key = `${map.size}${map.island}${map.ports.map((p) => p.edge)}`;
   if (last?.key === key) return last.box;
+  // Peta berkabut penuh: bentuk pulaunya belum diketahui, jadi bidangnya selalu seluruh kisi
+  if (map.size === "samudra") { const { w, h } = gridOf(map.size); last = { key, box: { x: 0, y: 0, w, h: h + 0.2 } }; return last.box; }
   const land = gridOf(map.size).cells.filter((_, i) => map.island[i] >= 0);
   const x0 = Math.min(...land.map((c) => c.x - 1.05), ...map.ports.map((p) => p.x - 0.5)), x1 = Math.max(...land.map((c) => c.x + 1.05), ...map.ports.map((p) => p.x + 0.5));
   const y0 = Math.min(...land.map((c) => c.y - 1.15), ...map.ports.map((p) => p.y - 0.35)), y1 = Math.max(...land.map((c) => c.y + 1.4), ...map.ports.map((p) => p.y + 0.35));

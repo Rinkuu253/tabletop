@@ -63,7 +63,7 @@ const SCENE: ReactNode[] = [
   // Tambang: gunung batu dengan mulut terowongan, bongkahannya sewarna logamnya
   ...[["#5b5763", "#c9d3dc"], ["#6b4a3a", "#e08a4a"], ["#5d6b7a", "#ffffff"], ["#5a4a28", "#ffd23a"]].map(([rock, lump]) => <><path d="M-.82.02L-.52-.46-.36-.24-.14-.56.16-.02z" fill={rock} /><path d="M-.6-.33L-.52-.46-.43-.33zM-.23-.42L-.14-.56-.04-.39z" fill="#eef1f5" /><path d="M.3.06L.56-.4.82.06z" fill={rock} /><path d="M-.72.44V.26Q-.6.08-.48.26V.44z" fill="#1f1b24" stroke="#c9a15a" strokeWidth=".05" />{[[0.52, 0.38], [0.68, 0.28], [0.64, 0.46], [-0.62, -0.06]].map(([x, y]) => <circle key={x + y} cx={x} cy={y} r=".07" fill={lump} stroke="#2b2733" strokeWidth=".022" />)}</>),
 ];
-const Mist = ({ x, y }: { x: number; y: number }) => (
+export const Mist = ({ x, y }: { x: number; y: number }) => (
   <g transform={`translate(${x} ${y})`}>
     <polygon points={hex(0, 0, 0.95)} fill="#8ea4b3" />
     <path d="M-.7.12a.2.2 0 0 1 .04-.4.27.27 0 0 1 .5-.1.23.23 0 0 1 .38.13.19.19 0 0 1 .05.37z" fill="#c9d6de" /><path d="M-.32.56a.19.19 0 0 1 .03-.37.28.28 0 0 1 .52-.08.22.22 0 0 1 .36.14.16.16 0 0 1 .04.31z" fill="#e2eaef" />

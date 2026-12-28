@@ -15,7 +15,7 @@ export const WARE_NAMES = ["Perkakas", "Gong", "Cincin Perak", "Kalung Emas"];
 export const WARE = ORE + METALS.length;
 export const goodName = (g: number): string => (g >= WARE ? WARE_NAMES[g - WARE] : g >= ORE ? METALS[g - ORE] : GOODS[g]);
 
-export type SizeId = "kecil" | "sedang" | "besar" | "kerajaan" | /** Cuma Jagat Rempah */ "jagat";
+export type SizeId = "kecil" | "sedang" | "besar" | "kerajaan" | /** Cuma Jagat Rempah: peta sekarang, dan peta lama untuk ronde yang sudah jalan */ "samudra" | "jagat";
 export interface Size {
   name: string; about: string;
   /** Paling banyak pemain */
@@ -28,7 +28,7 @@ export interface Size {
   /** Pelabuhan 2:1 tiap barang, dan pelabuhan umum 3:1 */
   own: number; any: number;
   /** Pilihan peta: banyaknya petak tiap pulau. Kalau pulaunya cuma satu, laut hanya mengelilinginya dan tidak bisa dilewati jalur */
-  shapes: { name: string; isles: number[]; straits?: true }[];
+  shapes: { name: string; isles: number[]; straits?: true; /** Pulau selain yang pertama masing-masing cuma menghasilkan dua jenis barang */ lean?: true }[];
   /** Paling banyak yang bisa dipunya satu pemain */
   stock: { jalur: number; kampung: number; bandar: number };
   /** Tumpukan kartu dikali ini */
@@ -67,7 +67,14 @@ export const SIZES: Record<SizeId, Size> = {
     shapes: [{ name: "Kerajaan Raya", isles: [36, 7, 6, 6, 5] }, { name: "Dua Mahkota", isles: [32, 13, 6, 5, 4] }, { name: "Seribu Pulau", isles: [32, 5, 5, 5, 5, 4, 4] }, { name: "Tiga Kesultanan", isles: [32, 9, 9, 5, 5] }],
     stock: { jalur: 34, kampung: 11, bandar: 9 }, decks: 2, goals: [20, 15, 26], long: [34, 42, 56, 70], last: 100,
   },
-  // Peta Jagat Rempah: dua kali luas Kerajaan, pulau-pulau besar yang dipisah selat selebar satu petak
+  // Peta Jagat Rempah sekarang: satu pulau besar dan dua belas pulau kecil
+  samudra: {
+    name: "Samudra", about: "200 petak: satu pulau besar dan 12 pulau kecil, sebagian besar masih tertutup kabut. Siapkan waktu yang panjang. Sampai 6 pemain.", seats: 6, cols: 19, rows: 18, per: 40, own: 3, any: 12,
+    nums: { 2: 10, 3: 20, 4: 23, 5: 23, 6: 24, 8: 24, 9: 23, 10: 23, 11: 20, 12: 10 },
+    shapes: [{ name: "Tanah Induk", isles: [72, 16, 14, 14, 12, 12, 10, 10, 10, 8, 8, 7, 7], straits: true, lean: true }],
+    stock: { jalur: 110, kampung: 32, bandar: 16 }, decks: 5, goals: [80, 60, 100], long: [], last: 200,
+  },
+  // Peta lama Jagat Rempah: dua kali luas Kerajaan, pulau-pulau besar yang dipisah selat selebar satu petak
   jagat: {
     name: "Kerajaan", about: "120 petak: pulau-pulau besar yang dipisah selat sempit. Siapkan waktu yang panjang. Sampai 6 pemain.", seats: 6, cols: 13, rows: 14, per: 24, own: 2, any: 10,
     nums: { 2: 6, 3: 12, 4: 14, 5: 14, 6: 14, 8: 14, 9: 14, 10: 14, 11: 12, 12: 6 },
@@ -76,7 +83,7 @@ export const SIZES: Record<SizeId, Size> = {
   },
 };
 /** Ukuran yang bisa dipilih di Jalur Rempah */
-export const SIZE_IDS = (Object.keys(SIZES) as SizeId[]).filter((id) => id !== "jagat") as Exclude<SizeId, "jagat">[];
+export const SIZE_IDS = (Object.keys(SIZES) as SizeId[]).filter((id) => id !== "jagat" && id !== "samudra") as Exclude<SizeId, "jagat" | "samudra">[];
 /** Peta kepulauan, jadi ada laut yang bisa dilewati */
 export const hasSea = (size: SizeId) => SIZES[size].shapes[0].isles.length > 1;
 /** Aturan ukuran untuk target ini. Di atas target biasa, buah dan batas putarannya diperbanyak sebanding, supaya targetnya bisa dicapai. Kartunya dibatasi supaya poinnya tetap datang dari menjelajah */
@@ -208,15 +215,15 @@ function growStraits(grid: Grid, isles: number[], rng: Rng): number[] | null {
   return linked.size === isles.length ? island : null;
 }
 
-/** Aturan sebaran, makin besar makin melanggar: 6 dan 8 tidak berdempetan, angka yang sama tidak berdempetan, barang sejenis paling banyak dua petak menyambung, dan hasil tiap barang seimbang */
-export function faults(grid: Grid, size: SizeId, good: number[], num: number[]): number {
+/** Aturan sebaran, makin besar makin melanggar: 6 dan 8 tidak berdempetan, angka yang sama tidak berdempetan, barang sejenis paling banyak dua petak menyambung, dan hasil tiap barang seimbang. `lean` = petak yang boleh berkumpul sejenis */
+export function faults(grid: Grid, size: SizeId, good: number[], num: number[], lean: (c: number) => boolean = () => false): number {
   let bad = 0;
   const pips = GOODS.map(() => 0), seen = new Set<number>();
   for (const [c, cell] of grid.cells.entries()) {
     if (good[c] < 0) continue;
     pips[good[c]] += chance(num[c]);
     for (const d of cell.near) if (d > c && good[d] >= 0) bad += (chance(num[c]) === 5 && chance(num[d]) === 5 ? 3 : 0) + (num[c] === num[d] ? 2 : 0);
-    if (seen.has(c)) continue;
+    if (seen.has(c) || lean(c)) continue;
     const group = [c];
     seen.add(c);
     for (const x of group) for (const d of grid.cells[x].near) if (good[d] === good[c] && !seen.has(d)) { seen.add(d); group.push(d); }
@@ -242,24 +249,36 @@ function findPorts(grid: Grid, island: number[], kinds: number[], rng: Rng): Por
   return null;
 }
 
+/** Tiap pulau kecil cuma dua jenis barang, dari yang jatahnya masih paling banyak. Sisanya untuk pulau pertama */
+function spread(land: number[], island: number[], good: number[], per: number, rng: Rng) {
+  const left = GOODS.map(() => per);
+  for (const k of [...new Set(land.map((c) => island[c]))].sort((a, b) => b - a)) {
+    const here = land.filter((c) => island[c] === k), two = mix(GOODS.map((_, g) => g), rng).sort((a, b) => Math.round((left[b] - left[a]) / 6)).slice(0, 2);
+    const bag = k ? here.map((_, i) => two[i % 2]) : mix(left.flatMap((n, g) => Array<number>(Math.max(0, n)).fill(g)), rng);
+    here.forEach((c, i) => { good[c] = bag[i]; left[bag[i]]--; });
+  }
+}
+
 /** Letaknya acak tiap ronde, tapi jumlahnya selalu sama untuk satu ukuran: petak tiap barang, angka, dan pelabuhan */
 export function makeMap(rng: Rng, size: SizeId = "sedang", shape = SIZES[size].shapes[Math.floor(rng() * SIZES[size].shapes.length)]): RempahMap {
   const z = SIZES[size], grid = gridOf(size);
   const goods = GOODS.flatMap((_, g) => Array<number>(z.per).fill(g)), nums = Object.entries(z.nums).flatMap(([n, k]) => Array<number>(k).fill(Number(n)));
   const kinds = [...GOODS.flatMap((_, g) => Array<number>(z.own).fill(g)), ...Array<number>(z.any).fill(-1)];
   for (;;) {
-    const island = (shape.straits ? growStraits : growIsles)(grid, mix(shape.isles, rng), rng), ports = island && findPorts(grid, island, mix(kinds, rng), rng);
+    const island = (shape.straits ? growStraits : growIsles)(grid, shape.lean ? shape.isles : mix(shape.isles, rng), rng), ports = island && findPorts(grid, island, mix(kinds, rng), rng);
     if (!island || !ports) continue;
     const land = island.flatMap((x, c) => (x < 0 ? [] : [c])), good = island.map(() => -1), num = island.map(() => 0);
     const g = mix(goods, rng), n = mix(nums, rng);
     land.forEach((c, k) => { good[c] = g[k]; num[c] = n[k]; });
+    const lean = (c: number) => !!shape.lean && island[c] > 0;
+    if (shape.lean) spread(land, island, good, z.per, rng);
     // Dua petak bertukar isi selama itu tidak menambah pelanggaran, sampai semua aturan terpenuhi
-    let now = faults(grid, size, good, num);
+    let now = faults(grid, size, good, num, lean);
     for (let k = 0; k < (land.length > 80 ? 16000 : 4000) && now > 0; k++) {
       const what = rng() < 0.5 ? good : num, a = land[Math.floor(rng() * land.length)], b = land[Math.floor(rng() * land.length)];
-      if (what[a] === what[b]) continue;
+      if (what[a] === what[b] || (shape.lean && what === good && island[a] !== island[b])) continue;
       [what[a], what[b]] = [what[b], what[a]];
-      const then = faults(grid, size, good, num);
+      const then = faults(grid, size, good, num, lean);
       if (then <= now) now = then; else [what[a], what[b]] = [what[b], what[a]];
     }
     if (now === 0) return { size, name: shape.name, island, good, num, ports };
@@ -288,7 +307,7 @@ export function fogOf(map: RempahMap, players: number): number[] {
 /** Pesanan yang tidak dipenuhi diganti setelah sekian putaran */
 export const ORDER_LAST = 4;
 /** Banyaknya barang di satu pesanan, dari dua jenis */
-export const ORDER_SIZE: Record<SizeId, number> = { kecil: 5, sedang: 5, besar: 6, kerajaan: 6, jagat: 6 };
+export const ORDER_SIZE: Record<SizeId, number> = { kecil: 5, sedang: 5, besar: 6, kerajaan: 6, jagat: 6, samudra: 6 };
 export function makeOrder(rng: Rng, size: SizeId): Goods {
   const a = Math.floor(rng() * GOODS.length), b = (a + 1 + Math.floor(rng() * (GOODS.length - 1))) % GOODS.length, n = ORDER_SIZE[size];
   return GOODS.map((_, g) => (g === a ? Math.ceil(n / 2) : g === b ? Math.floor(n / 2) : 0));
@@ -309,7 +328,7 @@ export const COST: Record<Build, Goods> = {
 export const PALACE_POINTS = 3, PALACE_MAX = 2, PALACE_ISLES = 2;
 /** Cara dapat kartu kabar tanpa membeli, beda tiap ukuran peta */
 export type Gift = "kembar" | "bandar" | "pulau" | "pelabuhan";
-export const GIFTS: Record<SizeId, Gift[]> = { kecil: ["kembar"], sedang: ["bandar"], besar: ["bandar", "pulau"], kerajaan: ["bandar", "pulau", "pelabuhan"], jagat: ["bandar", "pulau", "pelabuhan"] };
+export const GIFTS: Record<SizeId, Gift[]> = { kecil: ["kembar"], sedang: ["bandar"], besar: ["bandar", "pulau"], kerajaan: ["bandar", "pulau", "pelabuhan"], jagat: ["bandar", "pulau", "pelabuhan"], samudra: ["bandar", "pulau", "pelabuhan"] };
 export const GIFT_TEXT: Record<Gift, string> = {
   kembar: "Melempar dadu 1 dan 1, atau 6 dan 6", bandar: "Membangun bandar", pulau: "Merintis pulau baru", pelabuhan: "Membangun kampung di pelabuhan",
 };
@@ -379,6 +398,7 @@ export const HAP_POOL: Record<SizeId, HapId[]> = {
   besar: ["musim", "kemarau", "badai", "patroli", "saudagar", "festival", "obral", "putar", "atas", "bawah", "pupuk", "sengketa", "musyawarah", "rotasi", "lelang"],
   kerajaan: HAP_IDS.filter((id) => id !== "pasar"),
   jagat: [],
+  samudra: [],
 };
 /** Petak yang baru naik tidak bisa diturunkan hal lain selama sekian putaran, dan sebaliknya. Tanpa ini banyak perubahan cuma saling menghapus */
 export const HOLD = 6;

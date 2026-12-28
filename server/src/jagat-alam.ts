@@ -32,7 +32,7 @@ export const actAt = (points: number, goal: number) => ACTS.filter((a) => points
 export const REST_MS = 90_000;
 /** Kabar besar yang disimpan untuk dibaca lagi */
 export const NEWS_KEPT = 20;
-export type NewsKind = "inflasi" | "babak" | "tambang" | "bazaar" | "alam" | "berkah" | "badai";
+export type NewsKind = "inflasi" | "babak" | "tambang" | "bazaar" | "alam" | "berkah" | "badai" | "pulau";
 export interface News { n: number; round: number; kind: NewsKind; title: string; about: string; /** Inflasi: tambahan sebelum dan sesudahnya */ prices?: [number, number] }
 export const lateAt = (goal: number) => Math.ceil(goal * LATE);
 /** Berlaku sekian putaran, lalu jedanya sebelum pengumuman berikutnya */

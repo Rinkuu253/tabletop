@@ -692,7 +692,7 @@ export interface JagatView {
   heroes: { p: string; at: number; hp: number; max: number; atk: number; move: number; level: number; xp: number; /** Pengalaman untuk level berikutnya, 0 = sudah mentok */ next: number; out: boolean; weapon: number; armor: number; potion: number }[];
   monsters: { id: number; kind: Beast; at: number; hp: number; max: number; atk: number }[];
   /** Yang terlihat semua orang */
-  kits: { p: string; metals: number[]; wares: number[]; /** Level bengkel (0 = belum punya) dan barang jadi keahliannya */ level: number; skills: number[]; orders: number; hunted: number; /** Persen yang masih kena waktu dirampok, dan perlindungannya */ share: number; by: string }[];
+  kits: { p: string; metals: number[]; wares: number[]; /** Level bengkel (0 = belum punya) dan barang jadi keahliannya */ level: number; skills: number[]; orders: number; hunted: number; /** Petak kabut yang disingkap, dan pulau yang ditemukan pertama kali */ charted: number; found: number; /** Persen yang masih kena waktu dirampok, dan perlindungannya */ share: number; by: string }[];
   /** Brankas bisa kubeli (bahannya belum tentu cukup) */
   vault: boolean;
   /** Gempa atau Pancaroba. swaps kosong = baru diumumkan; left = putaran sampai mulai atau sampai angkanya kembali */

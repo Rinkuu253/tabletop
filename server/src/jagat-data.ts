@@ -13,11 +13,12 @@ export const ORE_PRICE = 2;
 /** Nilai tiap logam dibanding satu barang, dipakai bot menimbang barter */
 export const METAL_VALUE: Metals = [2, 2, 3, 4];
 
-/** Tambang dalamnya 8 tingkat dalam tiga kelompok (`to` = tingkat terakhirnya). Makin dalam makin mahal dan makin sedikit isinya: `left` per logam, dipakai bersama. Tingkat 1 dibayar seharga DIG */
+/** Tambang dalamnya 4 tingkat (`to` = tingkat terakhir yang memakai baris itu). Makin dalam makin mahal dan makin sedikit isinya: `left` per logam, dipakai bersama. Tingkat 1 dibayar seharga DIG */
 export const DEPTHS: { to: number; coins: number; cost: Goods; left: Metals }[] = [
-  { to: 3, coins: 3, cost: [0, 0, 1, 0, 0], left: [8, 6, 5, 4] },
-  { to: 6, coins: 5, cost: [0, 0, 2, 0, 0], left: [6, 5, 4, 3] },
-  { to: 8, coins: 8, cost: [0, 0, 3, 0, 0], left: [4, 4, 3, 3] },
+  { to: 1, coins: 0, cost: [0, 0, 0, 0, 0], left: [20, 14, 10, 7] },
+  { to: 2, coins: 3, cost: [0, 0, 1, 0, 0], left: [15, 11, 8, 6] },
+  { to: 3, coins: 5, cost: [0, 0, 2, 0, 0], left: [11, 8, 6, 5] },
+  { to: 4, coins: 8, cost: [0, 0, 3, 0, 0], left: [8, 6, 5, 5] },
 ];
 export const DEEPEST = DEPTHS[DEPTHS.length - 1].to;
 export const depthAt = (level: number) => DEPTHS.find((d) => level <= d.to) ?? DEPTHS[DEPTHS.length - 1];
@@ -32,7 +33,7 @@ export const METAL_MAX = 10;
 /** Memperkuat satu jembatan (jalur laut) supaya tidak hancur kena badai */
 export const BRACE: number[] = [1, 0, 0, 0];
 /** Banyaknya petak tambang tiap logam di tiap ukuran. Masing-masing mengambil tempat satu petak barang */
-export const MINES = { jagat: [8, 8, 6, 4] };
+export const MINES = { samudra: [12, 11, 8, 6], jagat: [8, 8, 6, 4] };
 /** Sarang monster: banyaknya petak tempat monster muncul */
 export const LAIRS = 6;
 export const mineCount = (size: keyof typeof MINES) => MINES[size].reduce((a, b) => a + b, 0);
@@ -41,7 +42,7 @@ export const mineCount = (size: keyof typeof MINES) => MINES[size].reduce((a, b)
 export const MONSTERS: boolean = false;
 
 /** Inflasi: mulai putaran `from`, tiap kampung, bandar, keraton, bengkel, dan benteng minta tambahan `add` barang apa saja, logam juga boleh. Jalur, jembatan, dan galian tidak ikut naik */
-export const INFLATION = [{ from: 1, add: 0 }, { from: 6, add: 1 }, { from: 8, add: 2 }, { from: 11, add: 3 }, { from: 16, add: 5 }];
+export const INFLATION = [{ from: 1, add: 0 }, { from: 11, add: 1 }, { from: 19, add: 2 }, { from: 29, add: 3 }, { from: 40, add: 5 }];
 export const inflationAt = (round: number) => INFLATION.reduce((a, x) => (round >= x.from ? x.add : a), 0);
 export const nextInflation = (round: number) => INFLATION.find((x) => x.from > round) ?? null;
 /** Barang dan logam (satu deret) cukup untuk harganya ditambah inflasi */
@@ -69,6 +70,8 @@ export const SMITHY: { cost: Goods; metal: Metals; gain: string }[] = [
 export const jobPrice = (id: Job, level: number) => (id === "bengkel" ? SMITHY[Math.min(level, SMITHY.length - 1)] : JOBS[id]);
 export const JOB_IDS = Object.keys(JOBS) as Job[];
 /** Keraton di Jagat: tanpa syarat pulau, tapi butuh besi dan emas, dan poinnya lebih besar */
+/** Keraton paling banyak tiap pemain */
+export const PALACES = { samudra: 4, jagat: 2 };
 export const JAGAT_KERATON: { cost: Goods; metal: Metals; points: number } = { cost: [0, 0, 2, 1, 1], metal: [1, 0, 0, 1], points: 4 };
 
 export type Gear = "tombak" | "zirah" | "ramuan";
@@ -116,10 +119,11 @@ export const levelOf = (xp: number) => 1 + LEVELS_XP.filter((n) => xp >= n).leng
 /** Poin gelar: level 3 dan 4 masing-masing 1 */
 export const fameOf = (xp: number) => Math.max(0, levelOf(xp) - 2);
 
-export const JAGAT_SIZES = ["jagat"] as const satisfies readonly SizeId[];
+/** Yang pertama peta sekarang. `jagat` peta lama: cuma untuk ronde yang mulai sebelum peta samudra ada */
+export const JAGAT_SIZES = ["samudra", "jagat"] as const satisfies readonly SizeId[];
 export type JagatSize = (typeof JAGAT_SIZES)[number];
 /** Target poin tiap ukuran; yang pertama bawaan */
-export const JAGAT_GOALS: Record<JagatSize, number[]> = { jagat: [40, 30, 55] };
+export const JAGAT_GOALS: Record<JagatSize, number[]> = { samudra: [80, 60, 100], jagat: [40, 30, 55] };
 export const jagatMode = (size: JagatSize, goal = JAGAT_GOALS[size][0]) => `${size}-${goal}`;
 export const JAGAT_MODES = JAGAT_SIZES.flatMap((s) => JAGAT_GOALS[s].map((g) => jagatMode(s, g)));
 export function readJagat(mode: string): { size: JagatSize; goal: number } {

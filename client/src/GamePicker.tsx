@@ -45,7 +45,7 @@ import { ruleArt, themeArt } from "./RempahKabar";
 import { RuleGroups, RuleTiles, UNO_ART } from "./RuleTiles";
 import { RempahGuide } from "./RempahGuide";
 import { JagatGuide } from "./JagatGuide";
-import { JAGAT_GOALS, jagatMode, mineCount, readJagat } from "../../server/src/jagat-data";
+import { JAGAT_GOALS, JAGAT_SIZES, jagatMode, mineCount, readJagat } from "../../server/src/jagat-data";
 
 interface Option { id: string; name: string; about: string }
 /** Tema sekeluarga (WNI Simulator) jadi satu pilihan; modenya dipilih di bawahnya */
@@ -64,7 +64,7 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
   { id: "capsa", name: "Capsa", about: "Capsa banting, 3 wajik jalan duluan." },
   { id: "blackjack", name: "Blackjack", about: "Lawan bandar. 8 tangan, chip terbanyak menang." },
   { id: "juragan", name: "Monopoly", about: "Beli petak, tagih sewa, jadi yang paling kaya." },
-  { id: "jagat", name: "Jagat Rempah", about: "Versi luas Jalur Rempah: gali tambang, naikkan bengkel, kirim karavan ke kota dagang, dan bangun keraton." },
+  { id: "jagat", name: "Jagat Rempah", about: "Versi luas Jalur Rempah: jelajahi samudra berkabut, gali tambang, naikkan bengkel, kirim karavan ke kota dagang, dan bangun keraton." },
   { id: "rempah", name: "Jalur Rempah", about: "Panen, barter, dan bangun kampung. Petanya diacak tiap ronde, dari pulau kecil sampai kerajaan." },
   { id: "mahjong", name: "Mahjong", about: "Kursi kosong diisi bot. Aturan sederhana." },
   { id: "gaple", name: "Gaple", about: "Domino, 7 batu, yang tidak punya otomatis lewat." },
@@ -277,10 +277,11 @@ function Pairs({ view, disabled, mix = false }: { view: RoomView; disabled: bool
 
 /** Jagat Rempah: cuma ukuran peta dan target */
 function JagatPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
-  const { size, goal } = readJagat(view.mode);
+  // Meja yang dibuat sebelum peta samudra ada ikut pindah begitu targetnya dipilih
+  const { goal } = readJagat(view.mode), size = JAGAT_SIZES[0];
   return <>
     <p className="muted">Peta {SIZES[size].name}: {SIZES[size].about} {mineCount(size)} petaknya tambang.</p>
-    <Choice legend="Target" name="jagat-goal" options={[...JAGAT_GOALS[size]].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: n === JAGAT_GOALS[size][0] ? "Target yang pas untuk ukuran ini." : n < JAGAT_GOALS[size][0] ? "Lebih singkat." : "Lebih lama, sempat menggali tambang dan menaikkan bengkel sampai puas." }))} value={`${goal}`} disabled={disabled} onPick={(x) => setMode(jagatMode(size, Number(x)))} />
+    <Choice legend="Target" name="jagat-goal" options={[...JAGAT_GOALS[size]].sort((a, b) => a - b).map((n) => ({ id: `${n}`, name: `${n} poin`, about: n === JAGAT_GOALS[size][0] ? "Target yang pas untuk ukuran ini." : n < JAGAT_GOALS[size][0] ? "Lebih singkat." : "Jelajah sampai habis. Kalau petanya penuh duluan, poin terbanyak yang menang." }))} value={`${goal}`} disabled={disabled} onPick={(x) => setMode(jagatMode(size, Number(x)))} />
   </>;
 }
 

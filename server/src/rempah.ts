@@ -181,6 +181,8 @@ export class Rempah implements Game {
   protected get waiting() { const t = this.trade; return t ? this.players.filter((p, i) => i !== this.cur && !t.yes.includes(p.id) && !t.no.includes(p.id)).map((p) => p.id) : []; }
   protected get setup() { return this.phase === "town" || this.phase === "route"; }
 
+  /** Petak tertutup yang isinya ditebak ulang oleh bot */
+  protected mist() { return [...this.fog]; }
   /** Ronde yang disimpan sebelum kabut ada tidak punya daftarnya */
   protected dim(c: number) { return !!this.fog?.has(c); }
 
@@ -1188,7 +1190,7 @@ export class Rempah implements Game {
     this.deck = pool;
     // Isi kabut juga ditebak: petak yang tertutup diacak ulang di antara sesamanya
     if (this.fog?.size) {
-      const at = [...this.fog], mix = shuffle([...at], rng), good = [...this.map.good], num = [...this.map.num];
+      const at = this.mist(), mix = shuffle([...at], rng), good = [...this.map.good], num = [...this.map.num];
       at.forEach((c, i) => { good[c] = this.map.good[mix[i]]; num[c] = this.map.num[mix[i]]; });
       this.map = { ...this.map, good, num };
     }

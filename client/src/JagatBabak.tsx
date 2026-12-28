@@ -4,6 +4,7 @@ import { ACTS, type News, type NewsKind } from "../../server/src/jagat-alam";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { ORE } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
+import { CHART, FOUNDER } from "../../server/src/jagat-peta";
 import { act, send } from "./net";
 import { nameIn } from "./parts";
 import { CityTile } from "./JagatDagang";
@@ -19,10 +20,11 @@ const PICS: Record<NewsKind, ReactNode> = {
   alam: <Tilt><Tile x={0} y={0} good={0} num={5} bare /><Cracks x={0} y={0} /></Tilt>,
   berkah: <Tilt><RainArt /></Tilt>,
   badai: <Tilt><StormArt /></Tilt>,
+  pulau: <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 9l13-5 14 5 13-5v35l-13 5-14-5-13 5z" fill="#e9cf94" stroke="#7a4522" strokeWidth="2" strokeLinejoin="round" /><path d="M17 4v35M31 9v35" stroke="#b98d52" strokeWidth="1.500" /><path d="M10 30c4-9 9-4 13-9s8-3 13-9" fill="none" stroke="#a5231a" strokeWidth="2" strokeDasharray="3 3" /><path d="M33 8l6 7M39 8l-6 7" stroke="#a5231a" strokeWidth="2.600" strokeLinecap="round" /></svg>,
 };
-const TAGS: Record<NewsKind, string> = { inflasi: "Harga bangunan", babak: "Babak baru", tambang: "Tambang", bazaar: "Kota dagang", alam: "Alam", berkah: "Berkah", badai: "Badai" };
+const TAGS: Record<NewsKind, string> = { inflasi: "Harga bangunan", babak: "Babak baru", tambang: "Tambang", bazaar: "Kota dagang", alam: "Alam", berkah: "Berkah", badai: "Badai", pulau: "Pulau baru" };
 
-const HEADS: Partial<Record<NewsKind, string>> = { bazaar: "Surat dari pelabuhan", alam: "Maklumat", inflasi: "Papan harga", berkah: "Berkah dari langit", badai: "Peringatan" };
+const HEADS: Partial<Record<NewsKind, string>> = { bazaar: "Surat dari pelabuhan", alam: "Maklumat", inflasi: "Papan harga", berkah: "Berkah dari langit", badai: "Peringatan", pulau: "Peta harta" };
 
 /** Tiap jenis kabar punya bentuknya sendiri: papan harga, surat pelabuhan, lempeng batu, maklumat, dan prasasti dewa untuk cuaca. Cuma memudar masuk, tidak bergerak */
 const NewsCard = ({ x }: { x: News }) => <div className={`jg-kabar ${x.kind}`} role="status">
@@ -35,12 +37,13 @@ const NewsCard = ({ x }: { x: News }) => <div className={`jg-kabar ${x.kind}`} r
 /** Kabar besar untuk pengumuman di tengah papan. Babak baru sudah punya layar istirahatnya sendiri */
 export const newsCards = (game: RempahView) => (game.jagat?.news ?? []).filter((x) => x.kind !== "babak").map((x) => ({ key: `kabar${x.n}`, pic: PICS[x.kind], tag: TAGS[x.kind], title: x.title, about: x.about, node: <NewsCard x={x} /> }));
 
-export function NewsSheet({ game, onClose }: { game: RempahView; onClose: () => void }) {
-  const { news, act: now } = game.jagat!;
+export function NewsSheet({ view, game, onClose }: { view: RoomView; game: RempahView; onClose: () => void }) {
+  const { news, act: now, kits } = game.jagat!;
   return (
     <Modal label="Kabar" onClose={onClose} className="info rp-sheet">
       <h2>Kabar</h2>
       <p className="muted">Sekarang putaran {game.round}, babak {now}: {ACTS[now - 1].name}.</p>
+      {game.extra.includes("kabut") && <div className="jg-peta"><b>Penjelajah</b><small>Tiap {CHART} petak kabut 1 poin, tiap pulau yang ditemukan duluan {FOUNDER} poin tambahan. Masih tertutup: {game.fog.length} petak.</small><ul>{kits.map((k) => <li key={k.p} className={k.p === view.you ? "you" : ""}><span>{k.p === view.you ? "Kamu" : nameIn(view, k.p)}</span><span>{k.charted} petak{k.found > 0 && `, ${k.found} pulau`}</span><b>{Math.floor(k.charted / CHART) + k.found * FOUNDER} poin</b></li>)}</ul></div>}
       {news.length ? <ul className="rp-kabar-list jg-news">{[...news].reverse().map((x) => <li key={x.n}>{PICS[x.kind]}<div><small>{TAGS[x.kind]}, putaran {x.round}</small><b>{x.title}</b><p>{x.about}</p></div></li>)}</ul> : <p>Belum ada kabar besar.</p>}
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>

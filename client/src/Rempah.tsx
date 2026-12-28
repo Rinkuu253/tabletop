@@ -5,7 +5,7 @@ import { Die } from "./Die";
 import { Modal } from "./Modal";
 import { act, oops, send } from "./net";
 import { calm, Frame, nameIn, presence, sayLog, Timer, TopBar, useQueue, useViewport, wait } from "./parts";
-import { Crop, FogTile, GoodIcon, hex, Koin, Pile, Pirate, Route, Tile, Token, Town, Unfog } from "./rempahart";
+import { Crop, FogTile, Mist, GoodIcon, hex, Koin, Pile, Pirate, Route, Tile, Token, Town, Unfog } from "./rempahart";
 import { NewsSheet, RestSheet } from "./JagatBabak";
 import { Fever, KabarBar, KabarSheet, KabarSplash } from "./RempahKabar";
 import { BUILDS, RempahGuide } from "./RempahGuide";
@@ -79,7 +79,7 @@ function fly(tile: number, seat: string, good: number, n: number, mine: boolean)
 const boxOf = (map: RempahMap) => { const v = viewOf(map); return `${v.x} ${v.y} ${v.w} ${v.h}`; };
 const landOf = (map: RempahMap) => gridOf(map.size).cells.map((c, i) => ({ c, i })).filter(({ i }) => map.island[i] >= 0);
 /** Lapisan bawah yang tidak berubah selama satu ronde: jalur laut, tebing, pantai, dan petaknya */
-const Land = memo(({ map, season, city = false }: { /** Jagat Rempah: petak tanpa barang adalah kota dagang, bukan kabut */ city?: boolean; map: RempahMap; season?: SeasonId }) => {
+const Land = memo(({ map, season, fog, city = false }: { /** Jagat Rempah: petak tertutup yang belum diketahui darat atau laut */ fog?: number[]; /** Jagat Rempah: petak tanpa barang adalah kota dagang, bukan kabut */ city?: boolean; map: RempahMap; season?: SeasonId }) => {
   const land = landOf(map);
   return (
     <svg className="rp-board" viewBox={boxOf(map)} aria-hidden="true">
@@ -89,11 +89,12 @@ const Land = memo(({ map, season, city = false }: { /** Jagat Rempah: petak tanp
       <g className="rp-cliff">{land.map(({ c, i }) => <polygon key={i} points={hex(c.x, c.y + 0.15, 1.02)} />)}</g>
       <g className="rp-sand">{land.map(({ c, i }) => <polygon key={i} points={hex(c.x, c.y, 1.02)} />)}</g>
       {land.map(({ c, i }) => map.good[i] < 0 ? city ? <CityTile key={i} id={i} x={c.x} y={c.y} /> : <FogTile key={i} id={i} x={c.x} y={c.y} /> : <Tile key={i} id={i} x={c.x} y={c.y} good={map.good[i]} num={map.num[i]} bare />)}
+      {fog && <g className="rp-tirai">{fog.map((i) => <Mist key={i} x={gridOf(map.size).cells[i].x} y={gridOf(map.size).cells[i].y} />)}</g>}
       {season && <Ground map={map} id={season} />}
       <g className="rp-shade">{land.map(({ c, i }) => <g key={i}><polygon points={hex(c.x, c.y, 1.23)} /><polygon points={hex(c.x, c.y + 0.15, 1.06)} /></g>)}</g>
     </svg>
   );
-}, (a, b) => a.season === b.season && JSON.stringify(a.map) === JSON.stringify(b.map));
+}, (a, b) => a.season === b.season && a.fog?.length === b.fog?.length && JSON.stringify(a.map) === JSON.stringify(b.map));
 /** Angka dan pelabuhan tetap terang walau hari sudah malam */
 function Marks({ map }: { map: RempahMap }) {
   const GRID = gridOf(map.size);
@@ -557,7 +558,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   const quiet = useSyncExternalStore(stillness.watch, still);
   const board = (
     <Camera view={viewOf(map)} spots={spots} stay={mine || !!game.jagat} start={game.jagat && game.phase !== "town" && game.phase !== "route" ? GRID.verts[game.towns.find((t) => t.p === view.you)?.v ?? -1] : null} head={game.season ? 50 : 0} over={<><div className="rp-pojok"><Clock hour={hourOf(game)} />{game.jagat && !game.winner && <AutoButton on={auto} />}{game.jagat?.alam && !game.winner && <AlamPill game={game} onOpen={() => setSheet("alam")} />}{game.jagat?.langit && !game.winner && <SkyPill game={game} onOpen={() => setSheet("langit")} />}{game.season && <SeasonPill season={game.season} onOpen={() => setSheet("musim")} />}</div>{roll && <Dice roll={roll} />}<KabarSplash view={view} game={game} busy={busy} close={game.players.flatMap((p, i) => (near(game, i) && (!game.extra.includes("tim") || i < 2) ? [{ p: p.id, left: Math.max(1, toGo(game, i)), seat: i }] : []))} /></>}>
-      {(u) => <><Land map={map} season={game.season?.id} city={!!game.jagat} /><Board onCity={openCity} onPond={() => setSheet("ikan")} game={game} mode={mode} sel={sel} hot={hot} got={got} seatOf={seatOf} first={mode === "sebelah" ? first : null} onPick={(n) => (sel === n && !(mode === "perompak" && victims.length > 1) ? put() : setSel(n))} /><Life key={quiet ? "diam" : "gerak"} game={game} u={u} hit={hit} asleep={asleep} seatOf={seatOf} nameOf={(id) => nameIn(view, id)} /></>}
+      {(u) => <><Land map={map} season={game.season?.id} city={!!game.jagat} fog={game.jagat && game.fog} /><Board onCity={openCity} onPond={() => setSheet("ikan")} game={game} mode={mode} sel={sel} hot={hot} got={got} seatOf={seatOf} first={mode === "sebelah" ? first : null} onPick={(n) => (sel === n && !(mode === "perompak" && victims.length > 1) ? put() : setSel(n))} /><Life key={quiet ? "diam" : "gerak"} game={game} u={u} hit={hit} asleep={asleep} seatOf={seatOf} nameOf={(id) => nameIn(view, id)} /></>}
     </Camera>
   );
   const tense = game.players.some((_, i) => near(game, i));
@@ -583,7 +584,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
       {sheet !== "panduan" && asked && <OfferAnswer view={view} game={game} />}
       {sheet !== "panduan" && owes > 0 && <DiscardSheet view={view} game={game} owes={owes} />}
       {sheet === "jagat" && !asked && !owes && <JagatSheet view={view} game={game} onClose={() => setSheet(null)} />}
-      {sheet === "berita" && game.jagat && !asked && !owes && game.phase !== "rest" && <NewsSheet game={game} onClose={() => setSheet(null)} />}
+      {sheet === "berita" && game.jagat && !asked && !owes && game.phase !== "rest" && <NewsSheet view={view} game={game} onClose={() => setSheet(null)} />}
       {game.phase === "rest" && !busy && !game.winner && sheet !== "panduan" && <RestSheet key={game.jagat!.act} view={view} game={game} />}
       {sheet === "langit" && game.jagat?.langit && !asked && !owes && <SkySheet view={view} game={game} onClose={() => setSheet(null)} />}
       {sheet === "alam" && game.jagat?.alam && !asked && !owes && <AlamSheet view={view} game={game} onClose={() => setSheet(null)} />}
