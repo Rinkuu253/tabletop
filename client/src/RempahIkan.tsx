@@ -1,9 +1,10 @@
 // Gunanya ikan di Jalur Rempah: lembar singkat yang terbuka kalau ikan di tangan atau kolamnya diketuk. Contohnya memakai petak pemain sendiri.
 import { KUTUB } from "../../server/src/jagat-lingkungan";
 import { FISH as CATCH, FISH_MAX } from "../../server/src/rempah-laut";
-import { chance, GOODS, gridOf, seasonCrop } from "../../server/src/rempah-map";
+import { chance, DOMBA, GOODS, gridOf, PADI, seasonCrop } from "../../server/src/rempah-map";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { Modal } from "./Modal";
+import { act } from "./net";
 import { GoodIcon, Pirate, Tile } from "./rempahart";
 import { Fish, SEA_ART } from "./RempahLaut";
 
@@ -14,7 +15,24 @@ export function feastGain(game: RempahView, you: string, tile: number) {
   return game.towns.reduce((a, t) => a + (t.p === you && cell.verts.includes(t.v) ? (t.big && map.terrain?.[tile] !== KUTUB ? (now?.id === "festival" ? 3 : 2) : 1) * crop : 0), 0);
 }
 
-export function FishSheet({ view, game, onUse, onClose }: { view: RoomView; game: RempahView; onUse: () => void; onClose: () => void }) {
+/** Jagat Rempah: ikan itu makanan, jadi menggantikan padi atau domba */
+function FoodSheet({ view, game, onClose }: { view: RoomView; game: RempahView; onClose: () => void }) {
+  const fish = game.players.find((p) => p.id === view.you)?.fish ?? 0, turn = game.turn === view.you && game.phase === "main" && !game.winner;
+  return (
+    <Modal label="Gunanya ikan" onClose={onClose} className="info rp-sheet">
+      <h2>1 ikan = 1 padi atau 1 domba</h2>
+      <div className="rp-ikan"><span><Fish /><b>1</b></span><i>=</i><span><GoodIcon g={PADI} label /><b>1</b></span><i>/</i><span><GoodIcon g={DOMBA} label /><b>1</b></span></div>
+      <p>Kamu punya <b>{fish} ikan</b>. Ikan itu makanan simpanan. Pakai waktu bahan bangunanmu kurang padi atau domba. Tidak dihitung waktu angka 7, jadi aman ditimbun.</p>
+      <ul className="rp-kabar-list"><li><svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true">{SEA_ART.ikan}</svg><div><b>Dapatnya dari kolam</b><p>Kampung atau jalurmu di tepi kolam dapat {CATCH} ikan tiap angka kolamnya keluar. Muat {FISH_MAX}.</p></div></li></ul>
+      {!(turn && fish) && <p className="rp-kapan">{fish ? "Bisa dipakai di giliranmu, setelah lempar dadu." : "Kamu belum punya ikan."}</p>}
+      <div className="choices">{[PADI, DOMBA].map((g) => <button key={g} className="btn primary jg-rent" disabled={!turn || !fish} onClick={() => act({ t: "masak", get: g })}><GoodIcon g={g} /> Jadi 1 {GOODS[g].toLowerCase()}</button>)}</div>
+      <button className="btn" onClick={onClose}>Tutup</button>
+    </Modal>
+  );
+}
+export function FishSheet(props: { view: RoomView; game: RempahView; onUse: () => void; onClose: () => void }) { return props.game.jagat ? <FoodSheet {...props} /> : <HarvestSheet {...props} />; }
+
+function HarvestSheet({ view, game, onUse, onClose }: { view: RoomView; game: RempahView; onUse: () => void; onClose: () => void }) {
   const { map } = game, me = game.players.find((p) => p.id === view.you), fish = me?.fish ?? 0, ready = game.spots.feast.length > 0;
   const mine = ready ? game.spots.feast : gridOf(map.size).cells.flatMap((_, c) => (map.num[c] && c !== game.pirate && feastGain(game, view.you, c) ? [c] : []));
   // Yang paling jarang keluar paling jelas memperlihatkan gunanya

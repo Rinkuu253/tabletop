@@ -1,7 +1,7 @@
 // Isi laut Jalur Rempah, cuma untuk peta kepulauan: kolam ikan, harta hanyut, arus, badai keliling, dan gurita raksasa. Masing-masing bisa dinyalakan sendiri.
 // Dipakai server dan client, supaya harga jalur di layar selalu sama dengan yang ditagih.
 import type { Rng } from "./game.js";
-import { costOf, gridOf, type Extra, type Goods, type Hap, type RempahMap, type SeasonId, vast } from "./rempah-map.js";
+import { costOf, gridOf, goodsOf, isJagat, JAGAT_COST, KAYU, type Extra, type Goods, type Hap, type RempahMap, type SeasonId, vast } from "./rempah-map.js";
 import { KUTUB, RIMBA } from "./jagat-lingkungan.js";
 
 /** Ikan dari satu kolam yang panen, dan simpanan paling banyak. 1 ikan menahan satu rampasan, atau membuat satu petakmu panen lagi */
@@ -48,13 +48,14 @@ export const stormy = (map: RempahMap, sea: Ocean): number[] => {
 };
 /** Harga satu ruas jalur di sisi ini. Musim salju cuma memurahkan yang di darat, musim panas yang di laut; di arus cukup 1 kayu, di badai tambah 1 kayu */
 export function routeCost(map: RempahMap, sea: Ocean | null | undefined, now: Hap | null, e: number, season: SeasonId | null = null): Goods {
-  if (!seaEdge(map, e)) return costOf("jalur", now, season).map((n, g) => n + Number(g === 0 && rough(map, e)));
-  if (frozen(map, e)) return [1, 0, 0, 0, 0];
-  const base: Goods = season === "panas" ? [1, 0, 0, 0, 0] : costOf("jalur", now);
+  const plain = isJagat(map.size) ? JAGAT_COST.jalur : costOf("jalur", now), timber = goodsOf(map.size).map((_, g) => Number(g === KAYU));
+  if (!seaEdge(map, e)) return (isJagat(map.size) ? plain : costOf("jalur", now, season)).map((n, g) => n + Number(g === 0 && rough(map, e)));
+  if (frozen(map, e)) return timber;
+  const base: Goods = season === "panas" ? timber : plain;
   if (!sea) return base;
   const { cells } = gridOf(map.size).edges[e], storm = stormy(map, sea);
   if (cells.some((c) => storm.includes(c))) return base.map((n, g) => n + Number(g === 0));
-  return cells.some((c) => sea.flow.includes(c)) ? [1, 0, 0, 0, 0] : base;
+  return cells.some((c) => sea.flow.includes(c)) ? timber : base;
 }
 /** Kolam ini sedang tidak bisa dijala */
 export const shut = (map: RempahMap, sea: Ocean, c: number) => sea.kraken?.at === c || stormy(map, sea).includes(c);

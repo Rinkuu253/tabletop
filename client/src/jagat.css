@@ -1,5 +1,5 @@
 /* Jagat Rempah: tambahan di atas tampilan Jalur Rempah */
-.rp-hand.two-rows { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.rp-hand.two-rows { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .rp-hand.two-rows small { display: none; }
 .rp-hand.two-rows > :is(span, button) { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 0; }
 .rp-hand.two-rows .rp-good { width: 22px; height: 22px; }
@@ -128,3 +128,13 @@
 .jg-haze { opacity: .5; } .jg-haze.kutub { fill: #eefaff; } .jg-haze.gurun { fill: #eab765; }
 .jg-wild { fill: transparent; cursor: help; }
 .jg-lahan { display: flex; align-items: center; gap: .75rem; } .jg-lahan svg { width: 4.5rem; flex: none; }
+
+/* Ikon di dalam kalimat: catatan ronde dan kabar */
+.jg-kata { display: inline-block; margin: 0 1px; line-height: 0; vertical-align: -.32em; } .jg-kata .rp-good { display: block; width: 1.4em; height: 1.4em; }
+.jg-siapa { white-space: nowrap; } .jg-siapa i { display: inline-block; width: .6em; height: .6em; margin-right: .3em; border-radius: 50%; box-shadow: 0 0 0 1px rgb(255 255 255 / .55); }
+.jg-herd ellipse { fill: #10141c; opacity: .22; }
+.jg-note.awas { background: #ffd9d2; color: #4a0f07; }
+.btn.jg-rent { display: flex; align-items: center; justify-content: center; gap: 6px; } .jg-rent .rp-good { width: 22px; height: 22px; }
+.jagat .rp-extra .rp-order span { white-space: normal; }
+.jg-offer > li { grid-template-rows: auto 1fr auto; } .jg-offer > li p { align-self: start; }
+.jagat .jg-part[aria-label="Dagang"] .rp-extra { grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); } .jagat .jg-part[aria-label="Dagang"] .btn { padding-inline: 4px; }

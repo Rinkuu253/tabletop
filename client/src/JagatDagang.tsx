@@ -1,7 +1,7 @@
 // Dagang di Jagat Rempah: kota di papan, karavan yang berjalan, dan lembar untuk melihat harga dan mengirim barang.
 import { useState } from "react";
 import { BAZAAR_EVERY, MONSTERS, ORDERS_COINS, ORDERS_MAX, ORDERS_POINTS, WARES } from "../../server/src/jagat-data";
-import { BACK, emptyCargo, fills, loadAt, PACE, sell } from "../../server/src/jagat-dagang";
+import { BACK, emptyCargo, fills, GUARD_COINS, PACE, sell } from "../../server/src/jagat-dagang";
 import type { JagatView, RempahView, RoomView } from "../../server/src/protocol";
 import { goodName, gridOf, ORE, total, WARE, type Goods } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
@@ -64,7 +64,7 @@ export function DagangSheet({ view, game, first, onClose }: { view: RoomView; ga
   const orders = j.kits.find((k) => k.p === view.you)?.orders ?? 0, arrive = game.round + (trip?.rounds ?? 0), fair = !!trip && j.fairAt === city && arrive === nextFair(game);
   const filled = !!ask && orders < ORDERS_MAX && fills(ask.wares, cargo.slice(ORE)), rest = [...cargo];
   if (filled) for (const w of ask!.wares) rest[ORE + w]--;
-  const coins = sell(x, rest, fair).coins + (trip?.bonus ?? 0), escort = guard && !!trip?.escort;
+  const coins = sell(x, rest, fair).coins + (trip?.bonus ?? 0), escort = MONSTERS && guard && !!trip?.escort, hired = !MONSTERS && guard && me.coins >= GUARD_COINS;
   const buys = back ? Math.min(BACK, Math.floor(coins / x.cheap)) : 0;
   const put = (i: number, d: number) => setCargo(cargo.map((k, a) => (a === i ? Math.max(0, k + d) : k)));
   const rank = (i: number, at = x) => { const all = j.cities.map((c) => c.now[i]), n = at.now[i]; return n === Math.max(...all) && Math.min(...all) < n ? " best" : n === Math.min(...all) && Math.max(...all) > n ? " worst" : ""; };
@@ -75,7 +75,7 @@ export function DagangSheet({ view, game, first, onClose }: { view: RoomView; ga
       <h2>Kota dagang</h2>
       <div className="chips" role="group" aria-label="Pilih kota">{j.cities.map((c, i) => <label key={c.c} className={city === i ? "on" : ""}><input type="radio" name="jg-kota" checked={city === i} onChange={() => setCity(i)} />{c.name}{signs(i)}</label>)}</div>
       <div className="jg-trade"><div className="kabar">
-      {mine && <p className="jg-note">Karavanmu menuju <b>{j.cities[mine.city].name}</b>, sampai {mine.rounds === 1 ? "putaran depan" : `${mine.rounds} putaran lagi`}{mine.escort && ", dikawal jagoan"}. <Load cargo={mine.cargo} /></p>}
+      {mine && <p className="jg-note">Karavanmu menuju <b>{j.cities[mine.city].name}</b>, sampai {mine.rounds === 1 ? "putaran depan" : `${mine.rounds} putaran lagi`}{mine.guard && ", dikawal"}{mine.robbed && ", sudah kecurian 1 muatan"}{mine.escort && ", dikawal jagoan"}. <Load cargo={mine.cargo} /></p>}
       {ask && <p className="jg-note order"><b>! Pesanan:</b> {askText(ask)} jadi <b>{ORDERS_POINTS} poin dan {ORDERS_COINS} koin</b> <small>({orders}/{ORDERS_MAX} pesananmu)</small></p>}
       {j.fairAt === city && <p className="jg-note fair"><b>★ Bazaar putaran {nextFair(game)}</b> (sekarang {game.round}). Perhiasan dua kali lipat, barang jadi lain satu setengah.</p>}
       <p className="muted">{trip ? <>{trip.path.length > 1 ? `Lewat jalurmu ${trip.path.length - 1} ruas` : "Kampungmu di sebelah kota ini"}, sampai putaran {arrive}.{trip.bonus > 0 && ` Ongkos jalan +${trip.bonus} koin.`}{x.dear && " Kota gurun, membayar lebih mahal dari kota lain."}</> : <>Jalurmu belum menyentuh {x.name}. Bangun jalur sampai ke petaknya dulu.</>}</p>
@@ -85,15 +85,17 @@ export function DagangSheet({ view, game, first, onClose }: { view: RoomView; ga
         <GoodIcon g={iconOf(i)} /><span><b>{goodName(iconOf(i))}</b><small>punya {stock[i]}</small></span>
         <em className={`price now${rank(i)}`}><Koin />{price}</em>
         <span className="jg-all">{j.cities.map((c, k) => <em key={c.c} className={`price${rank(i, c)}${k === city ? " on" : ""}`} onClick={() => setCity(k)}><Koin />{c.now[i]}</em>)}</span>
-        <span className="jg-step"><button type="button" aria-label={`Kurangi ${goodName(iconOf(i))}`} disabled={!cargo[i]} onClick={() => put(i, -1)}>−</button><b>{cargo[i]}</b><button type="button" aria-label={`Tambah ${goodName(iconOf(i))}`} disabled={cargo[i] >= stock[i] || n >= loadAt(j.act)} onClick={() => put(i, 1)}>+</button></span>
+        <span className="jg-step"><button type="button" aria-label={`Kurangi ${goodName(iconOf(i))}`} disabled={!cargo[i]} onClick={() => put(i, -1)}>−</button><b>{cargo[i]}</b><button type="button" aria-label={`Tambah ${goodName(iconOf(i))}`} disabled={cargo[i] >= stock[i] || n >= j.load} onClick={() => put(i, 1)}>+</button></span>
       </li>)}</ul>
       <p className="muted">Hijau: harga terbaik dari semua kota. Merah: paling murah. Tiap terjual harganya turun.</p>
       </div><div className="kirim">
       {MONSTERS && <label className="jg-check"><input type="checkbox" checked={escort} disabled={!trip?.escort} onChange={(e) => setGuard(e.target.checked)} /><span>Dikawal jagoan<small>{trip && !trip.escort ? "Jagoanmu terlalu jauh dari titik berangkat, atau sudah jalan" : "Monster dan perompak tidak bisa mencegat"}</small></span></label>}
+      {!MONSTERS && trip && <p className={`jg-note${trip.danger ? " awas" : ""}`}>{trip.danger ? <><b>Lewat di tepi perompak.</b> Tanpa pengawal, 1 muatan pasti dicuri. Barang mentah diambil duluan.</> : <>Jalannya aman sekarang, tapi perompak bisa pindah waktu angka 7 keluar.</>}</p>}
+      {!MONSTERS && <label className="jg-check"><input type="checkbox" checked={hired} disabled={me.coins < GUARD_COINS} onChange={(e) => setGuard(e.target.checked)} /><Koin /><span>Bayar pengawal {GUARD_COINS} koin<small>{me.coins < GUARD_COINS ? "Koinmu belum cukup" : "Perompak tidak bisa mencuri sampai karavannya tiba"}</small></span></label>}
       <label className="jg-check"><input type="checkbox" checked={back} onChange={(e) => setBack(e.target.checked)} /><GoodIcon g={x.stuff} /><span>Belanja {goodName(x.stuff).toLowerCase()} untuk dibawa pulang<small>Sampai {BACK}, {x.cheap} koin satunya</small></span></label>
-      <div className="jg-send"><span>{n ? <>Dapat <Koin /><b>{coins - buys * x.cheap + (filled ? ORDERS_COINS : 0)}</b>{buys > 0 && <> + <GoodIcon g={x.stuff} /><b>{buys}</b></>}{filled && <> + <b>{ORDERS_POINTS} poin</b></>}</> : <>Muatan paling banyak {loadAt(j.act)}</>}<small>koinmu {me.coins}</small></span>
-        <button className="btn primary" disabled={!!why} onClick={() => { act({ t: "kirim", city, cargo, escort, back }); setCargo(emptyCargo()); onClose(); }}>{why || "Kirim karavan"}</button></div>
-      {j.caravans.length > 0 && <><h3>Karavan di jalan <small>biasanya {PACE} ruas tiap putaran</small></h3><ul className="jg-list">{j.caravans.map((c) => <li key={c.p}><span><b>{nameIn(view, c.p)}</b> ke {j.cities[c.city].name} <Load cargo={c.cargo} /><small>{c.rounds === 1 ? "Sampai putaran depan" : `${c.rounds} putaran lagi`}{c.safe ? ", dijaga jagoan" : ", bisa dicegat"}</small></span></li>)}</ul></>}
+      <div className="jg-send"><span>{n ? <>Dapat <Koin /><b>{coins - buys * x.cheap + (filled ? ORDERS_COINS : 0)}</b>{buys > 0 && <> + <GoodIcon g={x.stuff} /><b>{buys}</b></>}{filled && <> + <b>{ORDERS_POINTS} poin</b></>}</> : <>Muatan paling banyak {j.load}</>}<small>koinmu {me.coins}{hired && `, bayar pengawal ${GUARD_COINS} sekarang`}</small></span>
+        <button className="btn primary" disabled={!!why} onClick={() => { act({ t: "kirim", city, cargo, escort, guard: hired, back }); setCargo(emptyCargo()); onClose(); }}>{why || "Kirim karavan"}</button></div>
+      {j.caravans.length > 0 && <><h3>Karavan di jalan <small>biasanya {PACE} ruas tiap putaran</small></h3><ul className="jg-list">{j.caravans.map((c) => <li key={c.p}><span><b>{nameIn(view, c.p)}</b> ke {j.cities[c.city].name} <Load cargo={c.cargo} /><small>{c.rounds === 1 ? "Sampai putaran depan" : `${c.rounds} putaran lagi`}{c.safe ? ", dijaga jagoan" : c.guard ? ", dikawal" : c.robbed ? ", sudah kecurian" : ", tanpa pengawal"}</small></span></li>)}</ul></>}
       </div></div>
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>

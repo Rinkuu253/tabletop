@@ -4,9 +4,9 @@ import { bazaarPrice, WARES } from "./jagat-data.js";
 import type { Rng } from "./game.js";
 import { DESERT_PAY, GURUN, OASE, STAMINA, STEP } from "./jagat-lingkungan.js";
 import { onRiver } from "./rempah-laut.js";
-import { GOODS, gridOf, ORE, type RempahMap } from "./rempah-map.js";
+import { CENGKIH, GOODS, gridOf, ORE, PALA, type RempahMap } from "./rempah-map.js";
 
-/** Muatan: 5 barang lalu 4 barang jadi */
+/** Muatan: semua barang lalu 4 barang jadi */
 export type Cargo = number[];
 export const KINDS = GOODS.length + WARES.length;
 export const emptyCargo = (): Cargo => Array<number>(KINDS).fill(0);
@@ -17,10 +17,12 @@ export const CITY_NAMES = ["Karang", "Labuan", "Watu", "Muara"];
 export const LOAD = 4, LOAD_MORE = 6;
 export const loadAt = (act: number) => (act > 1 ? LOAD_MORE : LOAD);
 export const PACE = 3, HAUL = 2;
+/** Pengawal karavan, dalam koin: muatannya aman dari perompak sampai tujuan */
+export const GUARD_COINS = 3;
 /** Belanja pulang: hasil kota paling banyak sekian, harganya naik 1 tiap diborong */
 export const BACK = 3, CHEAP_MAX = 3;
-/** Harga barang di kota termurah sampai termahal, dan pengali untuk barang jadi */
-const RAW = [1, 2, 3, 4], WARE_SPREAD = [0.7, 0.9, 1.1, 1.3];
+/** Harga barang di kota termurah sampai termahal, tambahan untuk rempah (cengkih dan pala), dan pengali untuk barang jadi */
+const RAW = [1, 2, 3, 4], SPICE = 1, WARE_SPREAD = [0.7, 0.9, 1.1, 1.3];
 
 export interface City {
   c: number; name: string;
@@ -37,6 +39,8 @@ export interface Caravan {
   path: number[]; at: number;
   /** Jagoan ikut jalan, dan uangnya dibelanjakan hasil kota */
   escort: boolean; back: boolean;
+  /** Membayar pengawal, jadi aman dari perompak; dan sudah kecurian di perjalanan ini */
+  guard?: boolean; robbed?: boolean;
 }
 
 export const lowest = (item: number, base: number) => (item < ORE ? 1 : Math.ceil(base / 2));
@@ -100,7 +104,7 @@ export function makeCities(rng: Rng, map: RempahMap, ok: (c: number) => boolean)
   const table = Array.from({ length: KINDS }, (_, i) => {
     const row = shuffled(rng, RAW.map((_, k) => k)), home = stuffs.indexOf(i);
     if (i < ORE && home < n) { const k = row.indexOf(0); [row[k], row[home]] = [row[home], row[k]]; }
-    return row.map((k) => (i < ORE ? RAW[k] : Math.round(WARES[i - ORE].price * WARE_SPREAD[k])));
+    return row.map((k) => (i < ORE ? RAW[k] + (i === CENGKIH || i === PALA ? SPICE : 0) : Math.round(WARES[i - ORE].price * WARE_SPREAD[k])));
   });
   return at.map((c, k) => { const dear = sand.includes(c) ? { dear: true as const } : {}, base = table.map((row, i) => row[k] + pay(dear, i)); return { c, name: CITY_NAMES[k], stuff: stuffs[k], cheap: 1, base, now: [...base], ...dear }; });
 }

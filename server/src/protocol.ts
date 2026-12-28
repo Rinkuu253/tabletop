@@ -692,7 +692,7 @@ export interface JagatView {
   heroes: { p: string; at: number; hp: number; max: number; atk: number; move: number; level: number; xp: number; /** Pengalaman untuk level berikutnya, 0 = sudah mentok */ next: number; out: boolean; weapon: number; armor: number; potion: number }[];
   monsters: { id: number; kind: Beast; at: number; hp: number; max: number; atk: number }[];
   /** Yang terlihat semua orang */
-  kits: { p: string; metals: number[]; wares: number[]; /** Level bengkel (0 = belum punya) dan barang jadi keahliannya */ level: number; skills: number[]; orders: number; hunted: number; /** Petak kabut yang disingkap, dan pulau yang ditemukan pertama kali */ charted: number; found: number; /** Persen yang masih kena waktu dirampok, dan perlindungannya */ share: number; by: string; /** Rampokan berikutnya ke pemain ini pasti gagal */ barred: boolean }[];
+  kits: { p: string; metals: number[]; wares: number[]; /** Level bengkel (0 = belum punya) dan barang jadi keahliannya */ level: number; skills: number[]; orders: number; hunted: number; /** Petak kabut yang disingkap, dan pulau yang ditemukan pertama kali */ charted: number; found: number; /** Persen yang masih hilang waktu angka 7, dan perlindungannya */ share: number; by: string; /** Sapi yang sudah jinak */ cows: number }[];
   /** Brankas bisa kubeli (bahannya belum tentu cukup) */
   vault: boolean;
   /** Gempa atau Pancaroba. swaps kosong = baru diumumkan; left = putaran sampai mulai atau sampai angkanya kembali */
@@ -706,9 +706,9 @@ export interface JagatView {
   /** Kota dagang, dan kota tempat bazaar berikutnya */
   cities: City[]; fairAt: number;
   /** Karavan semua pemain: titik yang masih harus dilewati (yang pertama = tempatnya sekarang) dan sisa putarannya */
-  caravans: { p: string; city: number; cargo: number[]; path: number[]; rounds: number; escort: boolean; safe: boolean }[];
+  caravans: { p: string; city: number; cargo: number[]; path: number[]; rounds: number; /** Membayar pengawal, dan sudah kecurian di perjalanan ini */ guard: boolean; robbed: boolean; escort: boolean; safe: boolean }[];
   /** Kota yang terjangkau jalurku */
-  trips: { city: number; path: number[]; rounds: number; bonus: number; escort: boolean }[];
+  trips: { city: number; path: number[]; rounds: number; bonus: number; /** Jalannya lewat di tepi petak perompak */ danger: boolean; escort: boolean }[];
   /** Barang jadi yang bisa dibuat bengkelku sekarang, dan yang sudah jadi keahliannya */
   makes: number[]; skills: number[];
   /** Putaran sampai bazaar berikutnya, 0 = sedang buka */
@@ -717,9 +717,15 @@ export interface JagatView {
   /** Babak 1 sampai 3, yang belum menekan Lanjut waktu istirahat, dan kabar besar (yang terbaru paling akhir) */
   /** Petak berkabut yang wilayahnya samar terlihat: kutub atau gurun */
   haze: { c: number; kind: number }[];
+  /** Kawanan sapi yang terlihat, yang bisa kujinakkan sekarang, dan muatan karavanku */
+  herds: number[]; tame: number[]; load: number;
+  /** Perompak sewaan (left = sisa giliran pemiliknya), dan petak yang bisa kututup dengan perompak sewaan */
+  rents: { p: string; c: number; left: number }[]; rentable: number[];
+  /** Barang tambahan untuk kartu kabar putaran ini */
+  cardAdd: number;
   act: number; waits: string[]; news: News[];
   /** Kenapa belum bisa dibangun: `short` untuk tombolnya, `note` waktu tombolnya ditekan. null = bisa */
-  why: Record<"kampung" | "bandar" | "keraton" | "galian" | Job, { short: string; note: string } | null>;
+  why: Record<"kampung" | "bandar" | "keraton" | "kartu" | "galian" | Job, { short: string; note: string } | null>;
   /** Barang tambahan untuk tiap bangunan putaran ini, dan kenaikan berikutnya */
   inflasi: { add: number; next: { from: number; add: number } | null };
   mines: { c: number; metal: number; left: number; level: number; closing: number; digs: string[]; paid: string[] }[];
