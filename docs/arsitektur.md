@@ -88,8 +88,8 @@ Menambah game: terima tingkatnya di `bot(id, level)` (juga `react` dan `crew` ka
 
 ## Quest tutorial
 
-- `client/src/quest/`: `run.ts` menjalankan class game server di browser (kamu melawan bot, dadu bisa diatur) dan mengecek langkah. Isinya di `dasar.ts`, `mod.ts`, `jagat.ts`, `peta.ts`; alat menyiapkan meja di `alat.ts`; layarnya `Belajar.tsx`, memakai layar `Rempah.tsx` yang sama.
-- Peta tiap quest diacak dengan benih tetap. Tiap langkah punya `solve`, dan `client/test/quest.test.ts` menamatkan semua quest: kalau aturan Rempah atau Jagat berubah, tes ini yang memberi tahu quest mana yang rusak. Petunjuk yang menyebut nama tombol harus ikut diubah kalau tombolnya ganti nama.
+- `client/src/quest/`: `run.ts` menjalankan class game server di browser (kamu melawan bot, dadu bisa diatur) dan mengecek langkah. Isinya satu file per bab (`dasar.ts`, `mod.ts`, `jagat.ts`, `peta.ts`, `mahjong.ts`, `uno.ts`, `truf.ts`, `catur.ts`, `monopoly.ts`); alat menyiapkan meja Rempah di `alat.ts`; layarnya `Belajar.tsx`, memakai layar game yang sama dengan meja biasa. Menambah game: satu file bab, gambarnya di `art.tsx`, dan layarnya di `SCREENS`.
+- Peta tiap quest diacak dengan benih tetap. Tiap langkah punya `solve`, dan `client/test/quest.test.ts` menamatkan semua quest: kalau aturan salah satu game ini berubah, tes ini yang memberi tahu quest mana yang rusak. Petunjuk yang menyebut nama tombol harus ikut diubah kalau tombolnya ganti nama.
 - Progres disimpan di tabel `quest` (`dompet.ts`), lewat `POST /koleksi` (`belajar`, `lulus`). Tidak memberi poin atau hadiah.
 
 ## Main tanpa internet
