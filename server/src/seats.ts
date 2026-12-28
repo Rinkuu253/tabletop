@@ -1,6 +1,6 @@
 import type { GameId } from "./protocol.js";
 import { readJagat } from "./jagat-data.js";
-import { readRempah, SIZES } from "./rempah-map.js";
+import { lobbyRempah, SIZES } from "./rempah-map.js";
 
 /** Jumlah pemain [paling sedikit, paling banyak]; dipakai room dan menu pemilihan game */
 export const SEATS: Record<GameId, [number, number]> = {
@@ -48,14 +48,9 @@ export const seatsText = (id: GameId) => {
 /** Kursi terbanyak di mode ini; peta Jalur Rempah yang kecil tidak muat enam orang */
 export const maxFor = (id: GameId, mode: string) =>
   id === "rempah"
-    ? SIZES[readRempah(mode).size].seats
+    ? SIZES[lobbyRempah(mode).size].seats
     : id === "jagat"
       ? SIZES[readJagat(mode).size].seats
       : SEATS[id][1];
-/** Pemain paling sedikit untuk mulai. Tim Jalur Rempah harus sama besar, jadi berempat atau berenam */
-export const minFor = (id: GameId, mode: string, seated: number) =>
-  id === "rempah" && readRempah(mode).extra.includes("tim")
-    ? seated > 4
-      ? 6
-      : 4
-    : SEATS[id][0];
+/** Pemain paling sedikit untuk mulai */
+export const minFor = (id: GameId) => SEATS[id][0];

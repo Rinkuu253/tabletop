@@ -2,7 +2,6 @@ import { CATUR } from "./catur";
 import { DASAR } from "./dasar";
 import { JAGAT } from "./jagat";
 import { MAHJONG } from "./mahjong";
-import { MOD } from "./mod";
 import { MONOPOLY } from "./monopoly";
 import { PETA } from "./peta";
 import { TRUF } from "./truf";
@@ -11,7 +10,6 @@ import type { Chapter, Quest } from "./run";
 
 export const CHAPTERS: Chapter[] = [
   DASAR,
-  MOD,
   JAGAT,
   PETA,
   MAHJONG,

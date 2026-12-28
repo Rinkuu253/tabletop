@@ -54,7 +54,7 @@ import { Remi } from "./remi.js";
 import { Rempah } from "./rempah.js";
 import { Jagat } from "./jagat.js";
 import { JAGAT_MODES, readJagat } from "./jagat-data.js";
-import { isRempah, readRempah, REMPAH_MODES } from "./rempah-map.js";
+import { isRempah, LOBBY_MODES, lobbyRempah } from "./rempah-map.js";
 import {
   apply,
   botAction,
@@ -125,13 +125,14 @@ export const GAMES: Record<GameId, Entry> = {
       ),
   },
   rempah: {
-    modes: REMPAH_MODES,
+    // Yang bisa dipilih cuma aturan dasar. `fits` tetap menerima mode lama supaya ronde yang sedang jalan tidak batal
+    modes: LOBBY_MODES,
     fits: isRempah,
     rev: 4,
     opener: "jalan duluan",
     create: (ids, mode, first, rng) => {
-      const { size, goal, extra } = readRempah(mode);
-      return new Rempah(ids, goal, first, rng, size, extra);
+      const { size, goal } = lobbyRempah(mode);
+      return new Rempah(ids, goal, first, rng, size);
     },
   },
   jagat: {

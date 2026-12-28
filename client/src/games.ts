@@ -3,7 +3,7 @@ import { modeName } from "../../server/src/uno-rules";
 import { readMode } from "../../server/src/pitch";
 import { poolName, readPool } from "../../server/src/pool-modes";
 import { THEMES, KILAT, type ThemeId } from "../../server/src/juragan-data";
-import { SIZES, readRempah } from "../../server/src/rempah-map";
+import { SIZES, lobbyRempah } from "../../server/src/rempah-map";
 import { readJagat } from "../../server/src/jagat-data";
 import { readKapal } from "../../server/src/kapal-map";
 import { readMacanan } from "../../server/src/macanan";
@@ -86,7 +86,7 @@ export const GAMES: (Option & {
     id: "rempah",
     name: "Jalur Rempah",
     about:
-      "Panen, barter, dan bangun kampung. Petanya diacak tiap ronde, dari pulau kecil sampai kerajaan.",
+      "Panen, barter, dan bangun kampung. Petanya diacak tiap ronde, dari satu pulau sampai kepulauan.",
   },
   {
     id: "mahjong",
@@ -489,7 +489,7 @@ export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
     const { size, goal } =
       v.game?.kind === "rempah"
         ? { size: v.game.map.size, goal: v.game.goal }
-        : readRempah(v.mode);
+        : lobbyRempah(v.mode);
     return `${g.name} · ${SIZES[size].name}, ${goal} poin`;
   }
   if (g.id === "satu")

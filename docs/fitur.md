@@ -22,7 +22,7 @@ Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly*
 
 ## Quest tutorial (`/belajar`)
 
-Untuk game yang aturannya banyak; game lain cukup panduan interaktifnya. Ada 50 quest yang dimainkan di papan asli melawan bot, dituntun satu langkah demi satu langkah: Jalur Rempah (dasar dan tiap mod), Jagat Rempah (dan enam petanya), Mahjong, UNO, Truf, Catur, dan Monopoly. Tombolnya di halaman depan terlihat oleh tamu juga, tapi quest-nya baru bisa dimainkan sesudah masuk akun, tempat progresnya disimpan.
+Untuk game yang aturannya banyak; game lain cukup panduan interaktifnya. Ada 37 quest yang dimainkan di papan asli melawan bot, dituntun satu langkah demi satu langkah: Jalur Rempah (dasar), Jagat Rempah (dan enam petanya), Mahjong, UNO, Truf, Catur, dan Monopoly. Tombolnya di halaman depan terlihat oleh tamu juga, tapi quest-nya baru bisa dimainkan sesudah masuk akun, tempat progresnya disimpan.
 
 ## Latihan Jagat Rempah (`/latihan`)
 

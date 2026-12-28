@@ -86,7 +86,8 @@ import { Bangun, Punya, type Bangunan } from "./JagatBangun";
 import { NewsSheet, RestSheet } from "./JagatBabak";
 import { PoinSheet } from "./RempahPoin";
 import { Fever, KabarBar, KabarSheet, KabarSplash } from "./RempahKabar";
-import { BUILDS, RempahGuide } from "./RempahGuide";
+import { RempahGuide } from "./RempahGuide";
+import { DaftarBangun } from "./RempahBangun";
 import { Camera, viewOf } from "./RempahCamera";
 import { still, stillness } from "./still";
 import { Ground, SeasonPill, SeasonSheet, SeasonSky } from "./RempahMusim";
@@ -1357,7 +1358,7 @@ function TradeSheet({
                   if (to === g) setTo(null);
                 }}
               />
-              {!game.prices && (
+              {!game.prices && (!!game.jagat || coins > 0) && (
                 <label
                   className={`rp-coinrow${from === "koin" ? " on" : ""}${coins < price ? " off" : ""}`}
                 >
@@ -2769,9 +2770,11 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     }
     setCari(g);
   };
+  /** Koin cuma ada di Jagat Rempah dan ronde lama */
+  const koin = !!game.jagat || !!game.prices || me.coins > 0;
   const hand = (
     <div
-      className={`rp-hand${game.jagat ? " two-rows" : game.extra.includes("ikan") ? " seven" : ""}`}
+      className={`rp-hand${game.jagat ? " two-rows" : game.extra.includes("ikan") ? " seven" : koin ? "" : " lima"}`}
       role="group"
       aria-label="Barangmu"
     >
@@ -2826,11 +2829,13 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
           <small>Barang jadi</small>
         </button>
       )}
-      <span data-good={COIN} className={me.coins ? "" : "none"} title="Koin">
-        <Koin />
-        <b>{me.coins}</b>
-        <small>Koin</small>
-      </span>
+      {koin && (
+        <span data-good={COIN} className={me.coins ? "" : "none"} title="Koin">
+          <Koin />
+          <b>{me.coins}</b>
+          <small>Koin</small>
+        </span>
+      )}
       {/* Paling belakang: tidak semua peta punya ikan, jadi yang lain tidak ikut bergeser */}
       {game.extra.includes("ikan") && (
         <button
@@ -2877,28 +2882,18 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     </button>
   );
   const yes = game.trade?.yes ?? [];
-  /** Di layar tegak, harga bangunan tetap kelihatan saat menunggu, supaya bisa direncanakan */
+  /** Daftar bangunan Jalur Rempah, sama di komputer dan HP */
   const builds = (live: boolean) => (
-    <div className="rp-builds">
-      {BUILDS.slice(0, 3).map((b) => (
-        <button
-          key={b.id}
-          disabled={!live}
-          className={`btn${!live ? " idle" : game.can[b.id as "jalur"] && { jalur: game.spots.route, kampung: game.spots.town, bandar: game.spots.city }[b.id as "jalur"].length ? " ok" : " lack"}`}
-          onClick={() => start(b.id)}
-        >
-          <b>{b.name}</b>
-          {live && b.id === "jalur" && game.free ? (
-            <small>Gratis</small>
-          ) : (
-            <Pile goods={costOf(b.id, game.now)} have={shown.hand} />
-          )}
-          {live && b.id === "jalur" && noRoute && (
-            <small className="jg-why">{noRoute}</small>
-          )}
-        </button>
-      ))}
-    </div>
+    <DaftarBangun
+      game={game}
+      you={view.you}
+      seat={seatOf(view.you)}
+      hand={shown.hand as Goods}
+      live={live}
+      chosen={mode}
+      noRoute={noRoute}
+      onPick={(id) => (id === "kartu" ? setSheet("kartu") : start(id))}
+    />
   );
   const palaceButton = (
     <button
@@ -3235,7 +3230,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
           {game.spots.feast.length > 0 && feastButton}
         </div>
       )}
-      {builds(true)}
+      {phone && builds(true)}
       <div className="rp-row">
         <button className="btn" onClick={() => setSheet("tukar")}>
           Tukar
@@ -3335,7 +3330,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     <Camera
       view={viewOf(map)}
       spots={spots}
-      stay={mine || !!game.jagat}
+      stay={!!game.jagat || (mine && game.map.size === "besar")}
       focus={
         game.jagat && game.phase === "town" && spots
           ? choice(game, view.you)
@@ -3549,8 +3544,8 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
               </ul>
             )}
             {status}
-            {game.jagat && !phone ? (
-              <div className="jg-gudang">
+            {!phone ? (
+              <div className={game.jagat ? "jg-gudang" : "rp-gudang"}>
                 <h3>
                   Barangmu
                   <small
@@ -3563,6 +3558,9 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
                 </h3>
                 {hand}
                 {!parts && game.round > 0 && !game.winner && !auto && bangun}
+                {!game.jagat &&
+                  !game.winner &&
+                  builds(mine && settled && game.phase === "main" && !auto)}
               </div>
             ) : (
               hand
@@ -3689,7 +3687,6 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         ) : (
           <RempahGuide
             size={game.map.size}
-            extra={game.extra}
             goal={game.goal}
             alert={alert}
             onClose={() => setSheet(null)}

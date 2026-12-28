@@ -407,6 +407,12 @@ export function mineMap(rng: Rng, size: JagatSize): RempahMap {
 }
 
 export class Jagat extends Rempah {
+  protected get coined() {
+    return true;
+  }
+  protected get handBrim() {
+    return 8;
+  }
   /** Permainannya panjang: mejanya boleh dijeda dan disimpan 7 hari */
   readonly keepMs = 7 * 24 * 60 * 60_000;
   protected kits: Kit[];

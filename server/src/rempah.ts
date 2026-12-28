@@ -353,6 +353,14 @@ export class Rempah implements Game {
     );
   }
 
+  /** Lemparan tanpa panen memberi koin. Jalur Rempah tidak memakai koin lagi, kecuali ronde lama dengan Pasar hidup */
+  protected get coined() {
+    return !!this.prices;
+  }
+  /** Isi tangan yang dianggap bot sudah penuh */
+  protected get handBrim() {
+    return SAFE;
+  }
   /** Barang yang ada di peta ini: lima di Jalur Rempah, tujuh di Jagat Rempah */
   protected get kinds() {
     return goodsOf(this.map.size);
@@ -1219,11 +1227,12 @@ export class Rempah implements Game {
     const dry = this.players.filter(
       (p) => !got.some((g) => g.p === p.id) && !fish.some((f) => f.p === p.id),
     );
-    for (const p of dry)
-      p.coins = Math.min(
-        this.purse,
-        p.coins + (this.climate === "salju" ? 2 : 1),
-      );
+    if (this.coined)
+      for (const p of dry)
+        p.coins = Math.min(
+          this.purse,
+          p.coins + (this.climate === "salju" ? 2 : 1),
+        );
     for (const p of this.players) {
       const k = got.reduce((a, g) => a + (g.p === p.id ? g.n : 0), 0);
       if (k > this.best.n) this.best = { p: p.id, n: k };
@@ -3002,7 +3011,7 @@ export class Rempah implements Game {
       if (
         tile !== undefined &&
         (me.fish! > 1
-          ? total(me.goods) < SAFE
+          ? total(me.goods) < this.handBrim
           : total(lack) > 0 &&
             gain(tile) >= total(lack) &&
             lack[this.map.good[tile]] === total(lack))
@@ -3101,7 +3110,11 @@ export class Rempah implements Game {
       )
         return { t: "bank", give: hot, get: want };
     }
-    if (this.prices && total(me.goods) >= SAFE && me.coins < this.purse) {
+    if (
+      this.prices &&
+      total(me.goods) >= this.handBrim &&
+      me.coins < this.purse
+    ) {
       const over = me.goods
         .map((x, i) => ({
           i,
@@ -3110,7 +3123,7 @@ export class Rempah implements Game {
         .sort((a, b) => b.n - a.n)[0];
       if (over.n) return { t: "sell", give: over.i };
     }
-    if (this.usable(me, "gembok") && total(me.goods) >= SAFE)
+    if (this.usable(me, "gembok") && total(me.goods) >= this.handBrim)
       return { t: "card", card: "gembok" };
     const gift = this.gift(p, aim);
     if (gift) return gift;
@@ -3150,8 +3163,8 @@ export class Rempah implements Game {
         )[0],
       n = Math.min(
         SEND_MAX,
-        total(me.goods) - SAFE,
-        SAFE - total(this.players[to].goods),
+        total(me.goods) - this.handBrim,
+        this.handBrim - total(this.players[to].goods),
         total(over),
       );
     if (n <= 0) return null;

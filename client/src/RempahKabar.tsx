@@ -29,7 +29,6 @@ import {
   QUESTS,
   type Hap,
   type RuleId,
-  type ThemeId,
   type CardId,
   type HapId,
   type QuestId,
@@ -893,25 +892,7 @@ export const ruleArt = (id: RuleId): { tint: string; art: ReactNode } =>
       : { tint: "#e9dffb", art: CARD_ART[id as CardId] };
 
 /** Gambar satu tema: dua atau tiga gambar aturannya ditumpuk jadi satu adegan */
-const scene = (back: ReactNode, a: ReactNode, b?: ReactNode) => (
-  <>
-    <g transform="translate(-1 -3) scale(.86)">{back}</g>
-    <g transform="translate(24 23) scale(.54)">{a}</g>
-    {b && <g transform="translate(-4 25) scale(.48)">{b}</g>}
-  </>
-);
 const art = (id: RuleId) => ruleArt(id).art;
-export const themeArt = (id: ThemeId): { tint: string; art: ReactNode } =>
-  ({
-    musiman: { tint: "#ffe9a8", art: scene(art("iklim"), art("putar")) },
-    gunung: { tint: "#ffc9b0", art: scene(art("gunung"), art("pupuk")) },
-    paceklik: { tint: "#e8d3b0", art: scene(art("kemarau"), art("tikus")) },
-    pasar: { tint: "#e6def8", art: scene(art("harga"), art("pesanan")) },
-    tanah: { tint: "#d5efc8", art: scene(art("rotasi"), art("lelang")) },
-    jelajah: { tint: "#cfe0e8", art: scene(art("kabut"), art("mandor")) },
-    bajak: { tint: "#b9e4ee", art: scene(art("ikan"), art("hanyut")) },
-    kabar: { tint: "#f8d8ee", art: scene(art("gratis"), art("harta")) },
-  })[id];
 
 /** Keterangan demam rempah: siapa yang memimpin */
 export function Fever({ view, game }: { view: RoomView; game: RempahView }) {

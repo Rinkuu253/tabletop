@@ -42,7 +42,7 @@ describe("isian aneh dari browser", () => {
       id,
       () => {
         const mode = GAMES[id].modes[0] ?? "",
-          ids = ["a", "b", "c", "d", "e", "f"].slice(0, minFor(id, mode, 2)),
+          ids = ["a", "b", "c", "d", "e", "f"].slice(0, minFor(id)),
           rng = seeded(11),
           pick = seeded(5);
         const game = GAMES[id].create(ids, mode, 0, rng) as any;

@@ -2,49 +2,6 @@
 import type { FC } from "react";
 import { ART, At, INK, PAPER, RED, T, YELLOW, GREEN, BLUE } from "../Art";
 
-const Mod = () => (
-  <>
-    <path
-      d="M100 8l66 38v76l-66 38-66-38V46z"
-      fill="#e9c98a"
-      stroke={INK}
-      strokeWidth="6"
-      strokeLinejoin="round"
-      opacity=".55"
-    />
-    <At x={76} y={74} r={-14}>
-      <rect
-        x="-36"
-        y="-36"
-        width="72"
-        height="72"
-        rx="14"
-        fill={PAPER}
-        stroke={INK}
-        strokeWidth="6"
-      />
-      <g fill={INK}>
-        <circle cx="-17" cy="-17" r="7" />
-        <circle r="7" />
-        <circle cx="17" cy="17" r="7" />
-      </g>
-    </At>
-    <At x={132} y={106} r={12}>
-      <rect
-        x="-30"
-        y="-44"
-        width="60"
-        height="88"
-        rx="10"
-        fill={YELLOW}
-        stroke={INK}
-        strokeWidth="6"
-      />
-      <T size={50}>+</T>
-    </At>
-  </>
-);
-
 const Peta = () => (
   <>
     <path
@@ -76,13 +33,6 @@ export const CHAPTER_ART: Record<
   { name: string; g: string; b: string; t: string; Draw: FC }
 > = {
   dasar: { ...ART.rempah, name: "Dasar Rempah" },
-  mod: {
-    name: "Mod Rempah",
-    g: "#c8553a",
-    b: "#6b2012",
-    t: "#fff",
-    Draw: Mod,
-  },
   jagat: { ...ART.jagat, name: "Jagat Rempah" },
   mahjong: { ...ART.mahjong, name: "Mahjong" },
   satu: { ...ART.satu, name: "UNO" },

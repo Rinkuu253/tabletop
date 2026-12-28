@@ -220,7 +220,10 @@ export function Camera({
     return () => ro.disconnect();
   }, []);
   useLayoutEffect(() => {
-    if (size.w && size.h) go(cam && cam.u > home.u * 1.02 ? cam : home, false);
+    // Panel bawah yang membesar mengecilkan `home.u`: perbesaran lama cuma dipertahankan kalau memang disengaja
+    const keep = stay || own.current || !!spots?.length;
+    if (size.w && size.h)
+      go(cam && keep && cam.u > home.u * 1.02 ? cam : home, false);
   }, [size.w, size.h, view, head]);
   useLayoutEffect(() => {
     if (!cam || !el.current) return;

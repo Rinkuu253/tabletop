@@ -1336,7 +1336,7 @@ export const GIFT_TEXT: Record<Gift, string> = {
   pelabuhan: "Membangun kampung di pelabuhan",
 };
 /** Isi tangan lebih dari ini kena rampas saat dadu 7 */
-export const SAFE = 8;
+export const SAFE = 7;
 /** Di Jagat Rempah jenis barangnya lebih banyak, jadi tangannya muat lebih banyak */
 export const safeOf = (size: SizeId) => (isJagat(size) ? 10 : SAFE);
 export const COIN_PRICE = 3,
@@ -1969,6 +1969,24 @@ export const REMPAH_MODES = [...SIZE_IDS]
   .flatMap((s) =>
     [...SIZES[s].goals, ...SIZES[s].long].map((g) => rempahMode(s, g)),
   );
+/** Yang bisa dipilih di lobby Jalur Rempah: aturan dasar saja, tanpa peta Kerajaan dan tanpa target panjang.
+ *  Mesin aturan tambahannya masih ada untuk Jagat Rempah, latihan, dan ronde lama yang belum selesai */
+export const LOBBY_SIZES = ["kecil", "sedang", "besar"] as const;
+export const LOBBY_MODES = REMPAH_MODES.filter((m) => {
+  const [size, goal] = m.split("-") as [SizeId, string];
+  return (
+    (LOBBY_SIZES as readonly SizeId[]).includes(size) &&
+    SIZES[size].goals.includes(Number(goal))
+  );
+});
+/** Ukuran dan target dari mode meja. Meja lama yang menyimpan aturan tambahan atau pilihan yang sudah hilang tetap terbaca */
+export function lobbyRempah(mode: string): { size: SizeId; goal: number } {
+  const name = mode.split("-").slice(0, 2).join("-"),
+    [size, goal] = (LOBBY_MODES.includes(name) ? name : LOBBY_MODES[0]).split(
+      "-",
+    );
+  return { size: size as SizeId, goal: Number(goal) };
+}
 /** Sebelum aturannya dipisah satu-satu, mode ditulis dengan huruf dan satu huruf berisi beberapa aturan. Meja lama masih memakainya */
 const OLD: Record<string, (size: SizeId) => Extra> = {
   p: (size) => HAP_POOL[size],

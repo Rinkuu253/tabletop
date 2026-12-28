@@ -51,32 +51,17 @@ import { Tiles } from "./Tiles";
 import { deckOf } from "../../server/src/werewolf-data";
 import { readMacanan } from "../../server/src/macanan";
 import {
-  carry,
-  flipTheme,
-  GROUPS,
-  groupOf,
-  themeRules,
-  THEMES as MAP_THEMES,
-  SEASON_CLASH,
-  themesOf,
-  themesOn,
-  type ThemeId as MapTheme,
-  readRempah,
+  LOBBY_SIZES,
+  lobbyRempah,
   rempahMode,
-  rulesOf as mapRules,
-  ruleText,
-  SIZE_IDS,
   SIZES,
   WORLDS,
-  teamGoal,
   hasSea,
-  type RuleId as MapRule,
   type SizeId,
 } from "../../server/src/rempah-map";
 import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
 import { ARM_ART } from "./kapalart";
-import { ruleArt, themeArt } from "./RempahKabar";
-import { RuleGroups, RuleTiles, UNO_ART } from "./RuleTiles";
+import { RuleTiles, UNO_ART } from "./RuleTiles";
 import { DuniaPicker } from "./JagatDunia";
 import { JAGAT_GOALS, jagatMode, readJagat } from "../../server/src/jagat-data";
 import { part } from "./part";
@@ -504,31 +489,14 @@ function JagatPicker({
 
 /** Jalur Rempah: ukuran peta, dan target poin yang cocok untuk ukuran itu */
 function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
-  const { mode } = view,
-    { size, goal, extra } = readRempah(mode),
-    goals = SIZES[size].goals,
-    themes = themesOn(size, extra),
-    themed = themes.flatMap((id) => themeRules(id, size)),
-    loose = extra.filter((id) => !themed.includes(id)).length;
-  const long = SIZES[size].long,
-    about = (n: number) =>
-      long.includes(n)
-        ? n < 36
-          ? "Main panjang. Kampung, bandar, jalur, dan kartunya ditambah."
-          : n === long.at(-1)
-            ? "Jelajah sampai habis. Paling lama, dan kalau petanya penuh duluan, poin terbanyak yang menang."
-            : "Jelajah peta. Cukup waktu untuk merintis hampir semua pulau."
-        : n === goals[0]
-          ? "Target yang pas untuk ukuran ini."
-          : n < goals[0]
-            ? "Lebih singkat."
-            : "Lebih lama, cukup waktu untuk menguasai peta.";
+  const { size, goal } = lobbyRempah(view.mode),
+    goals = SIZES[size].goals;
   return (
     <>
       <Choice
         legend="Ukuran peta"
         name="map-size"
-        options={SIZE_IDS.map((id) => ({
+        options={LOBBY_SIZES.map((id) => ({
           id,
           name: SIZES[id].name,
           about: SIZES[id].about,
@@ -536,87 +504,28 @@ function MapPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
         value={size}
         disabled={disabled}
         onPick={(x) =>
-          setMode(
-            rempahMode(
-              x as SizeId,
-              SIZES[x as SizeId].goals[0],
-              carry(size, x as SizeId, extra),
-            ),
-          )
+          setMode(rempahMode(x as SizeId, SIZES[x as SizeId].goals[0]))
         }
       />
       <Choice
         legend="Target"
         name="map-goal"
-        options={[...goals, ...long]
+        options={[...goals]
           .sort((a, b) => a - b)
           .map((n) => ({
             id: `${n}`,
             name: `${n} poin`,
-            about: extra.includes("tim")
-              ? `Tim berdua butuh ${teamGoal(n, 2)} poin${SIZES[size].seats > 4 ? `, tim bertiga ${teamGoal(n, 3)} poin` : ""}.`
-              : about(n),
+            about:
+              n === goals[0]
+                ? "Target yang pas untuk ukuran ini."
+                : n < goals[0]
+                  ? "Lebih singkat."
+                  : "Lebih lama, cukup waktu untuk menguasai peta.",
           }))}
         value={`${goal}`}
         disabled={disabled}
-        onPick={(x) => setMode(rempahMode(size, Number(x), extra))}
+        onPick={(x) => setMode(rempahMode(size, Number(x)))}
       />
-      <RuleTiles
-        tight
-        legend="Tema"
-        disabled={disabled}
-        state={
-          themes.length
-            ? `${themes.length} tema${loose ? `, ${loose} tambahan` : ""}`
-            : loose
-              ? "Racikan sendiri"
-              : "Mode normal"
-        }
-        hint="Tema menyalakan beberapa aturan sekaligus, dan boleh digabung. Isinya bisa diubah di bawah."
-        onFlip={(id) =>
-          setMode(
-            rempahMode(size, goal, flipTheme(size, extra, id as MapTheme)),
-          )
-        }
-        rules={themesOf(size).map((id) => ({
-          id,
-          ...themeArt(id),
-          name: MAP_THEMES[id].name,
-          about: `${MAP_THEMES[id].about} Isinya: ${themeRules(id, size)
-            .map((r) => ruleText(r).name)
-            .join(", ")}.`,
-          on: themes.includes(id),
-        }))}
-      />
-      <RuleGroups
-        legend="Aturan tambahan"
-        none="Mode normal"
-        disabled={disabled}
-        onSet={(ids, on) =>
-          setMode(
-            rempahMode(
-              size,
-              goal,
-              on
-                ? [...extra, ...(ids as MapRule[])]
-                : extra.filter((id) => !ids.includes(id)),
-            ),
-          )
-        }
-        rules={mapRules(size).map((id) => ({
-          id,
-          ...ruleText(id),
-          ...ruleArt(id),
-          on: extra.includes(id),
-          ...(extra.includes("iklim") && SEASON_CLASH.includes(id as never)
-            ? {
-                off: "Sedang digantikan Empat musim, supaya panennya tidak bertabrakan. Matikan Empat musim kalau mau memakainya.",
-              }
-            : {}),
-          group: GROUPS[groupOf(id)],
-        }))}
-      />
-      {extra.includes("tim") && <Pairs view={view} disabled={disabled} mix />}
     </>
   );
 }
@@ -1035,7 +944,7 @@ export function GamePicker({
       )}
       {guide && g.id === "rempah" && (
         <RempahGuide
-          {...readRempah(view.mode)}
+          {...lobbyRempah(view.mode)}
           onClose={() => setGuide(false)}
         />
       )}

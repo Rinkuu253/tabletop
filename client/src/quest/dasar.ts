@@ -99,7 +99,7 @@ export const DASAR: Chapter = {
               solve: () => ({ t: "end" }),
             },
             {
-              say: "Guru main dulu. Setelah itu lempar lagi. Lemparan tanpa panen memberi 1 koin, dan 3 koin bisa dibelikan barang apa saja.",
+              say: "Guru main dulu. Setelah itu lempar lagi. Guru dan kamu cuma dapat barang dari angka yang kalian tempeli.",
               point: "Lempar dadu",
               allow: ["roll"],
               dice: d,
@@ -211,7 +211,7 @@ export const DASAR: Chapter = {
       id: "tujuh",
       name: "Angka 7 dan perompak",
       about: "Buang barang, pindahkan perompak, rampas.",
-      end: "Jangan menimbun. Lebih dari 8 barang waktu angka 7 keluar, separuhnya hilang. Perompak juga menghentikan panen petak yang dia duduki.",
+      end: "Jangan menimbun. Lebih dari 7 barang waktu angka 7 keluar, separuhnya hilang. Perompak juga menghentikan panen petak yang dia duduki.",
       size: "kecil",
       make: (rng) => {
         const g = settled(rempah(rng, "kecil"));
@@ -221,7 +221,7 @@ export const DASAR: Chapter = {
           g,
           steps: [
             read(
-              "Kamu memegang 10 barang. Angka 7 tidak memberi panen: siapa pun yang punya lebih dari 8 barang harus membuang separuh, lalu pelempar memindahkan perompak.",
+              "Kamu memegang 10 barang. Angka 7 tidak memberi panen: siapa pun yang punya lebih dari 7 barang harus membuang separuh, lalu pelempar memindahkan perompak.",
             ),
             rollStep("Lempar dadu. Kali ini hasilnya pasti 7.", [3, 4]),
             {

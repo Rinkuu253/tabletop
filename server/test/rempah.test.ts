@@ -54,6 +54,8 @@ import {
   teamGoal,
   sailable,
   SIZE_IDS,
+  LOBBY_MODES,
+  lobbyRempah,
   SIZES,
   total,
   barren,
@@ -216,13 +218,12 @@ describe("peta", () => {
       for (const x of [...all.map((id) => [id]), all]) {
         const m = rempahMode(size, goal, x),
           g = GAMES.rempah.create(ids.slice(0, 4), m, 0, seeded(1)) as Rempah;
-        expect([
-          hasMode("rempah", m),
-          readRempah(m).extra,
-          g.extra,
-          g.map.size,
-        ]).toEqual([true, settle(x), settle(x), size]);
-        expect(g.goal).toBe(x.includes("tim") ? teamGoal(goal, 2) : goal);
+        expect([hasMode("rempah", m), readRempah(m).extra, g.extra]).toEqual([
+          true,
+          settle(x),
+          [],
+        ]);
+        expect(g.goal).toBe(lobbyRempah(m).goal);
       }
     }
     expect(hasMode("rempah", 5)).toBe(false);
@@ -235,6 +236,18 @@ describe("peta", () => {
       isRempah("besar-14-ikan.gurita"),
       readRempah("besar-14-ikan.gurita").extra,
     ]).toEqual([true, ["ikan"]]);
+  });
+  it("lobby cuma menawarkan aturan dasar di Kecil, Sedang, dan Besar", () => {
+    expect(GAMES.rempah.modes).toEqual(LOBBY_MODES);
+    expect(LOBBY_MODES.length).toBe(9);
+    expect(LOBBY_MODES[0]).toBe("sedang-10");
+    expect(lobbyRempah("besar-18-misi.tim")).toEqual({
+      size: "besar",
+      goal: 18,
+    });
+    // Peta dan target yang sudah hilang jatuh ke bawaan
+    for (const m of ["kerajaan-20", "besar-46"])
+      expect(lobbyRempah(m)).toEqual({ size: "sedang", goal: 10 });
   });
   it("mode dan ronde dari sebelum aturannya dipisah tetap dikenali", () => {
     expect(readRempah("kerajaan-26-pm").extra).toEqual(
@@ -356,16 +369,15 @@ describe("jalur rempah", () => {
         ),
       );
       expect(g.players.map((p, i) => total(p.goods) - before[i])).toEqual(want);
-      expect(g.players.map((p) => p.coins)).toEqual(
-        want.map((x) => (x ? 0 : 1)),
-      );
+      // Tanpa Pasar hidup tidak ada koin
+      expect(g.players.map((p) => p.coins)).toEqual([0, 0, 0]);
       expect(ev.some((e) => e.t === "yield")).toBe(true);
     }
   });
-  it("angka 7: yang memegang lebih dari 8 barang membuang separuh, lalu perompak merampas", () => {
+  it("angka 7: yang memegang lebih dari 7 barang membuang separuh, lalu perompak merampas", () => {
     const g = start(3, 2);
     g.players[1].goods = [3, 3, 3, 0, 0];
-    g.players[2].goods = [8, 0, 0, 0, 0];
+    g.players[2].goods = [7, 0, 0, 0, 0];
     let k = 0;
     (g as any).rng = () => [0.4, 0.6][k++] ?? 0; // 3 + 4
     g.act(g.turn, { t: "roll" });

@@ -940,7 +940,7 @@ export class CardRoom extends Room {
     if (this.phase === "playing") return;
     this.seats = this.seats.filter((s) => s.bot || !s.gone);
     for (const s of this.seats) s.auto = false;
-    const min = minFor(this.gameId, this.mode, this.seats.length);
+    const min = minFor(this.gameId);
     if (min === this.maxSeats) while (this.seats.length < min) this.addBot(); // mahjong: kursi kosong diisi bot
     if (this.seats.length < min)
       throw new RuleError(
@@ -1366,7 +1366,7 @@ export class CardRoom extends Room {
       level: this.level,
       you: seat.id,
       host: this.host?.id ?? null,
-      minSeats: minFor(this.gameId, this.mode, this.seats.length),
+      minSeats: minFor(this.gameId),
       maxSeats: this.maxSeats,
       seats: this.seats.map((s) => {
         return {
