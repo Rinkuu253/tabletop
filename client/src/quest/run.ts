@@ -1,8 +1,7 @@
 // Mesin quest: aturan game yang asli jalan di browser ini, kamu melawan bot, dan tiap langkah dicek dari isi mejanya.
 // Murni TypeScript tanpa React, supaya tiap quest bisa dites sampai tamat (client/test/quest.test.ts).
 import { RuleError, type Rng } from "../../../server/src/game";
-import type { GameEvent } from "../../../server/src/protocol";
-import type { Rempah } from "../../../server/src/rempah";
+import type { GameEvent, GameId } from "../../../server/src/protocol";
 import type { SizeId } from "../../../server/src/rempah-map";
 
 /** Isi meja yang diubah atau dibaca quest banyak yang tertutup (protected) di kelasnya */
@@ -16,6 +15,10 @@ export interface Step {
   point?: string;
   /** Aksi yang boleh di langkah ini; kosong = semua */
   allow?: string[];
+  /** Saringan tambahan: aksi yang persis diminta */
+  only?: (msg: any, g: Meja) => boolean;
+  /** Selektor CSS elemen di papan yang ikut disorot */
+  mark?: string;
   /** Angka dadu lemparanmu di langkah ini; fungsi kalau tergantung pilihanmu sebelumnya */
   dice?: [number, number] | ((g: Meja) => [number, number]);
   /** Selesai kalau ini benar; `ev` = kejadian sejak langkahnya mulai. Tanpa `done`, langkahnya cuma bacaan dan lanjut lewat tombol */
@@ -25,7 +28,8 @@ export interface Step {
 }
 
 export interface Built {
-  g: Rempah;
+  /** Meja game aslinya */
+  g: Meja;
   steps: Step[];
 }
 
@@ -36,8 +40,15 @@ export interface Quest {
   about: string;
   /** Kata penutup setelah tamat */
   end: string;
-  /** Peta yang dipakai, untuk nama barang dan hama khasnya */
-  size: SizeId;
+  /** Quest Rempah: peta yang dipakai, untuk nama barang dan hama khasnya */
+  size?: SizeId;
+  /** Selain Rempah: game yang dimainkan, dan modenya */
+  game?: GameId;
+  mode?: string;
+  /** Langkah lawan yang sudah ditentukan, pengganti botnya */
+  foe?: (g: Meja, who: string) => GameEvent[];
+  /** Monopoly: angka dadu lemparan lawan, berurutan */
+  foeDice?: [number, number][];
   make: (rng: Rng) => Built;
   /** Lawan main sungguhan; kalau tidak, bot cuma melempar dadu dan selesai */
   smart?: boolean;
@@ -79,6 +90,7 @@ export class Run {
   events: { n: number; e: GameEvent }[] = [];
   private no = 0;
   private mark = 0;
+  private foeRolls = 0;
   private forced: number[] = [];
   constructor(readonly quest: Quest) {
     const base = seeded(quest.seed ?? 7);
@@ -87,6 +99,10 @@ export class Run {
     this.steps = built.steps;
     this.push([{ t: "start" } as GameEvent]);
     this.mark = this.no;
+  }
+  /** Id semua kursi di meja; letaknya beda tiap game */
+  get ids(): string[] {
+    return this.g.ids ?? this.g.players.map((p: { id: string }) => p.id);
   }
   get step(): Step | undefined {
     return this.steps[this.at];
@@ -134,6 +150,8 @@ export class Run {
     if (s && !s.done) throw new RuleError("Baca dulu, lalu tekan Lanjut");
     if (s?.allow && !s.allow.includes(msg?.t))
       throw new RuleError("Belum ke situ. Ikuti langkah di kotak petunjuk");
+    if (s?.only && !s.only(msg, this.g))
+      throw new RuleError("Coba yang disebut di kotak petunjuk dulu");
     if (msg?.t === "roll" && s?.dice)
       this.roll(YOU, typeof s.dice === "function" ? s.dice(this.g) : s.dice);
     else this.push(this.g.act(YOU, msg));
@@ -153,6 +171,10 @@ export class Run {
     if (!this.waiting) return;
     const who: string | undefined = g.actors.find((id: string) => id !== YOU);
     if (!who) this.push(g.step());
+    else if (this.quest.foeDice && g.phase === "roll")
+      this.roll(who, this.quest.foeDice[this.foeRolls++] ?? [1, 2]);
+    else if (this.quest.foe) this.push(this.quest.foe(g, who));
+    else if (this.quest.game) this.push(g.bot(who));
     else if (g.phase === "trade") {
       // Bot yang barangnya tidak cukup tidak bisa setuju
       const can = g.holds(g.at(who), g.trade.get);

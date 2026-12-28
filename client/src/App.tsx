@@ -383,7 +383,7 @@ function Home({ gone }: { gone: string }) {
             </form>
             <div className="doors">
               <KoleksiDoor />
-              {akun && <QuestDoor className="wide-only" />}
+              <QuestDoor />
             </div>
           </div>
         )}
@@ -435,7 +435,6 @@ function Home({ gone }: { gone: string }) {
             busy={busy ? game : null}
             disabled={busy}
             onPlay={play}
-            promo={akun && !solo ? <QuestDoor /> : null}
           />
         )}
       </section>

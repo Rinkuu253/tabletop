@@ -8,6 +8,7 @@ import { oops, setLocal } from "../net";
 import { useNewEvents, useTurnSound } from "../parts";
 import { useWake } from "../Tiles";
 import { kata, pakai } from "../rasa";
+import { part } from "../part";
 import { Rempah } from "../Rempah";
 import { closeQuest, closeQuests, openQuest } from "../sendiri/route";
 import { Shouts } from "../Show";
@@ -26,6 +27,24 @@ const NAMES: Record<string, string> = {
   teman: "Bayu",
   lawan2: "Sekar",
 };
+
+/** Layar game selain Rempah, diunduh saat quest-nya dibuka */
+const SCREENS: Record<string, ReturnType<typeof part<any>>> = {
+  mahjong: part(() => import("../Mahjong").then((m) => m.Mahjong), "page"),
+  satu: part(() => import("../Uno").then((m) => m.Uno), "page"),
+  truf: part(() => import("../Truf").then((m) => m.Truf), "page"),
+  catur: part(() => import("../Catur").then((m) => m.Catur), "page"),
+  juragan: part(() => import("../Juragan").then((m) => m.Juragan), "page"),
+};
+
+/** Quest berikutnya sesudah yang ini. Bab Rempah bersambungan; game lain berhenti di babnya sendiri */
+function follow(key: string) {
+  const at = QUESTS.findIndex((q) => q.key === key),
+    after = QUESTS[at + 1];
+  return after && (!after.game || after.chapter === QUESTS[at].chapter)
+    ? after
+    : undefined;
+}
 
 export function Belajar({ id }: { id: string | null }) {
   const akun = useKoleksi();
@@ -74,12 +93,17 @@ export function Belajar({ id }: { id: string | null }) {
       />
     );
 
-  const next = passed && QUESTS.find((q) => !passed.includes(q.key));
   const count = passed
     ? QUESTS.filter((q) => passed.includes(q.key)).length
     : 0;
+  const first = passed && QUESTS.find((q) => !passed.includes(q.key));
   const chapter =
-    CHAPTERS.find((c) => c.id === (picked || next?.chapter.id)) ?? CHAPTERS[0];
+    CHAPTERS.find((c) => c.id === (picked || first?.chapter.id)) ?? CHAPTERS[0];
+  // Tombol besar mengikuti bab yang sedang dipilih
+  const next =
+    passed &&
+    (QUESTS.find((q) => q.chapter === chapter && !passed.includes(q.key)) ??
+      first);
   const doneIn = (c: (typeof CHAPTERS)[number]) =>
     c.quests.filter((q) => passed?.includes(`${c.id}-${q.id}`)).length;
   return (
@@ -103,7 +127,8 @@ export function Belajar({ id }: { id: string | null }) {
         </header>
         <h1>Belajar</h1>
         <p className="lead">
-          Main di papan asli, dituntun satu langkah demi satu langkah.
+          Untuk game yang aturannya banyak. Main di papan asli, dituntun satu
+          langkah demi satu langkah.
         </p>
         {failed && (
           <p className="error" role="alert">
@@ -129,7 +154,7 @@ export function Belajar({ id }: { id: string | null }) {
               </button>
             ) : (
               <p>
-                <b>Semua quest tamat. Selamat berlayar!</b>
+                <b>Semua quest tamat. Selamat bermain!</b>
               </p>
             )}
           </div>
@@ -229,13 +254,13 @@ export function Belajar({ id }: { id: string | null }) {
 
 /** Tampilan meja seperti yang dikirim server */
 function viewOf(run: Run): RoomView {
-  const g = run.g,
-    ids: string[] = g.players.map((p: { id: string }) => p.id);
+  const { g, ids } = run;
   return {
     code: "",
     phase: g.winner ? "over" : "playing",
-    gameId: g.constructor.name === "Jagat" ? "jagat" : "rempah",
-    mode: "",
+    gameId:
+      run.quest.game ?? (g.constructor.name === "Jagat" ? "jagat" : "rempah"),
+    mode: run.quest.mode ?? "",
     level: "sedang",
     you: YOU,
     host: null,
@@ -252,7 +277,7 @@ function viewOf(run: Run): RoomView {
       worn: {},
       ...g.seat(id),
     })),
-    game: { ...g.view(YOU), remainingMs: 0, totalMs: 0 },
+    game: { ...g.view(YOU), remainingMs: 60_000, totalMs: 60_000 },
     kicked: [],
     events: run.events,
     opening: null,
@@ -311,6 +336,7 @@ function Table({
   // Giliran bot diberi jeda supaya animasinya sempat terlihat
   useEffect(() => {
     if (!run.waiting || run.done) return;
+    const own = run.g.actors.some((id: string) => id !== YOU);
     const t = setTimeout(
       () => {
         try {
@@ -321,7 +347,7 @@ function Table({
         }
         show();
       },
-      900 + (run.g.lagMs ?? 0),
+      !own && quest.game ? (run.g.pauseMs ?? 1200) : 900 + (run.g.lagMs ?? 0),
     );
     return () => clearTimeout(t);
   }, [view]);
@@ -334,10 +360,15 @@ function Table({
       onPass();
     }
   }, [view]);
-  pakai(run.g.map.size);
+  if (!quest.game) pakai(run.g.map.size);
+  const Screen = quest.game && SCREENS[quest.game];
   return (
-    <>
-      <Rempah view={view} game={view.game as never} />
+    <div className={`q-meja q-${quest.game ?? "rempah"}`}>
+      {Screen ? (
+        <Screen view={view} game={view.game} />
+      ) : (
+        <Rempah view={view} game={view.game as never} />
+      )}
       <Shouts />
       <Coach
         run={run}
@@ -348,29 +379,38 @@ function Table({
         }}
         onRetry={onRetry}
       />
-    </>
+    </div>
   );
 }
 
-/** Menyorot tombol yang dimaksud petunjuk. Tombolnya muncul dan hilang mengikuti gilirannya, jadi dicek berkala */
-function usePoint(label: string | undefined) {
+/** Menyorot tombol (lewat awalan tulisannya) dan elemen papan yang dimaksud petunjuk. Muncul dan hilang mengikuti giliran, jadi dicek berkala */
+function usePoint(label: string | undefined, mark: string | undefined) {
   useEffect(() => {
-    if (!label) return;
-    const mark = () => {
-      for (const b of document.querySelectorAll(".rempah button"))
-        b.classList.toggle(
-          "q-point",
-          !!b.textContent?.trim().startsWith(label),
-        );
-    };
-    mark();
-    const t = setInterval(mark, 300);
-    return () => {
-      clearInterval(t);
+    if (!label && !mark) return;
+    const clear = () => {
       for (const b of document.querySelectorAll(".q-point"))
         b.classList.remove("q-point");
     };
-  }, [label]);
+    const paint = () => {
+      clear();
+      if (label)
+        for (const b of document.querySelectorAll("button"))
+          if (
+            !b.closest(".q-coach, .q-end") &&
+            b.textContent?.trim().startsWith(label)
+          )
+            b.classList.add("q-point");
+      if (mark)
+        for (const b of document.querySelectorAll(mark))
+          b.classList.add("q-point");
+    };
+    paint();
+    const t = setInterval(paint, 300);
+    return () => {
+      clearInterval(t);
+      clear();
+    };
+  }, [label, mark]);
 }
 
 function Coach({
@@ -387,9 +427,10 @@ function Coach({
   const [small, setSmall] = useState(false);
   const step = run.step;
   useEffect(() => setSmall(false), [run.at]);
-  usePoint(step?.point && kata(step.point));
-  const at = QUESTS.findIndex((q) => q.key === quest.key),
-    after = QUESTS[at + 1];
+  usePoint(step?.point && kata(step.point), step?.mark);
+  const after = follow(quest.key);
+  // Kotaknya bisa dipindah kalau menutupi bagian papan yang mau dilihat
+  const [low, setLow] = useState(false);
   if (run.done || run.lost)
     return (
       <div className="q-end" role="dialog" aria-label="Hasil quest">
@@ -398,7 +439,7 @@ function Coach({
           <p>
             {run.done
               ? kata(quest.end)
-              : "Kali ini Guru duluan. Coba sekali lagi."}
+              : "Permainannya keburu selesai. Coba sekali lagi."}
           </p>
           {run.done &&
             after &&
@@ -433,7 +474,10 @@ function Coach({
       </div>
     );
   return (
-    <aside className={small ? "q-coach small" : "q-coach"} aria-live="polite">
+    <aside
+      className={`q-coach${small ? " small" : ""}${low ? " low" : ""}`}
+      aria-live="polite"
+    >
       <header>
         <b>
           {quest.name}
@@ -444,6 +488,9 @@ function Coach({
         </b>
         <button type="button" className="link" onClick={onRetry}>
           Ulangi
+        </button>
+        <button type="button" className="link" onClick={() => setLow(!low)}>
+          Geser
         </button>
         <button
           type="button"

@@ -1,4 +1,4 @@
-// Spanduk bergambar menuju quest tutorial, cuma untuk yang sudah masuk.
+// Spanduk bergambar menuju quest tutorial. Tamu juga melihatnya; di dalamnya diminta masuk.
 import { ART } from "./Art";
 import { openQuests } from "./sendiri/route";
 
@@ -19,8 +19,8 @@ export function QuestDoor({ className = "" }: { className?: string }) {
         <Draw />
       </svg>
       <span>
-        <b>Belajar Jalur Rempah</b>
-        <small>Tutorial quest, sampai Jagat Rempah</small>
+        <b>Belajar main di sini</b>
+        <small>Dituntun untuk Mahjong, UNO, Rempah, dan lainnya</small>
       </span>
       <i aria-hidden="true">›</i>
     </button>

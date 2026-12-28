@@ -7982,6 +7982,18 @@ button.pl-bar:focus-visible {
   line-height: 1;
 }
 
+/* HP: spanduk belajar selebar layar, di bawah kode meja dan koleksi */
+@media (max-width: 899px) {
+  .gate .doors {
+    display: contents;
+  }
+  .gate .doors > .quest-door {
+    grid-column: 1 / -1;
+    order: 2;
+    box-shadow: 0 0 0 2px #f2b01e;
+  }
+}
+
 .akun-door {
   min-height: 44px;
   padding: 0;

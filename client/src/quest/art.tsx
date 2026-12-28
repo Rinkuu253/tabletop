@@ -84,6 +84,11 @@ export const CHAPTER_ART: Record<
     Draw: Mod,
   },
   jagat: { ...ART.jagat, name: "Jagat Rempah" },
+  mahjong: { ...ART.mahjong, name: "Mahjong" },
+  satu: { ...ART.satu, name: "UNO" },
+  truf: { ...ART.truf, name: "Truf" },
+  catur: { ...ART.catur, name: "Catur" },
+  juragan: { ...ART.juragan, name: "Monopoly" },
   peta: {
     name: "Peta Jagat",
     g: "#3f9a8f",

@@ -399,7 +399,7 @@ const GRABS: Record<BotLevel, number> = {
   sedang: 0.7,
   sulit: 0.92,
 };
-class Satu implements Game {
+export class Satu implements Game {
   readonly clockMs = 25_000;
   /** Waktu untuk melihat efek kartunya sebelum bot jalan lagi */
   lagMs = 0;

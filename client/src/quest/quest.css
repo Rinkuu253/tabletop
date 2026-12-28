@@ -253,3 +253,18 @@
 .q-end .link {
   color: inherit;
 }
+/* Tombol "Geser": kotaknya pindah ke bawah */
+.q-coach.low {
+  top: auto;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+.q-meja {
+  display: contents;
+}
+/* Catur: papannya seluruhnya penting, jadi digeser supaya tidak tertutup kotak petunjuk */
+.q-catur:has(.q-coach:not(.low, .small)) .portrait .pp-stage {
+  margin-top: 190px;
+}
+.q-catur:has(.q-coach:not(.low, .small)) .landscape .pp-stage {
+  margin-left: 340px;
+}

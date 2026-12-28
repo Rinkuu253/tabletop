@@ -73,14 +73,11 @@ export function Rak({
   busy,
   disabled,
   onPlay,
-  promo,
 }: {
   solo: boolean;
   busy: GameId | null;
   disabled: boolean;
   onPlay: (id: GameId) => void;
-  /** Spanduk di atas baris game papan (HP saja) */
-  promo?: ReactNode;
 }) {
   const big = useWide(),
     top = useRef<HTMLDivElement>(null);
@@ -183,7 +180,6 @@ export function Rak({
             ))
           : rows.map((r) => (
               <Fragment key={r.id}>
-                {r.id === "papan" && promo}
                 <Lane name={r.name} count={r.list.length}>
                   {(c) => show(r.list, c)}
                 </Lane>

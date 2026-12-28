@@ -18,6 +18,8 @@ describe("quest", () => {
       });
       // Layar menerima tampilan meja tanpa error
       expect(() => run.g.view("kamu")).not.toThrow();
+      expect(run.ids).toContain("kamu");
+      expect(run.ids.map((id) => run.g.seat(id))).toHaveLength(run.ids.length);
     });
 });
 
