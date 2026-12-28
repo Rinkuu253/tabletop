@@ -1,6 +1,6 @@
 /* Halaman depan: pilihan bareng teman atau sendiri */
-.sides { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 14px; background: var(--soft); }
-.sides button { min-height: 48px; padding: 0 8px; border: 0; border-radius: 11px; background: none; font-weight: 700; touch-action: manipulation; }
+.sides { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px; border-radius: 14px; background: var(--soft); }
+.sides button { min-height: 48px; padding: 0 4px; line-height: 1.15; border: 0; border-radius: 11px; background: none; font-weight: 700; touch-action: manipulation; }
 .sides button[aria-pressed="true"] { background: var(--paper); box-shadow: 0 1px 4px rgb(16 20 28 / .22); }
 
 /* Kerangka satu game */
