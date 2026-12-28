@@ -2597,6 +2597,26 @@
   left: auto;
   top: auto;
 }
+.rp-putaran {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 40px;
+  padding: 2px 9px;
+  border-radius: 13px;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.1;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+.rp-putaran small {
+  font-size: 11px;
+}
+.rp-putaran b {
+  font-size: 17px;
+  font-weight: 800;
+}
 .rp-musim {
   pointer-events: auto;
   display: flex;

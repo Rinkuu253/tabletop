@@ -367,6 +367,11 @@ export function JagatGuide({
                       "Bangun",
                       "Jalur untuk melebar, kampung dan bandar untuk poin dan panen.",
                     ],
+                    [
+                      "clock",
+                      "Satu putaran",
+                      "Selesai kalau semua pemain sudah dapat giliran. Angkanya ada di pojok kiri atas papan, dan dipakai musim, karavan, dan harga naik.",
+                    ],
                     ["flag", "Selesai", `Yang duluan ${goal} poin menang.`],
                   ]}
                 />

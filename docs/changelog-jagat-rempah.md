@@ -12,6 +12,13 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.4.2 · Angka putaran
+
+_28 Desember 2026_
+
+**Baru**
+- Angka putaran selalu terlihat di pojok kiri atas papan. Naik 1 setelah semua pemain dapat giliran. Ada juga di Latihan dan Jalur Rempah.
+
 ## v3.4.1 · Posisi barang tetap
 
 _28 Desember 2026_

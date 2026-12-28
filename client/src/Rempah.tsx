@@ -3248,6 +3248,13 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         <>
           <div className="rp-pojok">
             <Clock hour={hourOf(game)} />
+            {/* Naik setelah semua orang dapat giliran; 0 = masih menaruh kampung awal */}
+            {game.round > 0 && (
+              <span className="rp-putaran">
+                <small>Putaran</small>
+                <b>{game.round}</b>
+              </span>
+            )}
             {game.jagat && view.code && !game.winner && (
               <AutoButton on={auto} />
             )}
