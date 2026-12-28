@@ -462,7 +462,7 @@ function Shop() {
         className="rg-swap"
         key={k}
         role="img"
-        aria-label={`${shop.n} kayu jadi 1 genteng`}
+        aria-label={`${shop.n} kayu jadi 1 tanah liat`}
       >
         <span>
           {Array.from({ length: shop.n }, (_, i) => (
@@ -530,7 +530,7 @@ function Fog() {
         box="0.1 0.1 4.8 3.0"
         label={
           open
-            ? "Petak berkabut sudah terbuka: genteng 9"
+            ? "Petak berkabut sudah terbuka: tanah liat 9"
             : "Jalurmu berhenti satu ruas sebelum petak berkabut"
         }
       >
@@ -569,7 +569,7 @@ function Fog() {
       <p className="rg-say" aria-live="polite">
         {open ? (
           <>
-            <b>Ketemu genteng!</b> Kamu langsung dapat 1 genteng.
+            <b>Ketemu tanah liat!</b> Kamu langsung dapat 1 tanah liat.
           </>
         ) : (
           "Jalurmu tinggal satu ruas lagi dari petak berkabut."
@@ -1035,7 +1035,7 @@ const TABS: {
               [
                 <GoodIcon g={0} />,
                 "Kayu, batu, padi dulu",
-                "Domba dan genteng baru terasa saat membangun bandar.",
+                "Domba dan tanah liat baru terasa saat membangun bandar.",
               ],
               [
                 <Pic quest="pelabuhan" />,

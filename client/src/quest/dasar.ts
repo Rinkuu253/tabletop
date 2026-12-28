@@ -60,7 +60,7 @@ export const DASAR: Chapter = {
           g,
           steps: [
             read(
-              "Ini meja asli, lawanmu bot bernama Guru. Tujuanmu mengumpulkan poin. Tiap petak menghasilkan satu barang (kayu, batu, padi, domba, atau genteng), dan angkanya menunjukkan lemparan dadu yang membuatnya panen.",
+              "Ini meja asli, lawanmu bot bernama Guru. Tujuanmu mengumpulkan poin. Tiap petak menghasilkan satu barang (kayu, batu, padi, domba, atau tanah liat), dan angkanya menunjukkan lemparan dadu yang membuatnya panen.",
             ),
             ...opening("pertama"),
             read(
@@ -156,7 +156,7 @@ export const DASAR: Chapter = {
           g,
           steps: [
             read(
-              "Kampung bisa dinaikkan jadi bandar: 1 padi, 2 domba, 2 genteng. Poinnya jadi 2, dan tiap panen dapat 2 barang.",
+              "Kampung bisa dinaikkan jadi bandar: 1 padi, 2 domba, 2 tanah liat. Poinnya jadi 2, dan tiap panen dapat 2 barang.",
             ),
             {
               say: "Tekan Bandar, lalu pilih salah satu kampungmu.",
@@ -286,7 +286,7 @@ export const DASAR: Chapter = {
               },
             },
             {
-              say: "Beli satu kartu baru: 1 padi, 1 domba, 1 genteng.",
+              say: "Beli satu kartu baru: 1 padi, 1 domba, 1 tanah liat.",
               point: "Kartu",
               allow: ["buy"],
               done: (g) => g.players[0].bought >= 1,

@@ -77,7 +77,7 @@ export const HAMA: Partial<Record<SizeId, string>> = {
   bajak: "Monyet",
 };
 /** Nama barang Jalur Rempah, nomor 0 sampai 4. Di server nomornya tetap Kayu, Garam, Padi, Cengkih, Pala */
-const DASAR = ["Kayu", "Batu", "Padi", "Domba", "Genteng"];
+const DASAR = ["Kayu", "Batu", "Padi", "Domba", "Tanah Liat"];
 /** Nomor gambar barang Jalur Rempah: batu dan domba memakai gambar yang sudah ada */
 const RUPA = [0, BATU, 2, DOMBA, 4];
 let jalur = false;
@@ -129,7 +129,7 @@ export const kata = (whole: string) => {
     : text
         .replace(
           /\bpetak rempah\b/g,
-          jalur ? "petak domba atau genteng" : "petak cengkih atau pala",
+          jalur ? "petak domba atau tanah liat" : "petak cengkih atau pala",
         )
         .replace(WORDS, (w) => {
           const s = goodName(

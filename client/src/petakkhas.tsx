@@ -1046,45 +1046,49 @@ const Bata = ({ v }: V) => (
   </>
 );
 
-// ---------- genteng (Jalur Rempah) ----------
-/** Atap genteng: baris-baris setengah lingkaran */
-const ROOF =
-  "M-.3-.14L0-.4.3-.14zM-.2-.14a.05.05 0 0 0 .1 0 .05.05 0 0 0 .1 0 .05.05 0 0 0 .1 0 .05.05 0 0 0 .1 0M-.14-.21a.047.047 0 0 0 .093 0 .047.047 0 0 0 .093 0 .047.047 0 0 0 .093 0M-.09-.28a.045.045 0 0 0 .09 0 .045.045 0 0 0 .09 0";
-const Genteng = ({ v }: V) => (
+// ---------- tanah liat (Jalur Rempah) ----------
+/** Galian tanah liat: lubang berundak, sekop tertancap, dan gundukan hasil galian */
+const Liat = ({ v }: V) => (
   <>
-    <Hills a="#c9a35c" b="#b38a48" />
-    <g transform={`translate(${flip(v, -0.16)} -.1)`}>
-      <path d="M-.24 .12V-.14H.24V.12z" fill="#f0dfc0" />
-      <path d="M-.07 .12V-.04H.07V.12z" fill="#6b3a22" />
-      <path d={ROOF} fill="#c4492b" />
+    <Hills a="#c9774f" b="#b2603e" />
+    <g transform={`translate(${flip(v, -0.16)} -.08)`}>
+      <ellipse rx=".34" ry=".17" fill="#9a4b2e" />
+      <ellipse cx="0" cy=".02" rx=".25" ry=".115" fill="#823a22" />
+      <ellipse cx="0" cy=".04" rx=".15" ry=".062" fill="#6b2d1a" />
+      <path
+        d="M.1-.02L.22-.3M.18-.32l.09.04"
+        fill="none"
+        stroke="#f0dfc0"
+        strokeWidth=".035"
+      />
+      <path d="M.05-.04L.15 0 .11.08 .02.04z" fill="#c9d3dc" />
     </g>
-    {/* Deretan genteng yang sedang dijemur */}
     {rows(
       43 + v,
       -0.2,
       0.84,
-      0.2,
-      0.27,
+      0.22,
+      0.29,
       0.11,
-      0.1,
-      (x, y) => !(Math.abs(x - flip(v, -0.16)) < 0.4 && y < 0.16),
+      0.11,
+      (x, y) => !(Math.abs(x - flip(v, -0.16)) < 0.45 && y < 0.14),
     ).map((ps, i) => (
       <g key={i}>
         {shade(ps, 0.12)}
         <Fill
           ps={ps}
           d={(x, y, s) =>
-            `M${f(x - 0.11 * s)} ${y}l${f(0.03 * s)} ${f(-0.09 * s)}h${f(0.16 * s)}l${f(0.03 * s)} ${f(0.09 * s)}z`
+            `M${f(x - 0.11 * s)} ${y}q${f(0.03 * s)} ${f(-0.14 * s)} ${f(0.12 * s)} ${f(-0.11 * s)}q${f(0.08 * s)} 0 ${f(0.1 * s)} ${f(0.11 * s)}z`
           }
-          fill="#c4492b"
+          fill="#b4522f"
         />
         <Line
           ps={ps}
           d={(x, y, s) =>
-            `M${f(x - 0.03 * s)} ${y}v${f(-0.09 * s)}M${f(x + 0.04 * s)} ${y}v${f(-0.09 * s)}`
+            `M${f(x - 0.05 * s)} ${f(y - 0.055 * s)}q${f(0.04 * s)} ${f(-0.04 * s)} ${f(0.08 * s)} ${f(-0.02 * s)}`
           }
-          stroke="#f2a282"
-          w={0.016}
+          stroke="#e59a72"
+          w={0.018}
         />
       </g>
     ))}
@@ -1295,12 +1299,12 @@ const beast = (body: ReactNode, k: number, x = 11, y = 21.5) => (
 );
 const leafy = <path d="M12 6Q15 1 21 3 19 8 12 6z" fill="#5fa04a" />;
 const ICON: Record<string, ReactNode> = {
-  Genteng: (
+  "Tanah Liat": (
     <>
-      <path d="M1.500 12.500L12 3l10.500 9.500z" fill="#c4492b" />
-      <path d="M3 12.500h18l1 8.500H2z" fill="#d9663c" />
+      <path d="M2 21q.5-7 6-8 2-7 8-4 6 3 6 12z" fill="#b4522f" />
+      <path d="M2 21q1-5 6-5.500 5 .5 6 5.500z" fill="#d9774c" />
       <path
-        d="M2.500 16.500a2.400 2 0 0 0 4.800 0 2.400 2 0 0 0 4.700 0 2.400 2 0 0 0 4.700 0 2.400 2 0 0 0 4.800 0M7.300 12.500v4M12 12.500v4M16.700 12.500v4M7.300 18.500V21M12 18.500V21M16.700 18.500V21M9 8.500h6"
+        d="M11 10.500q2-2 4.500-.5M5 18.500q1.500-1.500 3.500-1"
         fill="none"
         stroke="#ffb491"
       />
@@ -1738,7 +1742,7 @@ const two = (S: (p: V) => ReactNode) => [
 ];
 /** Warna dasar petak dan pemandangannya. Tujuh warna di satu peta dibuat berjauhan */
 const VIEW: Record<string, [land: string, scene: (p: V) => ReactNode]> = {
-  Genteng: ["#e3bd77", Genteng],
+  "Tanah Liat": ["#dc9a6e", Liat],
   Pinus: ["#a9c8cc", Pinus],
   Bulu: [
     "#d9e0f0",
@@ -1976,7 +1980,7 @@ export function khasOf(g: number): Look | undefined {
   const size = khas(),
     name = !size
       ? dasar() && g === 4
-        ? "Genteng"
+        ? "Tanah Liat"
         : ""
       : g < GOODS.length
         ? KHAS[size]![g]

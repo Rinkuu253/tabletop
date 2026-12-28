@@ -108,19 +108,19 @@ describe("barang khas tiap peta", () => {
     ).toBe('<p class="kayu">Bayar 1 <b title="sagu">sagu</b><i>Koral</i></p>');
   });
 
-  test("Jalur Rempah: batu, domba, dan genteng, masing-masing dengan gambarnya", () => {
+  test("Jalur Rempah: batu, domba, dan tanah liat, masing-masing dengan gambarnya", () => {
     pakai("sedang");
     expect([0, 1, 2, 3, 4].map(goodName)).toEqual([
       "Kayu",
       "Batu",
       "Padi",
       "Domba",
-      "Genteng",
+      "Tanah Liat",
     ]);
     expect([0, 1, 2, 3, 4].map(rupa)).toEqual([0, BATU, 2, DOMBA, 4]);
     expect(khasOf(4)?.scene).toBeTruthy();
     expect(kata(kata("1 garam, 2 Cengkih, dan 1 pala"))).toBe(
-      "1 batu, 2 Domba, dan 1 genteng",
+      "1 batu, 2 Domba, dan 1 tanah liat",
     );
     expect(deret(5)).toEqual([0, 1, 2, 3, 4]);
     pakai(null);
