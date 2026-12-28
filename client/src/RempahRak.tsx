@@ -1,7 +1,8 @@
 // Rak dan baki: cara memilih barang di lembar tukar, barter, buang, dan karavan.
 // Ketuk barang di rak untuk menaruhnya di baki, ketuk yang di baki untuk mengembalikannya.
 import type { ReactNode } from "react";
-import { goodName } from "../../server/src/rempah-map";
+import {  } from "../../server/src/rempah-map";
+import { goodName } from "./rasa";
 import { GoodIcon, Koin } from "./rempahart";
 
 export interface Taruh { g: number; /** Sudah di baki */ n: number; /** Paling banyak di baki */ max: number; /** Keterangan kecil di bawah namanya */ note?: ReactNode; /** Harga di kota yang dipilih; tone: terbaik atau termurah */ price?: number; tone?: string }

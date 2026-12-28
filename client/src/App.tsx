@@ -26,6 +26,7 @@ import { ThemeToggle } from "./theme";
 import { Tiles } from "./Tiles";
 import { duoOf, showTab, soloOf, usePath, type Side } from "./sendiri/route";
 import { Duo, DuoTiles } from "./berdua/Berdua";
+import { kata, pakai } from "./rasa";
 import { Solo } from "./sendiri/Sendiri";
 
 export function App() {
@@ -33,6 +34,7 @@ export function App() {
   const notice = useNotices(net.view);
   const path = usePath(), solo = soloOf(path), duo = duoOf(path);
   useAwake(!!net.view || !!duo); useTitle(net.view);
+  if (!net.view) pakai(null);
   const song = songOf(net.view);
   // Di game sendirian, lagunya diatur halamannya sendiri
   useEffect(() => { if (net.view || (!solo && !duo)) setSong(song); }, [song, net.view, solo, duo]);
@@ -57,7 +59,7 @@ export function App() {
       {net.status === "reconnecting" && <div className={net.updating ? "banner calm" : "banner"} role="status">{net.updating ? "Server lagi diperbarui, mejamu sebentar lagi lanjut…" : "Koneksi putus, menyambung lagi…"}</div>}
       {net.status === "on" && net.view?.resuming && <div className="banner calm" role="status">Meja dilanjutkan, menunggu yang lain kembali…</div>}
       <div className="notices" role="status">{notice && !toast && <div className="toast">{notice}</div>}</div>
-      {toast && <div className="toast" role="alert">{toast}</div>}
+      {toast && <div className="toast" role="alert">{kata(toast)}</div>}
     </>
   );
 }

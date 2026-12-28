@@ -1,6 +1,7 @@
 import { LAIN_GUIDES } from "./lainguides";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Art } from "./Art";
+import { pakai } from "./rasa";
 import { LEVEL_NAME, levelsOf, NO_LEVEL, type BotLevel } from "../../server/src/bots";
 import { LEVELS } from "../../server/src/catur-rules";
 import { BEST_OF, FIRST_TO, matchMode, readMode } from "../../server/src/pitch";
@@ -383,6 +384,7 @@ function useMode(view: RoomView): RoomView {
 /** `art`: false kalau gambarnya sudah tampil besar di tempat lain, seperti di lobby */
 export function GamePicker({ view: real, art = true }: { view: RoomView; art?: boolean }) {
   const view = useMode(real);
+  pakai(view.gameId === "jagat" ? readJagat(view.mode).size : null);
   const disabled = view.host !== view.you;
   const g = GAMES.find((x) => x.id === view.gameId)!;
   const [guide, setGuide] = useState(false), [how, setHow] = useState(false), Lain = LAIN_GUIDES[g.id];

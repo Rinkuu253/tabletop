@@ -2,7 +2,8 @@
 // Papan, dagang, dan sisanya memakai Rempah.tsx.
 import { affords, BEASTS, CASH, COW_LOAD, COWS_MAX, DIG, FODDER, RENT_GOLD, RECRUIT, GEAR, GEAR_IDS, JAGAT_KERATON, JOB_IDS, JOBS, wildOn, jobPrice, SMITHY, SHIELDS, VAULT, WARE_MAX, WARES, type Beast, type Gear, type Job } from "../../server/src/jagat-data";
 import type { JagatView, RempahView, RoomView } from "../../server/src/protocol";
-import { covers, goodName, gridOf, icy, safeOf, METALS, ORE, WARE, type Goods } from "../../server/src/rempah-map";
+import { covers, gridOf, icy, safeOf, METALS, ORE, WARE, type Goods } from "../../server/src/rempah-map";
+import { goodName, kata } from "./rasa";
 import { useEffect, useState, type ReactNode } from "react";
 import { Akun } from "./Akun";
 import { refresh, useKoleksi } from "./koleksi";
@@ -103,7 +104,7 @@ export const Naik = ({ game }: { game: RempahView }) => { const n = game.jagat?.
 export const jobName = (game: RempahView, id: Job) => { const n = game.jagat!.smithy; return id === "bengkel" && n ? `Bengkel lv ${Math.min(n + 1, SMITHY.length)}` : JOBS[id].name; };
 export const priceOf = (game: RempahView, id: Job) => { const { cost, metal } = jobPrice(id, game.jagat!.smithy); return withOre(cost, metal); };
 /** Alasan singkat di tombol yang belum bisa dipakai */
-export const Why = ({ game, what }: { game: RempahView; what: keyof JagatView["why"] }) => { const w = game.jagat?.why[what]; return w ? <small className="jg-why">{w.short}</small> : null; };
+export const Why = ({ game, what }: { game: RempahView; what: keyof JagatView["why"] }) => { const w = game.jagat?.why[what]; return w ? <small className="jg-why">{kata(w.short)}</small> : null; };
 /** Kabar inflasi: tambahan sekarang dan kapan naik lagi */
 export function naikLine(game: RempahView) {
   const { add, tilt, next } = game.jagat!.inflasi, soon = next && `${add ? "naik" : "harga naik"} jadi +${Math.max(0, next.add + tilt)} di putaran ${next.from}`;
@@ -199,7 +200,7 @@ export function JagatSheet({ view, game, onClose }: { view: RoomView; game: Remp
       <ul className="jg-list">{GEAR_IDS.map((id) => { const g = GEAR[id], cost = withOre(g.cost, g.metal); return <li key={id}><span><b>{g.name}</b> {stat(id)}/{g.max}<Pile goods={cost} have={have} /><small>{g.gain}</small></span>
         <button className="btn" disabled={!turn || !j.forge || stat(id) >= g.max || !covers(have, cost)} onClick={() => act({ t: "forge", gear: id })}>Tempa</button></li>; })}</ul></section>}
       <section><h3>Sapi <small>{mine?.cows ?? 0} dari {COWS_MAX}</small></h3>
-      <p className="muted">Kawanan sapi berkeliaran di sekitar petak padi dan domba. Kalau ada yang di sebelah bangunanmu, jinakkan dengan 1 padi. Tiap sapi menambah muatan karavan {COW_LOAD}, sekarang muatanmu {j.load}.</p></section>
+      <p className="muted">{kata("Kawanan sapi berkeliaran di sekitar petak padi dan domba. Kalau ada yang di sebelah bangunanmu, jinakkan dengan 1 padi.")} Tiap sapi menambah muatan karavan {COW_LOAD}, sekarang muatanmu {j.load}.</p></section>
       <section><h3>Jurusan kampung <small>permanen, tidak bisa lagi jadi bandar atau keraton</small></h3>
       <ul className="jg-list">{JOB_IDS.map((id) => <li key={id}><span><b>{JOBS[id].name}</b><Pile goods={withOre(JOBS[id].cost, JOBS[id].metal)} have={have} /><small>{wild ? JOBS[id].wild : JOBS[id].gain}. Paling banyak {JOBS[id].max}{id === "bengkel" && ", bisa naik sampai level 3"}.</small></span></li>)}</ul></section>
       <section><h3>{wild ? "Para jagoan" : "Para pemain"}</h3>

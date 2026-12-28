@@ -1,4 +1,5 @@
 // Lingkungan di Jagat Rempah: gambar petak kosongnya, salju dan pasir di petak barang, laut beku, sungai, dan penjelasannya
+import { kata } from "./rasa";
 import { DESERT_PAY, GUNUNG, GURUN, KUTUB, OASE, RIMBA, STAMINA, STEP } from "../../server/src/jagat-lingkungan";
 import type { RempahView } from "../../server/src/protocol";
 import { frozen } from "../../server/src/rempah-laut";
@@ -60,7 +61,7 @@ export function LandSheet({ game, tile, onClose }: { game: RempahView; tile: num
   return (
     <Modal label={x.name} onClose={onClose} className="info rp-sheet jg-sheet">
       <div className="jg-lahan"><svg viewBox="-1 -1 2 2" aria-hidden="true"><WildTile x={0} y={0} kind={x.kind} /></svg><h2>{x.name} <small>tidak menghasilkan barang</small></h2></div>
-      <ul className="jg-list"><li><span><b>Untungnya</b><small>{x.good}</small></span></li><li><span><b>Ruginya</b><small>{x.bad}</small></span></li></ul>
+      <ul className="jg-list"><li><span><b>Untungnya</b><small>{kata(x.good)}</small></span></li><li><span><b>Ruginya</b><small>{kata(x.bad)}</small></span></li></ul>
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>
   );

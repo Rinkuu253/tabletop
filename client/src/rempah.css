@@ -262,3 +262,6 @@
 /* ---------- gerak kecil ---------- */
 .rp-selisih { position: fixed; left: 0; top: 0; z-index: 61; pointer-events: none; padding: 1px 8px; border-radius: 10px; background: #1c7a3c; color: #fff; font-size: 15px; font-weight: 800; } .rp-selisih.kurang { background: #b3261e; }
 .rp-debu circle { fill: #f3e6c8; stroke: #cdb98f; stroke-width: .02; opacity: 0; transform-box: fill-box; transform-origin: center; animation: rp-debu .7s .3s ease-out; } @keyframes rp-debu { 0% { transform: scale(.4); opacity: .95; } 100% { transform: translate(var(--dx), -.12px) scale(1.7); opacity: 0; } }
+
+/* Kabar di atas panel samping, bukan di atas peta */
+.rp-panel > :is(.rp-splash, .jg-kabar-at:not(.gelar)) { top: 52px; left: 0; right: 14px; width: auto; max-width: none; translate: none; }

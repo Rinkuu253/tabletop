@@ -1,4 +1,5 @@
 // Kapal di Jagat Rempah: gambarnya di papan, tombolnya, dan penjelasan jenis ikan. Aturannya di server/src/jagat-kapal.ts.
+import { kata } from "./rasa";
 import { alive, fishAt, FISH_KINDS, sailOf, SHIP } from "../../server/src/jagat-kapal";
 import type { RempahView } from "../../server/src/protocol";
 import { lootAt, lootKind } from "../../server/src/rempah-laut";
@@ -39,7 +40,7 @@ export function seaLine(game: RempahView, c: number) {
 
 export function ShipButtons({ game, onBuy, onSail }: { game: RempahView; onBuy: () => void; onSail: () => void }) {
   const j = game.jagat!, mine = j.ships.find((s) => s.p === game.turn), pond = mine && game.ocean?.fish.find((f) => f.c === mine.c);
-  if (!mine) return <button className={`btn rp-order${j.why.kapal ? " lack" : ""}`} onClick={onBuy}><span>Beli kapal</span><Pile goods={SHIP} have={game.hand} />{j.why.kapal && <small className="jg-why">{j.why.kapal.short}</small>}</button>;
+  if (!mine) return <button className={`btn rp-order${j.why.kapal ? " lack" : ""}`} onClick={onBuy}><span>Beli kapal</span><Pile goods={SHIP} have={game.hand} />{j.why.kapal && <small className="jg-why">{kata(j.why.kapal.short)}</small>}</button>;
   if (mine.rest) return <button className="btn rp-order" disabled><span>Kapal istirahat</span><small>{mine.rest > 1 ? "sampai giliran depan" : "bisa lagi giliran depan"}</small></button>;
   return <>
     <button className={`btn rp-order${j.sail.length ? " tend" : ""}`} disabled={!j.sail.length} onClick={onSail}><span>Berlayar</span><small>{j.sail.length ? `sampai ${sailOf(game.map.size)} petak` : "sudah giliran ini"}</small></button>

@@ -1,6 +1,8 @@
 // Peristiwa dan misi rahasia Jalur Rempah: gambarnya, bilah di atas papan, lembar penjelasan, dan pengumumannya.
 import { newsCards } from "./JagatBabak";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { kata, rasa } from "./rasa";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { CARDS, GOODS, HAP_EVERY, hapWait, HAPS, seasonLen, SEASONS, ORDER_LAST, RARITY, RULES, isHap, hapAbout, hapName, QUEST_POINTS, questGoal, QUESTS, type Hap, type RuleId, type ThemeId, type CardId, type HapId, type QuestId } from "../../server/src/rempah-map";
 import { KRAKEN_POINTS } from "../../server/src/rempah-laut";
@@ -139,7 +141,7 @@ export function KabarBar({ game, onOpen }: { game: RempahView; onOpen: () => voi
   );
 }
 
-const Row = ({ pic, title, tag, children }: { pic: ReactNode; title: string; tag: string; children: ReactNode }) => <li>{pic}<div><small>{tag}</small><b>{title}</b><p>{children}</p></div></li>;
+const Row = ({ pic, title, tag, children }: { pic: ReactNode; title: string; tag: string; children: ReactNode }) => <li>{pic}<div><small>{tag}</small><b>{title}</b><p>{rasa(children)}</p></div></li>;
 export function KabarSheet({ view, game, onClose }: { view: RoomView; game: RempahView; onClose: () => void }) {
   const { quest, extra } = game, events = extra.some(isHap), orders = extra.includes("pesanan"), haps: [string, Hap | null][] = [["Berlaku putaran ini", game.now], ["Mulai putaran depan", game.next]];
   const done = game.players.filter((p) => p.id !== view.you && p.quest?.done && !game.mates.some((m) => m.id === p.id));
@@ -219,6 +221,9 @@ export function KabarSplash({ view, game, busy, close }: { view: RoomView; game:
     const t = setTimeout(() => setList((x) => x.slice(1)), top.node ? 5000 : 4000);
     return () => clearTimeout(t);
   }, [top]);
-  if (top?.node) return <div key={top.key} className={`jg-kabar-at${top.key.startsWith("gelar") ? " gelar" : ""}`}>{top.node}</div>;
-  return top ? <div key={top.key} className={`rp-splash${top.rare ? ` card ${top.rare}` : ""}`} role="status" style={top.seat === undefined ? undefined : ({ "--pc": `var(--s${top.seat})` } as CSSProperties)}>{top.pic}<div><small>{top.tag}</small><b>{top.title}</b><p>{top.about}</p></div></div> : null;
+  if (!top) return null;
+  const title = top.key.startsWith("gelar"), card = top.node ? <div key={top.key} className={`jg-kabar-at${title ? " gelar" : ""}`}>{top.node}</div> : <div key={top.key} className={`rp-splash${top.rare ? ` card ${top.rare}` : ""}`} role="status" style={top.seat === undefined ? undefined : ({ "--pc": `var(--s${top.seat})` } as CSSProperties)}>{top.pic}<div><small>{top.tag}</small><b>{top.title}</b><p>{kata(top.about)}</p></div></div>;
+  // Di layar lebar kabarnya muncul di atas daftar pemain, supaya petanya tetap terlihat. Gelar dan poin tetap di tengah papan
+  const side = title ? null : document.querySelector(".landscape .rp-panel");
+  return side ? createPortal(card, side) : card;
 }

@@ -1,5 +1,6 @@
 // Kartu gelar dan pencapaian di Jalur Rempah dan Jagat Rempah: gambar, siapa yang dapat, artinya, dan poinnya.
 import type { CSSProperties, ReactNode } from "react";
+import { kata } from "./rasa";
 import type { GameEvent, RempahView, RoomView } from "../../server/src/protocol";
 import { GUARD_MIN, LONG_MIN, PALACE_POINTS } from "../../server/src/rempah-map";
 import { JAGAT_KERATON, ORDERS_COINS, ORDERS_POINTS, SMITHY } from "../../server/src/jagat-data";
@@ -66,6 +67,6 @@ export function gelarOf(view: RoomView, game: RempahView, e: GameEvent, old: Hol
 
 export const GelarCard = ({ x }: { x: Gelar }) => <div className={`rp-gelar${x.points < 0 ? " lepas" : ""}`} role="status" style={{ "--pc": `var(--s${x.seat})` } as CSSProperties}>
   <svg viewBox="0 0 160 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">{ART[x.art](x.seat)}</svg>
-  <div><small>{x.who}</small><b>{x.title}</b><p>{x.about}</p></div>
+  <div><small>{x.who}</small><b>{x.title}</b><p>{kata(x.about)}</p></div>
   <strong>{x.points > 0 ? `+${x.points}` : `−${-x.points}`}<em>poin</em></strong>
 </div>;

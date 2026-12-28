@@ -1,5 +1,6 @@
 // Kalimat dengan ikon: nama barang di catatan ronde dan kabar Jagat Rempah diganti gambarnya, supaya cepat dibaca.
 import type { ReactNode } from "react";
+import { kata } from "./rasa";
 import type { GameEvent, RoomView } from "../../server/src/protocol";
 import { goodName, WARE } from "../../server/src/rempah-map";
 import { WARES } from "../../server/src/jagat-data";
@@ -14,7 +15,7 @@ const PICS: [string, ReactNode][] = [
 /** Nama yang panjang dicoba duluan, supaya "kalung emas" tidak kebaca sebagai emas */
 const FIND = new RegExp(`\\b(${PICS.map(([name]) => name).sort((a, b) => b.length - a.length).join("|")})\\b`, "g");
 
-export const Kata = ({ text }: { text: string }) => <>{text.split(FIND).map((part, i) => (i % 2 ? <span key={i} className="jg-kata" role="img" aria-label={part} title={part}>{PICS.find(([name]) => name === part)![1]}</span> : part))}</>;
+export const Kata = ({ text }: { text: string }) => <>{text.split(FIND).map((part, i) => (i % 2 ? <span key={i} className="jg-kata" role="img" aria-label={kata(part)} title={kata(part)}>{PICS.find(([name]) => name === part)![1]}</span> : kata(part)))}</>;
 
 /** Satu baris catatan ronde: nama pemain tebal dengan titik warnanya, barangnya jadi ikon. Kosong kalau tidak ada yang perlu dikatakan */
 export function logLine(e: GameEvent, view: RoomView, seatOf: (id: string) => number): ReactNode {

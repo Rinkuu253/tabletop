@@ -1,7 +1,8 @@
 // Gunanya ikan di Jalur Rempah: lembar singkat yang terbuka kalau ikan di tangan atau kolamnya diketuk. Contohnya memakai petak pemain sendiri.
 import { KUTUB } from "../../server/src/jagat-lingkungan";
 import { FISH as CATCH, FISH_MAX } from "../../server/src/rempah-laut";
-import { chance, DOMBA, GOODS, gridOf, PADI, seasonCrop } from "../../server/src/rempah-map";
+import { chance, DOMBA, gridOf, PADI, seasonCrop } from "../../server/src/rempah-map";
+import { goodName, kata } from "./rasa";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { FishList } from "./JagatKapal";
 import { Modal } from "./Modal";
@@ -21,13 +22,13 @@ function FoodSheet({ view, game, onClose }: { view: RoomView; game: RempahView; 
   const fish = game.players.find((p) => p.id === view.you)?.fish ?? 0, turn = game.turn === view.you && game.phase === "main" && !game.winner;
   return (
     <Modal label="Gunanya ikan" onClose={onClose} className="info rp-sheet">
-      <h2>1 ikan = 1 padi atau 1 domba</h2>
+      <h2>{kata("1 ikan = 1 padi atau 1 domba")}</h2>
       <div className="rp-ikan"><span><Fish /><b>1</b></span><i>=</i><span><GoodIcon g={PADI} label /><b>1</b></span><i>/</i><span><GoodIcon g={DOMBA} label /><b>1</b></span></div>
-      <p>Kamu punya <b>{fish} ikan</b>. Ikan itu makanan simpanan. Pakai waktu bahan bangunanmu kurang padi atau domba. Tidak dihitung waktu angka 7, jadi aman ditimbun.</p>
+      <p>Kamu punya <b>{fish} ikan</b>. Ikan itu makanan simpanan. {kata("Pakai waktu bahan bangunanmu kurang padi atau domba.")} Tidak dihitung waktu angka 7, jadi aman ditimbun.</p>
       <FishList />
       <p>Kampung atau jalurmu di tepi kolam panen tiap angkanya keluar, dan kapalmu bisa menjala tanpa dadu. Titik di bawah kolam adalah sisa isinya. Kalau habis, kolamnya pindah putaran depan ke tempat yang sudah ditandai. Simpananmu muat {FISH_MAX} ikan.</p>
       {!(turn && fish) && <p className="rp-kapan">{fish ? "Bisa dipakai di giliranmu, setelah lempar dadu." : "Kamu belum punya ikan."}</p>}
-      <div className="choices">{[PADI, DOMBA].map((g) => <button key={g} className="btn primary jg-rent" disabled={!turn || !fish} onClick={() => act({ t: "masak", get: g })}><GoodIcon g={g} /> Jadi 1 {GOODS[g].toLowerCase()}</button>)}</div>
+      <div className="choices">{[PADI, DOMBA].map((g) => <button key={g} className="btn primary jg-rent" disabled={!turn || !fish} onClick={() => act({ t: "masak", get: g })}><GoodIcon g={g} /> Jadi 1 {goodName(g).toLowerCase()}</button>)}</div>
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>
   );
@@ -39,7 +40,7 @@ function HarvestSheet({ view, game, onUse, onClose }: { view: RoomView; game: Re
   const mine = ready ? game.spots.feast : gridOf(map.size).cells.flatMap((_, c) => (map.num[c] && c !== game.pirate && feastGain(game, view.you, c) ? [c] : []));
   // Yang paling jarang keluar paling jelas memperlihatkan gunanya
   const tile = [...mine].sort((a, b) => chance(map.num[a]) - chance(map.num[b]))[0], good = tile === undefined ? 2 : map.good[tile], num = tile === undefined ? 4 : map.num[tile], n = tile === undefined ? 1 : feastGain(game, view.you, tile);
-  const what = GOODS[good].toLowerCase(), turn = game.turn === view.you && !game.winner;
+  const what = goodName(good).toLowerCase(), turn = game.turn === view.you && !game.winner;
   const why = !fish ? "Kamu belum punya ikan." : !turn ? "Bisa dipakai nanti di giliranmu, setelah lempar dadu." : game.phase === "roll" ? "Lempar dadu dulu, setelah itu ikannya bisa dipakai." : game.phase !== "main" ? "Bisa dipakai setelah lempar dadu." : mine.length ? "Giliran ini sudah pakai ikan. Bisa lagi giliran berikutnya." : "Belum ada petakmu yang bisa dipanen sekarang.";
   return (
     <Modal label="Gunanya ikan" onClose={onClose} className="info rp-sheet">

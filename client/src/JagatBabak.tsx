@@ -1,4 +1,5 @@
 // Babak, istirahat, dan kabar besar di Jagat Rempah
+import { kata } from "./rasa";
 import type { ReactNode } from "react";
 import { ACTS, opensAt, type News, type NewsKind } from "../../server/src/jagat-alam";
 import type { RempahView, RoomView } from "../../server/src/protocol";
@@ -35,7 +36,7 @@ const HEADS: Partial<Record<NewsKind, string>> = { bazaar: "Surat dari pelabuhan
 /** Tiap jenis kabar punya bentuknya sendiri: papan harga, surat pelabuhan, lempeng batu, maklumat, dan prasasti dewa untuk cuaca. Cuma memudar masuk, tidak bergerak */
 const NewsCard = ({ x }: { x: News }) => <div className={`jg-kabar ${x.kind}${x.season ? ` ${x.season}` : ""}`} role="status">
   {x.kind !== "inflasi" && picOf(x)}
-  <div><small>{HEADS[x.kind] ?? TAGS[x.kind]}</small><b>{x.title}</b>
+  <div><small>{HEADS[x.kind] ?? TAGS[x.kind]}</small><b>{kata(x.title)}</b>
     {x.prices && <span className="harga"><s>{x.prices[0] ? `+${x.prices[0]}` : "biasa"}</s><i aria-hidden="true">→</i><strong>+{x.prices[1]}</strong><em>barang</em></span>}
     <p><Kata text={x.about} /></p></div>
 </div>;
@@ -50,7 +51,7 @@ export function NewsSheet({ view, game, onClose }: { view: RoomView; game: Rempa
       <h2>Kabar</h2>
       <p className="muted">Sekarang putaran {game.round}, babak {now}: {ACTS[now - 1].name}.</p>
       {game.extra.includes("kabut") && <div className="jg-peta"><b>Penjelajah</b><small>Tiap {chartOf(game.map.size)} petak kabut 1 poin, tiap pulau yang ditemukan duluan {FOUNDER} poin tambahan. Masih tertutup: {game.fog.length} petak.</small><ul>{kits.map((k) => <li key={k.p} className={k.p === view.you ? "you" : ""}><span>{k.p === view.you ? "Kamu" : nameIn(view, k.p)}</span><span>{k.charted} petak{k.found > 0 && `, ${k.found} pulau`}</span><b>{Math.floor(k.charted / chartOf(game.map.size)) + k.found * FOUNDER} poin</b></li>)}</ul></div>}
-      {news.length ? <ul className="rp-kabar-list jg-news">{[...news].reverse().map((x) => <li key={x.n}>{picOf(x)}<div><small>{TAGS[x.kind]}, putaran {x.round}</small><b>{x.title}</b><p><Kata text={x.about} /></p></div></li>)}</ul> : <p>Belum ada kabar besar.</p>}
+      {news.length ? <ul className="rp-kabar-list jg-news">{[...news].reverse().map((x) => <li key={x.n}>{picOf(x)}<div><small>{TAGS[x.kind]}, putaran {x.round}</small><b>{kata(x.title)}</b><p><Kata text={x.about} /></p></div></li>)}</ul> : <p>Belum ada kabar besar.</p>}
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>
   );

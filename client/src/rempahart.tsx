@@ -1,7 +1,9 @@
 // Gambar Jalur Rempah: ikon barang, petak, kampung, dan kapal. Semua digambar sendiri dalam satuan sisi segi enam = 1.
 import type { CSSProperties, ReactNode } from "react";
-import { chance, goodName, type Goods } from "../../server/src/rempah-map";
+import { chance, type Goods } from "../../server/src/rempah-map";
+import { goodName } from "./rasa";
 import { Scene } from "./petakart";
+import { khasOf } from "./petakkhas";
 
 /** Warna petak dan tintanya, urutannya sama dengan GOODS */
 export const LAND = ["#3f7d54", "#d9e6ec", "#c3cf5a", "#c4573f", "#eba63c", "#b7ab98", "#8fcb7e", "#7d7a85", "#9a7a66", "#9fb0c0", "#8c6f3a"];
@@ -28,7 +30,7 @@ const ART: ReactNode[] = [
   <><circle cx="12" cy="15" r="6" fill="none" stroke="#2a1c12" strokeWidth="4.400" /><circle cx="12" cy="15" r="6" fill="none" stroke="#dbe4ee" strokeWidth="2.200" /><path d="M8.500 4.500L10.500 2h3l2 2.500L12 9z" fill="#5fc7e8" /></>,
   <><path d="M3 3C3 12 7 16 12 16S21 12 21 3" fill="none" stroke="#2a1c12" strokeWidth="4" /><path d="M3 3C3 12 7 16 12 16S21 12 21 3" fill="none" stroke="#f5c22c" strokeWidth="2" /><path d="M12 14l3.500 4L12 22.500 8.500 18z" fill="#e2402c" /></>,
 ];
-const Ink = ({ g }: { g: number }) => <g stroke="#2a1c12" strokeWidth="1.300" strokeLinejoin="round" strokeLinecap="round">{ART[g]}</g>;
+const Ink = ({ g }: { g: number }) => <g stroke="#2a1c12" strokeWidth="1.300" strokeLinejoin="round" strokeLinecap="round">{khasOf(g)?.icon ?? ART[g]}</g>;
 export const GoodIcon = ({ g, label = false }: { g: number; label?: boolean }) => <svg className="rp-good" viewBox="0 0 24 24" {...(label ? { role: "img", "aria-label": goodName(g) } : { "aria-hidden": true })}><Ink g={g} /></svg>;
 /** Sapi: kawanan di papan dan sapi yang sudah jinak di Jagat Rempah */
 export const SapiArt = () => <g stroke="#2a1c12" strokeWidth="1.200" strokeLinejoin="round" strokeLinecap="round"><path d="M5.500 15v6M9 16v5M14 16v5M17 15v6" fill="none" strokeWidth="2.200" /><path d="M3 9.500C3 7.500 5 7 7 7h9c2 0 3 1 3 3v4c0 2-1 3-3 3H6c-2 0-3-1-3-3z" fill="#c98a4b" /><path d="M7 7c0 3 1 5 3 5s3-2 2-5z" fill="#fff4e0" /><path d="M3 9.500C1.500 11 2 14 1.500 16" fill="none" /><path d="M16 5.500l6-.5c1 2 .5 6.500-2 7.500-2.500.5-4-3-4-7z" fill="#b57536" /><path d="M16.500 5.500L15 3M21 5l1.500-2.500" fill="none" /><path d="M18.500 10.500h3.500c0 2-1 2.500-2 2.500s-1.500-1-1.500-2.500z" fill="#fff4e0" /></g>;
@@ -81,7 +83,7 @@ export const Unfog = ({ x, y }: { x: number; y: number }) => <g className="rp-un
 export function Tile({ x, y, good, num, id, bare = false, mark = true }: { x: number; y: number; good: number; num: number; id?: number; bare?: boolean; /** Ikon barangnya; papan menggambarnya di lapisan atas bersama angkanya */ mark?: boolean }) {
   return (
     <g className="rp-tile" data-tile={id}>
-      <polygon points={hex(x, y, 0.95)} fill={LAND[good]} />
+      <polygon points={hex(x, y, 0.95)} fill={khasOf(good)?.land ?? LAND[good]} />
       <path d={`M${x - 0.823} ${y + 0.3}V${y + 0.475}L${x} ${y + 0.95}L${x + 0.823} ${y + 0.475}V${y + 0.3}L${x} ${y + 0.775}z`} fill="#10141c" opacity=".13" /><path d={`M${x - 0.79} ${y - 0.43}L${x} ${y - 0.885}L${x + 0.79} ${y - 0.43}`} fill="none" stroke="#fff" strokeOpacity=".4" strokeWidth=".05" strokeLinecap="round" />
       <g transform={`translate(${x} ${y})`}><Scene good={good} id={id} /></g>
       {mark && <Badge x={x} y={y} good={good} />}

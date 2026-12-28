@@ -2,7 +2,8 @@
 import type { ReactNode } from "react";
 import { FLEET, FLEET_LEAD, GUARD_WORTH, HERO_POINTS, HERO_TIE, MISSION_POINTS, MISSIONS, RANSACK, SHARE_COINS, type Mission } from "../../server/src/jagat-armada";
 import type { RempahView, RoomView } from "../../server/src/protocol";
-import { goodName, gridOf, ORE } from "../../server/src/rempah-map";
+import { gridOf, ORE } from "../../server/src/rempah-map";
+import { goodName } from "./rasa";
 import { Modal } from "./Modal";
 import { act } from "./net";
 import { nameIn } from "./parts";

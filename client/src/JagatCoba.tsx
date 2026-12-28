@@ -5,7 +5,8 @@ import { KUTUB, GURUN, GUNUNG, OASE, RIMBA } from "../../server/src/jagat-lingku
 import { MUSIM, musimOf, swing } from "../../server/src/jagat-musim";
 import { MISSIONS } from "../../server/src/jagat-armada";
 import type { RempahView } from "../../server/src/protocol";
-import { chance, goodName, GOODS, gridOf, JAGAT_COST as COST, ORE, safeOf, SEASON_IDS, type SeasonId } from "../../server/src/rempah-map";
+import { chance, gridOf, JAGAT_COST as COST, ORE, safeOf, SEASON_IDS, type SeasonId } from "../../server/src/rempah-map";
+import { barang, goodName, kata, rasa } from "./rasa";
 import { Die } from "./Die";
 import { FleetArt } from "./JagatArmada";
 import { CityTile } from "./JagatDagang";
@@ -48,16 +49,16 @@ export function Giliran() {
   ];
   return (
     <div className="rg-play jg-coba">
-      <svg className="rg-board" viewBox="0 0 6.1 4.1" role="img" aria-label="Lima petak dengan kampungmu di antara kayu 8, batu 6, dan domba 5">
+      <svg className="rg-board" viewBox="0 0 6.1 4.1" role="img" aria-label={kata("Lima petak dengan kampungmu di antara kayu 8, batu 6, dan domba 5")}>
         <g className="rp-shoal">{LAND.map((t) => <polygon key={t.num} points={hex(t.x, t.y, 1.16)} />)}</g><g className="rp-sand">{LAND.map((t) => <polygon key={t.num} points={hex(t.x, t.y, 1.02)} />)}</g>
         {LAND.map((t) => <Tile key={t.num} {...t} />)}
         {got && <g key={step} className="rg-hit"><polygon points={hex(got.x, got.y, 0.93)} /></g>}
         {roads > 0 && <Route a={HOME} b={MID} seat={0} sea={false} fresh />}{roads > 1 && <Route a={MID} b={NEXT} seat={0} sea={false} fresh />}
         <Town x={HOME.x} y={HOME.y} seat={0} />{step === 5 && <circle className="jg-sini" cx={NEXT.x} cy={NEXT.y} r=".2" />}{step > 5 && <Town x={NEXT.x} y={NEXT.y} seat={0} fresh />}
       </svg>
-      <p className="rg-say" aria-live="polite">{rolling ? "Dadunya berputar..." : says[step]}</p>
+      <p className="rg-say" aria-live="polite">{rolling ? "Dadunya berputar..." : rasa(says[step])}</p>
       <div className="rg-row"><span className="dice">{(dice ?? [6, 2]).map((d, i) => <Die key={i} n={d} rolling={rolling} />)}</span><button type="button" className="btn primary" disabled={rolling} onClick={acts[step][1]}>{acts[step][0]}</button></div>
-      <ul className="rg-hand">{GOODS.map((name, g) => <li key={name} className={goods[g] ? "on" : ""}><GoodIcon g={g} /><b>{goods[g]}</b><small>{name}</small></li>)}</ul>
+      <ul className="rg-hand">{barang().map((name, g) => <li key={name} className={goods[g] ? "on" : ""}><GoodIcon g={g} /><b>{goods[g]}</b><small>{name}</small></li>)}</ul>
     </div>
   );
 }
@@ -72,17 +73,17 @@ export function MusimCoba({ start = "semi" }: { start?: SeasonId }) {
       <div className="rg-seg" role="group" aria-label="Musim">{SEASON_IDS.map((s) => <button key={s} type="button" aria-pressed={s === id} onClick={() => { setId(s); play("flip"); }}>{MUSIM[s].name}</button>)}</div>
       <div className="rg-seg" role="group" aria-label="Bangunan">{["Kampung", "Bandar"].map((s, i) => <button key={s} type="button" aria-pressed={big === (i === 1)} onClick={() => { setBig(i === 1); play("card"); }}>{s}</button>)}</div>
       <div className="jg-panen" key={`${id}${big}`}><svg viewBox="-.6 -.8 1.2 1.3" aria-hidden="true"><Town x={0} y={0} seat={0} big={big} /></svg><SeasonPic id={id} /></div>
-      <ul className="rg-hand">{GOODS.map((name, g) => <li key={name} className={x.up.includes(g) ? "on naik" : x.down.includes(g) ? "turun" : "on"}><GoodIcon g={g} /><b>{n(g)}</b><small>{name}</small></li>)}</ul>
-      <p className="rg-say" aria-live="polite">{big ? <>Bandar biasanya panen 2. Musim ini <b>{x.down.map(low).join(" dan ")}</b> cuma 1.</> : <>Kampung biasanya panen 1. Musim ini <b>{x.up.map(low).join(" dan ")}</b> jadi 2, sebanyak bandar.</>} {x.note} <b>{x.land}:</b> {x.perk}</p>
+      <ul className="rg-hand">{barang().map((name, g) => <li key={name} className={x.up.includes(g) ? "on naik" : x.down.includes(g) ? "turun" : "on"}><GoodIcon g={g} /><b>{n(g)}</b><small>{name}</small></li>)}</ul>
+      <p className="rg-say" aria-live="polite">{big ? <>Bandar biasanya panen 2. Musim ini <b>{x.down.map(low).join(" dan ")}</b> cuma 1.</> : <>Kampung biasanya panen 1. Musim ini <b>{x.up.map(low).join(" dan ")}</b> jadi 2, sebanyak bandar.</>} {x.note && kata(x.note)} <b>{x.land}:</b> {kata(x.perk)}</p>
     </div>
   );
 }
 
-const easyIn = (land: string) => { const s = SEASON_IDS.find((k) => MUSIM[k].land === land); return s && <><br /><b>Musim {MUSIM[s].name.toLowerCase()}:</b> {MUSIM[s].perk}</>; };
+const easyIn = (land: string) => { const s = SEASON_IDS.find((k) => MUSIM[k].land === land); return s && <><br /><b>Musim {MUSIM[s].name.toLowerCase()}:</b> {kata(MUSIM[s].perk)}</>; };
 /** Pilih wilayah, lihat untung dan ruginya */
 export const WilayahCoba = ({ facts, still = false }: { /** Wilayah yang ada di peta ini */ facts: Partial<Record<number, string>>; still?: boolean }) => (
-  <Pick label="Wilayah" items={[...[GUNUNG, RIMBA, GURUN, OASE, KUTUB].filter((k) => facts[k]).map((k) => { const l = LANDS.find((x) => x.kind === k)!; return { name: l.name, art: <svg viewBox="-1 -1 2 2" aria-hidden="true"><WildTile x={0} y={0} kind={k} /></svg>, say: <>{facts[k]}<br /><b>Untung:</b> {l.good}<br /><b>Rugi:</b> {l.bad}{!still && easyIn(l.name)}</> }; }),
-    ...(!facts[-1] ? [] : [{ name: RIVER.name, art: <svg viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true"><Tile x={0} y={0} good={2} num={9} bare /><g className="jg-river"><path className="bank" d="M-.87-.5L0-1 .87-.5V.5" /><path d="M-.87-.5L0-1 .87-.5V.5" /><path className="foam" d="M-.87-.5L0-1 .87-.5V.5" /></g></svg>, say: <>{facts[-1]}<br /><b>Untung:</b> {RIVER.good}<br /><b>Rugi:</b> {RIVER.bad}{!still && easyIn("Sungai")}</> }])]} />
+  <Pick label="Wilayah" items={[...[GUNUNG, RIMBA, GURUN, OASE, KUTUB].filter((k) => facts[k]).map((k) => { const l = LANDS.find((x) => x.kind === k)!; return { name: l.name, art: <svg viewBox="-1 -1 2 2" aria-hidden="true"><WildTile x={0} y={0} kind={k} /></svg>, say: <>{facts[k]}<br /><b>Untung:</b> {kata(l.good)}<br /><b>Rugi:</b> {kata(l.bad)}{!still && easyIn(l.name)}</> }; }),
+    ...(!facts[-1] ? [] : [{ name: RIVER.name, art: <svg viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true"><Tile x={0} y={0} good={2} num={9} bare /><g className="jg-river"><path className="bank" d="M-.87-.5L0-1 .87-.5V.5" /><path d="M-.87-.5L0-1 .87-.5V.5" /><path className="foam" d="M-.87-.5L0-1 .87-.5V.5" /></g></svg>, say: <>{facts[-1]}<br /><b>Untung:</b> {kata(RIVER.good)}<br /><b>Rugi:</b> {kata(RIVER.bad)}{!still && easyIn("Sungai")}</> }])]} />
 );
 
 /** Geser putaran dan banyaknya bangunan, lihat harga kampungnya */
@@ -140,5 +141,5 @@ function tipsFor(game: RempahView, you: string): Tip[] {
 export function Untukmu({ game, you, go }: { game: RempahView; you: string; go: (id: string) => void }) {
   const list = tipsFor(game, you);
   return <><p>Isi halaman ini mengikuti keadaanmu di meja sekarang. Ketuk tombolnya untuk belajar lebih lanjut.</p>
-    <ul className="jg-untukmu">{list.map((x) => <li key={x.title} className={x.hot ? "hot" : ""}><i>{x.art}</i><div><b>{x.title}</b><p>{x.text}</p><button type="button" className="btn small" onClick={() => go(x.go)}>{x.more}</button></div></li>)}</ul></>;
+    <ul className="jg-untukmu">{list.map((x) => <li key={x.title} className={x.hot ? "hot" : ""}><i>{x.art}</i><div><b>{kata(x.title)}</b><p>{kata(x.text)}</p><button type="button" className="btn small" onClick={() => go(x.go)}>{x.more}</button></div></li>)}</ul></>;
 }

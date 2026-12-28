@@ -2,7 +2,8 @@
 // Papannya sengaja tidak bergoyang.
 import { ALAM_LAST, SKY_LAST, TITLES, WRECKS } from "../../server/src/jagat-alam";
 import type { RempahView, RoomView } from "../../server/src/protocol";
-import { chance, goodName, gridOf } from "../../server/src/rempah-map";
+import { chance, gridOf } from "../../server/src/rempah-map";
+import { goodName } from "./rasa";
 import { Modal } from "./Modal";
 import { hex } from "./rempahart";
 

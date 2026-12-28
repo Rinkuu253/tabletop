@@ -21,6 +21,13 @@ function ready(size: JagatSize) {
 }
 
 describe("peta-peta Jagat Rempah", () => {
+  it.each(WORLDS)("%s: kampung awal selalu menyentuh petak yang menghasilkan", (size) => {
+    for (const seed of [1, 2, 3]) {
+      const g = new Jagat(who(4), JAGAT_GOALS[size][0], 0, seeded(seed), size), spots = g.townSpots(0), { verts } = gridOf(size);
+      expect(spots.length).toBeGreaterThan(8);
+      for (const v of spots) expect(verts[v].cells.some((c) => g.map.good[c] >= 0)).toBe(true);
+    }
+  });
   it.each(NEW)("%s: diselesaikan bot, juga setelah disimpan lalu dibaca lagi", (size) => {
     const rng = seeded(3), mode = jagatMode(size, Math.min(...JAGAT_GOALS[size]));
     let g = GAMES.jagat.create(who(4), mode, 1, rng) as Jagat;

@@ -385,7 +385,8 @@ export class Jagat extends Rempah {
     const all = super.townSpots(p);
     if (!this.setup) return all;
     // Kampung awal tidak boleh menempel ke tambang perak atau emas, atau ke sarang monster dan sekelilingnya
-    const fair = all.filter((v) => !this.grid.verts[v].cells.some((c) => this.map.good[c] >= ORE + PERAK || this.lairs.some((d) => this.near(c, d))));
+    // dan harus menyentuh petak yang menghasilkan barang, bukan cuma gurun atau gunung
+    const fair = all.filter((v) => this.grid.verts[v].cells.some((c) => this.map.good[c] >= 0) && !this.grid.verts[v].cells.some((c) => this.map.good[c] >= ORE + PERAK || this.lairs.some((d) => this.near(c, d))));
     return fair.length ? fair : all;
   }
   private label(m: { metal: number }) { return METALS[m.metal].toLowerCase(); }

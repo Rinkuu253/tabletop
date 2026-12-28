@@ -1,17 +1,18 @@
 // Peta-peta Jagat Rempah: gambar kecilnya, pilihannya waktu membuat meja, dan bab "Peta ini" di panduan
 import type { ReactNode } from "react";
+import { barang, kata, khas, pakai, rasa } from "./rasa";
 import { BAJAK_GAP, BAJAK_PAY, evenMax, JAGAT_GOALS, landsOf, LANUN_STAY, mineCount, TROPHY_MAX, type JagatSize } from "../../server/src/jagat-data";
 import { FLEET, FLEET_GAP } from "../../server/src/jagat-armada";
 import { GURUN, KUTUB, OASE, GUNUNG } from "../../server/src/jagat-lingkungan";
 import { SAIL, sailOf } from "../../server/src/jagat-kapal";
 import { YEAR_PART } from "../../server/src/jagat-musim";
-import { BATU, DOMBA, KAYU, ORE, PADI, SIZES, WORLDS, type SizeId, type WorldId } from "../../server/src/rempah-map";
+import { BATU, DOMBA, GOODS, KAYU, ORE, PADI, SIZES, WORLDS, type SizeId, type WorldId } from "../../server/src/rempah-map";
 import { BeastArt, HeroArt, Lanun } from "./Jagat";
 import { FleetArt } from "./JagatArmada";
 import { ShipArt } from "./JagatKapal";
 import { WildTile } from "./JagatLahan";
-import { Box, Ic, Steps } from "./panduan";
-import { Koin, Mist, Tile } from "./rempahart";
+import { Box, Grid, Ic, Steps } from "./panduan";
+import { GoodIcon, Koin, Mist, Tile } from "./rempahart";
 import { SEA_ART } from "./RempahLaut";
 
 const SEA = "#2f94a3", LAND = "#8fbf62", o = { stroke: "#1b2a30", strokeWidth: 1.6, strokeLinejoin: "round", strokeLinecap: "round" } as const;
@@ -31,11 +32,13 @@ export const DuniaPic = ({ id }: { id: SizeId }) => { const [sea, art] = PIC[(id
 const ROUNDS: Record<WorldId, number> = { segara: 57, raya: 77, beku: 54, pulau: 58, gersang: 55, benua: 50, bajak: 52 };
 
 export function DuniaPicker({ size, disabled, onPick }: { size: JagatSize; disabled: boolean; onPick: (x: JagatSize) => void }) {
+  pakai(size);
   return (
     <fieldset className="modes jg-dunia" disabled={disabled}>
       <legend>Peta</legend>
       <div>{WORLDS.map((id) => <label key={id} className={id === size ? "on" : ""}><input type="radio" name="jagat-peta" checked={id === size} onChange={() => onPick(id)} /><DuniaPic id={id} /><b>{SIZES[id].name}</b></label>)}</div>
-      <p className="muted">{SIZES[size].about} {mineCount(size)} petaknya tambang.{size in ROUNDS && ` Rata-rata ${ROUNDS[size as WorldId]} putaran di target ${JAGAT_GOALS[size][0]}.`}</p>
+      <p className="muted">{kata(SIZES[size].about)} {mineCount(size)} petaknya tambang.{size in ROUNDS && ` Rata-rata ${ROUNDS[size as WorldId]} putaran di target ${JAGAT_GOALS[size][0]}.`}</p>
+      <p className="jg-barang" aria-label="Barang di peta ini">{barang().map((name, g) => <span key={g}><GoodIcon g={g} />{name}</span>)}</p>
     </fieldset>
   );
 }
@@ -89,8 +92,9 @@ function traits(size: SizeId): { items: Item[]; tips: string[] } {
 export function PetaIni({ size }: { size: SizeId }) {
   const { items, tips } = traits(size);
   return <>
-    <div className="jg-petaini"><DuniaPic id={size} /><p><b>{SIZES[size].name}.</b> {SIZES[size].about}</p></div>
-    <Box title="Yang beda di sini" tint="sea"><Steps items={items} /></Box>
-    <Box title="Saran untuk peta ini" tint="leaf"><ul>{tips.map((t) => <li key={t}>{t}</li>)}</ul></Box>
+    <div className="jg-petaini"><DuniaPic id={size} /><p><b>{SIZES[size].name}.</b> {kata(SIZES[size].about)}</p></div>
+    {khas() && <Box title="Barang di peta ini" tint="sun"><p>Yang beda cuma nama dan gambarnya. Harga dan gunanya sama.</p><Grid items={barang().map((name, g) => ({ art: <GoodIcon g={g} />, name, about: name === GOODS[g] ? "sama saja" : `pengganti ${GOODS[g].toLowerCase()}` }))} /></Box>}
+    <Box title="Yang beda di sini" tint="sea"><Steps items={rasa(items)} /></Box>
+    <Box title="Saran untuk peta ini" tint="leaf"><ul>{tips.map((t) => <li key={t}>{kata(t)}</li>)}</ul></Box>
   </>;
 }

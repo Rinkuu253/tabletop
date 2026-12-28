@@ -201,3 +201,6 @@
 .jg-petaini { display: grid; grid-template-columns: 132px 1fr; gap: 14px; align-items: center; } .jg-petaini p { margin: 0; }
 .jg-lanun .sail { fill: #e2402c; } .jg-lanun circle { fill: #2c0f12; stroke: #ffb3a3; }
 .jg-incar { pointer-events: none; animation: rp-in .5s; } .jg-incar > circle { fill: none; stroke: #d3301a; stroke-width: .07; stroke-dasharray: .16 .1; } .jg-incar path { fill: #d3301a; stroke: #fff; stroke-width: .03; }
+
+/* Barang khas tiap peta, di pilihan peta di lobi */
+.jg-barang { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 14px; font-weight: 600; } .jg-barang span { display: inline-flex; align-items: center; gap: 5px; } .jg-barang .rp-good { width: 22px; height: 22px; }
