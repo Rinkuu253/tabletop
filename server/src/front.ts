@@ -345,7 +345,10 @@ export class Front implements Game {
               ? d.strikes
               : null;
       if (list) {
-        need(list[m.i], "Perintah itu sudah tidak ada");
+        need(
+          Number.isInteger(m.i) && list[m.i],
+          "Perintah itu sudah tidak ada",
+        );
         list.splice(m.i, 1);
       } else if (m.what === "rocket") d.rocket = null;
       else if (m.what === "rise") d.rise = null;
@@ -355,7 +358,7 @@ export class Front implements Game {
       const at = cell(m.at),
         kind = m.kind as number,
         u = UNITS[kind];
-      need(u, "Jenis pasukan tidak dikenal");
+      need(Number.isInteger(kind) && u, "Jenis pasukan tidak dikenal");
       need(
         this.era >= u.act,
         `${u.name} baru bisa dibuat di babak ${ACT_NAME[u.act]}`,

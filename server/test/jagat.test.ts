@@ -1013,6 +1013,50 @@ describe("jagat rempah", () => {
       [0, 0, 2, 1, 0, 0],
     ]);
   });
+  it("menukar logam dan membuat barang cuma menerima nomor yang sah", () => {
+    const rng = seeded(9),
+      g = new Jagat(who(4), 80, 0, rng) as any;
+    for (let k = 0; k < 4000 && !(g.phase === "main" && g.round > 5); k++)
+      g.bot(g.actors[0]);
+    const p = g.cur,
+      id = g.players[p].id,
+      kit = g.kits[p];
+    const town = [...g.towns.values()].find((t: any) => t.p === p) as any;
+    if (!g.shop(p))
+      Object.assign(town, { big: false, top: false, job: "bengkel" });
+    g.busy = 0;
+    kit.metals = [0, 0, 0, 0];
+    g.players[p].coins = 2;
+    const all = () => JSON.stringify([g.kits, g.players, [...g.towns]]),
+      before = all();
+    for (const x of [
+      "length",
+      ["length"],
+      "0",
+      "map",
+      "__proto__",
+      -1,
+      0.5,
+      9,
+      null,
+    ]) {
+      expect(() => g.act(id, { t: "cash", metal: x }), `${x}`).toThrow(
+        "Logamnya tidak ada",
+      );
+      expect(() => g.act(id, { t: "craft", ware: x }), `${x}`).toThrow(
+        "Pilih barang jualannya",
+      );
+    }
+    expect(all() === before).toBe(true);
+    kit.metals = [1, 0, 0, 0];
+    g.act(id, { t: "cash", metal: 0 });
+    expect([kit.metals, g.players[p].coins]).toEqual([[0, 0, 0, 0], 5]);
+    // Meja yang sudah terlanjur rusak dipulihkan waktu dibuka lagi
+    kit.metals = [2, 1, 3];
+    expect(decode<any>(encode(g, rng), rng).kits[p].metals).toEqual([
+      2, 1, 3, 0,
+    ]);
+  });
   it("ronde dari sebelum ada Kain dan Arca: gudang, muatan, dan harga kotanya dilengkapi", () => {
     const rng = seeded(9),
       g = new Jagat(who(4), 80, 0, rng) as any;

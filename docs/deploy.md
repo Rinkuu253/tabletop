@@ -21,7 +21,7 @@ Kalau tunnel sudah punya rule wildcard ke Traefik, tidak perlu rule ingress baru
 - Saat deploy, container lama (SIGTERM) menghentikan dan melepas semua mejanya, lalu yang baru langsung mengambilnya. Kalau server mati mendadak, penggantinya mengambil setelah 10 detik.
 - Browser menyambung sendiri ke kursi yang sama, dan memuat ulang halamannya kalau versinya berubah. Ronde ditahan sampai semua kembali, paling lama 15 detik sejak orang pertama. Yang tidak kembali dalam 60 detik digantikan bot.
 - Ronde yang disimpan dicoba dulu di salinannya sebelum diteruskan. Kalau bentuk gamenya sudah berubah, rondenya dibatalkan dengan kabar dan mejanya kembali ke lobby. Kalau **arti** datanya yang berubah (urutan petak, isi kartu), naikkan `rev` game itu di `GAMES`.
-- Game baru: daftarkan class-nya di `CLASSES` (`games.ts`), dan jangan menyimpan fungsi di dalam isian class. `snapshot.test.ts` dan `restart.test.ts` otomatis mengujinya.
+- Game baru: daftarkan class-nya di `CLASSES` (`games.ts`), dan jangan menyimpan fungsi di dalam isian class. `snapshot.test.ts` dan `restart.test.ts` otomatis mengujinya. `isian-aneh.test.ts` mengirim isian ngawur ke tiap game: periksa semua isian pesan (`need`) sebelum mengubah apa pun, dan pakai `Number.isInteger` untuk nomor.
 
 ## Client di Vercel (opsional)
 
