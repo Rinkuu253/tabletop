@@ -6,7 +6,7 @@ import { MacananGuide } from "./JawaGuides";
 import { Confirm } from "./Modal";
 import { act, oops } from "./net";
 import { Papan, usePick } from "./Papan";
-import { calm, lastLine, nameIn } from "./parts";
+import { facing, calm, lastLine, nameIn } from "./parts";
 import "./jawa.css";
 
 export function Macanan({ view, game }: { view: RoomView; game: MacananView }) {
@@ -80,7 +80,7 @@ export function Macanan({ view, game }: { view: RoomView; game: MacananView }) {
     score: i === 0 ? `${eaten}/${setup.men - setup.low}` : `${game.left}`,
     info: i === 0 ? "Macan, orang dimakan" : game.hand ? `Orang, ${game.hand} belum turun` : "Orang tersisa",
   }));
-  if (side === 0) rows.reverse();
+  if (facing(view, side) === 0) rows.reverse();
   const foe = game.ids.find((x) => x !== view.you)!;
   const title = game.winner ? "Permainan selesai" : !mine ? `Giliran ${nameIn(view, game.turn)}`
     : side === 0 ? (placing ? "Taruh macanmu" : "Giliran macan") : placing ? "Turunkan satu orang" : held === null ? "Geser satu orang" : "Pilih titik tujuan";

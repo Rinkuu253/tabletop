@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { BALL, BALL_AT, clampSpot, DISC, formError, FORMS, kickoff, L, MAX_SPEED, MIN_SPEED, mirror, simulate, TEAM, W, type Form, type Spots } from "../../server/src/pitch";
 import type { BolaView, GameEvent, RoomView } from "../../server/src/protocol";
 import { act, oops } from "./net";
-import { away, calm, Frame, lastLine, Timer, TopBar, useQueue, useViewport } from "./parts";
+import { away, calm, facing, Frame, lastLine, Timer, TopBar, useQueue, useViewport } from "./parts";
 import { fpsOf } from "./pace";
 import { useReel } from "./useStage";
 import { flatStage, type Stage } from "./stage";
@@ -129,7 +129,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
     let gone = false, watch: ResizeObserver | undefined;
     const el = canvas.current!;
     const start = (make: (c: HTMLCanvasElement, side: 0 | 1) => Stage) => {
-      const s = make(el, game.side), box = el.parentElement!;
+      const s = make(el, facing(view, game.side)), box = el.parentElement!;
       const fit = () => { if (box.clientWidth && box.clientHeight) s.resize(box.clientWidth, box.clientHeight, innerHeight > innerWidth); };
       stage.current = s;
       watch = new ResizeObserver(() => { fit(); paint.current(); });
@@ -205,7 +205,7 @@ export function Bola({ view, game }: { view: RoomView; game: BolaView }) {
     const on = !moving && (game.setup ? !game.setup.ready.includes(game.ids[p]) : game.turn === game.ids[p]);
     return <div className={`bo-team p${p}${on ? " on" : ""}`} data-seat={seat(p)?.id}><span className="who">{seat(p)?.name}{away(seat(p))}</span>{game.bestOf > 1 && <span className="bo-sets" role="img" aria-label={`${sets[p]} babak`}>{Array.from({ length: (game.bestOf + 1) / 2 }, (_, i) => <i key={i} className={i < sets[p] ? "won-set" : ""} />)}</span>}{on && <Timer game={game} />}</div>;
   };
-  const left = game.side ? 1 : 0, right = 1 - left;
+  const left = facing(view, game.side) ? 1 : 0, right = 1 - left;
   return (
     <Frame portrait={portrait} short={h < 480} cardW={80}>
       <div className="bola">

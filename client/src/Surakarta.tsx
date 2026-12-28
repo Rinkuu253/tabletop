@@ -6,13 +6,13 @@ import { SurakartaGuide } from "./JawaGuides";
 import { Confirm } from "./Modal";
 import { act, oops } from "./net";
 import { Papan, usePick } from "./Papan";
-import { calm, lastLine, nameIn } from "./parts";
+import { facing, calm, lastLine, nameIn } from "./parts";
 import "./jawa.css";
 
 export function Surakarta({ view, game }: { view: RoomView; game: SurakartaView }) {
   const side = game.ids.indexOf(view.you), mine = game.turn === view.you && !game.winner;
   /** Bidakmu selalu di bawah */
-  const flip = side === 1;
+  const flip = facing(view, side) === 1;
   const place = (x: number, y: number): [number, number] => (flip ? [5 - x, 5 - y] : [x, y]);
   const step = JSON.stringify(game.last) + game.turn;
   const [sel, setSel] = usePick<number | null>(step, null);
@@ -77,7 +77,7 @@ export function Surakarta({ view, game }: { view: RoomView; game: SurakartaView 
     id, chip: <svg viewBox="-.5 -.5 1 1"><Batu side={i + 1} r={0.42} /></svg>,
     score: `${game.cells.filter((c) => c === i + 1).length}`, info: i ? "Hijau" : "Gading",
   }));
-  if (side !== 1) rows.reverse();
+  if (facing(view, side) !== 1) rows.reverse();
   const foe = game.ids.find((x) => x !== view.you)!;
   const title = game.winner ? "Permainan selesai" : !mine ? `Giliran ${nameIn(view, game.turn)}` : sel === null ? "Pilih bidakmu" : "Geser atau makan";
   const quiet = game.quiet >= 40 ? `${60 - game.quiet} langkah lagi tanpa makan, permainan diakhiri` : "";

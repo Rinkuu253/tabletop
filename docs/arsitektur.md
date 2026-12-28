@@ -10,6 +10,7 @@ Catatan untuk yang mengubah kode.
 | `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `rempah.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts`, `cangkul.ts`, `catur.ts`, `kapal.ts`, `halma.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
 | `server/src/store.ts`, `snapshot.ts` | Menyimpan meja ke SQLite, dan mengubah isi ronde jadi teks lalu sebaliknya |
 | `client/src/sendiri/` | Game sendirian: kerangka layar, simpanan, dan cara main tanpa internet. Satu folder per game di `games/`; cara menambahnya ada di `README.md` di folder itu |
+| `client/src/berdua/` | Berdua satu HP. `meja.ts` menjalankan class game server di browser dan memakai layar game yang sama (aksinya lewat `setLocal` di `net.ts`, `view.code` kosong). Game serentak ada di `langsung/`, daftarnya di `list.tsx` |
 | `server/src/recap.ts` | Hitungan untuk halaman hasil. Game baru: tambah barisnya di `ROWS` dan `SCORE`, atau isi `recap()` sendiri seperti Monopoly |
 | `client/src/Finished.tsx`, `Chart.tsx` | Halaman hasil dan grafiknya |
 | `client/src/sound.ts`, `Stickers.tsx`, `fly.ts`, `Tips.tsx` | Suara, stiker, uang terbang, dan tips pertama Monopoly |
@@ -91,6 +92,6 @@ Menambah game: terima tingkatnya di `bot(id, level)` (juga `react` dan `crew` ka
 
 ## Main tanpa internet
 
-Service worker (`client/src/sendiri/sw.js`) hanya melayani `/`, `/sendiri`, dan file yang dipakai game sendirian. Halaman selalu diminta ke server dulu, jadi rilis baru langsung terpakai; simpanannya cuma cadangan saat jaringan gagal. `/sw.js` dikirim dengan `no-store` supaya Cloudflare tidak menahannya. Meja bareng teman tidak lewat sini.
+Service worker (`client/src/sendiri/sw.js`) hanya melayani `/`, `/sendiri`, `/berdua`, dan file yang dipakai game sendirian dan berdua. Halaman selalu diminta ke server dulu, jadi rilis baru langsung terpakai; simpanannya cuma cadangan saat jaringan gagal. `/sw.js` dikirim dengan `no-store` supaya Cloudflare tidak menahannya. Meja bareng teman tidak lewat sini.
 
 Daftar kata Tebak Kata berasal dari hunspell-id (LGPL-3.0) dan FrequencyWords (CC BY-SA 4.0), dicatat di `client/src/sendiri/games/kata/words.ts`.

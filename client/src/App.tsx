@@ -24,17 +24,18 @@ import { useAwake, useTitle } from "./awake";
 import { BackGuard } from "./parts";
 import { ThemeToggle } from "./theme";
 import { Tiles } from "./Tiles";
-import { showTab, soloOf, usePath } from "./sendiri/route";
+import { duoOf, showTab, soloOf, usePath, type Side } from "./sendiri/route";
+import { Duo, DuoTiles } from "./berdua/Berdua";
 import { Solo } from "./sendiri/Sendiri";
 
 export function App() {
   const net = useNet();
   const notice = useNotices(net.view);
-  const solo = soloOf(usePath());
-  useAwake(!!net.view); useTitle(net.view);
+  const path = usePath(), solo = soloOf(path), duo = duoOf(path);
+  useAwake(!!net.view || !!duo); useTitle(net.view);
   const song = songOf(net.view);
   // Di game sendirian, lagunya diatur halamannya sendiri
-  useEffect(() => { if (net.view || !solo) setSong(song); }, [song, net.view, solo]);
+  useEffect(() => { if (net.view || (!solo && !duo)) setSong(song); }, [song, net.view, solo, duo]);
   // Untuk baris "Terakhir dimainkan" di halaman depan
   const now = net.view?.phase === "playing" ? net.view.gameId : null;
   useEffect(() => { if (now) played(now, false); }, [now]);
@@ -49,7 +50,7 @@ export function App() {
 
   return (
     <>
-      {!net.view ? (solo ? <Solo id={solo} /> : <Front />) : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
+      {!net.view ? (solo ? <Solo id={solo} /> : duo ? <Duo key={duo} id={duo} /> : <Front />) : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
       {net.view && <Dress view={net.view} />}
       {net.view && <Stickers view={net.view} />}
       {net.view && <BackGuard view={net.view} />}
@@ -113,7 +114,7 @@ function Home({ gone }: { gone: string }) {
   const play = (id: GameId) => go(`Main ${GAMES.find((g) => g.id === id)!.name}`, "Buat meja", (n) => { setGame(id); void create(n, id); });
   const enter = (c: string) => go(`Masuk ke meja ${c}`, "Masuk", (n) => { setGame(null); tried.current = c; void join(n, c); });
   const joining = code.length === 4;
-  const solo = soloOf(usePath()) !== undefined;
+  const here = usePath(), side: Side = soloOf(here) !== undefined ? "sendiri" : duoOf(here) !== undefined ? "berdua" : "bareng", solo = side === "sendiri";
 
   return (
     <main className="home">
@@ -121,10 +122,11 @@ function Home({ gone }: { gone: string }) {
       <div className="door">
         <a className="lockup" href="https://satuinti.my.id" target="_blank" rel="noopener"><img src="/logo.png" alt="" width="52" height="52" /><span>SATU <b>INTI</b></span></a>
         <h1>Meja</h1>
-        <p className="lead">{solo ? "Main sendiri, di mana saja. Bisa juga tanpa internet." : "Main game meja bareng, langsung dari browser."}</p>
+        <p className="lead">{solo ? "Main sendiri, di mana saja. Bisa juga tanpa internet." : side === "berdua" ? "Satu HP, dua pemain. Tanpa meja, tanpa kode." : "Main game meja bareng, langsung dari browser."}</p>
         <div className="sides" role="group" aria-label="Cara main">
-          <button type="button" aria-pressed={!solo} onClick={() => showTab(false)}>Bareng teman</button>
-          <button type="button" aria-pressed={solo} onClick={() => showTab(true)}>Main sendiri</button>
+          <button type="button" aria-pressed={side === "bareng"} onClick={() => showTab("bareng")}>Bareng teman</button>
+          <button type="button" aria-pressed={side === "berdua"} onClick={() => showTab("berdua")}>Berdua 1 HP</button>
+          <button type="button" aria-pressed={solo} onClick={() => showTab("sendiri")}>Main sendiri</button>
         </div>
         {(net.error || gone) && <p className="error" role="alert">{net.error ?? `Meja ${gone} sudah bubar. Minta link baru, atau buka meja sendiri di sini.`}</p>}
         {mine.length > 0 && <section className="active-tables" aria-label="Meja aktif">
@@ -132,7 +134,7 @@ function Home({ gone }: { gone: string }) {
           {mine.map(({ code: c, table }) => <button key={c} className="btn primary" disabled={busy} onClick={() => enter(c)}>{GAMES.find((g) => g.id === table.gameId)?.name} · {c}<small>{table.paused ? "dijeda" : "sedang jalan"}</small></button>)}
         </section>}
         {back && !mine.some((x) => x.code === back) && <button className="btn primary" disabled={busy} onClick={() => enter(back)}>Kembali ke meja {back}</button>}
-        {!solo && <div className="gate">
+        {side === "bareng" && <div className="gate">
           <form onSubmit={(e) => { e.preventDefault(); if (joining) enter(code); }}>
             <label htmlFor="name" className="wide-only">Nama kamu</label>
             <input id="name" className="wide-only" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
@@ -152,8 +154,8 @@ function Home({ gone }: { gone: string }) {
       </div>
       <section className="shelf" aria-labelledby="shelf">
         <h2 id="shelf">Mau main apa?</h2>
-        <p className="muted">{solo ? "Langsung main tanpa meja. Progres dan rekormu tersimpan di perangkat ini." : "Pilih satu, mejanya langsung dibuat. Ajak teman atau isi dengan bot."}</p>
-        <Rak solo={solo} busy={busy ? game : null} disabled={busy} onPlay={play} />
+        <p className="muted">{solo ? "Langsung main tanpa meja. Progres dan rekormu tersimpan di perangkat ini." : side === "berdua" ? "Taruh HP di antara kalian, atau oper bergantian. Bisa juga tanpa internet." : "Pilih satu, mejanya langsung dibuat. Ajak teman atau isi dengan bot."}</p>
+        {side === "berdua" ? <DuoTiles /> : <Rak solo={solo} busy={busy ? game : null} disabled={busy} onPlay={play} />}
       </section>
       {ask && (
         <Modal label="Nama kamu" className="ask" onClose={() => setAsk(null)}>

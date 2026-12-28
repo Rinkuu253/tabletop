@@ -5,7 +5,7 @@ import { KUBU, Pagar, Pion } from "./labirinart";
 import { LabirinGuide } from "./DuaGuides";
 import { act, oops } from "./net";
 import { Papan, usePick } from "./Papan";
-import { lastLine, nameIn } from "./parts";
+import { facing, lastLine, nameIn } from "./parts";
 import { play } from "./sound";
 import "./labirin.css";
 
@@ -13,7 +13,7 @@ export function Labirin({ view, game }: { view: RoomView; game: LabirinView }) {
   const n = game.n, seat = game.players.findIndex((p) => p.id === view.you), mine = game.turn === view.you && !game.winner;
   const me = game.players[seat];
   /** Sudutmu selalu di bawah: pemain kedua melihat papannya terbalik */
-  const turned = seat === 1;
+  const turned = facing(view, seat) === 1;
   const cx = (c: number) => (turned ? n - 1 - (c % n) : c % n) + 0.5, cy = (c: number) => (turned ? n - 1 - Math.floor(c / n) : Math.floor(c / n)) + 0.5;
   const junction = (v: number) => (turned ? n - v - 1 : v + 1);
   const step = `${game.turn}/${game.fences.length}/${game.players.map((p) => p.pawn)}`;

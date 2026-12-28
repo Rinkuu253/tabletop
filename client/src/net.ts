@@ -251,7 +251,11 @@ export function leave() {
   reset(null);
   void r?.leave();
 }
-export const send = (type: string, payload?: unknown) => { if (net.status === "on") room?.send(type, payload); };
+type LocalTable = (type: string, payload?: unknown) => void;
+let atTable: LocalTable | null = null;
+/** Meja satu HP (berdua/): aksinya dijalankan di browser ini, tidak dikirim ke server. null = kembali ke server */
+export const setLocal = (f: LocalTable | null) => { atTable = f; };
+export const send = (type: string, payload?: unknown) => { if (atTable) atTable(type, payload); else if (net.status === "on") room?.send(type, payload); };
 /** Melepas kursi di meja yang dijeda, lalu keluar */
 export function quit() {
   const code = room?.roomId;

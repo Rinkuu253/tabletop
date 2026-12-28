@@ -42,7 +42,7 @@ const server = new Server({
     // no-store: Cloudflare menambah umur simpan 4 jam ke file .js, sedangkan yang ini harus selalu versi terbaru
     app.get("/sw.js", (_req, res) => { res.set("Cache-Control", "no-store").sendFile(path.join(clientDir, "sw.js"), { cacheControl: false }); });
     app.use(express.static(clientDir, { maxAge: 0 }));
-    app.get(["/r/:code", "/sendiri", "/sendiri/:id"], (_req, res) => { res.sendFile(path.join(clientDir, "index.html")); });
+    app.get(["/r/:code", "/sendiri", "/sendiri/:id", "/berdua", "/berdua/:id"], (_req, res) => { res.sendFile(path.join(clientDir, "index.html")); });
   },
 });
 

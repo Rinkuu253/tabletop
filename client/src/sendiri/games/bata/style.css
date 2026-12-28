@@ -1,0 +1,3 @@
+.bt-fit { position: relative; width: 100%; height: 100%; display: grid; place-items: center; touch-action: none; }
+.bt-fit canvas { border-radius: 14px; }
+.bt-fit p { position: absolute; bottom: 18%; color: #fff; font-weight: 700; pointer-events: none; }

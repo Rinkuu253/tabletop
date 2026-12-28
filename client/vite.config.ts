@@ -23,7 +23,7 @@ function offline(): Plugin {
       const chunks = Object.values(bundle).filter((c) => c.type === "chunk");
       const entry = chunks.find((c) => c.isEntry)!;
       add(entry.fileName);
-      chunks.filter((c) => c.facadeModuleId?.includes("/sendiri/games/")).forEach((c) => add(c.fileName));
+      chunks.filter((c) => /\/sendiri\/games\/|\/src\/berdua\//.test(c.facadeModuleId ?? "")).forEach((c) => add(c.fileName));
       Object.keys(bundle).filter((f) => f.endsWith(".woff2")).forEach(add);
       const files = [...[...want].sort().map((f) => `/${f}`), "/logo.png", "/ikon-192.png", "/ikon-512.png", "/meja.webmanifest"];
       const src = readFileSync(path.join(import.meta.dirname, "src/sendiri/sw.js"), "utf8");
