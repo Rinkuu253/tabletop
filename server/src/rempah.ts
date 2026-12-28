@@ -4,7 +4,7 @@ import type { Job } from "./jagat-data.js";
 import { need, RuleError, say, shuffle, type Game, type Rng } from "./game.js";
 import { pickAny, ponder, slips } from "./ponder.js";
 import type { GameEvent, RempahView } from "./protocol.js";
-import { FISH, FISH_MAX, HARPOON, HARPOON_COINS, HARPOON_MAX, KRAKEN_HP, KRAKEN_POINTS, KRAKEN_ROUND, LOOT_GOODS, lootKind, makeOcean, openSea, routeCost, seaEdge, shut, swim, wet, type Ocean } from "./rempah-laut.js";
+import { FISH, FISH_MAX, HARPOON, HARPOON_COINS, HARPOON_MAX, KRAKEN_HP, KRAKEN_POINTS, KRAKEN_ROUND, LOOT_GOODS, lootKind, makeOcean, openSea, routeCost, seaEdge, shut, swim, wet, type Ocean, type Pond } from "./rempah-laut.js";
 import { FEVER_EVERY, FEVER_MIN, idleOf, HOARD, LOT_STEPS, RAT_ROUND, SHOO, SMOKE_EVERY, SMOKE_FIRST, wearOf, type Fair, type Land } from "./rempah-darat.js";
 import {
   barren, poorer, richer, shifted, cardCount, CARDS, FULL_LAST, COST, PALACE_ISLES, PALACE_MAX, PALACE_POINTS, hasSea, hapTurn, seasonAt, seasonCrop, SEASON_IDS, SEASONS, suits, type Season, type SeasonId, fogOf, makeOrder, ORDER_LAST, chance, COIN_MAX, coinPrice, costOf, covers, GIFTS, goodName, GOODS, goodsOf, safeOf, gridOf, HAPS, HOLD, drawable, RARITY, hapAbout, hapName, PLAIN, COIN_PRICE, groupOf, isHap, kept, PRICE_MAX, PRICE_MIN, PURSE, renew, sellPrice, type RuleId, sizeFor, teamGoal, SEND_MAX, QUEST_POINTS, questGoal, QUESTS, questsOf, GUARD_MIN, islandAt, LONG_MIN, makeMap, portAt, SAFE, sailable, SIZES, total,
@@ -327,20 +327,22 @@ export class Rempah implements Game {
   }
   /** Jalur laut pertama yang lewat di tepi petak harta mendapat isinya, yang baru diundi sekarang */
   protected salvage(p: number, e: number, ev: GameEvent[]) {
-    const sea = this.ocean, me = this.players[p];
+    const sea = this.ocean;
     if (!sea?.loot.length || !seaEdge(this.map, e)) return;
-    for (const c of this.grid.edges[e].cells.filter((x) => sea.loot.includes(x))) {
-      sea.loot = sea.loot.filter((x) => x !== c);
-      me.loot = (me.loot ?? 0) + 1;
-      const kind = lootKind(this.prize(c));
-      if (kind === "mutiara") { me.pearls = (me.pearls ?? 0) + 1; ev.push(say("{p} menemukan harta hanyut: mutiara, 1 poin", me.id)); }
-      else if (kind === "barang" || !this.deck.length) {
-        const got = this.windfall(p, LOOT_GOODS);
-        this.give(me, got);
-        ev.push(say(`{p} menemukan harta hanyut: ${list(got)}`, me.id), { t: "yield", got: got.flatMap((n, good) => (n ? [{ p: me.id, good, n, tile: c }] : [])), dry: [] });
-      } else { ev.push(say("{p} menemukan harta hanyut: kartu kabar", me.id)); this.pocket(me, ev); }
-      this.lagMs += 900;
-    }
+    for (const c of this.grid.edges[e].cells.filter((x) => sea.loot.includes(x))) this.unpack(p, c, ev);
+  }
+  /** p mengambil harta hanyut di petak ini */
+  protected unpack(p: number, c: number, ev: GameEvent[]) {
+    const sea = this.ocean!, me = this.players[p], kind = lootKind(this.prize(c));
+    sea.loot = sea.loot.filter((x) => x !== c);
+    me.loot = (me.loot ?? 0) + 1;
+    if (kind === "mutiara") { me.pearls = (me.pearls ?? 0) + 1; ev.push(say("{p} menemukan harta hanyut: mutiara, 1 poin", me.id)); }
+    else if (kind === "barang" || !this.deck.length) {
+      const got = this.windfall(p, LOOT_GOODS);
+      this.give(me, got);
+      ev.push(say(`{p} menemukan harta hanyut: ${list(got)}`, me.id), { t: "yield", got: got.flatMap((n, good) => (n ? [{ p: me.id, good, n, tile: c }] : [])), dry: [] });
+    } else { ev.push(say("{p} menemukan harta hanyut: kartu kabar", me.id)); this.pocket(me, ev); }
+    this.lagMs += 900;
   }
   /** Undian isi harta di petak ini, 0-100, dan barang gratis untuk p. Di Jagat Rempah dua-duanya sudah bisa ditebak */
   protected prize(_c: number) { return this.rng() * 100; }
@@ -469,17 +471,23 @@ export class Rempah implements Game {
       for (const c of new Set(got.map((g) => g.tile))) if (!this.held(c, false) && ++l.wear[c] >= wearOf(this.players.length)) { l.wear[c] = 0; if (poorer(n) !== n) tired.push(c); }
       if (tired.length) { this.renumber("capek", (x, c) => (tired.includes(c) ? poorer(x) : x)); ev.push(say(`Petak ${[...new Set(tired.map((c) => goodName(this.map.good[c]).toLowerCase()))].join(" dan ")} capek, ${n} jadi ${poorer(n)}`)); }
     }
-    const sea = this.ocean, fish = (sea?.fish ?? []).filter((f) => f.n === n && !shut(this.map, sea!, f.c)).flatMap((f) => this.players.flatMap((p, i) => (this.touches(i, f.c) ? [{ p: p.id, tile: f.c, n: FISH }] : [])));
+    const sea = this.ocean, fish = (sea?.fish ?? []).filter((f) => f.n === n && this.swarms(f) && !shut(this.map, sea!, f.c)).flatMap((f) => this.players.flatMap((p, i) => (this.touches(i, f.c) ? [{ p: p.id, tile: f.c, n: this.shoal(f).n, ...this.shoal(f).more }] : [])));
     for (const f of fish) { const p = this.players[this.at(f.p)]; p.fish = Math.min(FISH_MAX, (p.fish ?? 0) + f.n); }
     const dry = this.players.filter((p) => !got.some((g) => g.p === p.id) && !fish.some((f) => f.p === p.id));
     for (const p of dry) p.coins = Math.min(this.purse, p.coins + (this.climate === "salju" ? 2 : 1));
     for (const p of this.players) { const k = got.reduce((a, g) => a + (g.p === p.id ? g.n : 0), 0); if (k > this.best.n) this.best = { p: p.id, n: k }; }
     ev.push({ t: "yield", got, dry: dry.map((p) => p.id) }, say(got.length ? `Angka ${n}: ${total(got.map((g) => g.n))} barang dipanen` : `Angka ${n}: tidak ada yang panen`));
     if (fish.length) ev.push({ t: "ikan", got: fish }, ...fish.map((f) => say(`{p} menjala ${f.n} ikan`, f.p)));
+    this.fished(fish, ev);
     this.lagMs += 900 * (Number(got.length > 0) + Number(fish.length > 0));
     this.enter("main");
     return ev;
   }
+
+  /** Hasil satu kolam. Jagat Rempah punya beberapa jenis ikan, dan kolamnya bisa habis lalu pindah */
+  protected shoal(_f: Pond): { n: number; more?: { coins: number } } { return { n: FISH }; }
+  protected swarms(_f: Pond) { return true; }
+  protected fished(_got: { p: string; tile: number; n: number }[], _ev: GameEvent[]) {}
 
   /** Awal putaran: peristiwa dimulai, selesai, atau diumumkan */
   protected dawn(ev: GameEvent[]) {

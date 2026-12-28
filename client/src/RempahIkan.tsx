@@ -3,6 +3,7 @@ import { KUTUB } from "../../server/src/jagat-lingkungan";
 import { FISH as CATCH, FISH_MAX } from "../../server/src/rempah-laut";
 import { chance, DOMBA, GOODS, gridOf, PADI, seasonCrop } from "../../server/src/rempah-map";
 import type { RempahView, RoomView } from "../../server/src/protocol";
+import { FishList } from "./JagatKapal";
 import { Modal } from "./Modal";
 import { act } from "./net";
 import { GoodIcon, Pirate, Tile } from "./rempahart";
@@ -23,7 +24,8 @@ function FoodSheet({ view, game, onClose }: { view: RoomView; game: RempahView; 
       <h2>1 ikan = 1 padi atau 1 domba</h2>
       <div className="rp-ikan"><span><Fish /><b>1</b></span><i>=</i><span><GoodIcon g={PADI} label /><b>1</b></span><i>/</i><span><GoodIcon g={DOMBA} label /><b>1</b></span></div>
       <p>Kamu punya <b>{fish} ikan</b>. Ikan itu makanan simpanan. Pakai waktu bahan bangunanmu kurang padi atau domba. Tidak dihitung waktu angka 7, jadi aman ditimbun.</p>
-      <ul className="rp-kabar-list"><li><svg className="rp-pic" viewBox="0 0 48 48" aria-hidden="true">{SEA_ART.ikan}</svg><div><b>Dapatnya dari kolam</b><p>Kampung atau jalurmu di tepi kolam dapat {CATCH} ikan tiap angka kolamnya keluar. Muat {FISH_MAX}.</p></div></li></ul>
+      <FishList />
+      <p>Kampung atau jalurmu di tepi kolam panen tiap angkanya keluar, dan kapalmu bisa menjala tanpa dadu. Titik di bawah kolam adalah sisa isinya. Kalau habis, kolamnya pindah putaran depan ke tempat yang sudah ditandai. Simpananmu muat {FISH_MAX} ikan.</p>
       {!(turn && fish) && <p className="rp-kapan">{fish ? "Bisa dipakai di giliranmu, setelah lempar dadu." : "Kamu belum punya ikan."}</p>}
       <div className="choices">{[PADI, DOMBA].map((g) => <button key={g} className="btn primary jg-rent" disabled={!turn || !fish} onClick={() => act({ t: "masak", get: g })}><GoodIcon g={g} /> Jadi 1 {GOODS[g].toLowerCase()}</button>)}</div>
       <button className="btn" onClick={onClose}>Tutup</button>

@@ -4,6 +4,7 @@ import { memo, type CSSProperties, type ReactNode } from "react";
 import type { RempahView } from "../../server/src/protocol";
 import { gridOf, type RempahMap } from "../../server/src/rempah-map";
 import { lootAt, lootKind, shut, stormy, wet, type Ocean } from "../../server/src/rempah-laut";
+import { fishAt } from "../../server/src/jagat-kapal";
 import { onTile, type Box } from "./RempahCamera";
 import { hex, Token } from "./rempahart";
 
@@ -22,13 +23,24 @@ export const SeaPic = ({ id }: { id: keyof typeof SEA_ART }) => <svg className="
 /** Ikan sebagai simpanan, seukuran ikon barang */
 export const Fish = () => <svg className="rp-good" viewBox="0 0 48 48" aria-hidden="true"><Ikan c="#ff9d2e" /></svg>;
 
+/** Kolam tiap jenis ikan di Jagat Rempah, urut seperti FISH_KINDS */
+export const FISH_ART: ReactNode[] = [
+  SEA_ART.ikan,
+  <><path d="M34 24L46 11q-3 13 0 26z" fill="#2f5f9e" {...INK} /><path d="M20 12q5-9 12-9-3 7-2 11M22 35q3 7 9 9-2-6-1-10" fill="#f2c02e" {...INK} /><path d="M2 25C9 8 29 8 38 24 29 40 9 40 2 25z" fill="#3f7fc4" {...INK} /><path d="M4 28c8 11 25 9 33-4-9 5-21 8-33 4z" fill="#e6f1fb" /><circle cx="11" cy="21" r="2.300" fill="#1b1512" /><path d="M18 16c4 5 4 12 0 17" fill="none" {...INK} strokeWidth="1.500" /></>,
+  <><path d="M33 24l11-10v20z" fill="#e8718a" {...INK} /><path d="M12 14Q21 2 31 14z" fill="#c94d6e" {...INK} /><path d="M3 25C8 9 28 9 36 24 28 40 9 40 3 25z" fill="#f08ca0" {...INK} /><circle cx="20" cy="20" r="2" fill="#a8304f" /><circle cx="26" cy="27" r="2.400" fill="#a8304f" /><circle cx="19" cy="31" r="1.700" fill="#a8304f" /><circle cx="11" cy="21" r="2.300" fill="#1b1512" /><circle cx="39" cy="8" r="6" fill="#fff" {...INK} /><path d="M36 8q0-3 3-3" fill="none" stroke="#9cc7e8" strokeWidth="2" /></>,
+  <><path d="M33 23q10-13 13-10-4 6-2 11t2 11q-4 3-13-10z" fill="#ffb52e" {...INK} /><path d="M16 14q9-10 18 2zM18 33q8 9 14-1z" fill="#ff7a2e" {...INK} /><path d="M2 24C10 11 28 12 38 24 28 36 10 37 2 24z" fill="#ffd34d" {...INK} /><path d="M16 19q3 5 0 10M22 18q3 6 0 12M28 19q3 5 0 10" fill="none" stroke="#d9772a" strokeWidth="2" /><path d="M5 27q-3 6-1 9M8 29q-1 6 2 8" fill="none" {...INK} strokeWidth="1.500" /><circle cx="10" cy="21" r="2.300" fill="#1b1512" /></>,
+];
+
 /** Petak laut yang istimewa. Petak lain cuma diberi tanda tempat, supaya barang bisa terbang dari sana */
 export const SeaMarks = memo(({ map, ocean, onPond }: { map: RempahMap; ocean: Ocean; /** Kolam diketuk */ onPond: () => void }) => {
   const { cells } = gridOf(map.size), storm = stormy(map, ocean);
   return (
     <g className="rp-laut">
       {cells.map((c, i) => wet(map, i) && <polygon key={i} data-tile={i} className={storm.includes(i) ? "ganas" : ocean.flow.includes(i) ? "arus" : ocean.fish.some((f) => f.c === i) ? "kolam" : ""} points={hex(c.x, c.y, 0.94)} onClick={ocean.fish.some((f) => f.c === i) ? onPond : undefined} />)}
-      {ocean.fish.map(({ c, n }) => <g key={c} className={shut(map, ocean, c) ? "shut" : ""} onClick={onPond}><svg x={cells[c].x - 0.42} y={cells[c].y - 0.7} width=".84" height=".84" viewBox="0 0 48 48">{SEA_ART.ikan}</svg><text className="rp-gain" x={cells[c].x + 0.42} y={cells[c].y - 0.42}>+1</text><Token x={cells[c].x} y={cells[c].y + 0.36} n={n} /></g>)}
+      {/* Kolam yang habis menunjuk ke tempat barunya */}
+      {ocean.fish.map(({ c, next, kind }) => next !== undefined && next >= 0 && next !== c && <g key={`n${c}`} className="pindah"><path d={`M${cells[c].x} ${cells[c].y}L${cells[next].x} ${cells[next].y}`} /><polygon points={hex(cells[next].x, cells[next].y, 0.86)} /><svg x={cells[next].x - 0.36} y={cells[next].y - 0.36} width=".72" height=".72" viewBox="0 0 48 48">{FISH_ART[kind ?? 0]}</svg></g>)}
+      {ocean.fish.map((f) => ({ ...f, fish: fishAt(f) })).map(({ c, n, kind, left, fish }) => <g key={c} className={shut(map, ocean, c) || left === 0 ? "shut" : ""} onClick={onPond}><svg x={cells[c].x - 0.42} y={cells[c].y - 0.7} width=".84" height=".84" viewBox="0 0 48 48">{FISH_ART[kind ?? 0]}</svg><text className="rp-gain" x={cells[c].x + 0.42} y={cells[c].y - 0.42}>{left === 0 ? "habis" : `+${kind === undefined ? 1 : fish.fish}`}</text>{n > 0 ? <Token x={cells[c].x} y={cells[c].y + 0.36} n={n} /> : <text className="rp-gain lepas" x={cells[c].x} y={cells[c].y + 0.42}>kapal</text>}
+        {left !== undefined && Array.from({ length: fish.stock }, (_, i) => <circle key={i} className={`isi${i < left ? " on" : ""}`} cx={cells[c].x + (i - (fish.stock - 1) / 2) * 0.17} cy={cells[c].y + 0.76} r=".06" />)}</g>)}
     </g>
   );
 }, (a, b) => JSON.stringify([a.map, a.ocean]) === JSON.stringify([b.map, b.ocean]));

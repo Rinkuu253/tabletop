@@ -9,6 +9,7 @@ import { loadAt } from "../src/jagat-dagang.js";
 import { ACTS, ALAM_LAST, BLESS, BLIGHT, SKY_LAST, WRECKS, effect, lateAt, QUAKE_PAIRS } from "../src/jagat-alam.js";
 import { BATU, CENGKIH, chance, DOMBA, GOODS, goodsOf, grows, gridOf, ORE, PADI, PALA, tilesOf, VOID } from "../src/rempah-map.js";
 import { frozen } from "../src/rempah-laut.js";
+import { chartSea, DEEP, FISH_KINDS, floats, kindOf, SAIL, SHIP } from "../src/jagat-kapal.js";
 import { decode, encode, stale } from "../src/snapshot.js";
 import { seeded } from "./rng.js";
 
@@ -700,7 +701,7 @@ describe("jagat rempah", () => {
   });
   it("ronde dari sebelum ada batu dan domba dilengkapi tanpa mengubah logam, tambang, dan barang di tangan", () => {
     const rng = seeded(8), g = new Jagat(who(4), 60, 0, rng) as any, short = (xs: number[]) => [...xs.slice(0, 5), ...xs.slice(7)];
-    for (let k = 0; k < 300; k++) g.bot(g.actors[0]);
+    for (let k = 0; k < 300 || g.phase !== "main"; k++) g.bot(g.actors[0]);
     g.map = { ...g.map, good: g.map.good.map((x: number) => (x >= ORE ? x - 2 : x >= 5 ? x - 5 : x)) };
     for (const x of g.players) x.goods = x.goods.slice(0, 5); for (const x of g.cities) { x.base = short(x.base); x.now = short(x.now); } for (const x of g.caravans) x.cargo = short(x.cargo);
     g.trade = null; for (const k of ["rents", "calm", "herds", "strays", "bought", "captain"]) delete g[k]; for (const k of g.kits) delete k.cows;
@@ -712,5 +713,68 @@ describe("jagat rempah", () => {
     expect([back.cities[0].now.length, back.herds.length]).toEqual([KINDS, 4]);
     for (let k = 0; !back.winner && k < 60_000; k++) back.bot(back.actors[0]);
     expect(back.winner).not.toBeNull();
+  }, 120_000);
+  /** Ronde dengan kapal pemain yang sedang jalan di petak kolam laut lepas, lautnya terbuka */
+  const afloat = () => {
+    const g = ready(), p = g.cur, pond = g.ocean.fish.find((f: any) => f.kind === DEEP);
+    g.fog.clear(); g.kits[p].ship = { c: pond.c, rest: 0 }; g.sky = null; g.ocean.storm = -1;
+    return { g, p, id: g.turn as string, pond, me: g.players[p], kit: g.kits[p] };
+  };
+  it("kapal: dibeli sekali di laut sebelah bangunan, berlayar sekali tiap giliran sejauh SAIL", () => {
+    const { g, p, id, me, kit } = afloat();
+    kit.ship = null; const coast = [...g.map.island.keys()].find((c) => floats(g.map, c) && g.grid.cells[c].verts.some((v: number) => !g.towns.has(v)))!;
+    expect(() => g.act(id, { t: "kapal", tile: g.ocean.fish.find((f: any) => f.kind === DEEP).c })).toThrow();
+    g.towns.set(g.grid.cells[coast].verts[0], { p, big: false }); me.goods = [...SHIP];
+    expect(g.view(id).jagat.yards).toContain(coast);
+    g.act(id, { t: "kapal", tile: coast });
+    expect([me.goods.every((n: number) => !n), kit.ship.c]).toEqual([true, coast]);
+    expect(() => g.act(id, { t: "kapal", tile: coast })).toThrow();
+    const { sail } = g.view(id).jagat, { far } = chartSea(g.map, g.ocean, coast, () => false, () => false);
+    expect(sail.length).toBeGreaterThan(0);
+    expect(sail.every((c: number) => floats(g.map, c) && far.get(c)! <= SAIL)).toBe(true);
+    g.ocean.loot = [sail[0]]; g.act(id, { t: "layar", tile: sail[0] });
+    expect([kit.ship.c, me.loot, g.ocean.loot]).toEqual([sail[0], 1, []]);
+    expect(g.view(id).jagat.sail).toEqual([]);
+    expect(() => g.act(id, { t: "layar", tile: coast })).toThrow();
+  });
+  it("kapal membuka satu petak kabut tanpa hadiah barang, dan berhenti di depan darat", () => {
+    const { g, id, me, kit } = afloat(), { cells } = g.grid, land = [...cells.keys()].find((c) => g.map.good[c] >= 0 && cells[c].near.some((d: number) => floats(g.map, d)))!, sea = cells[land].near.find((d: number) => floats(g.map, d));
+    kit.ship.c = sea; g.fog = new Set([land]); const was = [...me.goods], n = kit.charted;
+    expect(g.view(id).jagat.sail).toContain(land);
+    g.act(id, { t: "layar", tile: land });
+    expect([g.fog.size, kit.ship.c, kit.charted - n]).toEqual([0, sea, 1]);
+    expect(me.goods).toEqual(was);
+  });
+  it("menjala tanpa dadu, lalu istirahat; kolam yang habis menandai tujuannya dan pindah putaran depan", () => {
+    const { g, id, me, kit, pond } = afloat(), kind = FISH_KINDS[DEEP], at = pond.c;
+    me.fish = 0; me.coins = 0; pond.left = 1;
+    expect(g.view(id).jagat.net).toBe(true);
+    g.act(id, { t: "jala" });
+    expect([me.fish, me.coins, pond.left, kit.ship.rest]).toEqual([kind.fish, kind.coins, 0, 2]);
+    expect(pond.next).not.toBe(at);
+    expect(() => g.act(id, { t: "jala" })).toThrow();
+    g.endTurn([]); expect(kit.ship.rest).toBe(1);
+    const to = pond.next; g.migrate([]);
+    expect([pond.c, pond.next, pond.left]).toEqual([to, undefined, kind.stock]);
+  });
+  it("jenis ikan dari angkanya, dan badai menyeret kapal pulang", () => {
+    const { g, p, kit, me } = afloat();
+    for (const f of g.ocean.fish) expect([f.kind, f.left]).toEqual([kindOf(f.n), FISH_KINDS[f.kind].stock]);
+    expect(g.ocean.fish.filter((f: any) => f.kind === DEEP).length).toBeGreaterThan(0);
+    g.ocean.storm = kit.ship.c; const home = g.yards(p), was = kit.ship.c, ev: any[] = [];
+    g.strand(ev);
+    expect(kit.ship.rest).toBe(1); expect(kit.ship.c).toBe(home.length ? home.find((c: number) => !g.stormAt(c)) ?? home[0] : was); expect(ev.length).toBe(1);
+    // Kerapu dari dadu: koinnya untuk yang panen
+    const f = g.ocean.fish[0]; me.coins = 0; g.fished([{ p: me.id, tile: f.c, coins: 2 }], []); expect([me.coins, f.left]).toEqual([2, FISH_KINDS[f.kind].stock - 1]);
+  });
+  it("ronde dari sebelum ada kapal dilengkapi: kolamnya dapat jenis dan isi, lalu bisa diselesaikan", () => {
+    const rng = seeded(9), g = new Jagat(who(4), 60, 0, rng) as any;
+    for (let k = 0; k < 200; k++) g.bot(g.actors[0]);
+    g.ocean.fish = g.ocean.fish.filter((f: any) => f.n).map(({ c, n }: any) => ({ c, n })); delete g.sailed; for (const k of g.kits) { delete k.ship; delete k.nets; }
+    const back = decode<any>(encode({ game: g, recap: null }, rng), rng).game;
+    expect(back.ocean.fish.every((f: any) => f.left > 0 && f.kind !== undefined)).toBe(true);
+    for (let k = 0; !back.winner && k < 60_000; k++) back.bot(back.actors[0]);
+    expect(back.winner).not.toBeNull();
+    expect(back.kits.some((k: any) => k.ship)).toBe(true);
   }, 120_000);
 });

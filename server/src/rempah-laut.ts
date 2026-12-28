@@ -18,9 +18,10 @@ export const lootKind = (x: number) => (x < LOOT_ODDS.mutiara ? "mutiara" : x < 
 const AMOUNT = { besar: { flow: 6, fish: 5, loot: 4 }, kerajaan: { flow: 8, fish: 7, loot: 6 }, jagat: { flow: 10, fish: 12, loot: 10 }, samudra: { flow: 14, fish: 14, loot: 14 }, segara: { flow: 14, fish: 14, loot: 14 } };
 const FISH_NUMS = [5, 9, 4, 10, 6, 8, 3];
 
+/** Kolam ikan: petak dan angka dadunya, 0 = tanpa angka. Sisanya cuma di Jagat Rempah: jenisnya, sisa isinya, dan tujuannya kalau sudah habis (-1 = ke balik kabut) */
+export interface Pond { c: number; n: number; kind?: number; left?: number; next?: number }
 export interface Ocean {
-  /** Kolam ikan: petak dan angka dadunya */
-  fish: { c: number; n: number }[];
+  fish: Pond[];
   /** Petak yang masih ada hartanya */
   loot: number[];
   /** Petak arus, berurutan dari hulu ke hilir */
