@@ -39,6 +39,7 @@ import { BackGuard } from "./parts";
 import { Tiles } from "./Tiles";
 import {
   duoOf,
+  isLatihan,
   questOf,
   showTab,
   soloOf,
@@ -46,13 +47,17 @@ import {
   type Side,
 } from "./sendiri/route";
 import { Duo, DuoTiles } from "./berdua/Berdua";
-import { QuestDoor } from "./QuestDoor";
+import { LatihanDoor, QuestDoor } from "./QuestDoor";
 import { Bidak, IkonBareng, IkonSendiri } from "./Hiasan";
 import { kata, pakai } from "./rasa";
 import { Solo } from "./sendiri/Sendiri";
 
 const Belajar = part(
   () => import("./quest/Belajar").then((m) => m.Belajar),
+  "page",
+);
+const Latihan = part(
+  () => import("./latihan/Latihan").then((m) => m.Latihan),
   "page",
 );
 const Table = part(() => import("./Table").then((m) => m.Table), "page");
@@ -64,15 +69,16 @@ export function App() {
   const path = usePath(),
     solo = soloOf(path),
     duo = duoOf(path),
-    quest = questOf(path);
-  useAwake(!!net.view || !!duo || !!quest);
+    quest = questOf(path),
+    latihan = isLatihan(path);
+  useAwake(!!net.view || !!duo || !!quest || latihan);
   useTitle(net.view);
   if (!net.view) pakai(null);
   const song = songOf(net.view);
   // Di game sendirian, lagunya diatur halamannya sendiri
   useEffect(() => {
-    if (net.view || (!solo && !duo)) setSong(song);
-  }, [song, net.view, solo, duo]);
+    if (net.view || (!solo && !duo && !latihan)) setSong(song);
+  }, [song, net.view, solo, duo, latihan]);
   // Untuk baris "Terakhir dimainkan" di halaman depan
   const now = net.view?.phase === "playing" ? net.view.gameId : null;
   useEffect(() => {
@@ -98,6 +104,8 @@ export function App() {
           <Duo key={duo} id={duo} />
         ) : quest !== undefined ? (
           <Belajar id={quest} />
+        ) : latihan ? (
+          <Latihan />
         ) : (
           <Front />
         )
@@ -384,6 +392,7 @@ function Home({ gone }: { gone: string }) {
             <div className="doors">
               <KoleksiDoor />
               <QuestDoor />
+              <LatihanDoor />
             </div>
           </div>
         )}

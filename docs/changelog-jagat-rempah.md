@@ -12,6 +12,15 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.4.0 · Latihan sendirian
+
+_28 Desember 2026_
+
+**Baru**
+- **Latihan Jagat Rempah** di halaman depan (`/latihan`): main sendirian tanpa bot dan tanpa batas waktu, di keenam peta. Aturannya sama dengan meja biasa, cuma tidak ada barter karena tidak ada lawan.
+- Sakelar **Cheat** di dalam latihan. Waktu aktif: tambah barang dan koin, pilih hasil dadu, munculkan hujan, badai, gempa, pancaroba, atau armada, ganti musim, buka kabut, dan urungkan langkah. Waktu mati, semuanya berjalan biasa.
+- Satu latihan tersimpan di perangkat dan bisa dilanjutkan. Setelah target tercapai bisa main terus. Latihan tidak memberi poin koleksi.
+
 ## v3.3.3 · Papan lebih ringan
 
 _28 Desember 2026_

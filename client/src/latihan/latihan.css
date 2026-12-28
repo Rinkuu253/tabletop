@@ -1,0 +1,114 @@
+/* Halaman latihan Jagat Rempah, dan kotak cheat di atas papannya (dasarnya .q-coach di quest.css) */
+.latihan {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: calc(16px + var(--safe-t)) 20px calc(32px + var(--safe-b));
+  display: grid;
+  gap: 16px;
+}
+.latihan header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.latihan :is(h1, p) {
+  margin: 0;
+}
+.latihan h1 {
+  font-size: 56px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+.lt-alat {
+  /* Tombol kapal di pojok bawah papan tetap kelihatan */
+  max-height: calc(100dvh - 210px);
+  overflow-y: auto;
+}
+.lt-alat section {
+  display: grid;
+  gap: 6px;
+}
+.lt-alat h3 {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.lt-saklar {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lt-saklar i {
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  background: #56617a;
+  position: relative;
+}
+.lt-saklar i::after {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.lt-saklar[aria-checked="true"] i {
+  background: #2f8f5b;
+}
+.lt-saklar[aria-checked="true"] i::after {
+  transform: translateX(14px);
+}
+.lt-barang,
+.lt-dadu,
+.lt-kejadian {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+.lt-kejadian {
+  grid-template-columns: repeat(3, 1fr);
+}
+.lt-alat :is(.lt-barang, .lt-dadu, .lt-kejadian) button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 2px 4px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.06);
+  color: inherit;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.lt-alat button:disabled,
+.lt-alat .lack {
+  opacity: 0.45;
+}
+.lt-barang svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.lt-dadu button[aria-pressed="true"] {
+  background: #e8a13a;
+  color: #1b1512;
+}
+.lt-alat .btn {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 0.88rem;
+}

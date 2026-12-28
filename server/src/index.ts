@@ -84,6 +84,7 @@ const server = new Server({
         "/berdua/:id",
         "/belajar",
         "/belajar/:id",
+        "/latihan",
       ],
       (_req, res) => {
         res.sendFile(path.join(clientDir, "index.html"));

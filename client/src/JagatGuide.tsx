@@ -384,6 +384,18 @@ export function JagatGuide({
                   <li>Naikkan satu kampung di angka merah jadi bandar.</li>
                 </ul>
               </Box>
+              <Box title="Mau coba-coba dulu?" tint="sun">
+                <p>
+                  Buka <b>Latihan Jagat Rempah</b> di halaman depan. Kamu main
+                  sendirian tanpa bot dan tanpa batas waktu, dan mejanya
+                  tersimpan di perangkatmu.
+                </p>
+                <p>
+                  Nyalakan <b>Cheat</b> di sana untuk menambah barang, memilih
+                  hasil dadu, memunculkan cuaca dan gempa, atau mengurungkan
+                  langkah.
+                </p>
+              </Box>
             </>
           ),
         },

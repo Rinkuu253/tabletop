@@ -293,7 +293,8 @@ export class Rempah implements Game {
     map?: RempahMap,
   ) {
     need(
-      ids.length >= 2 && ids.length <= SIZES[size].seats,
+      // Sendirian cuma dari mode latihan; meja biasa dijaga kursi minimalnya di games.ts
+      ids.length >= 1 && ids.length <= SIZES[size].seats,
       `Peta ${SIZES[size].name} untuk 2-${SIZES[size].seats} pemain`,
     );
     const on = (id: RuleId) => extra.includes(id);

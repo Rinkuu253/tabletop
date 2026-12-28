@@ -1206,7 +1206,8 @@ function TradeSheet({
         {(
           [
             ["pasar", "Pasar"],
-            ["pemain", "Barter"],
+            // Di mode latihan tidak ada yang bisa diajak barter
+            ...(game.players.length > 1 ? [["pemain", "Barter"] as const] : []),
             ...(game.extra.includes("tim")
               ? [["teman", "Kirim ke teman"] as const]
               : []),
@@ -3148,7 +3149,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
   ) : null;
   const top = (
     <TopBar view={view}>
-      {game.jagat && !game.winner && (
+      {game.jagat && view.code && !game.winner && (
         <button className="link" onClick={() => send("pause", true)}>
           Jeda
         </button>
@@ -3248,7 +3249,9 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         <>
           <div className="rp-pojok">
             <Clock hour={hourOf(game)} />
-            {game.jagat && !game.winner && <AutoButton on={auto} />}
+            {game.jagat && view.code && !game.winner && (
+              <AutoButton on={auto} />
+            )}
             {game.jagat?.musim && !game.winner && (
               <MusimPill game={game} onOpen={() => setSheet("musim")} />
             )}

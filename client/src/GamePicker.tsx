@@ -43,7 +43,8 @@ import { POOL_ART } from "./PoolBar";
 import { ISENG_ART } from "./ularkartu";
 import { Dot } from "./KartuMeja";
 import { Modal } from "./Modal";
-import { send } from "./net";
+import { leave, send } from "./net";
+import { openLatihan } from "./sendiri/route";
 import { search } from "./cari";
 import { SearchBox } from "./SearchBox";
 import { Tiles } from "./Tiles";
@@ -916,6 +917,17 @@ export function GamePicker({
       )}
       {guide && g.id === "jagat" && (
         <JagatGuide {...readJagat(view.mode)} onClose={() => setGuide(false)} />
+      )}
+      {g.id === "jagat" && (
+        <button
+          className="link guide-link"
+          onClick={() => {
+            leave();
+            openLatihan();
+          }}
+        >
+          Latihan sendirian tanpa bot
+        </button>
       )}
       {g.id === "jagat" && <JagatPicker view={view} disabled={disabled} />}
       {g.id === "rempah" && (

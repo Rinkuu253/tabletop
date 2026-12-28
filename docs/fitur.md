@@ -24,6 +24,10 @@ Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly*
 
 Untuk game yang aturannya banyak; game lain cukup panduan interaktifnya. Ada 50 quest yang dimainkan di papan asli melawan bot, dituntun satu langkah demi satu langkah: Jalur Rempah (dasar dan tiap mod), Jagat Rempah (dan enam petanya), Mahjong, UNO, Truf, Catur, dan Monopoly. Tombolnya di halaman depan terlihat oleh tamu juga, tapi quest-nya baru bisa dimainkan sesudah masuk akun, tempat progresnya disimpan.
 
+## Latihan Jagat Rempah (`/latihan`)
+
+Main Jagat Rempah sendirian, tanpa bot, akun, atau batas waktu. Sakelar **Cheat** di dalamnya membuka alat coba-coba: tambah barang, pilih hasil dadu, munculkan cuaca dan kejadian, buka kabut, dan urungkan langkah. Satu latihan tersimpan di perangkat. Tidak memberi poin koleksi.
+
 ## Game panjang
 
 Jagat Rempah bisa makan berjam-jam, jadi beberapa hal berbeda dari game lain (`keepMs` di kontrak `Game`): mejanya disimpan 7 hari sejak orang terakhir keluar, dan bisa dijeda. Meja yang dijeda tidak menjalankan waktu, dan yang pergi tetap memegang kursinya. Satu orang paling banyak memegang 3 meja yang rondenya belum selesai. Di halaman depan, ronde Jagat Rempah yang masih kamu pegang muncul di daftar **Meja aktif**.

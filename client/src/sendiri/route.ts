@@ -31,6 +31,8 @@ export function questOf(path: string): string | null | undefined {
   const m = path.match(/^\/belajar(?:\/([a-z0-9-]+))?\/?$/);
   return m ? (m[1] ?? null) : undefined;
 }
+/** Latihan Jagat Rempah sendirian, tanpa bot */
+export const isLatihan = (path: string) => /^\/latihan\/?$/.test(path);
 export type Side = "bareng" | "sendiri" | "berdua";
 
 const TAB = "meja.halaman";
@@ -68,6 +70,8 @@ export function openQuest(key: string) {
   scrollTo(0, 0);
   tell();
 }
+export const openLatihan = () => open("/latihan");
+export const closeLatihan = () => close("/");
 export const closeQuest = () => close("/belajar");
 export const closeQuests = () => close("/");
 export const closeSolo = () => close("/sendiri");
