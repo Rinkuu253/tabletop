@@ -26,4 +26,4 @@ Untuk game yang aturannya banyak; game lain cukup panduan interaktifnya. Ada 50 
 
 ## Game panjang
 
-Jagat Rempah bisa makan berjam-jam, jadi beberapa hal berbeda dari game lain (`keepMs` di kontrak `Game`): mejanya disimpan 7 hari sejak orang terakhir keluar, dan bisa dijeda. Meja yang dijeda tidak menjalankan waktu, dan yang pergi tetap memegang kursinya. Satu orang paling banyak memegang 3 meja yang rondenya belum selesai.
+Jagat Rempah bisa makan berjam-jam, jadi beberapa hal berbeda dari game lain (`keepMs` di kontrak `Game`): mejanya disimpan 7 hari sejak orang terakhir keluar, dan bisa dijeda. Meja yang dijeda tidak menjalankan waktu, dan yang pergi tetap memegang kursinya. Satu orang paling banyak memegang 3 meja yang rondenya belum selesai. Di halaman depan, ronde Jagat Rempah yang masih kamu pegang muncul di daftar **Meja aktif**.

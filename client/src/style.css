@@ -7571,6 +7571,28 @@ button.pl-bar:focus-visible {
 }
 
 /* Meja aktif di halaman depan */
+.active-tables {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.active-tables h2 {
+  font-size: 16px;
+}
+.active-tables h2 small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.active-tables .btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+}
+.active-tables .btn small {
+  font-weight: 400;
+}
 .mg-bar span {
   position: absolute;
   left: 50%;

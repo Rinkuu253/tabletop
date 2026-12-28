@@ -320,7 +320,7 @@ function LeaveAsk({ view, onClose }: { view: RoomView; onClose: () => void }) {
         view.paused
           ? "Mejanya dijeda, jadi kursimu tetap disimpan."
           : alone
-            ? `Tidak ada pemain lain selain bot, jadi meja ini akan bubar${playing ? " dan rondenya hilang" : ""}.`
+            ? `Tidak ada pemain lain selain bot, jadi meja ini akan bubar${playing ? " dan rondenya hilang" : ""}.${playing && view.gameId === "jagat" ? " Mau disimpan? Batal, lalu tekan Jeda." : ""}`
             : playing
               ? "Ronde masih jalan. Kursimu akan dimainkan otomatis sampai ronde selesai."
               : "Kamu bisa masuk lagi lewat link yang sama."
