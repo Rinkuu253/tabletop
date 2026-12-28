@@ -391,7 +391,7 @@ export function mineMap(rng: Rng, size: JagatSize): RempahMap {
 }
 
 export class Jagat extends Rempah {
-  /** Permainannya panjang: mejanya boleh dijeda dan disimpan 7 hari, seperti Garis Depan */
+  /** Permainannya panjang: mejanya boleh dijeda dan disimpan 7 hari */
   readonly keepMs = 7 * 24 * 60 * 60_000;
   protected kits: Kit[];
   protected monsters: Monster[] = [];

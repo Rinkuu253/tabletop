@@ -43,11 +43,11 @@ const rich = (x: ReturnType<typeof make>, device: string, cases: number) => {
 };
 
 describe("peti", () => {
-  it("76 item dengan id unik, dan peluangnya berjumlah 100%", () => {
-    expect(new Set(ITEMS.map((x) => x.id)).size).toBe(76);
+  it("70 item dengan id unik, dan peluangnya berjumlah 100%", () => {
+    expect(new Set(ITEMS.map((x) => x.id)).size).toBe(70);
     expect(TIERS.reduce((n, t) => n + TIER[t].odds, 0)).toBeCloseTo(1);
     expect(TIERS.map((t) => ITEMS.filter((x) => x.tier === t).length)).toEqual([
-      26, 16, 14, 11, 9,
+      24, 15, 13, 10, 8,
     ]);
   });
   it("sebarannya sesuai, dan jaminannya tidak pernah lewat", () => {
@@ -236,6 +236,25 @@ describe("dompet", () => {
     expect(d.who(A)).toBe(d.who(B));
     expect(d.link(B, code)).toEqual(both);
     expect(d.link(C, code)).toEqual(both);
+  });
+});
+
+describe("item yang dihapus", () => {
+  it("diganti serpihan seharga tukarnya, sekali saja", () => {
+    const db = new DatabaseSync(":memory:"),
+      d = new Dompet(db);
+    d.code(A);
+    const id = d.who(A),
+      add = db.prepare("INSERT INTO koleksi (pemain, item) VALUES (?, ?)");
+    add.run(id, "gerbong-jendela");
+    add.run(id, "gerbong-naga-api");
+    add.run(id, "dadu-kayu");
+    new Dompet(db);
+    new Dompet(db);
+    expect(d.look(A)).toMatchObject({
+      items: ["dadu-kayu"],
+      dust: TIER.common.cost + TIER.legendary.cost,
+    });
   });
 });
 

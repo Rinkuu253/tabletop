@@ -17,10 +17,7 @@ const KartuBom = part(
   "page",
 );
 const Cangkul = part(() => import("./Cangkul").then((m) => m.Cangkul), "page");
-const Bohong = part(() => import("./Bohong").then((m) => m.Bohong), "page");
 const Padang = part(() => import("./Padang").then((m) => m.Padang), "page");
-const Pasar = part(() => import("./Pasar").then((m) => m.Pasar), "page");
-const Receh = part(() => import("./Receh").then((m) => m.Receh), "page");
 const Capsa = part(() => import("./Capsa").then((m) => m.Capsa), "page");
 const Catur = part(() => import("./Catur").then((m) => m.Catur), "page");
 const Congklak = part(
@@ -35,7 +32,6 @@ const EmpatSatu = part(
   "page",
 );
 const Hands = part(() => import("./EmpatSatu").then((m) => m.Hands));
-const Front = part(() => import("./Front").then((m) => m.Front), "page");
 const Halma = part(() => import("./Halma").then((m) => m.Halma), "page");
 const Macanan = part(() => import("./Macanan").then((m) => m.Macanan), "page");
 const Surakarta = part(
@@ -47,14 +43,10 @@ const Labirin = part(() => import("./Labirin").then((m) => m.Labirin), "page");
 const Juragan = part(() => import("./Juragan").then((m) => m.Juragan), "page");
 const Kampung = part(() => import("./Kampung").then((m) => m.Kampung), "page");
 const Kapal = part(() => import("./Kapal").then((m) => m.Kapal), "page");
-const Kereta = part(() => import("./Kereta").then((m) => m.Kereta), "page");
-const RuteStory = part(() => import("./Kereta").then((m) => m.RuteStory));
 const Ludo = part(() => import("./Ludo").then((m) => m.Ludo), "page");
 const Mahjong = part(() => import("./Mahjong").then((m) => m.Mahjong), "page");
 const WinningHand = part(() => import("./Mahjong").then((m) => m.WinningHand));
 const Permata = part(() => import("./Permata").then((m) => m.Permata), "page");
-const Petasan = part(() => import("./Petasan").then((m) => m.Petasan), "page");
-const Nelayan = part(() => import("./Nelayan").then((m) => m.Nelayan), "page");
 const Duel = part(() => import("./Duel").then((m) => m.Duel), "page");
 const Poker = part(() => import("./Poker").then((m) => m.Poker), "page");
 const Pool = part(() => import("./Pool").then((m) => m.Pool), "page");
@@ -87,15 +79,9 @@ const SCREENS: Record<GameView["kind"], { preload: () => void }> = {
   bom: KartuBom,
   truf: Truf,
   empatsatu: EmpatSatu,
-  pasar: Pasar,
-  bohong: Bohong,
-  receh: Receh,
   padang: Padang,
   duel: Duel,
   permata: Permata,
-  nelayan: Nelayan,
-  kereta: Kereta,
-  front: Front,
   poker: Poker,
   werewolf: Werewolf,
   gambar: Gambar,
@@ -116,7 +102,6 @@ const SCREENS: Record<GameView["kind"], { preload: () => void }> = {
   surakarta: Surakarta,
   labirin: Labirin,
   balik: Balik,
-  petasan: Petasan,
 };
 
 /** Mengunduh layar satu game lebih dulu. Jagat Rempah memakai layar Jalur Rempah */
@@ -150,24 +135,12 @@ function Screen({ view }: { view: RoomView }) {
       return <Truf view={view} game={game} />;
     case "empatsatu":
       return <EmpatSatu view={view} game={game} />;
-    case "pasar":
-      return <Pasar view={view} game={game} />;
-    case "bohong":
-      return <Bohong view={view} game={game} />;
-    case "receh":
-      return <Receh view={view} game={game} />;
     case "padang":
       return <Padang view={view} game={game} />;
     case "duel":
       return <Duel view={view} game={game} />;
     case "permata":
       return <Permata view={view} game={game} />;
-    case "nelayan":
-      return <Nelayan view={view} game={game} />;
-    case "kereta":
-      return <Kereta view={view} game={game} />;
-    case "front":
-      return <Front view={view} game={game} />;
     case "poker":
       return <Poker view={view} game={game} />;
     case "werewolf":
@@ -208,8 +181,6 @@ function Screen({ view }: { view: RoomView }) {
       return <Labirin view={view} game={game} />;
     case "balik":
       return <Balik view={view} game={game} />;
-    case "petasan":
-      return <Petasan view={view} game={game} />;
   }
 }
 
@@ -250,7 +221,7 @@ export function Table({ view }: { view: RoomView }) {
         ? 0
         : ["mahjong", "remi", "kapal", "bom"].includes(game.kind)
           ? 2200
-          : ["truf", "empatsatu", "kampung", "front"].includes(game.kind)
+          : ["truf", "empatsatu", "kampung"].includes(game.kind)
             ? 4500
             : game.kind === "padang"
               ? 300
@@ -273,7 +244,6 @@ export function Table({ view }: { view: RoomView }) {
         {game.kind === "empatsatu" && game.result && (
           <Hands view={view} game={game} />
         )}
-        {game.kind === "kereta" && <RuteStory view={view} game={game} />}
         {game.kind === "gambar" && <Gallery />}
         {game.kind === "remi" && game.reveal && <Reveal game={game} />}
       </Finished>

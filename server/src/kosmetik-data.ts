@@ -39,7 +39,6 @@ export const SLOTS = {
   dadu: "Dadu",
   bingkai: "Bingkai nama",
   warga: "Warga Bangun Kampung",
-  gerbong: "Gerbong Kereta",
   piring: "Piring Nasi Padang",
   alas: "Alas Juragan Permata",
   catur: "Buah catur",
@@ -110,13 +109,6 @@ export const ITEMS: Item[] = [
     rare: ["Hansip"],
     epic: ["Pendekar"],
     legendary: ["Raja Kampung"],
-  }),
-  ...set("gerbong", {
-    common: ["Jendela", "Loreng"],
-    uncommon: ["Batik Parang"],
-    rare: ["Uap Klasik"],
-    epic: ["Kereta Kilat"],
-    legendary: ["Naga Api"],
   }),
   ...set("piring", {
     common: ["Seng Lurik", "Rotan"],
@@ -204,19 +196,12 @@ const MINUTES: Partial<Record<GameId, number | Record<string, number>>> = {
   bom: { normal: 10, kilat: 5 },
   truf: { 4: 10, 8: 20, 13: 30 },
   empatsatu: { 1: 5, 5: 20, 10: 30 },
-  receh: { 3: 10, 5: 20, 8: 30 },
-  pasar: { normal: 20, kilat: 10 },
-  bohong: { normal: 20, kilat: 10 },
   ludo: { cepat: 20, normal: 30 },
   kampung: { normal: 20, kilat: 10 },
   permata: { normal: 20, kilat: 10 },
   duel: { normal: 10, kilat: 5 },
   golf: { 3: 5, 6: 10, 9: 15 },
   boling: { 5: 10, 10: 20 },
-  petasan: { 1: 5, 2: 5, 3: 10 },
-  nelayan: { normal: 20, kilat: 15 },
-  front: { "2jam": 120, "3jam": 180, "4jam": 240 },
-  kereta: { normal: 30, kilat: 20 },
 };
 export function minutesOf(id: GameId, mode: string): number {
   if (id === "satu")

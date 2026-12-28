@@ -28,7 +28,6 @@ const WHY: Partial<Record<GameView["kind"], string>> = {
   gundu: "Dapat gundu paling banyak.",
   golf: "Pukulannya paling sedikit.",
   boling: "Poinnya paling banyak.",
-  petasan: "Paling sering jadi yang terakhir berdiri.",
   labirin: "Sampai di seberang duluan.",
   balik: "Kepingnya paling banyak saat papan buntu.",
   halma: "Semua pionnya sampai di seberang duluan.",
@@ -36,8 +35,6 @@ const WHY: Partial<Record<GameView["kind"], string>> = {
   kampung: "Poinnya paling banyak setelah semua ubin habis.",
   padang: "Piringnya paling mantap setelah semua babak.",
   bom: "Satu-satunya yang tidak meledak.",
-  bohong: "Kartunya habis, dan tidak ada yang bisa membuktikan dia bohong.",
-  receh: "Kartunya paling sering dipilih juri.",
   gambar: "Poinnya paling banyak setelah semua putaran.",
   blackjack: "Chipnya paling banyak setelah semua tangan.",
   poker: "Chipnya paling banyak di akhir.",
@@ -90,20 +87,12 @@ function why(view: RoomView, game: GameView): string {
   )?.e;
   if (last?.t === "log")
     return `${last.text.replace("{p}", nameIn(view, last.p)).replace("{q}", nameIn(view, last.q)).replace(/!$/, "")}.`;
-  if (game.kind === "pasar")
-    return `${game.goal} lapak lengkap duluan, di putaran ke-${game.round}.`;
   if (game.kind === "duel")
     return game.winner === "draw"
       ? "Keduanya tumbang bersamaan."
       : `Selesai di babak ke-${game.round}.`;
   if (game.kind === "permata")
     return `Poin terbanyak setelah ${game.round} putaran.`;
-  if (game.kind === "nelayan")
-    return `Desanya paling maju setelah ${game.round} putaran.`;
-  if (game.kind === "front")
-    return `Poin wilayahnya paling banyak di giliran ke-${game.round}.`;
-  if (game.kind === "kereta")
-    return `Poinnya paling banyak setelah ${game.round} putaran.`;
   if (game.kind === "bola")
     return game.bestOf > 1
       ? `Menang ${Math.max(...game.sets)} babak.`

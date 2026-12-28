@@ -66,8 +66,8 @@ describe("bot yang membayangkan permainan tidak mengintip", () => {
           changed++;
         g.bot(a);
       }
-      // Di Ludo dan Desa Nelayan tidak ada yang disembunyikan dari tampilan siapa pun: yang ditebak cuma dadu atau tempat yang belum dibuka
-      if (id !== "ludo" && id !== "nelayan") expect(changed).toBeGreaterThan(5);
+      // Di Ludo tidak ada yang disembunyikan dari tampilan siapa pun: yang ditebak cuma dadu atau tempat yang belum dibuka
+      if (id !== "ludo") expect(changed).toBeGreaterThan(5);
     },
     60_000,
   );

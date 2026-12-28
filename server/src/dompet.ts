@@ -17,7 +17,18 @@ import {
   type Outfit,
   type Prize,
   type Slot,
+  type Tier,
 } from "./kosmetik-data.js";
+
+/** Gerbong Kereta ikut dihapus bersama Kereta Nusantara */
+const REMOVED: Record<string, Tier> = {
+  "gerbong-jendela": "common",
+  "gerbong-loreng": "common",
+  "gerbong-batik-parang": "uncommon",
+  "gerbong-uap-klasik": "rare",
+  "gerbong-kereta-kilat": "epic",
+  "gerbong-naga-api": "legendary",
+};
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa I, O, 0, 1
 const newCode = () =>
@@ -62,6 +73,33 @@ export class Dompet {
       ).some((x) => x.name === "tamu")
     )
       db.exec("ALTER TABLE perangkat ADD COLUMN tamu TEXT");
+    try {
+      this.refund();
+    } catch (e) {
+      // Databasenya sedang dipakai server lain: dicoba lagi saat server menyala berikutnya
+      console.error("Serpihan gerbong belum dibagikan:", e);
+    }
+  }
+
+  /** Item yang dihapus dari daftar diganti serpihan seharga tukarnya. Aman dijalankan berulang */
+  private refund() {
+    const ids = Object.keys(REMOVED);
+    const some = this.db
+      .prepare(
+        `SELECT 1 FROM koleksi WHERE item IN (${ids.map(() => "?")}) LIMIT 1`,
+      )
+      .get(...ids);
+    if (!some) return;
+    this.all(() => {
+      for (const [item, tier] of Object.entries(REMOVED)) {
+        this.db
+          .prepare(
+            "UPDATE pemain SET serpihan = serpihan + ? WHERE id IN (SELECT pemain FROM koleksi WHERE item = ?)",
+          )
+          .run(TIER[tier].cost, item);
+        this.db.prepare("DELETE FROM koleksi WHERE item = ?").run(item);
+      }
+    });
   }
 
   /** Semuanya jadi, atau tidak sama sekali. IMMEDIATE: saat deploy dua server memakai file yang sama */

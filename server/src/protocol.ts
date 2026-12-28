@@ -5,18 +5,13 @@ import type { ActionId, Cells, ThemeId } from "./juragan-data.js";
 import type { ArtOp, Dare } from "./gambar-data.js";
 import type { Outfit, Prize } from "./kosmetik-data.js";
 import type { Role } from "./werewolf-data.js";
-import type { Terrain, Units } from "./front-map.js";
 import type { Ship } from "./kapal-map.js";
 import type { Fence } from "./labirin-board.js";
-import type { Board } from "./petasan-map.js";
 import type { BomEventId, BomKind } from "./bom-cards.js";
 import type { Man, Part } from "./kampung-tiles.js";
 import type { Bill, Dish, DishCard } from "./padang-cards.js";
-import type { GoodsId, PasarAct, PasarCard, Stall } from "./pasar-cards.js";
 import type { SchoolId } from "./duel-cards.js";
 import type { Perk, Pile } from "./permata-cards.js";
-import type { BuildId, Haul, PlaceId } from "./nelayan-data.js";
-import type { Bekal } from "./bohong-cards.js";
 import type {
   CardId,
   Extra,
@@ -71,24 +66,17 @@ export type GameId =
   | "gambar"
   | "truf"
   | "empatsatu"
-  | "pasar"
-  | "bohong"
-  | "receh"
   | "padang"
   | "permata"
-  | "kereta"
-  | "front"
   | "macanan"
   | "surakarta"
   | "gundu"
   | "labirin"
   | "balik"
   | "duel"
-  | "nelayan"
   | "jagat"
   | "golf"
-  | "boling"
-  | "petasan";
+  | "boling";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -304,33 +292,9 @@ export type GameEvent =
       p: string;
       q: string;
     }
-  /** Kereta Nusantara. cards = yang diambil dari peron atau dibayarkan, menurut muatan; yang tertutup tidak diisi */
-  | {
-      t: "kereta";
-      do: "take" | "deck" | "rute" | "build" | "order";
-      p: string;
-      line: number;
-      cards: number[];
-    }
-  /** Juragan Pasar. kinds = kartu yang terlihat semua orang; pay = p menyerahkan ke q */
-  | {
-      t: "pasar";
-      do: "draw" | "put" | "bank" | "use" | "ogah" | "pay";
-      p: string;
-      q: string;
-      kinds: string[];
-    }
   /** Juragan Permata. at = nomor nampan atau pesanan, card = kartu yang dibeli, gems = butir yang berpindah */
   /** Duel Pendekar: dek sudah siap, atau kedua jurus dibuka */
   | { t: "duel"; do: "start" | "reveal" }
-  /** Desa Nelayan. gain = barang dan koin yang didapat (minus = dibayar); at = tempatnya */
-  | {
-      t: "desa";
-      do: "go" | "build" | "night" | "open";
-      p: string;
-      at: PlaceId | null;
-      gain: Haul;
-    }
   | {
       t: "permata";
       do: "take" | "buy" | "drop" | "order";
@@ -339,15 +303,6 @@ export type GameEvent =
       card: number;
       gems: Pile;
     }
-  /** Bohong Dong. n = banyaknya kartu; isinya tidak pernah ikut */
-  | {
-      t: "bohong";
-      do: "play" | "open" | "take" | "clear";
-      p: string;
-      n: number;
-    }
-  /** Kartu Receh: jawaban terkumpul semua, atau juri sudah memilih */
-  | { t: "receh"; do: "show" | "pick"; p: string }
   /** Nasi Padang: semua pilihan dibuka bersamaan, atau babaknya selesai */
   | { t: "padang"; do: "serve" | "bill"; got: { p: string; kinds: Dish[] }[] }
   | { t: "toss"; p: string; card: PCard }
@@ -1483,46 +1438,6 @@ export interface KapalView extends BaseView {
   seen: { at: number; ship: boolean }[];
 }
 
-/** Satu tagihan atau serangan yang menunggu jawaban */
-export interface PasarAsk {
-  p: string;
-  q: string;
-  act: PasarAct;
-  /** Yang harus dibayar, 0 = bukan tagihan */
-  n: number;
-  /** Barang yang diincar, barang penukarnya, atau lapak yang diborong */
-  card: string | null;
-  give: string | null;
-  g: GoodsId | null;
-  /** Sedang ditolak dengan Ogah; yang ditunggu sekarang `p` */
-  refused: boolean;
-  /** Banyaknya Ogah yang sudah keluar */
-  chain: number;
-}
-export interface PasarView extends BaseView {
-  kind: "pasar";
-  /** ask = menunggu yang ditagih, discard = kartu di tangan kebanyakan */
-  phase: "turn" | "ask" | "discard";
-  goal: number;
-  round: number;
-  /** Pemilik giliran; turn bisa orang lain yang sedang ditunggu */
-  cur: string;
-  plays: number;
-  /** Pengali tagihan berikutnya */
-  boost: number;
-  deck: number;
-  top: string | null;
-  hand: PasarCard[];
-  /** Laci dan lapak terbuka untuk semua */
-  players: { id: string; cash: PasarCard[]; stalls: Stall[] }[];
-  asks: PasarAsk[];
-  /** Yang harus kamu jawab sekarang */
-  mine: PasarAsk | null;
-  /** Saran pembayaran untuk tagihanmu */
-  auto: string[];
-  waiting: string[];
-}
-
 /** Hasil adu jurus satu babak */
 export interface DuelLast {
   round: number;
@@ -1597,105 +1512,6 @@ export interface PermataView extends BaseView {
   }[];
 }
 
-/** Tempat dan bangunannya ada di nelayan-data.ts */
-export interface NelayanView extends BaseView {
-  kind: "nelayan";
-  round: number;
-  rounds: number;
-  /** Tempat yang sudah dibuka, urut dibukanya; pile = tambahan karena dibiarkan */
-  spots: { id: PlaceId; taken: string[]; pile: Haul }[];
-  /** Tempat yang masih tertutup */
-  closed: number;
-  players: {
-    id: string;
-    goods: [number, number, number];
-    coin: number;
-    built: BuildId[];
-    first: BuildId[];
-    free: number;
-    men: number;
-    feasts: number;
-    hungry: number;
-    points: number;
-  }[];
-  /** Makan malam terakhir */
-  night: {
-    round: number;
-    list: {
-      p: string;
-      ikan: number;
-      padi: number;
-      short: number;
-      coin: number;
-    }[];
-  } | null;
-}
-
-export interface BekalCard {
-  id: string;
-  kind: Bekal;
-}
-export interface BohongView extends BaseView {
-  kind: "bohong";
-  /** window = semua boleh menuduh; accused = sudah dituduh, belum dibuka; open = kotaknya dibuka */
-  phase: "turn" | "window" | "accused" | "open";
-  cur: string;
-  hand: BekalCard[];
-  /** Isi yang harus diakui sampai kotaknya kosong; null = bebas memilih */
-  claim: Bekal | null;
-  /** Yang ada di permainan ini, dan berapa lembar tiap jenis */
-  kinds: Bekal[];
-  copies: number;
-  /** Kiriman terakhir */
-  last: { p: string; n: number } | null;
-  /** Banyaknya kartu di kotak */
-  pile: number;
-  /** Yang lewat sejak kiriman terakhir */
-  passed: string[];
-  /** Yang sudah bilang percaya */
-  trust: string[];
-  canAccuse: boolean;
-  /** Terisi saat kotaknya dibuka */
-  proof: {
-    by: string;
-    p: string;
-    cards: Bekal[];
-    lie: boolean;
-    loser: string;
-    n: number;
-  } | null;
-  /** Kartu yang baru kamu angkut */
-  fresh: string[];
-}
-
-export interface RecehView extends BaseView {
-  kind: "receh";
-  phase: "answer" | "judge" | "show";
-  round: number;
-  goal: number;
-  judge: string;
-  /** Kalimat dengan ___ sebanyak pick */
-  prompt: string;
-  pick: number;
-  hand: { id: string; text: string }[];
-  /** Kartu yang sudah kamu kirim */
-  sent: string[];
-  /** Yang belum mengirim; kosong setelah semuanya terkumpul */
-  waiting: string[];
-  /** Diacak, tanpa nama. mine hanya benar di layar pengirimnya */
-  answers: {
-    texts: string[];
-    laughs: number;
-    mine: boolean;
-    laughed: boolean;
-  }[];
-  /** Nomor jawaban pilihan juri dan pengirimnya */
-  won: { at: number; p: string } | null;
-  players: { id: string; score: number }[];
-  /** Jatah ganti semua kartu masih ada */
-  canSwap: boolean;
-}
-
 export interface PadangView extends BaseView {
   kind: "padang";
   /** pick = semua memilih bersamaan, bill = hitungan di akhir babak */
@@ -1728,115 +1544,6 @@ export interface PadangView extends BaseView {
   }[];
 }
 
-/** Hitungan akhir satu pemain Kereta Nusantara */
-export interface KeretaResult {
-  id: string;
-  track: number;
-  orders: number;
-  /** r = nomor di RUTE; via = jalur lawan yang ditumpangi */
-  routes: { r: number; v: number; ok: boolean; via: number | null }[];
-  secret: number;
-  /** Biaya menumpang, dikurangi yang diterima dari penumpang */
-  ride: number;
-  wilayah: number;
-  wide: number;
-  total: number;
-}
-/** Nomor kota, jalur, rute, dan pesanan ada di kereta-map.ts */
-export interface KeretaView extends BaseView {
-  kind: "kereta";
-  /** pick = semua memilih rute awal, choose = pemilik giliran memilih rute baru */
-  phase: "pick" | "turn" | "choose";
-  cur: string;
-  round: number;
-  /** Banyaknya kartu tiap muatan */
-  hand: number[];
-  perons: number[][];
-  deck: number;
-  routeDeck: number;
-  /** Pemilik tiap jalur */
-  owners: string[][];
-  orders: number[];
-  orderDeck: number;
-  /** Giliran yang tersisa setelah peluit terakhir */
-  last: number | null;
-  recent: { p: string; line: number } | null;
-  /** Rute rahasiamu, dan yang sedang ditawarkan ke kamu */
-  routes: number[];
-  offer: number[];
-  waiting: string[];
-  canPass: boolean;
-  players: {
-    id: string;
-    rel: number;
-    routes: number;
-    points: number;
-    orders: number[];
-  }[];
-  result: KeretaResult[] | null;
-}
-
-export interface FrontDraft {
-  builds: { at: number; kind: number }[];
-  /** n = [infanteri, meriam, tank, pesawat] */
-  moves: { from: number; to: number; n: Units }[];
-  strikes: { from: number; to: number; n: number }[];
-  rocket: number | null;
-  /** Wilayah tempat pemberontak muncul, untuk yang sudah kehilangan semuanya */
-  rise: number | null;
-}
-/** Satu pertempuran di laporan. by dan def nomor pemain; -1 = netral */
-export interface FrontBattle {
-  at: number;
-  kind: "darat" | "udara" | "roket";
-  by: number;
-  def: number;
-  lost: number;
-  killed: number;
-  took: boolean;
-}
-/** Nomor petak, pasukan, dan negara ada di front-map.ts */
-export interface FrontView extends BaseView {
-  kind: "front";
-  phase: "orders" | "report";
-  round: number;
-  turns: number;
-  act: number;
-  event: string | null;
-  land: Terrain[];
-  /** Nomor pemain di tiap petak; -1 = netral */
-  owner: number[];
-  units: Units[];
-  /** Petak yang terputus dari pasokan */
-  cut: number[];
-  players: {
-    id: string;
-    nation: number;
-    points: number;
-    regions: number;
-    capitals: number;
-    army: number;
-    ready: boolean;
-    traitor: boolean;
-  }[];
-  /** Poin untuk menang seketika */
-  goal: number;
-  me: {
-    industry: number;
-    oil: number;
-    income: { industry: number; oil: number };
-    spent: { industry: number; oil: number };
-    draft: FrontDraft;
-  } | null;
-  pacts: string[][];
-  /** [yang menawarkan, yang ditawari] */
-  offers: string[][];
-  leaving: string[][];
-  whispers: { from: string; to: string; text: string; round: number }[];
-  battles: FrontBattle[];
-  waiting: string[];
-}
-
 /** Nomor lubang dan sudutnya ada di halma-board.ts */
 export interface HalmaView extends BaseView {
   kind: "halma";
@@ -1860,15 +1567,6 @@ export interface LabirinView extends BaseView {
   last: { p: string; from: number | null; fence: number | null } | null;
 }
 
-/** Aturan jepitnya ada di balik-board.ts */
-/** Isi papannya ada di petasan-map.ts; perubahannya menyusul lewat jalur "live" */
-export interface PetasanView extends BaseView {
-  kind: "petasan";
-  ids: string[];
-  /** Ronde yang harus dimenangkan */
-  target: number;
-  s: Board;
-}
 export interface BalikView extends BaseView {
   kind: "balik";
   n: number;
@@ -1963,20 +1661,13 @@ export type GameView =
   | GambarView
   | TrufView
   | EmpatSatuView
-  | PasarView
-  | BohongView
-  | RecehView
   | PadangView
   | PermataView
-  | KeretaView
-  | FrontView
   | MacananView
   | SurakartaView
   | LabirinView
   | BalikView
-  | DuelView
-  | NelayanView
-  | PetasanView;
+  | DuelView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {

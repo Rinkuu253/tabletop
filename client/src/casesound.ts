@@ -123,7 +123,6 @@ const WEAR: Record<Slot, SoundId> = {
   dadu: "dice",
   bingkai: "sticker",
   warga: "step",
-  gerbong: "build",
   piring: "coin",
   alas: "flip",
   catur: "step",

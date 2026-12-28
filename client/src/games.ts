@@ -184,64 +184,6 @@ export const GAMES: (Option & {
     ],
   },
   {
-    id: "pasar",
-    name: "Juragan Pasar",
-    about:
-      "Lengkapi lapakmu dengan barang sejenis. Tagih, comot, dan tukar punya lawan.",
-    modeLabel: "Target",
-    modes: [
-      {
-        id: "normal",
-        name: "3 lapak",
-        about: "Permainan penuh. Tiga lapak lengkap duluan menang.",
-      },
-      {
-        id: "kilat",
-        name: "2 lapak",
-        about: "Lebih singkat. Dua lapak lengkap duluan menang.",
-      },
-    ],
-  },
-  {
-    id: "bohong",
-    name: "Bohong Dong",
-    about:
-      "Masukkan kartu tertutup sambil mengaku isinya apa. Curiga? Tekan Bohong!",
-    modeLabel: "Kartu",
-    modes: [
-      {
-        id: "normal",
-        name: "Normal",
-        about: "8 kartu tiap orang, 8 detik untuk menuduh.",
-      },
-      {
-        id: "kilat",
-        name: "Kilat",
-        about: "6 kartu tiap orang, 5 detik untuk menuduh.",
-      },
-    ],
-  },
-  {
-    id: "receh",
-    name: "Kartu Receh",
-    about:
-      "Isi kalimat rumpang dengan kartu paling konyol. Juri memilih tanpa tahu itu punya siapa.",
-    modeLabel: "Target",
-    modes: [
-      { id: "5", name: "5 poin", about: "Pas untuk 4-6 orang." },
-      {
-        id: "3",
-        name: "3 poin",
-        about: "Lebih singkat, cocok kalau pemainnya banyak.",
-      },
-      {
-        id: "8",
-        name: "8 poin",
-        about: "Panjang, untuk yang belum mau tidur.",
-      },
-    ],
-  },
-  {
     id: "padang",
     name: "Nasi Padang",
     about:
@@ -273,52 +215,6 @@ export const GAMES: (Option & {
         name: "20 poin",
         about: "Lebih singkat, kira-kira 15 menit.",
       },
-    ],
-  },
-  {
-    id: "nelayan",
-    name: "Desa Nelayan",
-    about:
-      "Kirim warga melaut, menebang, atau ke pasar, lalu bangun desamu. Tanpa dadu, yang ada rebutan tempat.",
-    modeLabel: "Lama main",
-    modes: [
-      {
-        id: "normal",
-        name: "8 putaran",
-        about: "Permainan penuh, kira-kira 20 menit.",
-      },
-      {
-        id: "kilat",
-        name: "6 putaran",
-        about: "Lebih singkat, kira-kira 15 menit.",
-      },
-    ],
-  },
-  {
-    id: "kereta",
-    name: "Kereta Nusantara",
-    about:
-      "Kumpulkan muatan, bangun jalur antar kota, dan sambungkan rute rahasiamu sebelum relnya habis.",
-    modeLabel: "Lama main",
-    modes: [
-      { id: "normal", name: "Normal", about: "Rel penuh, kira-kira 30 menit." },
-      {
-        id: "kilat",
-        name: "Kilat",
-        about: "Rel dan pesanan lebih sedikit, kira-kira 20 menit.",
-      },
-    ],
-  },
-  {
-    id: "front",
-    name: "Garis Depan",
-    about:
-      "Perang besar enam negara di peta raksasa. Semua menyusun perintah bersamaan, lalu dibuka serentak. 2-4 jam, kursi kosong diisi bot.",
-    modeLabel: "Lama main",
-    modes: [
-      { id: "3jam", name: "Sekitar 3 jam", about: "Paling lama 30 giliran." },
-      { id: "2jam", name: "Sekitar 2 jam", about: "Paling lama 20 giliran." },
-      { id: "4jam", name: "Sekitar 4 jam", about: "Paling lama 40 giliran." },
     ],
   },
   {
@@ -540,22 +436,6 @@ export const GAMES: (Option & {
         name: "10 pion",
         about: "Papan penuh, kira-kira 30-45 putaran.",
       },
-    ],
-  },
-  {
-    id: "petasan",
-    name: "Perang Petasan",
-    about:
-      "Bom-boman di gang kampung: semua gerak serentak, pasang petasan, jebak lawan. 2 sampai 4 orang.",
-    modeLabel: "Menang",
-    modes: [
-      {
-        id: "2",
-        name: "2 ronde",
-        about: "Duluan menang dua ronde. Sekitar 5 menit.",
-      },
-      { id: "3", name: "3 ronde", about: "Lebih panjang, sekitar 8 menit." },
-      { id: "1", name: "1 ronde", about: "Sekali main, sekitar 2 menit." },
     ],
   },
   {

@@ -12,9 +12,6 @@ const TAGS: Record<string, [Kind, string?]> = {
   poker: ["kartu", "texas holdem"],
   truf: ["kartu", "trump bridge spades tarneeb"],
   empatsatu: ["kartu", "41 forty one"],
-  pasar: ["kartu", "monopoly deal properti juragan"],
-  bohong: ["kartu", "liar bluff tipu cheat"],
-  receh: ["kartu", "cards against humanity kalimat lucu rumpang"],
   padang: ["kartu", "sushi go draft makan rendang warung restoran"],
   duel: [
     "kartu",
@@ -44,21 +41,11 @@ const TAGS: Record<string, [Kind, string?]> = {
   labirin: ["papan", "quoridor tembok benteng"],
   balik: ["papan", "reversi othello jepit"],
   kampung: ["papan", "carcassonne ubin tile desa sawah"],
-  nelayan: [
-    "papan",
-    "desa nelayan agricola worker placement warga kampung ikan dermaga bangun",
-  ],
-  kereta: ["papan", "ticket to ride kereta api rel sepur stasiun"],
-  front: ["papan", "perang dunia ww2 strategi wilayah tank risk diplomacy"],
   werewolf: ["pesta", "mafia serigala"],
   gambar: ["pesta", "skribbl gambar pictionary"],
   golf: ["aksi", "mini golf minigolf putt putting lapangan lubang stik"],
   boling: ["aksi", "bowling boling pin strike spare"],
   gundu: ["aksi", "kelereng gundu guli neker marbles sentil gaco"],
-  petasan: [
-    "aksi",
-    "bom boman bomberman labirin ledak mercon bom-boman realtime",
-  ],
   pool: [
     "aksi",
     "biliar bilyar billiar snooker bola sodok 8 ball 9 ball eight nine kacau",

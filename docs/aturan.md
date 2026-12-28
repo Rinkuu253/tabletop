@@ -2,7 +2,7 @@
 
 Aturan tiap game beserta catatan implementasinya. Panduan untuk pemain ada di dalam game.
 
-[UNO](#uno) · [Gundu](#gundu) · [Mini Golf](#mini-golf) · [Bowling](#bowling) · [Duel Pendekar](#duel-pendekar) · [Capsa](#capsa) · [Blackjack](#blackjack) · [Monopoly](#monopoly) · [Jalur Rempah](#jalur-rempah) · [Jagat Rempah](#jagat-rempah) · [Werewolf](#werewolf) · [Tebak Gambar](#tebak-gambar) · [Mahjong](#mahjong) · [Gaple](#gaple) · [Remi](#remi) · [Poker](#poker) · [Ludo](#ludo) · [Congklak](#congklak) · [XOX](#xox) · [Ular Tangga](#ular-tangga) · [Cangkulan](#cangkulan) · [Truf](#truf) · [Empat Satu](#empat-satu) · [Kartu Bom](#kartu-bom) · [Desa Nelayan](#desa-nelayan) · [Juragan Permata](#juragan-permata) · [Juragan Pasar](#juragan-pasar) · [Nasi Padang](#nasi-padang) · [Bohong Dong](#bohong-dong) · [Kartu Receh](#kartu-receh) · [Billiard](#billiard) · [Catur](#catur) · [Perang Kapal](#perang-kapal) · [Bangun Kampung](#bangun-kampung) · [Halma](#halma) · [Macanan](#macanan) · [Surakarta](#surakarta) · [Mini Soccer](#mini-soccer) · [Kereta Nusantara](#kereta-nusantara)
+[UNO](#uno) · [Gundu](#gundu) · [Mini Golf](#mini-golf) · [Bowling](#bowling) · [Duel Pendekar](#duel-pendekar) · [Capsa](#capsa) · [Blackjack](#blackjack) · [Monopoly](#monopoly) · [Jalur Rempah](#jalur-rempah) · [Jagat Rempah](#jagat-rempah) · [Werewolf](#werewolf) · [Tebak Gambar](#tebak-gambar) · [Mahjong](#mahjong) · [Gaple](#gaple) · [Remi](#remi) · [Poker](#poker) · [Ludo](#ludo) · [Congklak](#congklak) · [XOX](#xox) · [Ular Tangga](#ular-tangga) · [Cangkulan](#cangkulan) · [Truf](#truf) · [Empat Satu](#empat-satu) · [Kartu Bom](#kartu-bom) · [Juragan Permata](#juragan-permata) · [Nasi Padang](#nasi-padang) · [Billiard](#billiard) · [Catur](#catur) · [Perang Kapal](#perang-kapal) · [Bangun Kampung](#bangun-kampung) · [Halma](#halma) · [Macanan](#macanan) · [Surakarta](#surakarta) · [Mini Soccer](#mini-soccer)
 
 ## UNO
 
@@ -339,16 +339,6 @@ Game orisinal bertema shift malam di gudang paket; nama kartu, teks, dan gambarn
 - Tiap kartu menunggu 3,4 detik sebelum jalan supaya bisa diretur. Jedanya sengaja sama walau tidak ada yang memegang Retur, supaya itu tidak ketahuan.
 - Urutan tumpukan tidak pernah dikirim ke client. Hasil Sinar X dan letak bom yang kamu selipkan sendiri hanya dikirim ke kamu (`known`), dan bot memakai catatan yang sama, bukan mengintip.
 
-## Desa Nelayan
-
-Game orisinal penempatan warga, tanpa dadu. 2-4 pemain, 8 putaran (singkat: 6).
-
-- Tiap pemain 3 warga. Bergantian mengirim satu warga ke satu tempat; tempat yang terisi tidak bisa dipakai sampai besok. Pantai selalu bisa dipakai, tapi hasilnya cuma 1.
-- Satu tempat baru dibuka tiap putaran, urutannya diacak. Tempat hasil yang dibiarkan kosong menumpuk.
-- Malam hari tiap warga makan 1 ikan atau padi; yang tidak kebagian mengurangi 3 poin.
-- Delapan bangunan di Balai Desa memberi poin, dan sebagian menambah hasil atau warga. Yang pertama membangun dapat tambahan 2 poin.
-- Angka (biaya, koin awal tiap urutan jalan) disetel lewat simulasi bot, ada di `nelayan-data.ts`.
-
 ## Juragan Permata
 
 Game orisinal bertema toko perhiasan; nama, angka, kartu, dan gambarnya bikinan sendiri. Tidak perlu ngobrol. Panduan untuk pemain ada di dalam game.
@@ -362,16 +352,6 @@ Game orisinal bertema toko perhiasan; nama, angka, kartu, dan gambarnya bikinan 
 - Tiga pesanan terbuka (yang pertama 4 poin, menyusul 2) dan satu pesanan rahasia tiap pemain (4 poin). Pesanan rahasia lawan tidak dikirim ke browser sebelum terpenuhi.
 - Yang jalan ketiga dan keempat mulai dengan 3 butir, yang lain 2. Di simulasi bot satu permainan sekitar 18 putaran (singkat: 11-12).
 
-## Juragan Pasar
-
-Game orisinal bertema pasar; nama barang, teks, dan gambarnya bikinan sendiri. Bisa dimainkan tanpa ngobrol, begitu juga Bohong Dong dan Kartu Receh.
-
-- 2-5 pemain. Yang duluan punya 3 lapak lengkap menang (varian singkat: 2 lapak), dan menangnya di giliran sendiri.
-- Tiap giliran: ambil 2 kartu (5 kalau tangan kosong), mainkan sampai 3 kartu, lalu sisakan paling banyak 7.
-- Membayar dari laci atau barang di lapak, tanpa kembalian. Kalau kurang, serahkan semuanya. `payment()` di `pasar-cards.ts` mengusulkan bayaran yang paling hemat.
-- Ogah! menolak tagihan atau serangan, dan boleh dibalas Ogah lagi.
-- Isi tangan hanya dikirim ke pemiliknya. Bot berempat menyelesaikan satu permainan dalam 6-9 putaran (singkat: 4-6).
-
 ## Nasi Padang
 
 Game orisinal: ambil satu hidangan, sisanya digeser ke sebelah. Semua memilih bersamaan, jadi hampir tidak ada yang menunggu, dan tidak perlu ngobrol.
@@ -382,20 +362,6 @@ Game orisinal: ambil satu hidangan, sisanya digeser ke sebelah. Semua memilih be
 - Kuat sampai 3 cabai; tiap lebihnya −2. Es teh menghapus 2 cabai.
 - **Tambuah:** sekali per permainan, ambil dua sekaligus. Seri dimenangkan yang cabainya paling sedikit.
 - Angka kartu ada di `server/src/padang-cards.ts`. Isi baki yang belum pernah lewat dan pilihan yang belum dibuka tidak dikirim ke siapa pun; bot Sulit menebaknya, bukan mengintip.
-
-## Bohong Dong
-
-- 3-6 pemain, 8 kartu tiap orang (Kilat 6). Yang kartunya habis duluan menang.
-- Pembuka kotak memilih pengakuannya, dan semua kiriman 1-4 kartu berikutnya harus mengaku sama sampai kotaknya kosong. Nasi Campur cocok untuk pengakuan apa pun.
-- Setelah tiap kiriman, siapa pun bisa menekan **Bohong!** selama 8 detik (Kilat 5). Yang salah mengangkut seisi kotak, yang benar memulai kotak berikutnya.
-- Kartu di dalam kotak tidak dikirim ke siapa pun. Yang dibuka saat ada tuduhan cuma kiriman terakhir. Bot menebak dari kartunya sendiri dan jumlah kartu, bukan mengintip.
-
-## Kartu Receh
-
-- 3-10 pemain, sampai 3, 5, atau 8 poin. Jurinya bergantian tiap ronde; yang lain mengisi kalimat rumpang dengan satu atau dua dari 7 kartunya.
-- Server mengacak urutan jawaban dan tidak mengirim pemiliknya ke siapa pun, termasuk juri, sampai pemenangnya dipilih.
-- Pemain selain juri bisa menekan muka ketawa di jawaban orang lain. Sekali tiap permainan boleh mengganti seluruh kartu di tangan.
-- Menambah kartu: hindari agama, suku, orang sungguhan, partai, dan kalimat yang bisa memancing emosi.
 
 ## Billiard
 
@@ -471,28 +437,3 @@ Permainan tradisional Jawa; gambarnya bikinan sendiri. 2 pemain, bisa lawan bot.
 - 5 pion per tim. Bergantian menyentil satu pion sendiri: tarik ke belakang, lepas. 25 detik per giliran. Tenaganya melengkung: setengah tarikan baru sekitar 19%.
 - Sebelum pertandingan, kedua pemain menyusun formasi bersamaan (45 detik). Habis gol semua kembali ke susunan itu. Hanya di wilayah sendiri, lingkaran tengah kosong, paling banyak 2 pion di kotak penalti. Susunan lawan baru terlihat setelah keduanya siap.
 - Host memilih **Best of** 1-9 babak dan **First to** 1-10 gol per babak. Pertandingan berhenti begitu ada yang menang mayoritas babak; babak baru mulai dari 0-0 dan yang menendang duluan bergantian. Yang kebobolan mulai dari tengah. Satu babak dibatasi 20 + 20 x target gol tendangan; setelah itu gol terbanyak menang.
-
-## Kereta Nusantara
-
-Game orisinal bertema kereta barang; peta, kota, muatan, rute, teks, dan gambarnya bikinan sendiri.
-
-- 2-5 pemain. Poin terbanyak menang. Di awal semua memilih rute rahasia bersamaan, paling sedikit 2 (dari 4; Kilat 3).
-- Tiap giliran pilih satu: ambil semua kartu di satu dari tiga peron (lalu tiap peron bertambah satu, paling banyak 3), ambil 2 kartu tertutup, bangun satu jalur, atau lihat 3 rute baru dan simpan minimal 1.
-- Jalur berwarna dibayar muatan sewarna, abu-abu satu jenis bebas, laut boleh campur tapi satu kartu lebih banyak. Masinis menggantikan apa pun. Poin jalur 1-5 petak: 1, 2, 4, 6, 9.
-- Berempat atau berlima tiap jalur muat dua pemain, yang kedua membayar satu lebih.
-- Dua **pesanan kilat** terbuka: yang duluan menyambung dapat poinnya.
-- Rute rahasia yang tidak tersambung mengurangi poin. Yang cuma kurang satu jalur boleh numpang di jalur lawan dengan bayar 3 poin ke pemiliknya.
-- Bonus keliling wilayah untuk jaringan terluas. Rel tinggal 2 atau kurang membunyikan peluit: putaran itu selesai, lalu satu putaran penuh lagi.
-- Yang jalan ketiga sampai kelima mulai dengan 5 kartu, bukan 4. Di simulasi bot satu permainan 16-23 putaran (Kilat 11-15).
-
-## Perang Petasan
-
-Bom-boman untuk 2 sampai 4 orang di arena 13×11. Semua bergerak bersamaan, petak demi petak.
-
-- Petasan meledak setelah 2,4 detik, lurus ke empat arah (awalnya 2 petak). Tembok menahan api; peti hancur dan menahannya.
-- Di bawah peti ada bekal: petasan tambahan (sampai 5), mesiu (ledakan sampai 6 petak), sandal jepit (lebih cepat), sarung (menahan satu ledakan).
-- Yang terakhir selamat menang ronde. Yang duluan menang 1, 2, atau 3 ronde menang; paling banyak 12 ronde.
-- Lewat 75 detik, pagar menutup arena dari tepi. Kalau semua yang tersisa berdesakan di petak terakhir, yang sampai duluan bertahan. Kalau semua orang sudah kena dan tinggal bot, pagar langsung menutup.
-- Tiga arena bergantian tiap ronde: Gang Kampung, Pasar Pagi, Pematang Sawah.
-
-Catatan implementasi: server berdetak tiap 50 ms (`tickMs` dan `pulse()` di `game.ts`). Pionmu digerakkan langsung di HP supaya tidak terasa lambat, lalu server memeriksa tiap langkah; api baru melukai 150 ms setelah muncul.

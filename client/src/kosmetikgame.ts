@@ -1,4 +1,4 @@
-// Kosmetik untuk bidak dan perlengkapan game tertentu: warga Kampung, gerbong Kereta, piring Padang, alas Permata, buah catur, stik billiard.
+// Kosmetik untuk bidak dan perlengkapan game tertentu: warga Kampung, piring Padang, alas Permata, buah catur, stik billiard.
 // Warna pemain dan warna pihak tidak pernah diganti, supaya tetap jelas siapa punya apa.
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 const pick = <T>(
@@ -18,32 +18,6 @@ export const HATS: Record<string, string> = {
   "raja-kampung": `<path d="M-9-6L-12-18-4.500-12 0-21 4.500-12 12-18 9-6Z" fill="#ffd23f" ${ink}/><circle cy="-10" r="2" fill="#d8341f"/><circle cx="-12" cy="-18" r="1.800" fill="#fff" ${ink}/><circle cy="-21" r="1.800" fill="#fff" ${ink}/><circle cx="12" cy="-18" r="1.800" fill="#fff" ${ink}/>`,
 };
 export const hatOf = (k?: string) => pick(HATS, k);
-
-// ---------- gerbong di peta Kereta: hiasan di atas warna pemain, kanvas 60x30 berpusat di 0 ----------
-export const CARS: Record<string, string> = {
-  jendela: [-19, -5, 9]
-    .map(
-      (x) =>
-        `<rect x="${x}" y="-7" width="10" height="11" rx="2" fill="#dff4ff" stroke="#10141c" stroke-width="2"/>`,
-    )
-    .join(""),
-  loreng: [-20, -6, 8]
-    .map(
-      (x) =>
-        `<path d="M${x} 11L${x + 9}-11h6L${x + 6} 11Z" fill="#10141c" opacity=".75"/>`,
-    )
-    .join(""),
-  "batik-parang": [-22, -8, 6]
-    .map(
-      (x) =>
-        `<path d="M${x} 9q10-2 6-9t6-9" fill="none" stroke="#fff3c4" stroke-width="4" stroke-linecap="round"/><circle cx="${x + 10}" cy="6" r="2" fill="#fff3c4"/>`,
-    )
-    .join(""),
-  "uap-klasik": `<path d="M-25-3H8M-25 7H24" stroke="#f2c24b" stroke-width="3"/><rect x="10" y="-11" width="7" height="10" fill="#10141c"/><circle cx="8" cy="-13" r="5" fill="#fff"/><circle cx="-1" cy="-11" r="4" fill="#fff" opacity=".85"/><circle cx="-9" cy="-12" r="3" fill="#fff" opacity=".65"/>`,
-  "kereta-kilat": `<path d="M-24-4H10L26 4H-24Z" fill="#fff"/><path d="M-6-13L-14 2h8l-4 11L8-4H0l5-9Z" fill="#ffe14a" stroke="#10141c" stroke-width="2" stroke-linejoin="round"/>`,
-  "naga-api": `<path d="M-28 11C-20-6-14 8-9-8-4 5 2-12 8 0 12-9 18-9 27-2L20 0l8 6C14 13-6 12-28 11Z" fill="#ffd23f" stroke="#a1220f" stroke-width="2.500" stroke-linejoin="round"/><circle cx="17" cy="-1" r="2.200" fill="#10141c"/>`,
-};
-export const carOf = (k?: string) => pick(CARS, k);
 
 // ---------- piring Nasi Padang, kanvas 100x100 ----------
 const disc = (body: string, rim = "#10141c") =>
