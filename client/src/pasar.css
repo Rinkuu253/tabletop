@@ -408,8 +408,8 @@
   min-width: 24px;
   padding: 0 5px;
   border-radius: 99px;
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   box-shadow: 0 0 0 2px #0b5751;
   font-size: 14px;
   line-height: 22px;
@@ -499,8 +499,8 @@
   min-width: 130px;
 }
 .ps .ps-bar .btn:not(.primary, .danger) {
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   border-color: #fffdf7;
 }
 .ps-bar .btn:disabled {
@@ -530,8 +530,8 @@
 .ps-me b {
   min-width: 24px;
   border-radius: 6px;
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   text-align: center;
 }
 .ps-info {

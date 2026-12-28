@@ -1,4 +1,4 @@
-// Gambar papan ular tangga (satuan petak). Papannya benda cetak, jadi warnanya sama di tema terang dan gelap.
+// Gambar papan ular tangga (satuan petak). Papannya benda cetak, jadi warnanya sama walau halamannya gelap.
 import { PAWNS, uri } from "./kosmetikart";
 import { mid, along, type Jump, type XY } from "./ularpath";
 import "./ular.css";

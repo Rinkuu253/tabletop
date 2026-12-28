@@ -113,8 +113,8 @@
   min-width: 24px;
   padding: 1px 6px;
   border-radius: 6px;
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -499,8 +499,8 @@
 .kb-do .btn {
   min-height: 44px;
   padding: 0 14px;
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   border-color: #fffdf7;
 }
 .kb-do .btn:disabled {
@@ -1057,8 +1057,8 @@
   max-height: 100%;
   padding: 18px 20px 22px;
   border-radius: 20px;
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   text-align: center;
   box-shadow:
     0 0 0 5px #ffc93c,

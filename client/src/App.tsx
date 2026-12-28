@@ -36,7 +36,6 @@ import { Settings } from "./Settings";
 import { QrButton, share, ShareModal } from "./Share";
 import { useAwake, useTitle } from "./awake";
 import { BackGuard } from "./parts";
-import { ThemeToggle } from "./theme";
 import { Tiles } from "./Tiles";
 import {
   duoOf,
@@ -243,7 +242,6 @@ function Home({ gone }: { gone: string }) {
             setName(n);
           }}
         />
-        <ThemeToggle />
       </div>
       <div className="door">
         <a
@@ -486,7 +484,6 @@ function Lobby({ view }: { view: RoomView }) {
             <StickerButton />
             <SoundButton />
             <Settings />
-            <ThemeToggle />
           </span>
         </header>
         <div className="invite-row">

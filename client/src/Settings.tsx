@@ -5,7 +5,6 @@ import { CHOICES, fpsChoice } from "./pace";
 import { autoRoll } from "./RollButton";
 import { play, sound, volume } from "./sound";
 import { stillness } from "./still";
-import { setTheme, useTheme } from "./theme";
 import { forgetTips } from "./Tips";
 
 const ABOUT: Record<string, string> = {
@@ -50,7 +49,6 @@ export function Settings() {
   const [open, setOpen] = useState(false);
   const fps = useSyncExternalStore(fpsChoice.watch, fpsChoice.get),
     loud = useSyncExternalStore(sound.watch, sound.get),
-    theme = useTheme(),
     rolls = useSyncExternalStore(autoRoll.watch, autoRoll.get),
     quiet = useSyncExternalStore(stillness.watch, stillness.get),
     buzz = useSyncExternalStore(buzzer.watch, buzzer.get);
@@ -123,22 +121,6 @@ export function Settings() {
               </div>
             </fieldset>
           )}
-          <fieldset className="modes">
-            <legend>Tema</legend>
-            <div className="chips">
-              {(["light", "dark"] as const).map((x) => (
-                <label key={x} className={theme === x ? "on" : ""}>
-                  <input
-                    type="radio"
-                    name="look"
-                    checked={theme === x}
-                    onChange={() => setTheme(x)}
-                  />
-                  {x === "light" ? "Terang" : "Gelap"}
-                </label>
-              ))}
-            </div>
-          </fieldset>
           <fieldset className="modes">
             <legend>Gerakan latar</legend>
             <div className="chips">

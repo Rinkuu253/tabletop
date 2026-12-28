@@ -10,7 +10,6 @@ import { kata, pakai } from "../rasa";
 import { Rempah } from "../Rempah";
 import { closeQuest, closeQuests, openQuest } from "../sendiri/route";
 import { Shouts } from "../Show";
-import { ThemeToggle } from "../theme";
 import { CHAPTERS, QUESTS, questOfKey } from ".";
 import { Run, YOU, type Quest } from "./run";
 import "./quest.css";
@@ -79,7 +78,6 @@ export function Belajar({ id }: { id: string | null }) {
         <button type="button" className="link" onClick={closeQuests}>
           ← Kembali
         </button>
-        <ThemeToggle />
       </header>
       <h1>Belajar Jalur Rempah</h1>
       <p className="muted">

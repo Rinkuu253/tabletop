@@ -4,7 +4,6 @@ import type { Peek } from "../../server/src/protocol";
 import { GAMES, gameTitle } from "./games";
 import { hasSeat, join, oops, peek, saveName, savedName, useNet } from "./net";
 import { RoundTable, Stage, type Chair } from "./RoundTable";
-import { ThemeToggle } from "./theme";
 
 const EVERY_MS = 4000;
 
@@ -79,9 +78,7 @@ export function Invite({ code, table }: { code: string; table?: Peek }) {
           />
         )}
       </Stage>
-      <div className="corner-end">
-        <ThemeToggle />
-      </div>
+      <div className="corner-end"></div>
       <div className="desk">
         <div className="desk-body">
           <a

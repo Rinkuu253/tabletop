@@ -31,8 +31,8 @@
   padding: 3px 4px;
   border-radius: 8px;
   border-bottom: 4px solid;
-  background: #fff;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   font-size: 13px;
   font-weight: 700;
   line-height: 1.2;

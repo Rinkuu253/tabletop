@@ -58,13 +58,13 @@
   flex: none;
   display: block;
 }
-/* Garis gambar barangnya hitam: di tema gelap diberi alas terang supaya bentuknya kelihatan */
-:root[data-theme="dark"] .rp-good {
+/* Garis gambar barangnya hitam: diberi alas terang supaya bentuknya kelihatan */
+:root .rp-good {
   padding: 1px;
   border-radius: 22%;
   background: #f3ead2;
 }
-:root[data-theme="dark"] :is(.rp-pile, .rp-panen) .rp-good {
+:root :is(.rp-pile, .rp-panen) .rp-good {
   margin-right: 2px;
 }
 .rp-fly {
@@ -1180,8 +1180,8 @@
   padding: 12px 16px;
   border-radius: 16px;
   border: 3px solid var(--pc, #ffd34d);
-  background: #fffaf0;
-  color: #1b1512;
+  background: var(--tile);
+  color: var(--ink);
   box-shadow: 0 12px 30px rgb(0 0 0 / 0.4);
   pointer-events: none;
   animation: rp-splash 3s both;
@@ -2368,8 +2368,8 @@
   margin: 0 0 10px;
   padding: 9px 12px;
   border-radius: 12px;
-  background: #e6def8;
-  color: #1b1512;
+  background: color-mix(in oklab, #e6def8 20%, var(--tile));
+  color: var(--ink);
   font-size: 14px;
   line-height: 1.35;
 }
@@ -2516,8 +2516,8 @@
   gap: 12px;
   padding: 10px 14px;
   border-radius: 14px;
-  background: #cdeff2;
-  color: #10333c;
+  background: color-mix(in oklab, #cdeff2 20%, var(--tile));
+  color: var(--ink);
 }
 .rp-ikan > span {
   display: flex;
@@ -2866,8 +2866,8 @@
   overflow: hidden;
   border-radius: 16px;
   border: 4px solid var(--pc);
-  background: #fffaf0;
-  color: #1b1512;
+  background: var(--tile);
+  color: var(--ink);
   box-shadow: 0 14px 34px rgb(0 0 0 / 0.45);
   line-height: 1.3;
 }
@@ -2923,7 +2923,8 @@
   font-weight: 700;
 }
 .rp-gelar.lepas > strong {
-  background: #f3c9c4;
+  background: color-mix(in oklab, #f3c9c4 20%, var(--tile));
+  color: var(--ink);
 }
 .rp-gelar.lepas {
   border-color: #8d8577;
@@ -3088,12 +3089,12 @@
   height: 15px;
 }
 .rp-rak .harga.best {
-  background: #cdeed5;
-  color: #12451f;
+  background: color-mix(in oklab, #cdeed5 20%, var(--tile));
+  color: var(--ink);
 }
 .rp-rak .harga.worst {
-  background: #f8d5cf;
-  color: #6b1a10;
+  background: color-mix(in oklab, #f8d5cf 20%, var(--tile));
+  color: var(--ink);
 }
 .baki {
   padding: 8px 12px 12px;
@@ -3134,8 +3135,8 @@
   padding: 0 9px;
   border: 0;
   border-radius: 11px;
-  background: #fff6e2;
-  color: #1b1512;
+  background: var(--tile);
+  color: var(--ink);
   font: inherit;
   box-shadow: 0 3px 0 rgb(0 0 0 / 0.28);
   animation: rak-masuk 0.24s cubic-bezier(0.3, 1.4, 0.5, 1);

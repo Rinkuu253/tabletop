@@ -30,7 +30,7 @@ export async function share(view: RoomView): Promise<boolean> {
   }
 }
 
-/** Selalu hitam di atas putih, juga di tema gelap: banyak kamera gagal membaca warna terbalik */
+/** Selalu hitam di atas putih, walau halamannya gelap: banyak kamera gagal membaca warna terbalik */
 function Qr({ text }: { text: string }) {
   const { n, d } = useMemo(() => {
     const q = qrcode(0, "M");

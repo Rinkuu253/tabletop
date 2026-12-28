@@ -2,7 +2,7 @@
   --mk-p: #1f63b8;
   --mk-k: #c42f17;
 }
-:root[data-theme="dark"] .sn-menara {
+:root .sn-menara {
   --mk-p: #7db4ff;
   --mk-k: #ff917a;
 }
@@ -765,8 +765,8 @@
   padding: 14px;
   border: 2px solid #8ea3c8;
   border-radius: 16px;
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   text-align: left;
   touch-action: manipulation;
 }
@@ -788,7 +788,8 @@
 }
 @media (hover: hover) {
   .mk-storms button:hover {
-    background: #ffe9b0;
+    background: color-mix(in oklab, #ffe9b0 20%, var(--tile));
+    color: var(--ink);
   }
 }
 
@@ -817,8 +818,8 @@
   padding: 11px 12px;
   border: 2px solid #10141c;
   border-radius: 13px;
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   text-align: left;
   font-size: 14px;
   line-height: 1.25;
@@ -841,8 +842,8 @@
   min-height: 48px;
   border: 2px solid #10141c;
   border-radius: 11px;
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   font-size: 19px;
   font-weight: 800;
 }

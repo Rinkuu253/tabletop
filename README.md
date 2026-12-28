@@ -12,7 +12,7 @@ Game meja dan kartu multiplayer di browser. Buat meja, bagikan link atau kode QR
 - Bot dengan tingkat Mudah, Sedang, dan Sulit untuk mengisi kursi kosong
 - Undangan lewat link, kode meja, atau QR
 - Putus koneksi atau refresh bisa kembali ke kursi yang sama, dan meja tetap ada saat server di-deploy ulang
-- Layout untuk HP dan laptop, tema terang dan gelap
+- Layout untuk HP dan laptop, tampilan gelap
 - Obrolan meja, stiker, efek suara, dan musik latar
 - Akun opsional (tanpa email) dan koleksi kosmetik
 

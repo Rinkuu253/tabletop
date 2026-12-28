@@ -543,8 +543,8 @@
 .dl-result b {
   padding: 0 8px;
   border-radius: 7px;
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   font-size: 14px;
   line-height: 22px;
   font-weight: 800;

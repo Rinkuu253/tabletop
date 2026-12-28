@@ -101,11 +101,12 @@
   padding: 6px 9px 9px;
   border-radius: 12px;
   overflow: hidden;
-  background: #fffdf7;
+  background: var(--tile);
   box-shadow: 0 0 0 2px #10141c;
   font-weight: 700;
   font-size: 15px;
   line-height: 1.25;
+  color: var(--ink);
 }
 .bh-seats span {
   overflow: hidden;
@@ -151,8 +152,9 @@
   box-shadow: 0 0 0 5px #2b3270;
 }
 .bh-seats .last {
-  background: #ffd9e0;
+  background: color-mix(in oklab, #ffd9e0 20%, var(--tile));
   box-shadow: 0 0 0 3px #e23b57;
+  color: var(--ink);
 }
 .bh-seats .by {
   background: #e23b57;
@@ -197,9 +199,10 @@
   min-height: 66px;
   padding: 7px 20px 9px;
   border-radius: 18px;
-  background: #fffdf7;
+  background: var(--tile);
   border: 3px solid #10141c;
   animation: bh-say 0.3s cubic-bezier(0.2, 1.5, 0.4, 1);
+  color: var(--ink);
 }
 @keyframes bh-say {
   from {
@@ -216,7 +219,7 @@
   height: 20px;
   margin-left: -10px;
   rotate: 45deg;
-  background: #fffdf7;
+  background: var(--tile);
   border: solid #10141c;
   border-width: 0 3px 3px 0;
 }
@@ -302,7 +305,8 @@
   gap: 2px;
   padding: 5px 16px 7px;
   border-radius: 12px;
-  background: #ffe88f;
+  background: color-mix(in oklab, #ffe88f 20%, var(--tile));
+  color: var(--ink);
 }
 .bh-status strong {
   font-size: 23px;
@@ -355,8 +359,8 @@
   white-space: nowrap;
 }
 .bh-me b {
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
 }
 .bh-do {
   flex: none;
@@ -364,9 +368,9 @@
   gap: 8px;
 }
 .bh .bh-dock .btn:not(.danger) {
-  background: #fffdf7;
+  background: var(--tile);
   border-color: #fffdf7;
-  color: #10141c;
+  color: var(--ink);
 }
 .bh .bh-dock .btn.primary {
   background: #ffd84d;

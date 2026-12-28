@@ -114,27 +114,15 @@
   background: var(--soft);
 }
 .rg-box.sea {
-  background: #cfe9ec;
-}
-.rg-box.sun {
-  background: #fdebb8;
-}
-.rg-box.leaf {
-  background: #d9ecd2;
-}
-.rg-box.clove {
-  background: #f8d9cf;
-}
-[data-theme="dark"] .rg-box.sea {
   background: #143f49;
 }
-[data-theme="dark"] .rg-box.sun {
+.rg-box.sun {
   background: #45391a;
 }
-[data-theme="dark"] .rg-box.leaf {
+.rg-box.leaf {
   background: #1f3f2b;
 }
-[data-theme="dark"] .rg-box.clove {
+.rg-box.clove {
   background: #4d2a22;
 }
 .rg .g-body > * + * {
@@ -675,8 +663,8 @@
   gap: 12px;
   padding: 12px;
   border-radius: 14px;
-  background: #fdebb8;
-  color: #1b1512;
+  background: color-mix(in oklab, #fdebb8 20%, var(--tile));
+  color: var(--ink);
 }
 .rg-order .rp-pic {
   width: 46px;

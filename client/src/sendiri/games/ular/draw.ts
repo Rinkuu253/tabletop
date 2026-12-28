@@ -135,18 +135,11 @@ export function paint(
   before: number[],
   f: number,
   t: number,
-  dark: boolean,
 ) {
   c.setTransform(px, 0, 0, px, 0, 0);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
-      c.fillStyle = dark
-        ? (x + y) % 2
-          ? "#26402f"
-          : "#2b4835"
-        : (x + y) % 2
-          ? "#cfe59a"
-          : "#d9edaa";
+      c.fillStyle = (x + y) % 2 ? "#26402f" : "#2b4835";
       c.fillRect(x, y, 1.02, 1.02);
     }
   const at = (k: number, draw: () => void, s = 1) => {

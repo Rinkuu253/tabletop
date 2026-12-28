@@ -100,8 +100,8 @@
   flex: 1;
 }
 .landscape .tg-people .artist {
-  background: #fff;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
 }
 .landscape .tg-people .you span {
   text-decoration: underline;
@@ -289,8 +289,8 @@
   justify-items: center;
   gap: 16px;
   padding: 14px;
-  background: #fff7dc;
-  color: #10141c;
+  background: color-mix(in oklab, #fff7dc 20%, var(--tile));
+  color: var(--ink);
   text-align: center;
 }
 .tg-over h2 {
@@ -312,12 +312,12 @@
   min-width: 104px;
   padding: 6px 14px;
   border-color: #10141c;
-  background: #fff;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   line-height: 1.2;
 }
 .tg-choices .btn:hover {
-  background: #ffe9a3 !important;
+  background: var(--hover) !important;
 }
 .tg-choices b {
   font-size: 19px;
@@ -394,8 +394,8 @@
   place-items: center;
   border: 0;
   border-radius: 10px;
-  background: #fff;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   touch-action: manipulation;
 }
 .tg-kit button[aria-pressed="true"] {
@@ -577,11 +577,12 @@
   padding: 8px 14px 8px 8px;
   border: 1.5px solid #10141c;
   border-radius: 14px;
-  background: #fff;
+  background: var(--tile);
   text-align: left;
   font-size: 14px;
   line-height: 1.25;
   animation: rise 0.35s cubic-bezier(0.2, 1.5, 0.4, 1);
+  color: var(--ink);
 }
 .tg-news b {
   display: block;

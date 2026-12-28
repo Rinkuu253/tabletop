@@ -14,7 +14,6 @@ import {
   stats,
   useSwipe,
 } from "../../kit";
-import { useTheme } from "../../../theme";
 import { bonus, fruit, paint, rock } from "./draw";
 import {
   BONUS,
@@ -129,7 +128,6 @@ const GUIDE = [
 ];
 
 export default function Main() {
-  const dark = useTheme() === "dark";
   const [first] = useState(() => load(ID, RUN, okRun));
   const [pace, setPace] = useState<Pace>(
     () => first?.pace ?? load<Pace>(ID, "tempo", (x) => x in PACE) ?? "santai",
@@ -247,22 +245,14 @@ export default function Main() {
           setLen(run.body.length);
         }
       }
-      paint(
-        c,
-        el.width / W,
-        g.run,
-        g.before,
-        Math.min(1, g.owed),
-        now / 1000,
-        dark,
-      );
+      paint(c, el.width / W, g.run, g.before, Math.min(1, g.owed), now / 1000);
     };
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
       see.disconnect();
     };
-  }, [dark]);
+  }, []);
 
   useSwipe(
     touch,

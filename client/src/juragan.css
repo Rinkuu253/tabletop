@@ -569,8 +569,8 @@
   gap: 10px;
   padding: 20px 20px 18px;
   text-align: center;
-  color: #241d10;
-  background: #f6efdc;
+  color: var(--ink);
+  background: color-mix(in oklab, #f6efdc 20%, var(--tile));
   border-radius: 6px;
   border-top: 10px solid var(--n);
   box-shadow: 0 24px 50px rgb(0 0 0 / 0.5);
@@ -963,12 +963,12 @@ fieldset.tr-side {
   gap: 5px;
 }
 .ng-states .good {
-  background: #d6ecd0;
-  color: #14491f;
+  background: color-mix(in oklab, #d6ecd0 20%, var(--tile));
+  color: var(--ink);
 }
 .ng-states .bad {
-  background: #f7d2c6;
-  color: #7a1608;
+  background: color-mix(in oklab, #f7d2c6 20%, var(--tile));
+  color: var(--ink);
 }
 .ng-moves {
   display: grid;

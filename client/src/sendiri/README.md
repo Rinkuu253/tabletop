@@ -7,7 +7,7 @@ Tiap game satu folder di `games/<id>/`. Tidak ada daftar yang perlu diubah: fold
 | `info.tsx` | Kotak di halaman depan: `export default {...} satisfies SoloInfo` (lihat `list.ts`; `kind` menentukan kelompoknya di halaman depan). Ikut diunduh semua pengunjung, jadi hanya impor `Art.tsx`, `save.ts`, `num.ts`; jangan `kit.tsx` atau data besar |
 | `main.tsx` | Layar gamenya, `export default` sebuah komponen tanpa props. Baru diunduh saat dibuka |
 | `rules.ts` | Aturan murni tanpa DOM dan React, dites di `client/test/<id>.test.ts` (`npm test -w client`) |
-| `style.css` | Gaya, dengan awalan kelas sendiri supaya tidak bentrok. Ikuti variabel warna di `style.css` utama supaya tema gelap ikut jalan |
+| `style.css` | Gaya, dengan awalan kelas sendiri supaya tidak bentrok. Pakai variabel warna di `style.css` utama; halamannya selalu gelap |
 
 ## Dari `kit.tsx`
 

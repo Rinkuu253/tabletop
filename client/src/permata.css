@@ -5,8 +5,8 @@
   isolation: isolate;
   display: grid;
   grid-template: auto auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
-  color: #2b1810;
-  background: #ead9bd;
+  color: var(--ink);
+  background: color-mix(in oklab, #ead9bd 20%, var(--tile));
 }
 .pm .topbar {
   position: relative;
@@ -49,8 +49,9 @@
   flex: 0 1 300px;
   min-width: 0;
   border-radius: 11px;
-  background: #fffaf0;
+  background: var(--tile);
   overflow: hidden;
+  color: var(--ink);
 }
 .pm-foes li.active {
   box-shadow: 0 0 0 3px #b3203c;
@@ -67,7 +68,8 @@
 }
 @media (hover: hover) {
   .pm-foes button:hover {
-    background: #fff;
+    background: var(--tile);
+    color: var(--ink);
   }
 }
 .pm-foes .who {
@@ -480,8 +482,8 @@
   min-width: 20px;
   padding: 0 4px;
   border-radius: 99px;
-  background: #fffdf7;
-  color: #1c6535;
+  background: var(--tile);
+  color: var(--ink);
   font: 800 14px/20px var(--font);
   text-align: center;
   animation: pm-pop 0.2s;

@@ -7,7 +7,7 @@
   justify-items: center;
   gap: 8px;
 }
-:root[data-theme="dark"] .sn-kata {
+:root .sn-kata {
   --no: #465069;
 }
 .kt {

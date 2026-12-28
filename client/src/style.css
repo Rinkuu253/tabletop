@@ -1,59 +1,13 @@
 :root {
-  color-scheme: light;
-  /* Ruangan di sekeliling meja 3D */
-  --room: radial-gradient(
-    ellipse 80% 65% at 50% 42%,
-    #ffffff,
-    #e3e9f2 60%,
-    #c5d0e0
-  );
-  /* Palet Satu Inti */
-  --brand: #2b5c9e;
-  --brand-dark: #1f4679;
-  --accent: #6c3483;
-  --pale: #d8dde4;
-  --ink: #10141c;
-  --muted: #525a66;
-  --floor: #f5f4ef;
-  --paper: #fff;
-  --edge: #c6c5c0;
-  --wood: var(--brand);
-  --brand-text: #2b5c9e;
-  --accent-text: #6c3483;
-  /* Permukaan papan, petak, dan sorotan */
-  --table: #fff;
-  --tile: #fffdf7;
-  --soft: #e6eaf0;
-  --hover: #eef2f8;
-  --grid: #cfd5de;
-  --felt: #1f4679;
-  --felt-deep: #16345c;
-  --board: #6c3483;
-  --board-hi: #8d55a5;
-  --go: #d5ebdc;
-  --stop: #f7dcd5;
-  --fate: #e8dcee;
-  --good: #1c6535;
-  --bad: #b02a14;
-  /* Tinta di atas kartu, dadu, dan batu: tetap gelap di kedua tema */
-  --pitch: #10141c;
-  /* Warna kartu: harus tetap gampang dibedakan, jadi hanya birunya yang ikut brand */
-  --cabai: #d9381e;
-  --kunyit: #f2b01e;
-  --pandan: #2b8449;
-  --telang: var(--brand);
-  --font: "Bricolage Grotesque Variable", system-ui, sans-serif;
-  --safe-b: env(safe-area-inset-bottom, 0px);
-  --safe-t: env(safe-area-inset-top, 0px);
-}
-:root[data-theme="dark"] {
   color-scheme: dark;
+  /* Ruangan di sekeliling meja 3D */
   --room: radial-gradient(
     ellipse 80% 65% at 50% 42%,
     #34507c,
     #182742 62%,
     #0b1322
   );
+  /* Palet Satu Inti */
   --brand: #3d72ba;
   --brand-dark: #2b5c9e;
   --accent: #8a4fa8;
@@ -63,8 +17,10 @@
   --floor: #0f1420;
   --paper: #1a2232;
   --edge: #414c61;
+  --wood: var(--brand);
   --brand-text: #8fb6ec;
   --accent-text: #cda2e2;
+  /* Permukaan papan, petak, dan sorotan */
   --table: #182031;
   --tile: #212b3e;
   --soft: #2a3650;
@@ -79,6 +35,16 @@
   --fate: #40304f;
   --good: #7ed6a0;
   --bad: #ff9c87;
+  /* Tinta di atas kartu, dadu, dan batu: tetap gelap, walau halamannya gelap */
+  --pitch: #10141c;
+  /* Warna kartu: harus tetap gampang dibedakan, jadi hanya birunya yang ikut brand */
+  --cabai: #d9381e;
+  --kunyit: #f2b01e;
+  --pandan: #2b8449;
+  --telang: var(--brand);
+  --font: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
 }
 * {
   box-sizing: border-box;
@@ -1311,12 +1277,13 @@ button {
 .invite-row > .btn {
   min-height: 44px;
   border-color: #fff;
-  background: #fff;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
 }
 .invite-row > .btn:hover {
-  background: #e6eaf0;
+  background: color-mix(in oklab, #e6eaf0 20%, var(--tile));
   border-color: #e6eaf0;
+  color: var(--ink);
 }
 /* Ukurannya mengikuti kotaknya: 1u = 1px di kotak 358x400 */
 .round-box {
@@ -3603,9 +3570,9 @@ h2:not([class*="g"]) {
 .chance-face .btn {
   width: 100%;
   margin-top: 6px;
-  background: #fff;
+  background: var(--tile);
   border-color: #fff;
-  color: #10141c;
+  color: var(--ink);
 }
 .chance-back b {
   font-size: 130px;
@@ -6361,9 +6328,9 @@ button.pl-bar:focus-visible {
   font-size: 14px;
 }
 .news-card .btn {
-  background: #fff;
+  background: var(--tile);
   border-color: #8a7f66;
-  color: #241d10;
+  color: var(--ink);
 }
 .first-tip {
   position: absolute;
@@ -6400,9 +6367,9 @@ button.pl-bar:focus-visible {
 .first-tip .btn {
   grid-row: 1 / 3;
   grid-column: 2;
-  background: #fff;
+  background: var(--tile);
   border-color: #fff;
-  color: #10141c;
+  color: var(--ink);
 }
 .tr-side legend,
 .tr-side > b {
@@ -6461,16 +6428,9 @@ button.pl-bar:focus-visible {
 
 /* ---------- halaman hasil ---------- */
 :root {
-  --s0: #d9381e;
-  --s1: #257de0;
-  --s2: #00a888;
-  --s3: #d08700;
-  --s4: #6a4ce2;
-  --s5: #008a17;
-}
-:root[data-theme="dark"] {
   --s0: #e5533a;
   --s1: #338ced;
+  --s2: #00a888;
   --s3: #d28e05;
   --s4: #9887ef;
   --s5: #0aac23;

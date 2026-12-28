@@ -340,8 +340,8 @@
   padding: 3px 13px;
   border: 0;
   border-radius: 4px;
-  background: #ead7a8;
-  color: var(--ink-t);
+  background: color-mix(in oklab, #ead7a8 20%, var(--tile));
+  color: var(--ink);
   text-align: left;
   font-size: 13px;
   line-height: 1.15;
@@ -378,7 +378,8 @@
   color: var(--red);
 }
 .kt-goal.jadi {
-  background: #bcd9ad;
+  background: color-mix(in oklab, #bcd9ad 20%, var(--tile));
+  color: var(--ink);
 }
 .kt-goal.jadi svg {
   color: #1c6535;
@@ -653,8 +654,8 @@
   padding: 4px 14px;
   border: 0;
   border-radius: 5px;
-  background: #ead7a8;
-  color: var(--ink-t);
+  background: color-mix(in oklab, #ead7a8 20%, var(--tile));
+  color: var(--ink);
   text-align: left;
   font-size: 14px;
   line-height: 1.2;

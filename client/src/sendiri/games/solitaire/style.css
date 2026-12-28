@@ -2,7 +2,7 @@
   --wash: #146049;
   color: #fff;
 }
-:root[data-theme="dark"] .sn-solitaire {
+:root .sn-solitaire {
   --wash: #0d3b2e;
 }
 .sn-solitaire .sn-nums > div {

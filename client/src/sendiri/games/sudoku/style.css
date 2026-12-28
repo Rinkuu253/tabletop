@@ -5,7 +5,7 @@
   --pen: #23478a;
   --line: #10141c;
 }
-:root[data-theme="dark"] .sn-sudoku {
+:root .sn-sudoku {
   --mark: #35507f;
   --near: #232f47;
   --same: #3b5c96;

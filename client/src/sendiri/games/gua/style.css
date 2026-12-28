@@ -89,8 +89,8 @@
   padding: 0 11px;
   border: 0;
   border-radius: 10px;
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
@@ -399,8 +399,8 @@
   padding: 2px 8px;
   border: 2px solid #10141c;
   border-radius: 10px;
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   line-height: 1.05;
 }
 .tg-intent b {
@@ -416,7 +416,8 @@
   background: #ff8a70;
 }
 .tg-intent.calm {
-  background: #cfe3f7;
+  background: color-mix(in oklab, #cfe3f7 20%, var(--tile));
+  color: var(--ink);
 }
 .tg-intent.back {
   opacity: 0.75;
@@ -735,9 +736,9 @@
 }
 .tg-page section > .btn {
   min-height: 50px;
-  background: #ffe9b0;
+  background: color-mix(in oklab, #ffe9b0 20%, var(--tile));
   border-color: #ffe9b0;
-  color: #10141c;
+  color: var(--ink);
 }
 .tg-page > .btn {
   min-height: 54px;
@@ -772,8 +773,8 @@
   padding: 12px 14px;
   border: 2px solid #10141c;
   border-radius: 14px;
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   text-align: left;
   touch-action: manipulation;
 }
@@ -823,7 +824,8 @@
 }
 @media (hover: hover) {
   .tg-opt:hover:not(:disabled) {
-    background: #ffeec2;
+    background: color-mix(in oklab, #ffeec2 20%, var(--tile));
+    color: var(--ink);
   }
 }
 .tg-offer {
@@ -960,8 +962,8 @@
   min-height: 48px;
   border: 0;
   border-radius: 11px;
-  background: #fffdf7;
-  color: #10141c;
+  background: var(--tile);
+  color: var(--ink);
   font-size: 19px;
   font-weight: 800;
 }

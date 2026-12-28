@@ -5,8 +5,8 @@
   isolation: isolate;
   display: grid;
   grid-template: auto auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
-  color: #10262b;
-  background: #f3e2b4;
+  color: var(--ink);
+  background: color-mix(in oklab, #f3e2b4 20%, var(--tile));
 }
 .ds .topbar {
   position: relative;
@@ -65,9 +65,10 @@
   max-width: 260px;
   min-width: 0;
   border-radius: 10px;
-  background: #fffaf0;
+  background: var(--tile);
   border-top: 5px solid var(--pc);
   overflow: hidden;
+  color: var(--ink);
 }
 .ds-foes li.active {
   box-shadow: 0 0 0 3px #d9482e;
@@ -178,9 +179,10 @@
   padding: 3px 3px 4px;
   border: 0;
   border-radius: 11px;
-  background: #fffaf0;
+  background: var(--tile);
   box-shadow: 0 2px 5px rgb(16 38 43 / 0.25);
   touch-action: manipulation;
+  color: var(--ink);
 }
 .ds-spot > .ds-art {
   width: 100%;
@@ -214,16 +216,20 @@
   font-weight: 800;
 }
 .ds-spot.k-build {
-  background: #ffe9d2;
+  background: color-mix(in oklab, #ffe9d2 20%, var(--tile));
+  color: var(--ink);
 }
 .ds-spot.k-sell {
-  background: #fff3bf;
+  background: color-mix(in oklab, #fff3bf 20%, var(--tile));
+  color: var(--ink);
 }
 .ds-spot.k-feast {
-  background: #ffe0e8;
+  background: color-mix(in oklab, #ffe0e8 20%, var(--tile));
+  color: var(--ink);
 }
 .ds-spot.full {
-  background: #d8d2c2;
+  background: color-mix(in oklab, #d8d2c2 20%, var(--tile));
+  color: var(--ink);
 }
 .ds-spot.full > .ds-art,
 .ds-spot.full .gives {
@@ -313,8 +319,8 @@
   column-gap: 3px;
   padding: 3px 5px;
   border-radius: 9px;
-  background: #fffaf0;
-  color: #10262b;
+  background: var(--tile);
+  color: var(--ink);
 }
 .ds-own .ds-good {
   width: 22px;
@@ -373,8 +379,8 @@
   opacity: 0.25;
 }
 .ds-village .btn {
-  color: #10262b;
-  background: #fffaf0;
+  color: var(--ink);
+  background: var(--tile);
   border-color: #fffaf0;
 }
 .ds-eat {
@@ -565,11 +571,12 @@
   align-items: center;
   padding: 8px 10px;
   border-radius: 10px;
-  background: #fffaf0;
-  color: #10262b;
+  background: var(--tile);
+  color: var(--ink);
 }
 .ds-build li.built {
-  background: #d5ecd2;
+  background: color-mix(in oklab, #d5ecd2 20%, var(--tile));
+  color: var(--ink);
 }
 .ds-build li > .ds-art {
   width: 48px;
