@@ -472,33 +472,6 @@
   text-anchor: middle;
   fill: #cfe3f2;
 }
-.kp-ship .hull {
-  fill: #c3ccd6;
-  stroke: #17212c;
-  stroke-width: 0.055;
-  stroke-linejoin: round;
-}
-.kp-ship .deckhouse {
-  fill: #8492a2;
-  stroke: #17212c;
-  stroke-width: 0.04;
-}
-.kp-ship .dark {
-  fill: #17212c;
-}
-.kp-ship .gun {
-  stroke: #17212c;
-  stroke-width: 0.06;
-  stroke-linecap: round;
-}
-.kp-ship .lane {
-  stroke: #fff;
-  stroke-width: 0.05;
-  stroke-dasharray: 0.2 0.14;
-}
-.kp-ship .jet {
-  fill: #17212c;
-}
 .kp-sunk .hull {
   fill: #47525f;
 }
@@ -973,8 +946,7 @@
     stroke-width: 0.17;
   }
 }
-
-/* ---------- panduan ---------- */
+/* Sama dengan .g-pic di style.css; diulang di sini supaya menang dari ukuran papan di atas */
 .g-pic {
   display: block;
   width: 100%;

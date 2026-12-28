@@ -42,7 +42,7 @@ import {
   wear,
 } from "./koleksi";
 import { ART, uri } from "./kosmetikart";
-import { GAMES } from "./GamePicker";
+import { GAMES } from "./games";
 import { Modal } from "./Modal";
 import { calm } from "./parts";
 import "./koleksi.css";

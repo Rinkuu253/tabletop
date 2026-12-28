@@ -20,6 +20,7 @@ import { SeasonPic } from "./RempahMusim";
 import { HamaPic } from "./hama";
 import { Cracks, RainArt, StormArt } from "./JagatAlam";
 import { Tile } from "./rempahart";
+import "./rempah.css";
 
 const Tilt = ({ children }: { children: ReactNode }) => (
   <svg viewBox="-1 -1 2 2" aria-hidden="true">

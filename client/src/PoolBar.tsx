@@ -5,6 +5,7 @@ import type { Magic, MagicId, PoolView } from "../../server/src/protocol";
 import { isOut } from "../../server/src/table8";
 import { Book, Grid } from "./panduan";
 import { ICON, inkOf } from "./pooltable";
+import "./pool.css";
 
 export const MagicPic = ({ id }: { id: MagicId }) => (
   <i className="pb-pic" style={{ background: MAGIC[id].color }}>

@@ -6,6 +6,7 @@ import { Modal } from "./Modal";
 import { Book, Box, Grid, Steps } from "./panduan";
 import { act } from "./net";
 import { nameIn } from "./parts";
+import "./ular.css";
 
 const INK = {
   stroke: "#1b1512",

@@ -37,6 +37,7 @@ import { act } from "./net";
 import { nameIn } from "./parts";
 import { GoodIcon, hex, Ink, Koin } from "./rempahart";
 import { Baki, Rak } from "./RempahRak";
+import "./rempah.css";
 
 /** Nomor muatan (barang lalu barang jadi) ke nomor di daftar gabungan */
 const iconOf = (i: number) => (i < ORE ? i : WARE + i - ORE);

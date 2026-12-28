@@ -19,6 +19,7 @@ import { Modal } from "./Modal";
 import { act } from "./net";
 import { nameIn } from "./parts";
 import { GoodIcon } from "./rempahart";
+import "./rempah.css";
 
 /** Kapal perang berlayar hitam, dalam kotak -1 sampai 1 */
 export const FleetArt = () => (

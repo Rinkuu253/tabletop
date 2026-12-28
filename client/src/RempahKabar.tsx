@@ -46,6 +46,7 @@ import { LAND_ART, LandPic } from "./RempahDarat";
 import { FEVER_MIN, HOARD } from "../../server/src/rempah-darat";
 import { SEA_ART, SeaPic } from "./RempahLaut";
 import { play } from "./sound";
+import "./rempah.css";
 
 const INK = {
   stroke: "#1b1512",

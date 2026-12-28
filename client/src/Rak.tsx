@@ -10,7 +10,7 @@ import {
 import { SEATS } from "../../server/src/seats";
 import type { GameId } from "../../server/src/protocol";
 import { GROUPS, recent, search, type Seek } from "./cari";
-import { GAMES } from "./GamePicker";
+import { GAMES } from "./games";
 import { SearchBox } from "./SearchBox";
 import { infoOf, KINDS, SOLO } from "./sendiri/list";
 import { SoloTiles } from "./sendiri/Sendiri";

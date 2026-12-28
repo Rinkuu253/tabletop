@@ -15,6 +15,7 @@ import { Modal } from "./Modal";
 import { act } from "./net";
 import { GoodIcon, Pirate, Tile } from "./rempahart";
 import { Fish, SEA_ART } from "./RempahLaut";
+import "./rempah.css";
 
 /** Barang yang kudapat kalau petak ini dipanen pakai ikan sekarang; sama dengan `reap` di server */
 export function feastGain(game: RempahView, you: string, tile: number) {

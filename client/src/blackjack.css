@@ -1,0 +1,37 @@
+.bj-hands {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+.bj-hand {
+  padding: 4px;
+  border-radius: 12px;
+}
+.now-hand {
+  background: var(--soft);
+  box-shadow: 0 0 0 2px var(--brand);
+}
+.mini-cards .bj-hands {
+  gap: 4px;
+}
+.portrait .mini-cards .bj-hands {
+  flex-direction: column;
+}
+/* Lawan di HP: total dan taruhannya sebaris; kalau split, cuma kartu tangan yang sedang main (atau yang pertama) yang digambar */
+.portrait .bj:not(.pk) .mini-cards .bj-hand {
+  padding: 0;
+}
+.portrait .mini-cards .multi > .bj-hand:not(.now-hand) .bj-cards {
+  display: none;
+}
+.portrait
+  .mini-cards
+  .multi:not(:has(.now-hand))
+  > .bj-hand:first-child
+  .bj-cards {
+  display: flex;
+}
+.room .now-hand {
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: 0 0 0 2px var(--kunyit);
+}

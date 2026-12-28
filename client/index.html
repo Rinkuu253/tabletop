@@ -1,3 +1,5 @@
+// Halaman sudah tampil: yang gagal bagian susulan, itu urusan part.tsx if
+(document.getElementById("root")?.firstChild) return;
 <!doctype html>
 <html lang="id">
   <head>
@@ -37,6 +39,8 @@
         "error",
         function (e) {
           if (!/\/assets\//.test(e.target.src || e.target.href || "")) return;
+          // Halaman sudah tampil: yang gagal bagian susulan, itu urusan part.tsx
+          if (document.getElementById("root").firstChild) return;
           try {
             var n = +sessionStorage.getItem("meja.muat") || 0;
             if (n < 5) {

@@ -1,6 +1,7 @@
 // Tantangan acak Tebak Gambar: nama, aturan, dan gambarnya. Dipakai lobby, meja, dan panduan.
 import type { ReactNode } from "react";
 import type { DareId } from "../../server/src/gambar-data";
+import "./gambar.css";
 
 const INK = {
   stroke: "#1b1512",

@@ -15,6 +15,7 @@ import {
   Timer,
   useLanding,
 } from "./parts";
+import "./kampung.css";
 
 const LABEL = ["wajik", "keriting", "hati", "sekop"];
 

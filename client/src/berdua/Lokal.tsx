@@ -19,7 +19,7 @@ import { Balik } from "../Balik";
 import { Bola } from "../Bola";
 import { Catur } from "../Catur";
 import { Congklak } from "../Congklak";
-import { GAMES } from "../GamePicker";
+import { GAMES } from "../games";
 import { Gundu } from "../Gundu";
 import { Halma } from "../Halma";
 import { Labirin } from "../Labirin";

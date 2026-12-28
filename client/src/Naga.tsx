@@ -20,6 +20,7 @@ import {
 import type { JuraganView } from "../../server/src/protocol";
 import { Modal } from "./Modal";
 import { act } from "./net";
+import "./juragan.css";
 
 type Name = (id: string) => string;
 const SWORD = "M19 3l2 0 0 2L10 16l-2-2zM5 13l6 6M7 17l-4 4",

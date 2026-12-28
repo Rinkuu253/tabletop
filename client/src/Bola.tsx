@@ -39,6 +39,7 @@ import {
 import { fpsOf } from "./pace";
 import { useReel } from "./useStage";
 import { flatStage, type Stage } from "./stage";
+import "./bola.css";
 
 /** Tarikan sejauh ini = tenaga penuh; di dekat garis lebih pendek supaya tarikannya tidak keluar lapangan */
 const PULL = 34,

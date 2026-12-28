@@ -16,6 +16,7 @@ import {
   useViewport,
 } from "./parts";
 import { Face, name } from "./faces";
+import "./remi.css";
 
 export function Remi({ view, game }: { view: RoomView; game: RemiView }) {
   const { w, h } = useViewport();

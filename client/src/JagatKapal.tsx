@@ -13,6 +13,7 @@ import { gridOf } from "../../server/src/rempah-map";
 import { act } from "./net";
 import { Koin, Pile } from "./rempahart";
 import { Fish, FISH_ART } from "./RempahLaut";
+import "./rempah.css";
 
 export const ShipArt = ({ seat }: { seat: number }) => (
   <g

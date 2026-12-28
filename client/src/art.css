@@ -1,0 +1,42 @@
+/* Gaya gambar yang juga muncul di kotak game halaman depan, jadi harus ikut unduhan awal */
+.kp-ship .hull {
+  fill: #c3ccd6;
+  stroke: #17212c;
+  stroke-width: 0.055;
+  stroke-linejoin: round;
+}
+.kp-ship .deckhouse {
+  fill: #8492a2;
+  stroke: #17212c;
+  stroke-width: 0.04;
+}
+.kp-ship .dark {
+  fill: #17212c;
+}
+.kp-ship .gun {
+  stroke: #17212c;
+  stroke-width: 0.06;
+  stroke-linecap: round;
+}
+.kp-ship .lane {
+  stroke: #fff;
+  stroke-width: 0.05;
+  stroke-dasharray: 0.2 0.14;
+}
+.kp-ship .jet {
+  fill: #17212c;
+}
+.kb-spark {
+  transform-origin: 31px -46px;
+  animation: kb-spark 0.3s linear infinite alternate;
+}
+@keyframes kb-spark {
+  to {
+    transform: scale(1.4) rotate(30deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kb-spark {
+    animation: none !important;
+  }
+}

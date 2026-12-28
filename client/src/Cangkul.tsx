@@ -18,6 +18,7 @@ import {
   useLanding,
   useViewport,
 } from "./parts";
+import "./cangkul.css";
 
 const SUITS = ["wajik", "keriting", "hati", "sekop"];
 

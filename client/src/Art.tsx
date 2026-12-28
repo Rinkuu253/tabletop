@@ -5,6 +5,7 @@ import type { GameId } from "../../server/src/protocol";
 import { Wolf } from "./wolfart";
 import { Man } from "./caturart";
 import { Batu as BatuSk, Macan, Orang, SurakartaLines } from "./jawaart";
+import "./art.css";
 import "./jawa.css";
 import { Hull } from "./kapalart";
 import { BomTile } from "./bomart";

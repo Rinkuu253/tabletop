@@ -4,6 +4,7 @@ import { chance, type Goods } from "../../server/src/rempah-map";
 import { goodName } from "./rasa";
 import { Scene } from "./petakart";
 import { khasOf } from "./petakkhas";
+import "./rempah.css";
 
 /** Warna petak dan tintanya, urutannya sama dengan GOODS */
 export const LAND = [

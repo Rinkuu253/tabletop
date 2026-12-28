@@ -44,6 +44,7 @@ import type { JuraganView } from "../../server/src/protocol";
 import { Modal } from "./Modal";
 import { heroOf, HeroMarks, Smith } from "./Naga";
 import { act } from "./net";
+import "./juragan.css";
 
 type Name = (id: string) => string;
 /** Sewa dasar setelah kalender, inflasi, atau panas bumi, dan pengali akhir permainan */

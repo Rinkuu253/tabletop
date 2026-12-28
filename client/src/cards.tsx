@@ -1,4 +1,5 @@
 import type { Color, Side, Value } from "../../server/src/protocol";
+import "./uno.css";
 
 export const COLORS: Color[] = ["cabai", "kunyit", "pandan", "telang"];
 /** Sisi gelap UNO Flip */

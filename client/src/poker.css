@@ -1,0 +1,45 @@
+/* ---------- poker ---------- */
+.pk-board {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--cw) * 0.1);
+}
+.pk .bj-player .card + .card {
+  margin-left: calc(var(--cw) * -0.45);
+}
+.pk .bj-player:not(.mini-cards) .card + .card {
+  margin-left: calc(var(--cw) * 0.06);
+}
+.folded {
+  opacity: 0.5;
+}
+.btn-d {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--kunyit);
+  color: var(--pitch);
+  font-size: 12px;
+  font-weight: 800;
+  flex: none;
+}
+.pk .bj-total {
+  flex-wrap: wrap;
+}
+.portrait .pk .bj-side {
+  padding: 6px 6px 0;
+  align-items: start;
+}
+.portrait .pk .mini-cards .bj-cards {
+  min-height: calc(var(--cw) * 1.45);
+}
+.portrait .pk .coins .btn:not(.small) {
+  flex: 1;
+  padding: 0 8px;
+}
+.short .pk .dealer .say {
+  grid-row: 1 / 3;
+}

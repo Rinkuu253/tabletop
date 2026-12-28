@@ -26,6 +26,7 @@ import { wornBy } from "./worn";
 import { IsengHand, IsengPic } from "./ularkartu";
 import { DROP, ISENG, trapSpots } from "../../server/src/ular-kartu";
 import { along, mid, type XY } from "./ularpath";
+import "./ular.css";
 
 const BOX = "-.32 -.32 10.64 11.88";
 

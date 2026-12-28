@@ -1,0 +1,224 @@
+.u-board {
+  position: relative;
+  width: min(100cqw, 100cqh * 10.64 / 11.88);
+  aspect-ratio: 10.64 / 11.88;
+  user-select: none;
+  -webkit-user-select: none;
+  filter: drop-shadow(0 8px 14px rgb(16 30 20 / 0.3));
+}
+.u-board > svg text {
+  font-size: 0.29px;
+  font-weight: 800;
+  fill: #24331f;
+  stroke: #fffbe9;
+  stroke-width: 0.08;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.u-under {
+  fill: #1c5537;
+}
+.u-frame {
+  fill: #2f8a57;
+}
+.u-line {
+  fill: #bfd98f;
+}
+.u-cell {
+  fill: #fffaea;
+}
+.u-cell.alt {
+  fill: #e3f1c6;
+}
+.u-cell.up {
+  fill: #a4dc8c;
+}
+.u-cell.down {
+  fill: #ffc0a8;
+}
+.u-cell.end {
+  fill: #ffcf3f;
+}
+.u-start {
+  fill: #1c5537;
+}
+.u-turn {
+  fill: #2f8a57;
+}
+.u-star {
+  fill: #fff;
+  stroke: #a86a00;
+  stroke-width: 0.05;
+  stroke-linejoin: round;
+}
+.u-board .u-word {
+  font-size: 0.36px;
+  fill: #d9efc0;
+  stroke: none;
+  text-anchor: end;
+  dominant-baseline: central;
+}
+.u-shade {
+  fill: rgb(20 30 16 / 0.24);
+}
+.u-ladder .shade {
+  stroke: rgb(20 30 16 / 0.22);
+  stroke-width: 0.12;
+}
+.u-ladder .rail-edge {
+  stroke: #7a4312;
+  stroke-width: 0.16;
+}
+.u-ladder .rail {
+  stroke: #f0a63c;
+  stroke-width: 0.1;
+}
+.u-ladder .rail-hi {
+  stroke: #ffd894;
+  stroke-width: 0.03;
+}
+.u-ladder .rung-edge {
+  stroke: #7a4312;
+  stroke-width: 0.13;
+}
+.u-ladder .rung {
+  stroke: #ffc765;
+  stroke-width: 0.07;
+}
+.u-gloss {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.38);
+  stroke-width: 0.045;
+  stroke-linecap: round;
+}
+.u-tongue {
+  fill: none;
+  stroke: #e0245e;
+  stroke-width: 0.05;
+  stroke-linecap: round;
+}
+.u-pawn {
+  transition: transform 0.15s ease-out;
+}
+.u-pawn.sliding {
+  transition: none;
+}
+.u-pin {
+  fill: var(--pc);
+  stroke: #fff;
+  stroke-width: 0.06;
+}
+.u-lit {
+  fill: #ffcf3f;
+  stroke: #7a4312;
+  stroke-width: 0.035;
+}
+.u-hop {
+  animation: u-hop 0.15s ease-out;
+}
+.u-bob {
+  animation: u-bob 0.9s ease-in-out infinite;
+}
+
+.u-gift .box {
+  fill: #e5533a;
+  stroke: #7a1f12;
+  stroke-width: 0.035;
+}
+.u-gift .lid {
+  fill: #ff7a5c;
+  stroke: #7a1f12;
+  stroke-width: 0.035;
+}
+.u-gift .bow {
+  fill: none;
+  stroke: #ffd34d;
+  stroke-width: 0.075;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.u-trap {
+  animation: u-trap 0.35s ease-out;
+}
+.u-kebal {
+  fill: none;
+  stroke: #f2a91e;
+  stroke-width: 0.06;
+  stroke-dasharray: 0.16 0.07;
+}
+.u-board .u-pawn .u-tidur {
+  font-size: 0.34px;
+  fill: #3c2f6b;
+  stroke: #fff;
+  stroke-width: 0.07;
+}
+.u-pick rect:is(:hover, :focus-visible) {
+  fill: #ffcf3f;
+  outline: none;
+  stroke-width: 0.1;
+}
+.u-shown {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  translate: -50% -50%;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 190px;
+  padding: 14px 14px 16px;
+  border-radius: 20px;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 0 16px 34px rgb(0 0 0 / 0.4);
+  text-align: center;
+  line-height: 1.2;
+  animation: rise 0.2s ease-out;
+}
+.uk-pic {
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+}
+.uk-hand {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.uk-hand .none {
+  border-style: dashed;
+  opacity: 0.4;
+}
+.uk-hand > button .uk-pic {
+  height: 42px;
+}
+.uk-place {
+  flex: none;
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 74px;
+}
+.short .uk-hand > button .uk-pic {
+  height: 28px;
+}
+.uk-sheet {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+.uk-sheet header .uk-pic {
+  height: 84px;
+}
+.uk-foes {
+  display: grid;
+  gap: 8px;
+}
+.uk-dice {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}

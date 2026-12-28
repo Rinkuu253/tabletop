@@ -13,6 +13,7 @@ import type { JuraganView } from "../../server/src/protocol";
 import { Modal } from "./Modal";
 import { act } from "./net";
 import { play as sound } from "./sound";
+import "./juragan.css";
 
 type Done = (score: number) => void;
 

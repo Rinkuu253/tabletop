@@ -14,7 +14,7 @@ import type {
   RoomView,
   SeatView,
 } from "../../server/src/protocol";
-import { gameTitle } from "./GamePicker";
+import { gameTitle } from "./games";
 import { Confirm } from "./Modal";
 import { PlayersMenu } from "./Kick";
 import { LAIN_GUIDES } from "./lainguides";

@@ -13,6 +13,7 @@ import {
   TopBar,
   useViewport,
 } from "./parts";
+import "./gaple.css";
 
 const DOTS = [
   [],

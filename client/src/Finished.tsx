@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { GameView, RecapView, RoomView } from "../../server/src/protocol";
 import { LineChart } from "./Chart";
-import { GamePicker, gameTitle } from "./GamePicker";
+import { GamePicker } from "./GamePicker";
+import { gameTitle } from "./games";
 import { Kick, Kicked } from "./Kick";
 import { PrizeCard } from "./Koleksi";
 import { leave, send } from "./net";

@@ -1,0 +1,1035 @@
+.sq {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0 3px 4px;
+  border: 1px solid var(--grid);
+  background: var(--tile);
+  overflow: hidden;
+  text-align: center;
+  font-size: calc(var(--cell) * 0.135);
+  line-height: 1.12;
+  font-weight: 700;
+}
+.sq:hover {
+  background: var(--hover);
+}
+.sq:focus-visible {
+  z-index: 2;
+  outline-offset: -3px;
+}
+.sq .band {
+  align-self: stretch;
+  margin: 0 -3px;
+  height: 20%;
+  background: var(--gc);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4%;
+  flex: none;
+}
+.sq .nm {
+  margin-top: 5%;
+  overflow-wrap: anywhere;
+}
+.sq .pr {
+  margin-top: auto;
+  font-size: 0.92em;
+  font-weight: 600;
+  color: var(--muted);
+}
+.sq:not(.prop) {
+  background: var(--soft);
+}
+.sq:not(.prop) .nm {
+  margin-top: 12%;
+}
+.sq.start {
+  background: var(--go);
+}
+.sq.gotojail,
+.sq.jail {
+  background: var(--stop);
+}
+.sq.card {
+  background: var(--fate);
+  width: auto;
+  height: auto;
+  border-radius: 0;
+}
+.sq.card.deck1 {
+  background: #cdeae6;
+}
+.sq.own {
+  box-shadow: inset 0 0 0 calc(var(--cell) * 0.045) var(--pc);
+}
+.board > .sq:nth-of-type(11) {
+  border-top-left-radius: 14px;
+}
+.board > .sq:nth-of-type(21) {
+  border-top-right-radius: 14px;
+}
+.board > .sq:nth-of-type(31) {
+  border-bottom-right-radius: 14px;
+}
+.board > .sq:nth-of-type(1) {
+  border-bottom-left-radius: 14px;
+}
+.say .fate {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+.flat-map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.far .sq {
+  padding: 0;
+  gap: 0;
+  font-size: 11px;
+  justify-content: center;
+}
+.far .sq .nm {
+  display: none;
+}
+.far .sq .band {
+  height: 30%;
+  margin: 0;
+  position: absolute;
+  inset: 0 0 auto;
+}
+.far .sq .pr {
+  margin: 0;
+  padding: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.far .sq.prop .pr {
+  margin-top: 30%;
+}
+.far .sq .pr b {
+  display: none;
+}
+.far .sq.own {
+  background: var(--pc);
+}
+.far .sq.own .pr {
+  color: #fff;
+  background: none;
+  overflow: visible;
+  text-overflow: clip;
+  align-self: center;
+}
+.far .sq:is(.start, .gotojail, .card, .tax, .free, .station)::after {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+}
+.far .sq.start::after {
+  content: "\2191";
+}
+.far .sq.gotojail::after {
+  content: "!";
+}
+.far .sq.card::after {
+  content: "?";
+}
+.far .sq.deck1::after {
+  content: attr(data-mark);
+}
+.far .sq.tax::after {
+  content: "%";
+}
+.far .sq.free::after {
+  content: "P";
+}
+.far .sq.station::after {
+  content: "St";
+  font-size: 13px;
+  order: -1;
+}
+.far .sq.tax .pr,
+.far .sq.free .pr {
+  display: none;
+}
+.jr-tag {
+  border-left: 10px solid var(--gc, transparent);
+  padding-left: 10px;
+  border-radius: 3px;
+}
+.builds .jr-tag {
+  font-weight: 700;
+}
+.chance-card {
+  position: relative;
+  width: min(290px, 74vw);
+  height: min(440px, 80vh);
+  transform-style: preserve-3d;
+  animation: chance-flip 3.2s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  --tone: #7a45a8;
+}
+.chance-card.good {
+  --tone: #1f7d46;
+}
+.chance-card.bad {
+  --tone: #c02d18;
+}
+.chance-card.maybe {
+  --tone: #b86a10;
+}
+.chance-back,
+.chance-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 7px solid #fff;
+  box-shadow: 0 24px 50px rgb(0 0 0 / 0.5);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+}
+.chance-face {
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: stretch;
+}
+.chance-back {
+  background: repeating-linear-gradient(
+    45deg,
+    #7a45a8 0 14px,
+    #6a3895 14px 28px
+  );
+  color: #fff;
+  transform: rotateY(180deg);
+}
+.chance-back.deck1 {
+  background: repeating-linear-gradient(
+    -45deg,
+    #0f6e68 0 14px,
+    #0b5a55 14px 28px
+  );
+}
+.chance-face {
+  gap: 10px;
+  padding: 18px 16px 16px;
+  color: #fff;
+  background: radial-gradient(
+    circle at 50% 22%,
+    color-mix(in srgb, var(--tone) 78%, #fff),
+    var(--tone) 72%
+  );
+}
+@keyframes chance-flip {
+  0% {
+    transform: translateY(40vh) rotateY(180deg) scale(0.35);
+  }
+  16% {
+    transform: translateY(0) rotateY(180deg) scale(1);
+  }
+  32% {
+    transform: rotateY(0) scale(1.06);
+  }
+  38%,
+  88% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-26vh) scale(0.6);
+    opacity: 0;
+  }
+}
+.short .chance-card {
+  width: 270px;
+  height: min(350px, 94vh);
+}
+.short .chance-face {
+  gap: 7px;
+  padding: 12px 14px;
+}
+.short .chance-face p {
+  font-size: 15px;
+  line-height: 1.22;
+}
+/* kartu aksi yang dipegang */
+.jr-side {
+  --cwide: 108px;
+  display: grid;
+  grid-template: "card text" auto "btns btns" auto / var(--cwide) minmax(0, 1fr);
+  gap: 10px 14px;
+  align-items: center;
+}
+.jr-btns {
+  grid-area: btns;
+  display: grid;
+  gap: 8px;
+}
+.held-card {
+  grid-area: card;
+  width: var(--cwide);
+  aspect-ratio: 5 / 7;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 6px;
+  border: 4px solid #fff;
+  border-radius: 13px;
+  color: #fff;
+  text-align: center;
+  background: radial-gradient(
+    circle at 50% 28%,
+    color-mix(in srgb, var(--tone) 72%, #fff),
+    var(--tone) 75%
+  );
+  box-shadow:
+    0 1px 0 #c6cedb,
+    0 9px 16px rgb(0 0 0 / 0.4);
+  rotate: -4deg;
+  transition:
+    translate 0.16s,
+    rotate 0.16s;
+  animation: held-in 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.held-card:not(.none):hover {
+  translate: 0 -7px;
+  rotate: 0deg;
+}
+.held-text {
+  grid-area: text;
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  line-height: 1.25;
+  min-width: 0;
+}
+.portrait .jr-side {
+  --cwide: 80px;
+  grid-template: "card text" 1fr "card btns" auto / var(--cwide) minmax(0, 1fr);
+  gap: 6px 14px;
+  align-items: end;
+  padding: 0 14px calc(16px + var(--safe-b));
+}
+.portrait .held-text {
+  align-self: center;
+  gap: 1px;
+}
+.portrait .held-text > small {
+  display: none;
+}
+.short .jr-side {
+  --cwide: 58px;
+  grid-template: "card btns" auto / var(--cwide) minmax(0, 1fr);
+  gap: 5px 12px;
+  margin-top: auto;
+}
+.short .held-text {
+  display: none;
+}
+.short .held-card {
+  border-width: 3px;
+  border-radius: 9px;
+  padding: 3px;
+  gap: 3px;
+}
+.portrait .jr-side .jr-actions {
+  padding: 0;
+  min-height: 48px;
+}
+.acard {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 16px 12px;
+  border-radius: 14px;
+  background: var(--tone);
+  color: #fff;
+  text-align: center;
+}
+.two .acard {
+  align-content: center;
+}
+.picks.six {
+  grid-template-columns: repeat(3, 1fr);
+}
+.jr-side > .steps {
+  justify-self: center;
+}
+.sites .jr-tag {
+  font-weight: 700;
+}
+.loan {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1.5px solid var(--edge);
+}
+.portrait .jr-goal {
+  text-align: left;
+  padding-left: 0;
+}
+.jr-goal {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 2px 6px;
+  min-height: 0;
+  line-height: 1.3;
+}
+.jr-center .jr-goal {
+  color: #dff3ea;
+  pointer-events: auto;
+  font-size: 15px;
+}
+.sq.own .pr {
+  align-self: stretch;
+  margin: auto -3px -4px;
+  padding: 1px 3px 3px;
+  background: var(--pc);
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.portrait .lots {
+  display: none;
+}
+.jr-stage {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.landscape .jr-stage {
+  height: 100%;
+}
+.jr-stage canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+.jr-stage canvas:focus-visible {
+  outline-offset: -4px;
+}
+.jr-center {
+  position: absolute;
+  translate: -50% -50%;
+  width: min(330px, 34%);
+  pointer-events: none;
+}
+.jr-center .say {
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+}
+.jr-center .say :is(span, small) {
+  color: #dff3ea;
+}
+.jr-center .say .fate {
+  color: #fff;
+  text-shadow: none;
+}
+
+/* uang terbang */
+.fly-cash {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  pointer-events: none;
+  overflow: hidden;
+}
+.fly-cash .plus {
+  background: #1f7d46;
+}
+.fly-cash .minus {
+  background: #c02d18;
+}
+
+/* Monopoly di HP: papan jadi pusat, sisanya menempel tipis di atas dan bawah */
+.jr-lens {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  translate: -50% 0;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(16 20 28 / 0.62);
+}
+.landscape:not(.short) .jr-lens {
+  left: 4px;
+  translate: none;
+}
+.short .jr-lens {
+  bottom: 25%;
+}
+.jr-lens [aria-pressed="true"] {
+  background: #fff;
+  color: #10141c;
+}
+.jr-pinch {
+  position: absolute;
+  left: 50%;
+  bottom: 60px;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 92%;
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: rgb(16 20 28 / 0.85);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+.jr-pills {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px 0;
+  min-width: 0;
+}
+.jr-pills .news {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: #f0b429;
+  color: #2b1d00;
+}
+.portrait .jr-stage {
+  margin-top: 2px;
+}
+.jr-dock {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px calc(14px + var(--safe-b));
+  border-radius: 20px 20px 0 0;
+  background: var(--paper);
+  box-shadow: 0 -6px 20px rgb(0 0 0 / 0.22);
+}
+.portrait .jr-dock .middle,
+.portrait .jr-dock .middle.only {
+  flex: none;
+  min-height: 46px;
+  padding: 0;
+}
+.portrait .jr-dock .middle.only .say {
+  justify-self: stretch;
+  justify-items: center;
+}
+.jr-dock .say .fate {
+  padding: 3px 10px;
+}
+.portrait .jr-dock .jr-side {
+  --cwide: 56px;
+  grid-template: "card btns" auto / auto minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: center;
+  padding: 0;
+}
+.jr-dock .held-text,
+.jr-dock .held-card.none {
+  display: none;
+}
+.jr-dock .held-card {
+  border-width: 3px;
+  border-radius: 9px;
+  padding: 2px;
+  gap: 3px;
+}
+.portrait .jr-dock .first-tip {
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 66px);
+}
+
+/* kabar papan, tips pertama, dan tukar petak Monopoly */
+.news-card {
+  width: min(380px, 86vw);
+  display: grid;
+  gap: 10px;
+  padding: 20px 20px 18px;
+  text-align: center;
+  color: #241d10;
+  background: #f6efdc;
+  border-radius: 6px;
+  border-top: 10px solid var(--n);
+  box-shadow: 0 24px 50px rgb(0 0 0 / 0.5);
+  rotate: -2deg;
+  animation: news-in 3.2s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  --n: #1f7d46;
+}
+.news-card.bad {
+  --n: #c02d18;
+}
+@keyframes news-in {
+  0% {
+    transform: rotate(-540deg) scale(0.1);
+    opacity: 0;
+  }
+  18% {
+    transform: rotate(0) scale(1.06);
+    opacity: 1;
+  }
+  24%,
+  90% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-20vh) scale(0.7);
+    opacity: 0;
+  }
+}
+.jr-news {
+  border: 0;
+  padding: 3px 10px;
+  border-radius: 9px;
+  background: #f0b429;
+  color: #2b1d00;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 600;
+  text-align: inherit;
+  pointer-events: auto;
+}
+.jr-center .jr-news {
+  font-size: 15px;
+  text-align: center;
+}
+.jr-side {
+  position: relative;
+}
+.tr-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.tr-side {
+  min-width: 0;
+  border: 1.5px solid var(--edge);
+  border-radius: 12px;
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+  background: var(--paper);
+}
+fieldset.tr-side {
+  max-height: 34dvh;
+  overflow-y: auto;
+}
+.tr-side :is(label, p):not(.muted) {
+  display: grid;
+  gap: 1px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.tr-side label {
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+.tr-side label:has(:disabled) {
+  opacity: 0.45;
+}
+.tr-side label:has(:focus-visible) {
+  outline: 3px solid var(--brand);
+}
+.tr-side input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.tr-side .jr-tag {
+  overflow-wrap: anywhere;
+}
+.tr-cash {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+}
+.tr-money {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #1f7d46;
+  color: #fff;
+  justify-self: start;
+}
+.tr-notes {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.tr-notes .good {
+  background: var(--go);
+  border-color: #2b8449;
+}
+.tr-notes .bad {
+  background: var(--stop);
+  border-color: #c42f17;
+}
+
+/* ---------- Monopoly: papan hidup ---------- */
+.mg {
+  text-align: center;
+}
+.mg-bar {
+  position: relative;
+  height: 34px;
+  border-radius: 99px;
+  background: linear-gradient(
+    90deg,
+    #c8321e,
+    #e07b1a 30%,
+    #f0b429 42%,
+    #2b8449 46% 54%,
+    #f0b429 58%,
+    #e07b1a 70%,
+    #c8321e
+  );
+}
+.mg-hit {
+  min-height: 64px;
+  font-size: 22px;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.mg-lamp {
+  min-height: 180px;
+  border: 0;
+  border-radius: 20px;
+  background: #c8321e;
+  color: #fff;
+  font-size: 30px;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.mg-lamp.go {
+  background: #2b8449;
+}
+.mg-pads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.sq.mini {
+  background: #2a1650;
+  color: #fff;
+}
+.sq.gate {
+  background: #cdf3e4;
+  color: #172033;
+}
+.sq.tour {
+  background: #cbe6ff;
+  color: #172033;
+}
+.sq.fog {
+  background: #3a3f52;
+  color: #c9cee0;
+}
+.sq.lava {
+  background: #c8321e;
+  color: #fff3c4;
+}
+.sq.monster {
+  background: #dcd2ee;
+  color: #172033;
+}
+.sq.trap {
+  background: #f3dcc0;
+  color: #172033;
+}
+.sq.chest {
+  background: #ffe9a8;
+  color: #172033;
+}
+.sq.shop {
+  background: #d6ecd0;
+  color: #172033;
+}
+.sq.boss {
+  background: #4a0f18;
+  color: #ffd9c2;
+}
+.sq.warn {
+  box-shadow: inset 0 0 0 calc(var(--cell) * 0.07) #ff7a1a;
+  animation: warn-blink 1s steps(2) infinite;
+}
+.sq.hot {
+  box-shadow: inset 0 0 0 calc(var(--cell) * 0.07) #ff3fa4;
+}
+@keyframes warn-blink {
+  50% {
+    box-shadow: inset 0 0 0 calc(var(--cell) * 0.07) #ffe14a;
+  }
+}
+.jr-live {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.jr-live meter {
+  width: 90px;
+  height: 12px;
+}
+.jr-center .jr-live {
+  color: #fff;
+  pointer-events: auto;
+}
+.sq.sick {
+  background: #b9e08a;
+  color: #172033;
+  box-shadow: inset 0 0 0 calc(var(--cell) * 0.07) #3d7a12;
+}
+.sq.loot {
+  box-shadow: inset 0 0 0 calc(var(--cell) * 0.08) #e9a400;
+}
+.sq.loot::before {
+  content: "\2715";
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  color: #c8321e;
+  font-size: calc(var(--cell) * 0.34);
+  font-weight: 900;
+}
+
+/* Monopoly: mekanik khas tiap tema */
+.sq.down {
+  background: #f6c9c4;
+  box-shadow: inset 0 0 0 calc(var(--cell) * 0.07) #d0211c;
+  animation: warn-blink 1s steps(2) infinite;
+}
+.sq.flood {
+  background: #a9d3f7;
+  box-shadow: inset 0 0 0 calc(var(--cell) * 0.07) #1668c4;
+}
+.sq.nest {
+  background: #cfa8ea;
+  box-shadow: inset 0 0 0 calc(var(--cell) * 0.07) #7a2fb0;
+}
+.sq.warm {
+  box-shadow: inset 0 0 0 calc(var(--cell) * 0.07) #f08a1c;
+}
+.sq.clinic::before {
+  content: "+";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1.1em;
+  line-height: 1.1em;
+  background: #1f8a3b;
+  color: #fff;
+  font-weight: 800;
+  z-index: 1;
+}
+.sq .rec {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #ffcf33;
+  background: var(--pc, #333);
+}
+.jr-kpi {
+  min-height: 32px;
+  padding: 3px 12px;
+  border: 2px solid currentColor;
+  border-radius: 99px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.jr-kpi.ok {
+  background: #2b7a3f;
+  border-color: #2b7a3f;
+  color: #fff;
+}
+.mg-stake {
+  height: auto;
+  white-space: normal;
+}
+.mg-note {
+  display: block;
+  font-weight: 500;
+}
+
+/* Dungeon: nyawa naga, layar bertarung, pandai besi */
+.ng-hp {
+  position: relative;
+  height: 24px;
+  border-radius: 9px;
+  background: #3a1416;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 2px #1b090a;
+}
+.ng-hp s {
+  position: absolute;
+  inset: 0 auto 0 auto;
+  background: repeating-linear-gradient(
+    -45deg,
+    #ffe066 0 6px,
+    #ffb52e 6px 12px
+  );
+  opacity: 0.85;
+}
+.ng-line {
+  display: grid;
+  grid-template-columns: auto minmax(110px, 170px);
+  align-items: center;
+  gap: 2px 8px;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: left;
+  pointer-events: auto;
+}
+.ng-line .ng-hp {
+  height: 20px;
+}
+.ng-marks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  vertical-align: middle;
+}
+.jr-players .ng-marks {
+  margin-left: 5px;
+}
+.jr-players.slim .ng-marks {
+  margin-left: 0;
+}
+.ng-marks .api {
+  color: #b8360c;
+}
+.ng-marks .petir {
+  color: #1668c4;
+}
+.ng-marks .lintah {
+  color: #a01d4c;
+}
+.ng-marks .suci {
+  color: #7a5c00;
+}
+.ng-marks .good {
+  background: #2b7a3f;
+}
+.ng-marks .bad {
+  background: #b3261e;
+}
+.ng-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ng-states .good {
+  background: #d6ecd0;
+  color: #14491f;
+}
+.ng-states .bad {
+  background: #f7d2c6;
+  color: #7a1608;
+}
+.ng-moves {
+  display: grid;
+  gap: 9px;
+}
+.ng-moves .btn {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: 10px 14px;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.25;
+}
+.ng-heroes,
+.ng-smith ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.ng-heroes small {
+  text-align: right;
+}
+.ng-smith li .btn {
+  min-width: 76px;
+  white-space: normal;
+  line-height: 1.15;
+  max-width: 130px;
+}
+/* Papan datar: petak tertutup seperti pintu batu */
+.sq.fog {
+  background:
+    linear-gradient(90deg, transparent 48%, #23252e 48% 52%, transparent 52%),
+    linear-gradient(#4d5266, #343848);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ng-hp.fury i {
+    animation: ng-fury 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes ng-fury {
+  to {
+    background: #ffb52e;
+  }
+}
+.jr-players.slim .ng-marks {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+.jr-players.slim .ng-marks em {
+  font-size: 11px;
+}
+.jr-players.slim .ng-marks em svg {
+  width: 10px;
+  height: 10px;
+}
+.jr-players.slim .ng-marks i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  font-size: 0;
+}
