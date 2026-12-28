@@ -1,13 +1,28 @@
 import { expect, it } from "vitest";
 import { search, type Seek } from "../src/cari";
 
-const g = (id: string, name: string, solo = false, seats: [number, number] = [2, 4], about = ""): Seek => ({ id, name, about, solo, seats: solo ? undefined : seats });
+const g = (
+  id: string,
+  name: string,
+  solo = false,
+  seats: [number, number] = [2, 4],
+  about = "",
+): Seek => ({ id, name, about, solo, seats: solo ? undefined : seats });
 const ALL = [
-  g("satu", "UNO", false, [2, 6], "Cocokkan warna atau angka, habiskan kartu."), g("capsa", "Capsa"), g("juragan", "Monopoly", false, [2, 4], "Beli petak"), g("rempah", "Jalur Rempah"),
-  g("ular", "Ular Tangga", false, [2, 6]), g("pool", "Billiard", false, [2, 2]), g("bola", "Mini Soccer", false, [2, 2]), g("catur", "Catur", false, [2, 2]), g("baru", "Game Baru"),
-  g("kata", "Tebak Kata", true), g("ular", "Ular", true),
+  g("satu", "UNO", false, [2, 6], "Cocokkan warna atau angka, habiskan kartu."),
+  g("capsa", "Capsa"),
+  g("juragan", "Monopoly", false, [2, 4], "Beli petak"),
+  g("rempah", "Jalur Rempah"),
+  g("ular", "Ular Tangga", false, [2, 6]),
+  g("pool", "Billiard", false, [2, 2]),
+  g("bola", "Mini Soccer", false, [2, 2]),
+  g("catur", "Catur", false, [2, 2]),
+  g("baru", "Game Baru"),
+  g("kata", "Tebak Kata", true),
+  g("ular", "Ular", true),
 ];
-const ids = (q: string) => search(ALL, q).map((x) => (x.solo ? "s:" : "") + x.id);
+const ids = (q: string) =>
+  search(ALL, q).map((x) => (x.solo ? "s:" : "") + x.id);
 
 it("cocok dari awal nama, tanpa peduli huruf besar dan spasi", () => {
   expect(ids("un")).toEqual(["satu"]);

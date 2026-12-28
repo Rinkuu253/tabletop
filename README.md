@@ -61,6 +61,7 @@ Client berjalan di http://localhost:5173 dan server di port 2567.
 | `npm run dev` | Server dan client dengan muat ulang otomatis |
 | `npm test` | Tes server dan client |
 | `npm run typecheck` | Pemeriksaan tipe |
+| `npm run format` | Merapikan semua kode pakai Prettier |
 | `npm run build` | Build produksi |
 | `npm start` | Menjalankan hasil build |
 
@@ -98,5 +99,7 @@ docs/     dokumentasi
 | [Arsitektur](docs/arsitektur.md) | Struktur file, tingkat bot, kosmetik dan akun, mode tanpa internet |
 | [Deploy](docs/deploy.md) | Coolify, meja tahan deploy, client di Vercel |
 | [Game solo](client/src/sendiri/README.md) | Cara menambah game solo |
+
+Sebelum commit, jalankan `npm run format` supaya semua kode bergaya sama (Prettier, setelan bawaan).
 
 Game baru: daftarkan di `server/src/games.ts`, tambah aturannya di `docs/aturan.md`, lalu lihat [Arsitektur](docs/arsitektur.md).

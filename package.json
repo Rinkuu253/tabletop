@@ -15,10 +15,13 @@
     "build": "npm run build -w client && npm run build -w server",
     "start": "npm run start -w server",
     "test": "npm run test -w server && npm run test -w client",
+    "format": "prettier --write --log-level warn .",
+    "format:check": "prettier --check --log-level warn .",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
+    "prettier": "3.10.3",
     "typescript": "^7.1.2"
   }
 }

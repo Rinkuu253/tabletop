@@ -9,7 +9,21 @@ import { AkunDoor, ProfilDoor } from "./Akun";
 import { useKoleksi } from "./koleksi";
 import { KoleksiDoor } from "./Koleksi";
 import { Modal } from "./Modal";
-import { activeCodes, codeFromUrl, create, join, lastTable, peek, setActive, leave, oops, saveName, savedName, send, useNet } from "./net";
+import {
+  activeCodes,
+  codeFromUrl,
+  create,
+  join,
+  lastTable,
+  peek,
+  setActive,
+  leave,
+  oops,
+  saveName,
+  savedName,
+  send,
+  useNet,
+} from "./net";
 import { useNotices } from "./notices";
 import { RoundTable, Stage } from "./RoundTable";
 import { setSong, songOf } from "./music";
@@ -32,16 +46,25 @@ import { Solo } from "./sendiri/Sendiri";
 export function App() {
   const net = useNet();
   const notice = useNotices(net.view);
-  const path = usePath(), solo = soloOf(path), duo = duoOf(path);
-  useAwake(!!net.view || !!duo); useTitle(net.view);
+  const path = usePath(),
+    solo = soloOf(path),
+    duo = duoOf(path);
+  useAwake(!!net.view || !!duo);
+  useTitle(net.view);
   if (!net.view) pakai(null);
   const song = songOf(net.view);
   // Di game sendirian, lagunya diatur halamannya sendiri
-  useEffect(() => { if (net.view || (!solo && !duo)) setSong(song); }, [song, net.view, solo, duo]);
+  useEffect(() => {
+    if (net.view || (!solo && !duo)) setSong(song);
+  }, [song, net.view, solo, duo]);
   // Untuk baris "Terakhir dimainkan" di halaman depan
   const now = net.view?.phase === "playing" ? net.view.gameId : null;
-  useEffect(() => { if (now) played(now, false); }, [now]);
-  useEffect(() => { if (!net.view && solo) played(solo, true); }, [net.view, solo]);
+  useEffect(() => {
+    if (now) played(now, false);
+  }, [now]);
+  useEffect(() => {
+    if (!net.view && solo) played(solo, true);
+  }, [net.view, solo]);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!net.oops) return;
@@ -52,14 +75,42 @@ export function App() {
 
   return (
     <>
-      {!net.view ? (solo ? <Solo id={solo} /> : duo ? <Duo key={duo} id={duo} /> : <Front />) : net.view.phase === "lobby" ? <Lobby view={net.view} /> : <Table view={net.view} />}
+      {!net.view ? (
+        solo ? (
+          <Solo id={solo} />
+        ) : duo ? (
+          <Duo key={duo} id={duo} />
+        ) : (
+          <Front />
+        )
+      ) : net.view.phase === "lobby" ? (
+        <Lobby view={net.view} />
+      ) : (
+        <Table view={net.view} />
+      )}
       {net.view && <Dress view={net.view} />}
       {net.view && <Stickers view={net.view} />}
       {net.view && <BackGuard view={net.view} />}
-      {net.status === "reconnecting" && <div className={net.updating ? "banner calm" : "banner"} role="status">{net.updating ? "Server lagi diperbarui, mejamu sebentar lagi lanjut…" : "Koneksi putus, menyambung lagi…"}</div>}
-      {net.status === "on" && net.view?.resuming && <div className="banner calm" role="status">Meja dilanjutkan, menunggu yang lain kembali…</div>}
-      <div className="notices" role="status">{notice && !toast && <div className="toast">{notice}</div>}</div>
-      {toast && <div className="toast" role="alert">{kata(toast)}</div>}
+      {net.status === "reconnecting" && (
+        <div className={net.updating ? "banner calm" : "banner"} role="status">
+          {net.updating
+            ? "Server lagi diperbarui, mejamu sebentar lagi lanjut…"
+            : "Koneksi putus, menyambung lagi…"}
+        </div>
+      )}
+      {net.status === "on" && net.view?.resuming && (
+        <div className="banner calm" role="status">
+          Meja dilanjutkan, menunggu yang lain kembali…
+        </div>
+      )}
+      <div className="notices" role="status">
+        {notice && !toast && <div className="toast">{notice}</div>}
+      </div>
+      {toast && (
+        <div className="toast" role="alert">
+          {kata(toast)}
+        </div>
+      )}
     </>
   );
 }
@@ -68,11 +119,18 @@ export function App() {
 function Front() {
   const [code] = useState(codeFromUrl);
   const table = usePeek(code);
-  return code && table !== null ? <Invite code={code} table={table} /> : <Home gone={code} />;
+  return code && table !== null ? (
+    <Invite code={code} table={table} />
+  ) : (
+    <Home gone={code} />
+  );
 }
 
 /** Kode dari teks yang ditempel: link undangan, "Kode meja ABCD", atau kodenya saja */
-export const codeIn = (text: string) => (/\/r\/([a-z0-9]{4})\b/i.exec(text) ?? /kode meja:?\s+([a-z0-9]{4})\b/i.exec(text) ?? /^\s*([a-z0-9]{4})\s*$/i.exec(text))?.[1].toUpperCase() ?? null;
+export const codeIn = (text: string) =>
+  (/\/r\/([a-z0-9]{4})\b/i.exec(text) ??
+    /kode meja:?\s+([a-z0-9]{4})\b/i.exec(text) ??
+    /^\s*([a-z0-9]{4})\s*$/i.exec(text))?.[1].toUpperCase() ?? null;
 
 /** `gone`: kode meja dari link yang ternyata sudah bubar */
 function Home({ gone }: { gone: string }) {
@@ -83,29 +141,52 @@ function Home({ gone }: { gone: string }) {
   const [back, setBack] = useState<string | null>(null);
   // Baru masuk akun di HP yang belum pernah diberi nama: pakai nama akunnya
   const akun = useKoleksi()?.akun;
-  useEffect(() => { if (akun && !savedName()) { saveName(akun); setName((n) => n || akun); } }, [akun]);
+  useEffect(() => {
+    if (akun && !savedName()) {
+      saveName(akun);
+      setName((n) => n || akun);
+    }
+  }, [akun]);
   /** Kotak yang ditekan */
   const [game, setGame] = useState<GameId | null>(null);
   /** Popup nama, dan yang dilakukan setelah namanya ada */
-  const [ask, setAsk] = useState<{ title: string; yes: string; then: (name: string) => void } | null>(null);
+  const [ask, setAsk] = useState<{
+    title: string;
+    yes: string;
+    then: (name: string) => void;
+  } | null>(null);
   /** Game panjang yang masih kamu pegang */
   const [mine, setMine] = useState<{ code: string; table: Peek }[]>([]);
   useEffect(() => {
     let on = true;
-    void Promise.all(activeCodes().map(async (c) => {
-      // Server tidak terjangkau: biarkan di daftar, dicoba lagi nanti
-      const table = await peek(c).catch(() => undefined);
-      if (table === null || (table && table.phase !== "playing")) setActive(c, false);
-      return table?.phase === "playing" ? { code: c, table } : null;
-    })).then((xs) => { if (on) setMine(xs.filter((x) => x !== null)); });
-    void lastTable().then((c) => { if (on) setBack(c); });
-    return () => { on = false; };
+    void Promise.all(
+      activeCodes().map(async (c) => {
+        // Server tidak terjangkau: biarkan di daftar, dicoba lagi nanti
+        const table = await peek(c).catch(() => undefined);
+        if (table === null || (table && table.phase !== "playing"))
+          setActive(c, false);
+        return table?.phase === "playing" ? { code: c, table } : null;
+      }),
+    ).then((xs) => {
+      if (on) setMine(xs.filter((x) => x !== null));
+    });
+    void lastTable().then((c) => {
+      if (on) setBack(c);
+    });
+    return () => {
+      on = false;
+    };
   }, [net.error]);
   // Rondenya sedang jalan: halaman undangannya bisa menunggu sampai selesai
   const tried = useRef("");
-  useEffect(() => { if (tried.current && /sedang berjalan/.test(net.error ?? "")) location.assign(`/r/${tried.current}`); }, [net.error]);
+  useEffect(() => {
+    if (tried.current && /sedang berjalan/.test(net.error ?? ""))
+      location.assign(`/r/${tried.current}`);
+  }, [net.error]);
   // Kotaknya bisa jauh di bawah, sedangkan pesan salahnya di atas
-  useEffect(() => { if (net.error) scrollTo(0, 0); }, [net.error]);
+  useEffect(() => {
+    if (net.error) scrollTo(0, 0);
+  }, [net.error]);
 
   const go = (title: string, yes: string, then: (name: string) => void) => {
     const n = name.trim();
@@ -113,61 +194,238 @@ function Home({ gone }: { gone: string }) {
     saveName(n);
     then(n);
   };
-  const play = (id: GameId) => go(`Main ${GAMES.find((g) => g.id === id)!.name}`, "Buat meja", (n) => { setGame(id); void create(n, id); });
-  const enter = (c: string) => go(`Masuk ke meja ${c}`, "Masuk", (n) => { setGame(null); tried.current = c; void join(n, c); });
+  const play = (id: GameId) =>
+    go(`Main ${GAMES.find((g) => g.id === id)!.name}`, "Buat meja", (n) => {
+      setGame(id);
+      void create(n, id);
+    });
+  const enter = (c: string) =>
+    go(`Masuk ke meja ${c}`, "Masuk", (n) => {
+      setGame(null);
+      tried.current = c;
+      void join(n, c);
+    });
   const joining = code.length === 4;
-  const here = usePath(), side: Side = soloOf(here) !== undefined ? "sendiri" : duoOf(here) !== undefined ? "berdua" : "bareng", solo = side === "sendiri";
+  const here = usePath(),
+    side: Side =
+      soloOf(here) !== undefined
+        ? "sendiri"
+        : duoOf(here) !== undefined
+          ? "berdua"
+          : "bareng",
+    solo = side === "sendiri";
 
   return (
     <main className="home">
-      <div className="corner-end"><ProfilDoor name={name} onName={(n) => { saveName(n); setName(n); }} /><ThemeToggle /></div>
+      <div className="corner-end">
+        <ProfilDoor
+          name={name}
+          onName={(n) => {
+            saveName(n);
+            setName(n);
+          }}
+        />
+        <ThemeToggle />
+      </div>
       <div className="door">
-        <a className="lockup" href="https://satuinti.my.id" target="_blank" rel="noopener"><img src="/logo.png" alt="" width="52" height="52" /><span>SATU <b>INTI</b></span></a>
+        <a
+          className="lockup"
+          href="https://satuinti.my.id"
+          target="_blank"
+          rel="noopener"
+        >
+          <img src="/logo.png" alt="" width="52" height="52" />
+          <span>
+            SATU <b>INTI</b>
+          </span>
+        </a>
         <h1>Meja</h1>
-        <p className="lead">{solo ? "Main sendiri, di mana saja. Bisa juga tanpa internet." : side === "berdua" ? "Satu HP, dua pemain. Tanpa meja, tanpa kode." : "Main game meja bareng, langsung dari browser."}</p>
+        <p className="lead">
+          {solo
+            ? "Main sendiri, di mana saja. Bisa juga tanpa internet."
+            : side === "berdua"
+              ? "Satu HP, dua pemain. Tanpa meja, tanpa kode."
+              : "Main game meja bareng, langsung dari browser."}
+        </p>
         <div className="sides" role="group" aria-label="Cara main">
-          <button type="button" aria-pressed={side === "bareng"} onClick={() => showTab("bareng")}>Bareng teman</button>
-          <button type="button" aria-pressed={side === "berdua"} onClick={() => showTab("berdua")}>Berdua 1 HP</button>
-          <button type="button" aria-pressed={solo} onClick={() => showTab("sendiri")}>Main sendiri</button>
+          <button
+            type="button"
+            aria-pressed={side === "bareng"}
+            onClick={() => showTab("bareng")}
+          >
+            Bareng teman
+          </button>
+          <button
+            type="button"
+            aria-pressed={side === "berdua"}
+            onClick={() => showTab("berdua")}
+          >
+            Berdua 1 HP
+          </button>
+          <button
+            type="button"
+            aria-pressed={solo}
+            onClick={() => showTab("sendiri")}
+          >
+            Main sendiri
+          </button>
         </div>
-        {(net.error || gone) && <p className="error" role="alert">{net.error ?? `Meja ${gone} sudah bubar. Minta link baru, atau buka meja sendiri di sini.`}</p>}
-        {mine.length > 0 && <section className="active-tables" aria-label="Meja aktif">
-          <h2>Meja aktif <small>{mine.length} dari 3</small></h2>
-          {mine.map(({ code: c, table }) => <button key={c} className="btn primary" disabled={busy} onClick={() => enter(c)}>{GAMES.find((g) => g.id === table.gameId)?.name} · {c}<small>{table.paused ? "dijeda" : "sedang jalan"}</small></button>)}
-        </section>}
-        {back && !mine.some((x) => x.code === back) && <button className="btn primary" disabled={busy} onClick={() => enter(back)}>Kembali ke meja {back}</button>}
-        {side === "bareng" && <div className="gate">
-          <form onSubmit={(e) => { e.preventDefault(); if (joining) enter(code); }}>
-            <label htmlFor="name" className="wide-only">Nama kamu</label>
-            <input id="name" className="wide-only" value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
-            <label htmlFor="code">Punya kode meja?</label>
-            <div className="code-row">
-              <input id="code" className="code-input" value={code} maxLength={4} placeholder="Kode" autoCapitalize="characters" autoComplete="off" spellCheck={false}
-                onPaste={(e) => { const c = codeIn(e.clipboardData.getData("text")); if (c) { e.preventDefault(); setCode(c); } }}
-                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
-              <button className={back ? "btn" : "btn primary"} disabled={busy || !joining} aria-label={busy && !game ? "Menyambung" : "Masuk ke meja"}>
-                <span className="wide-only">{busy && !game ? "Menyambung…" : "Masuk"}</span>
-                <svg className="phone-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        {(net.error || gone) && (
+          <p className="error" role="alert">
+            {net.error ??
+              `Meja ${gone} sudah bubar. Minta link baru, atau buka meja sendiri di sini.`}
+          </p>
+        )}
+        {mine.length > 0 && (
+          <section className="active-tables" aria-label="Meja aktif">
+            <h2>
+              Meja aktif <small>{mine.length} dari 3</small>
+            </h2>
+            {mine.map(({ code: c, table }) => (
+              <button
+                key={c}
+                className="btn primary"
+                disabled={busy}
+                onClick={() => enter(c)}
+              >
+                {GAMES.find((g) => g.id === table.gameId)?.name} · {c}
+                <small>{table.paused ? "dijeda" : "sedang jalan"}</small>
               </button>
+            ))}
+          </section>
+        )}
+        {back && !mine.some((x) => x.code === back) && (
+          <button
+            className="btn primary"
+            disabled={busy}
+            onClick={() => enter(back)}
+          >
+            Kembali ke meja {back}
+          </button>
+        )}
+        {side === "bareng" && (
+          <div className="gate">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (joining) enter(code);
+              }}
+            >
+              <label htmlFor="name" className="wide-only">
+                Nama kamu
+              </label>
+              <input
+                id="name"
+                className="wide-only"
+                value={name}
+                maxLength={14}
+                autoComplete="nickname"
+                onChange={(e) => setName(e.target.value)}
+              />
+              <label htmlFor="code">Punya kode meja?</label>
+              <div className="code-row">
+                <input
+                  id="code"
+                  className="code-input"
+                  value={code}
+                  maxLength={4}
+                  placeholder="Kode"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  onPaste={(e) => {
+                    const c = codeIn(e.clipboardData.getData("text"));
+                    if (c) {
+                      e.preventDefault();
+                      setCode(c);
+                    }
+                  }}
+                  onChange={(e) =>
+                    setCode(
+                      e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""),
+                    )
+                  }
+                />
+                <button
+                  className={back ? "btn" : "btn primary"}
+                  disabled={busy || !joining}
+                  aria-label={busy && !game ? "Menyambung" : "Masuk ke meja"}
+                >
+                  <span className="wide-only">
+                    {busy && !game ? "Menyambung…" : "Masuk"}
+                  </span>
+                  <svg
+                    className="phone-only"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                </button>
+              </div>
+            </form>
+            <div className="doors">
+              <KoleksiDoor />
+              <AkunDoor />
             </div>
-          </form>
-          <div className="doors"><KoleksiDoor /><AkunDoor /></div>
-        </div>}
+          </div>
+        )}
       </div>
       <section className="shelf" aria-labelledby="shelf">
         <h2 id="shelf">Mau main apa?</h2>
-        <p className="muted">{solo ? "Langsung main tanpa meja. Progres dan rekormu tersimpan di perangkat ini." : side === "berdua" ? "Taruh HP di antara kalian, atau oper bergantian. Bisa juga tanpa internet." : "Pilih satu, mejanya langsung dibuat. Ajak teman atau isi dengan bot."}</p>
-        {side === "berdua" ? <DuoTiles /> : <Rak solo={solo} busy={busy ? game : null} disabled={busy} onPlay={play} />}
+        <p className="muted">
+          {solo
+            ? "Langsung main tanpa meja. Progres dan rekormu tersimpan di perangkat ini."
+            : side === "berdua"
+              ? "Taruh HP di antara kalian, atau oper bergantian. Bisa juga tanpa internet."
+              : "Pilih satu, mejanya langsung dibuat. Ajak teman atau isi dengan bot."}
+        </p>
+        {side === "berdua" ? (
+          <DuoTiles />
+        ) : (
+          <Rak
+            solo={solo}
+            busy={busy ? game : null}
+            disabled={busy}
+            onPlay={play}
+          />
+        )}
       </section>
       {ask && (
         <Modal label="Nama kamu" className="ask" onClose={() => setAsk(null)}>
-          <form onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; setAsk(null); go(ask.title, ask.yes, ask.then); }}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!name.trim()) return;
+              setAsk(null);
+              go(ask.title, ask.yes, ask.then);
+            }}
+          >
             <h2>{ask.title}</h2>
-            <p><label htmlFor="ask-name">Teman semeja melihat kamu dengan nama apa?</label></p>
-            <input id="ask-name" autoFocus value={name} maxLength={14} autoComplete="nickname" onChange={(e) => setName(e.target.value)} />
+            <p>
+              <label htmlFor="ask-name">
+                Teman semeja melihat kamu dengan nama apa?
+              </label>
+            </p>
+            <input
+              id="ask-name"
+              autoFocus
+              value={name}
+              maxLength={14}
+              autoComplete="nickname"
+              onChange={(e) => setName(e.target.value)}
+            />
             <div className="choices">
-              <button type="button" className="btn" onClick={() => setAsk(null)}>Batal</button>
-              <button className="btn primary" disabled={!name.trim()}>{ask.yes}</button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setAsk(null)}
+              >
+                Batal
+              </button>
+              <button className="btn primary" disabled={!name.trim()}>
+                {ask.yes}
+              </button>
             </div>
           </form>
         </Modal>
@@ -178,32 +436,87 @@ function Home({ gone }: { gone: string }) {
 
 function Lobby({ view }: { view: RoomView }) {
   const [linking, setLinking] = useState(false);
-  useEffect(() => { scrollTo(0, 0); }, []); // halaman depan bisa sedang tergulung jauh ke bawah
+  useEffect(() => {
+    scrollTo(0, 0);
+  }, []); // halaman depan bisa sedang tergulung jauh ke bawah
   const host = view.host === view.you;
   // Game dengan jumlah kursi tetap mengisi kursi kosong dengan bot
-  const short = view.seats.length < view.minSeats && view.minSeats < view.maxSeats;
+  const short =
+    view.seats.length < view.minSeats && view.minSeats < view.maxSeats;
   const full = view.seats.length >= view.maxSeats;
   const hostName = view.seats.find((s) => s.id === view.host)?.name;
   return (
     <main className="room2">
       <Stage id={view.gameId}>
         <header>
-          <div><p>Kode meja</p><h1 className="code">{view.code}</h1></div>
-          <span className="top-end"><StickerButton /><SoundButton /><Settings /><ThemeToggle /></span>
+          <div>
+            <p>Kode meja</p>
+            <h1 className="code">{view.code}</h1>
+          </div>
+          <span className="top-end">
+            <StickerButton />
+            <SoundButton />
+            <Settings />
+            <ThemeToggle />
+          </span>
         </header>
         <div className="invite-row">
-          <button className="btn" onClick={async () => { if (!(await share(view))) setLinking(true); }}>Bagikan link</button>
+          <button
+            className="btn"
+            onClick={async () => {
+              if (!(await share(view))) setLinking(true);
+            }}
+          >
+            Bagikan link
+          </button>
           <QrButton view={view} />
-          <span>{view.seats.length} dari {view.maxSeats} kursi terisi</span>
+          <span>
+            {view.seats.length} dari {view.maxSeats} kursi terisi
+          </span>
         </div>
-        {linking && <ShareModal view={view} onClose={() => setLinking(false)} />}
-        <RoundTable id={view.gameId} max={view.maxSeats} me={view.seats.findIndex((s) => s.id === view.you)}
+        {linking && (
+          <ShareModal view={view} onClose={() => setLinking(false)} />
+        )}
+        <RoundTable
+          id={view.gameId}
+          max={view.maxSeats}
+          me={view.seats.findIndex((s) => s.id === view.you)}
           seats={view.seats.map((s) => ({
-            id: s.id, name: s.name, bot: s.bot, off: !s.online,
-            note: s.id === view.host ? (s.id === view.you ? "Kamu, host" : "Host") : s.id === view.you ? "Kamu" : !s.online ? "Terputus" : s.bot ? (levelsOf(view.gameId, view.mode).length ? `Bot ${LEVEL_NAME[view.level]}` : "Bot") : s.wins ? `${s.wins} kali menang` : "",
-            tool: !host || s.id === view.you ? null : s.bot ? <button className="link" onClick={() => send("removeBot", s.id)} aria-label={`Keluarkan ${s.name}`}>Keluarkan</button> : <Kick seat={s} />,
+            id: s.id,
+            name: s.name,
+            bot: s.bot,
+            off: !s.online,
+            note:
+              s.id === view.host
+                ? s.id === view.you
+                  ? "Kamu, host"
+                  : "Host"
+                : s.id === view.you
+                  ? "Kamu"
+                  : !s.online
+                    ? "Terputus"
+                    : s.bot
+                      ? levelsOf(view.gameId, view.mode).length
+                        ? `Bot ${LEVEL_NAME[view.level]}`
+                        : "Bot"
+                      : s.wins
+                        ? `${s.wins} kali menang`
+                        : "",
+            tool:
+              !host || s.id === view.you ? null : s.bot ? (
+                <button
+                  className="link"
+                  onClick={() => send("removeBot", s.id)}
+                  aria-label={`Keluarkan ${s.name}`}
+                >
+                  Keluarkan
+                </button>
+              ) : (
+                <Kick seat={s} />
+              ),
           }))}
-          onEmpty={host && !full ? () => send("addBot") : undefined} />
+          onEmpty={host && !full ? () => send("addBot") : undefined}
+        />
       </Stage>
       <div className="desk">
         <div className="desk-body">
@@ -212,15 +525,36 @@ function Lobby({ view }: { view: RoomView }) {
           {host && (
             <section className="others">
               <h2>Ganti game</h2>
-              <Tiles games={GAMES} value={view.gameId} people={view.seats.filter((s) => !s.bot).length} onPick={(id) => { if (id !== view.gameId) send("game", id); }} />
+              <Tiles
+                games={GAMES}
+                value={view.gameId}
+                people={view.seats.filter((s) => !s.bot).length}
+                onPick={(id) => {
+                  if (id !== view.gameId) send("game", id);
+                }}
+              />
             </section>
           )}
         </div>
         <footer>
-          {host
-            ? <button className="btn primary" disabled={short} onClick={() => send("start")}>{short ? `Butuh ${view.minSeats - view.seats.length} pemain lagi` : view.seats.length < view.minSeats ? "Mulai, sisanya diisi bot" : "Mulai main"}</button>
-            : <p>Menunggu {hostName ?? "host"} memulai.</p>}
-          <button className="link" onClick={leave}>Keluar dari meja</button>
+          {host ? (
+            <button
+              className="btn primary"
+              disabled={short}
+              onClick={() => send("start")}
+            >
+              {short
+                ? `Butuh ${view.minSeats - view.seats.length} pemain lagi`
+                : view.seats.length < view.minSeats
+                  ? "Mulai, sisanya diisi bot"
+                  : "Mulai main"}
+            </button>
+          ) : (
+            <p>Menunggu {hostName ?? "host"} memulai.</p>
+          )}
+          <button className="link" onClick={leave}>
+            Keluar dari meja
+          </button>
         </footer>
       </div>
     </main>

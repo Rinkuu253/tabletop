@@ -7,27 +7,57 @@ import { Recap } from "./recap.js";
 import type { GameId } from "./protocol.js";
 import { Pace } from "./talk.js";
 
-export interface Round { game: Game; recap: Recap | null }
+export interface Round {
+  game: Game;
+  recap: Recap | null;
+}
 
 /** Class yang boleh ada di dalam ronde. Yang belum terdaftar membuat encode() gagal, dan tesnya ikut gagal */
-const KNOWN = new Map<string, Function>(([...CLASSES, Recap, Pace, Position] as Function[]).map((c) => [c.name, c]));
-const ARRAYS: Record<string, { from(xs: number[]): object }> = { Int8Array, Uint8Array, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array, Float64Array };
-const SPECIAL: Record<string, unknown> = { undefined, NaN, Infinity, "-Infinity": -Infinity, "-0": -0 };
+const KNOWN = new Map<string, Function>(
+  ([...CLASSES, Recap, Pace, Position] as Function[]).map((c) => [c.name, c]),
+);
+const ARRAYS: Record<string, { from(xs: number[]): object }> = {
+  Int8Array,
+  Uint8Array,
+  Int16Array,
+  Uint16Array,
+  Int32Array,
+  Uint32Array,
+  Float32Array,
+  Float64Array,
+};
+const SPECIAL: Record<string, unknown> = {
+  undefined,
+  NaN,
+  Infinity,
+  "-Infinity": -Infinity,
+  "-0": -0,
+};
 
 /** Nilai biasa ditulis langsung; [n] = isi nomor n di daftar; { $: nama } = nilai khusus */
 type Cell = string | number | boolean | null | [number] | { $: string };
-type Node = ["o", string, ...Cell[]] | ["a" | "s" | "m", ...Cell[]] | ["t", string, number[]];
+type Node =
+  | ["o", string, ...Cell[]]
+  | ["a" | "s" | "m", ...Cell[]]
+  | ["t", string, number[]];
 
 /** Objek yang sama tetap satu objek setelah dibaca lagi, jadi rujukan silang di dalam game tidak rusak */
 export function encode(root: unknown, rng: Rng): string {
-  const nodes: Node[] = [], at = new Map<object, number>();
+  const nodes: Node[] = [],
+    at = new Map<object, number>();
   const cell = (v: unknown): Cell => {
     if (v === null || typeof v === "string" || typeof v === "boolean") return v;
-    if (typeof v === "number") return Number.isFinite(v) && !Object.is(v, -0) ? v : { $: Object.is(v, -0) ? "-0" : `${v}` };
+    if (typeof v === "number")
+      return Number.isFinite(v) && !Object.is(v, -0)
+        ? v
+        : { $: Object.is(v, -0) ? "-0" : `${v}` };
     if (v === undefined) return { $: "undefined" };
     if (v === rng) return { $: "rng" };
     if (v === Date.now) return { $: "now" };
-    if (typeof v !== "object") throw new Error(`Tidak bisa disimpan: ${typeof v} ${String(v).slice(0, 80)}`);
+    if (typeof v !== "object")
+      throw new Error(
+        `Tidak bisa disimpan: ${typeof v} ${String(v).slice(0, 80)}`,
+      );
     const old = at.get(v);
     if (old !== undefined) return [old];
     const i = nodes.length;
@@ -36,11 +66,21 @@ export function encode(root: unknown, rng: Rng): string {
     if (Array.isArray(v)) nodes[i] = ["a", ...Array.from(v, cell)];
     else if (v instanceof Set) nodes[i] = ["s", ...[...v].map(cell)];
     else if (v instanceof Map) nodes[i] = ["m", ...[...v].flat().map(cell)];
-    else if (ArrayBuffer.isView(v)) nodes[i] = ["t", v.constructor.name, Array.from(v as Uint8Array)];
+    else if (ArrayBuffer.isView(v))
+      nodes[i] = ["t", v.constructor.name, Array.from(v as Uint8Array)];
     else {
-      const proto = Object.getPrototypeOf(v), name = proto === Object.prototype || proto === null ? "" : proto.constructor.name;
-      if (name && KNOWN.get(name)?.prototype !== proto) throw new Error(`Class ${name} belum terdaftar di snapshot.ts`);
-      nodes[i] = ["o", name, ...Object.entries(v).flatMap(([k, x]) => [k, cell(x)])];
+      const proto = Object.getPrototypeOf(v),
+        name =
+          proto === Object.prototype || proto === null
+            ? ""
+            : proto.constructor.name;
+      if (name && KNOWN.get(name)?.prototype !== proto)
+        throw new Error(`Class ${name} belum terdaftar di snapshot.ts`);
+      nodes[i] = [
+        "o",
+        name,
+        ...Object.entries(v).flatMap(([k, x]) => [k, cell(x)]),
+      ];
     }
     return [i];
   };
@@ -68,22 +108,45 @@ export function decode<T>(text: string, rng: Rng): T {
   nodes.forEach((n, i) => {
     const to = made[i];
     if (n[0] === "a") for (const c of n.slice(1) as Cell[]) to.push(value(c));
-    else if (n[0] === "s") for (const c of n.slice(1) as Cell[]) to.add(value(c));
-    else if (n[0] === "m") for (let k = 1; k < n.length; k += 2) to.set(value(n[k] as Cell), value(n[k + 1] as Cell));
+    else if (n[0] === "s")
+      for (const c of n.slice(1) as Cell[]) to.add(value(c));
+    else if (n[0] === "m")
+      for (let k = 1; k < n.length; k += 2)
+        to.set(value(n[k] as Cell), value(n[k + 1] as Cell));
     // defineProperty: kunci seperti "__proto__" tetap jadi isi biasa
-    else if (n[0] === "o") for (let k = 2; k < n.length; k += 2) Object.defineProperty(to, n[k] as string, { value: value(n[k + 1] as Cell), writable: true, enumerable: true, configurable: true });
+    else if (n[0] === "o")
+      for (let k = 2; k < n.length; k += 2)
+        Object.defineProperty(to, n[k] as string, {
+          value: value(n[k + 1] as Cell),
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        });
   });
   // Ronde dari versi lama: game yang bentuknya berubah melengkapi dirinya sendiri
   for (const g of made) if (typeof g.mend === "function") g.mend();
   return value(root) as T;
 }
 
-const kind = (v: unknown) => (Array.isArray(v) ? "array" : typeof v === "object" ? Object.getPrototypeOf(v)?.constructor?.name ?? "Object" : typeof v);
+const kind = (v: unknown) =>
+  Array.isArray(v)
+    ? "array"
+    : typeof v === "object"
+      ? (Object.getPrototypeOf(v)?.constructor?.name ?? "Object")
+      : typeof v;
 const loose = (v: unknown) => v === null || v === undefined;
 /** Bagian yang ada di ronde baru tapi tidak ada (atau beda jenis) di ronde simpanan; "" kalau cocok */
-function missing(fresh: any, saved: any, players: number, deep = 2, path = ""): string {
+function missing(
+  fresh: any,
+  saved: any,
+  players: number,
+  deep = 2,
+  path = "",
+): string {
   for (const k of Object.keys(fresh)) {
-    const a = fresh[k], b = saved[k], at = `${path}.${k}`;
+    const a = fresh[k],
+      b = saved[k],
+      at = `${path}.${k}`;
     if (!(k in saved)) return at;
     if (loose(a) || loose(b)) continue;
     if (kind(a) !== kind(b) && typeof a === "object") return at;
@@ -94,13 +157,23 @@ function missing(fresh: any, saved: any, players: number, deep = 2, path = ""): 
       if (a.length !== players || b.length !== players) return at;
       const bad = missing(a[0], b[0], players, 0, `${at}[0]`);
       if (bad) return bad;
-    } else if (k === "s") { const bad = missing(a, b, players, deep - 1, at); if (bad) return bad; }
+    } else if (k === "s") {
+      const bad = missing(a, b, players, deep - 1, at);
+      if (bad) return bad;
+    }
   }
   return "";
 }
 
 /** Ronde tersimpan dianggap basi kalau aturan gamenya sudah tidak cocok. Alasannya dikembalikan; "" = aman dilanjutkan */
-export function stale(text: string, gameId: GameId, mode: string, ids: string[], rng: Rng, rev: number): string {
+export function stale(
+  text: string,
+  gameId: GameId,
+  mode: string,
+  ids: string[],
+  rng: Rng,
+  rev: number,
+): string {
   const entry = GAMES[gameId];
   if (rev !== (entry.rev ?? 0)) return "aturan gamenya berubah";
   if (mode && !hasMode(gameId, mode)) return `mode ${mode} sudah tidak ada`;
@@ -110,7 +183,12 @@ export function stale(text: string, gameId: GameId, mode: string, ids: string[],
     const bad = missing(entry.create(ids, mode, 0, rng), g, ids.length);
     if (bad) return `bentuk isinya berubah di ${bad}`;
     g.crew?.(ids, []);
-    const look = () => { for (const id of ids) { g.seat(id); JSON.stringify(g.view(id)); } };
+    const look = () => {
+      for (const id of ids) {
+        g.seat(id);
+        JSON.stringify(g.view(id));
+      }
+    };
     look();
     if (g.winner) recap?.view();
     const end = Date.now() + 100;
@@ -120,5 +198,7 @@ export function stale(text: string, gameId: GameId, mode: string, ids: string[],
       look();
     }
     return "";
-  } catch (e) { return `gagal dicoba: ${e instanceof Error ? e.message : e}`; }
+  } catch (e) {
+    return `gagal dicoba: ${e instanceof Error ? e.message : e}`;
+  }
 }

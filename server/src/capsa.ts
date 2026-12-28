@@ -25,7 +25,8 @@ export interface CapsaState {
 
 export const deck52 = (): PCard[] =>
   Array.from({ length: 52 }, (_, i) => {
-    const rank = 3 + Math.floor(i / 4), suit = (i % 4) as Suit;
+    const rank = 3 + Math.floor(i / 4),
+      suit = (i % 4) as Suit;
     return { id: `${rank}-${suit}`, rank, suit };
   });
 
@@ -33,10 +34,26 @@ export function newCapsa(ids: string[], rng: Rng): CapsaState {
   if (ids.length < 2) throw new RuleError("Minimal 2 pemain");
   if (ids.length > 4) throw new RuleError("Capsa maksimal 4 pemain");
   const deck = shuffle(deck52(), rng);
-  const players = ids.map((id) => ({ id, hand: deck.splice(0, HAND).sort((a, b) => power(a) - power(b)) }));
+  const players = ids.map((id) => ({
+    id,
+    hand: deck.splice(0, HAND).sort((a, b) => power(a) - power(b)),
+  }));
   // Pemegang kartu terendah yang terbagi (3 wajik kalau berempat) membuka
-  const turn = players.reduce((m, p, i) => (power(p.hand[0]) < power(players[m].hand[0]) ? i : m), 0);
-  return { players, turn, current: null, last: null, passed: [], must: players[turn].hand[0].id, winner: null, seen: [], seq: 0 };
+  const turn = players.reduce(
+    (m, p, i) => (power(p.hand[0]) < power(players[m].hand[0]) ? i : m),
+    0,
+  );
+  return {
+    players,
+    turn,
+    current: null,
+    last: null,
+    passed: [],
+    must: players[turn].hand[0].id,
+    winner: null,
+    seen: [],
+    seq: 0,
+  };
 }
 
 function advance(s: CapsaState, events: GameEvent[]) {
@@ -49,13 +66,22 @@ function advance(s: CapsaState, events: GameEvent[]) {
     events.push({ t: "lead", p: s.players[owner].id });
     return;
   }
-  do s.turn = (s.turn + 1) % n; while (s.passed.includes(s.turn));
+  do s.turn = (s.turn + 1) % n;
+  while (s.passed.includes(s.turn));
 }
 
-export function applyCapsa(prev: CapsaState, p: number, a: CapsaAction): { state: CapsaState; events: GameEvent[] } {
+export function applyCapsa(
+  prev: CapsaState,
+  p: number,
+  a: CapsaAction,
+): { state: CapsaState; events: GameEvent[] } {
   if (prev.winner !== null) throw new RuleError("Ronde sudah selesai");
   if (prev.turn !== p) throw new RuleError("Belum giliran kamu");
-  const s: CapsaState = { ...prev, players: prev.players.map((x) => ({ ...x })), passed: [...prev.passed] };
+  const s: CapsaState = {
+    ...prev,
+    players: prev.players.map((x) => ({ ...x })),
+    passed: [...prev.passed],
+  };
   const me = s.players[p];
   const events: GameEvent[] = [];
 
@@ -66,12 +92,16 @@ export function applyCapsa(prev: CapsaState, p: number, a: CapsaAction): { state
   } else {
     const ids = new Set(a.cards);
     const cards = me.hand.filter((c) => ids.has(c.id));
-    if (!cards.length || cards.length !== a.cards.length) throw new RuleError("Kartu itu tidak ada di tanganmu");
+    if (!cards.length || cards.length !== a.cards.length)
+      throw new RuleError("Kartu itu tidak ada di tanganmu");
     const combo = evaluate(cards);
     if (!combo) throw new RuleError("Itu bukan kombinasi capsa");
-    if (s.must && !ids.has(s.must)) throw new RuleError("Langkah pertama harus pakai kartu terendahmu");
-    if (s.current && combo.cards.length !== s.current.cards.length) throw new RuleError(`Harus ${s.current.cards.length} kartu`);
-    if (s.current && !beats(combo, s.current)) throw new RuleError("Kurang tinggi");
+    if (s.must && !ids.has(s.must))
+      throw new RuleError("Langkah pertama harus pakai kartu terendahmu");
+    if (s.current && combo.cards.length !== s.current.cards.length)
+      throw new RuleError(`Harus ${s.current.cards.length} kartu`);
+    if (s.current && !beats(combo, s.current))
+      throw new RuleError("Kurang tinggi");
     me.hand = me.hand.filter((c) => !ids.has(c.id));
     s.current = combo;
     s.seen = [...s.seen, ...combo.cards];
@@ -92,41 +122,71 @@ export function applyCapsa(prev: CapsaState, p: number, a: CapsaAction): { state
 
 /** Kehabisan waktu: lewat kalau boleh, kalau tidak buka dengan kartu terendah. */
 export const capsaTimeout = (s: CapsaState): CapsaAction =>
-  s.current ? { t: "pass" } : { t: "play", cards: [s.players[s.turn].hand[0].id] };
+  s.current
+    ? { t: "pass" }
+    : { t: "play", cards: [s.players[s.turn].hand[0].id] };
 
 /** Bot: pilih langkah yang membuat sisa tangannya paling cepat habis. Tidak mengintip tangan lawan. */
-export function capsaBot(s: CapsaState, p: number, level: BotLevel = "sedang", rng: Rng = Math.random): CapsaAction {
+export function capsaBot(
+  s: CapsaState,
+  p: number,
+  level: BotLevel = "sedang",
+  rng: Rng = Math.random,
+): CapsaAction {
   const hand = s.players[p].hand;
   const plays = legalPlays(hand, s.current, s.must);
   if (!plays.length) return { t: "pass" };
-  if (slips(level, rng, 0.6)) return s.current && rng() < 0.3 ? { t: "pass" } : { t: "play", cards: pickAny(plays, rng).cards.map((c) => c.id) };
+  if (slips(level, rng, 0.6))
+    return s.current && rng() < 0.3
+      ? { t: "pass" }
+      : { t: "play", cards: pickAny(plays, rng).cards.map((c) => c.id) };
 
-  const fives = hand.length >= 5 ? legalPlays(hand, null, null).filter((c) => c.cards.length === 5) : [];
-  const without = (cs: PCard[], out: PCard[]) => cs.filter((c) => !out.includes(c));
+  const fives =
+    hand.length >= 5
+      ? legalPlays(hand, null, null).filter((c) => c.cards.length === 5)
+      : [];
+  const without = (cs: PCard[], out: PCard[]) =>
+    cs.filter((c) => !out.includes(c));
   const groups = (cs: PCard[]) => new Set(cs.map((c) => c.rank)).size;
   const turnsLeft = (cs: PCard[]) => {
     let best = groups(cs);
-    for (const f of fives) if (f.cards.every((c) => cs.includes(c))) best = Math.min(best, 1 + groups(without(cs, f.cards)));
+    for (const f of fives)
+      if (f.cards.every((c) => cs.includes(c)))
+        best = Math.min(best, 1 + groups(without(cs, f.cards)));
     return best;
   };
 
   const now = turnsLeft(hand);
-  const others = s.players.filter((_, i) => i !== p && !s.passed.includes(i)).map((x) => x.hand.length);
+  const others = s.players
+    .filter((_, i) => i !== p && !s.passed.includes(i))
+    .map((x) => x.hand.length);
   const danger = Math.min(...others) <= 3;
   const oneLeft = others.includes(1);
-  const rated = plays.map((c) => {
-    const rest = without(hand, c.cards);
-    if (!rest.length) return { c, v: -1000 };
-    let v = (turnsLeft(rest) - now) * 10;
-    // Kartu tinggi disimpan untuk merebut meja, kecuali keadaan genting
-    v += c.cards.reduce((x, k) => x + (k.rank === 15 ? 5 : k.rank === 14 ? 2 : 0), 0) * (danger ? 0.3 : 1);
-    v += c.cards.reduce((x, k) => x + k.rank, 0) / c.cards.length / 10;
-    if (!s.current) v -= c.cards.length;
-    if (oneLeft && c.cards.length === 1) v += (60 - power(c.cards[0])) * 0.5; // jangan beri jalan ke yang sisa satu
-    return { c, v };
-  }).sort((a, b) => a.v - b.v);
+  const rated = plays
+    .map((c) => {
+      const rest = without(hand, c.cards);
+      if (!rest.length) return { c, v: -1000 };
+      let v = (turnsLeft(rest) - now) * 10;
+      // Kartu tinggi disimpan untuk merebut meja, kecuali keadaan genting
+      v +=
+        c.cards.reduce(
+          (x, k) => x + (k.rank === 15 ? 5 : k.rank === 14 ? 2 : 0),
+          0,
+        ) * (danger ? 0.3 : 1);
+      v += c.cards.reduce((x, k) => x + k.rank, 0) / c.cards.length / 10;
+      if (!s.current) v -= c.cards.length;
+      if (oneLeft && c.cards.length === 1) v += (60 - power(c.cards[0])) * 0.5; // jangan beri jalan ke yang sisa satu
+      return { c, v };
+    })
+    .sort((a, b) => a.v - b.v);
 
-  if (level === "sulit") return deepCapsa(s, p, rated.slice(0, 9).map((r) => r.c), rng);
+  if (level === "sulit")
+    return deepCapsa(
+      s,
+      p,
+      rated.slice(0, 9).map((r) => r.c),
+      rng,
+    );
   if (s.current && !danger && rated[0].v > 6) return { t: "pass" };
   return { t: "play", cards: rated[0].c.cards.map((c) => c.id) };
 }
@@ -137,53 +197,148 @@ export function capsaBot(s: CapsaState, p: number, level: BotLevel = "sedang", r
 function split(hand: PCard[]): Combo[] {
   const out: Combo[] = [];
   let rest = [...hand].sort((a, b) => power(a) - power(b));
-  const take = (cs: PCard[]) => { out.push(evaluate(cs)!); rest = rest.filter((c) => !cs.includes(c)); };
-  const sets = () => { const by = new Map<number, PCard[]>(); for (const c of rest) by.set(c.rank, [...(by.get(c.rank) ?? []), c]); return [...by.values()]; };
+  const take = (cs: PCard[]) => {
+    out.push(evaluate(cs)!);
+    rest = rest.filter((c) => !cs.includes(c));
+  };
+  const sets = () => {
+    const by = new Map<number, PCard[]>();
+    for (const c of rest) by.set(c.rank, [...(by.get(c.rank) ?? []), c]);
+    return [...by.values()];
+  };
   for (;;) {
-    const by = sets(), four = by.find((g) => g.length === 4), three = by.find((g) => g.length === 3), pair = by.find((g) => g.length === 2);
-    if (four && rest.length > 4) { take([...four, (by.find((g) => g.length === 1) ?? by.find((g) => g !== four)!)[0]]); continue; }
-    if (three && pair && three[0].rank < 15) { take([...three, ...pair]); continue; }
-    const suited = [0, 1, 2, 3].map((s) => rest.filter((c) => c.suit === s)).find((g) => g.length >= 5);
-    if (suited) { take(suited.slice(0, 5)); continue; }
-    const lone = by.filter((g) => g[0].rank < 15).sort((a, b) => a[0].rank - b[0].rank);
-    const at = lone.findIndex((g, i) => i + 5 <= lone.length && lone[i + 4][0].rank === g[0].rank + 4 && lone.slice(i, i + 5).filter((x) => x.length > 1).length <= 1);
+    const by = sets(),
+      four = by.find((g) => g.length === 4),
+      three = by.find((g) => g.length === 3),
+      pair = by.find((g) => g.length === 2);
+    if (four && rest.length > 4) {
+      take([
+        ...four,
+        (by.find((g) => g.length === 1) ?? by.find((g) => g !== four)!)[0],
+      ]);
+      continue;
+    }
+    if (three && pair && three[0].rank < 15) {
+      take([...three, ...pair]);
+      continue;
+    }
+    const suited = [0, 1, 2, 3]
+      .map((s) => rest.filter((c) => c.suit === s))
+      .find((g) => g.length >= 5);
+    if (suited) {
+      take(suited.slice(0, 5));
+      continue;
+    }
+    const lone = by
+      .filter((g) => g[0].rank < 15)
+      .sort((a, b) => a[0].rank - b[0].rank);
+    const at = lone.findIndex(
+      (g, i) =>
+        i + 5 <= lone.length &&
+        lone[i + 4][0].rank === g[0].rank + 4 &&
+        lone.slice(i, i + 5).filter((x) => x.length > 1).length <= 1,
+    );
     if (at < 0) break;
     take(lone.slice(at, at + 5).map((g) => g[0]));
   }
-  for (const g of sets()) out.push(evaluate(g.length === 4 ? g.slice(0, 3) : g)!, ...(g.length === 4 ? [evaluate([g[3]])!] : []));
-  return out.sort((a, b) => a.cards.length - b.cards.length || a.score[0] - b.score[0]);
+  for (const g of sets())
+    out.push(
+      evaluate(g.length === 4 ? g.slice(0, 3) : g)!,
+      ...(g.length === 4 ? [evaluate([g[3]])!] : []),
+    );
+  return out.sort(
+    (a, b) => a.cards.length - b.cards.length || a.score[0] - b.score[0],
+  );
 }
 const WORLDS = 160;
 /** Tiap langkah dicoba di banyak pembagian kartu yang mungkin, dengan semua orang membuang kombinasi terendahnya */
-function deepCapsa(s: CapsaState, p: number, plays: Combo[], rng: Rng): CapsaAction {
-  const fast = quickRng(rng), n = s.players.length, hand = s.players[p].hand;
+function deepCapsa(
+  s: CapsaState,
+  p: number,
+  plays: Combo[],
+  rng: Rng,
+): CapsaAction {
+  const fast = quickRng(rng),
+    n = s.players.length,
+    hand = s.players[p].hand;
   const all: (Combo | null)[] = s.current ? [...plays, null] : plays;
-  const rest = (c: Combo | null) => (c ? hand.filter((x) => !c.cards.includes(x)) : hand);
-  if (all.length < 2 || plays.some((c) => c.cards.length === hand.length)) { const c = plays.find((x) => x.cards.length === hand.length) ?? plays[0]; return { t: "play", cards: c.cards.map((x) => x.id) }; }
-  const mine = all.map((c) => split(rest(c))), sum = all.map(() => 0);
+  const rest = (c: Combo | null) =>
+    c ? hand.filter((x) => !c.cards.includes(x)) : hand;
+  if (all.length < 2 || plays.some((c) => c.cards.length === hand.length)) {
+    const c = plays.find((x) => x.cards.length === hand.length) ?? plays[0];
+    return { t: "play", cards: c.cards.map((x) => x.id) };
+  }
+  const mine = all.map((c) => split(rest(c))),
+    sum = all.map(() => 0);
   // Kartu yang sudah keluar bukan milik siapa-siapa lagi; sisanya bisa di tangan siapa pun
-  const gone = new Set([...hand, ...s.seen].map((c) => c.id)), hidden = deck52().filter((c) => !gone.has(c.id));
+  const gone = new Set([...hand, ...s.seen].map((c) => c.id)),
+    hidden = deck52().filter((c) => !gone.has(c.id));
   for (let w = 0; w < WORLDS; w++) {
     shuffle(hidden, fast);
     let at = 0;
-    const foes = s.players.map((x, i) => (i === p ? [] : split(hidden.slice(at, (at += x.hand.length)))));
-    all.forEach((first, k) => { sum[k] += playout(s, p, first, foes.map((g, i) => [...(i === p ? mine[k] : g)]), n) === p ? 1 : 0; });
+    const foes = s.players.map((x, i) =>
+      i === p ? [] : split(hidden.slice(at, (at += x.hand.length))),
+    );
+    all.forEach((first, k) => {
+      sum[k] +=
+        playout(
+          s,
+          p,
+          first,
+          foes.map((g, i) => [...(i === p ? mine[k] : g)]),
+          n,
+        ) === p
+          ? 1
+          : 0;
+    });
   }
   const best = all[sum.indexOf(Math.max(...sum))];
-  return best ? { t: "play", cards: best.cards.map((c) => c.id) } : { t: "pass" };
+  return best
+    ? { t: "play", cards: best.cards.map((c) => c.id) }
+    : { t: "pass" };
 }
-function playout(s: CapsaState, p: number, first: Combo | null, hands: Combo[][], n: number): number {
-  let cur = first ?? s.current, owner = first ? p : s.last!.by, turn = p;
+function playout(
+  s: CapsaState,
+  p: number,
+  first: Combo | null,
+  hands: Combo[][],
+  n: number,
+): number {
+  let cur = first ?? s.current,
+    owner = first ? p : s.last!.by,
+    turn = p;
   const passed = new Set(s.passed);
   if (!first) passed.add(p);
   for (let k = 0; k < 200; k++) {
-    if (passed.size >= n - 1) { passed.clear(); cur = null; turn = owner; } else do turn = (turn + 1) % n; while (passed.has(turn));
+    if (passed.size >= n - 1) {
+      passed.clear();
+      cur = null;
+      turn = owner;
+    } else
+      do turn = (turn + 1) % n;
+      while (passed.has(turn));
     const h = hands[turn];
     // Meja bebas: buang kombinasi terpanjang dulu selagi memegang kendali, dari yang terlemah
-    let i = cur ? h.findIndex((c) => beats(c, cur!)) : h.findIndex((c) => c.cards.length === h[h.length - 1].cards.length);
-    if (!cur && h.length > 1 && hands.some((x, q) => q !== turn && x.length === 1 && x[0].cards.length === h[i].cards.length)) i = h.findLastIndex((c) => c.cards.length === h[i].cards.length);
-    if (i < 0) { passed.add(turn); continue; }
-    [cur] = h.splice(i, 1); owner = turn;
+    let i = cur
+      ? h.findIndex((c) => beats(c, cur!))
+      : h.findIndex((c) => c.cards.length === h[h.length - 1].cards.length);
+    if (
+      !cur &&
+      h.length > 1 &&
+      hands.some(
+        (x, q) =>
+          q !== turn &&
+          x.length === 1 &&
+          x[0].cards.length === h[i].cards.length,
+      )
+    )
+      i = h.findLastIndex((c) => c.cards.length === h[i].cards.length);
+    if (i < 0) {
+      passed.add(turn);
+      continue;
+    }
+    [cur] = h.splice(i, 1);
+    owner = turn;
     if (!h.length) return turn;
   }
   return -1;

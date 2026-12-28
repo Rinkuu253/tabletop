@@ -57,7 +57,12 @@ export interface Game {
   recap?(ids: string[]): Partial<Pick<RecapView, "chart" | "rows" | "facts">>;
 }
 
-export const say = (text: string, p = "", q = ""): GameEvent => ({ t: "log", text, p, q });
+export const say = (text: string, p = "", q = ""): GameEvent => ({
+  t: "log",
+  text,
+  p,
+  q,
+});
 export function need(ok: unknown, msg: string): asserts ok {
   if (!ok) throw new RuleError(msg);
 }

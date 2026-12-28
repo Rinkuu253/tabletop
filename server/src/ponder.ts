@@ -8,8 +8,10 @@ export interface Ponderable extends Game {
   blur(id: string, rng: Rng): void;
 }
 /** Salah langkah: true kalau bot sebaiknya memilih asal. `mid` = peluangnya di tingkat Sedang, untuk game yang bot biasanya sudah hampir sempurna */
-export const slips = (level: BotLevel, rng: Rng, easy: number, mid = 0) => level !== "sulit" && rng() < (level === "sedang" ? mid : easy);
-export const pickAny = <T>(xs: T[], rng: Rng): T => xs[Math.floor(rng() * xs.length)];
+export const slips = (level: BotLevel, rng: Rng, easy: number, mid = 0) =>
+  level !== "sulit" && rng() < (level === "sedang" ? mid : easy);
+export const pickAny = <T>(xs: T[], rng: Rng): T =>
+  xs[Math.floor(rng() * xs.length)];
 
 /** Pengacak ringan untuk salinan; benihnya dari pengacak ronde */
 export function quickRng(rng: Rng): Rng {
@@ -31,9 +33,24 @@ export function duplicate<T extends object>(root: T, from: Rng, to: Rng): T {
     const old = done.get(v);
     if (old) return old;
     let out: any;
-    if (Array.isArray(v)) { out = new Array(v.length); done.set(v, out); for (let i = 0; i < v.length; i++) out[i] = walk(v[i]); return out; }
-    if (v instanceof Map) { out = new Map(); done.set(v, out); for (const [k, x] of v) out.set(walk(k), walk(x)); return out; }
-    if (v instanceof Set) { out = new Set(); done.set(v, out); for (const x of v) out.add(walk(x)); return out; }
+    if (Array.isArray(v)) {
+      out = new Array(v.length);
+      done.set(v, out);
+      for (let i = 0; i < v.length; i++) out[i] = walk(v[i]);
+      return out;
+    }
+    if (v instanceof Map) {
+      out = new Map();
+      done.set(v, out);
+      for (const [k, x] of v) out.set(walk(k), walk(x));
+      return out;
+    }
+    if (v instanceof Set) {
+      out = new Set();
+      done.set(v, out);
+      for (const x of v) out.add(walk(x));
+      return out;
+    }
     if (ArrayBuffer.isView(v)) return (v as Uint8Array).slice();
     out = Object.create(Object.getPrototypeOf(v));
     done.set(v, out);
@@ -56,10 +73,18 @@ interface Options<G> {
   habit?: boolean;
 }
 /** Pilihan terbaik untuk pemain ini. Pilihan yang jelas kalah dicoret bertahap supaya langkahnya dipakai untuk yang bersaing */
-export function ponder<G extends Ponderable, M>(game: G, id: string, moves: M[], rng: Rng, { steps, depth = 600, done, score, habit = false }: Options<G>): M {
+export function ponder<G extends Ponderable, M>(
+  game: G,
+  id: string,
+  moves: M[],
+  rng: Rng,
+  { steps, depth = 600, done, score, habit = false }: Options<G>,
+): M {
   if (moves.length < 2) return moves[0];
   const fast = quickRng(rng);
-  let live = moves.map((m) => ({ m, sum: 0, sq: 0 })), n = 0, used = 0;
+  let live = moves.map((m) => ({ m, sum: 0, sq: 0 })),
+    n = 0,
+    used = 0;
   while (used < steps) {
     const world = duplicate(game, rng, fast);
     world.blur(id, fast);
@@ -68,17 +93,39 @@ export function ponder<G extends Ponderable, M>(game: G, id: string, moves: M[],
       const g = duplicate(world, fast, fast);
       g.act(id, x.m);
       let k = 1;
-      for (; !g.winner && k < depth && !done?.(g); k++) { const [a] = g.actors; if (a) g.bot(a); else g.step!(); }
+      for (; !g.winner && k < depth && !done?.(g); k++) {
+        const [a] = g.actors;
+        if (a) g.bot(a);
+        else g.step!();
+      }
       used += k;
-      let v = score ? score(g) : g.winner === id ? 1 : g.winner === "draw" ? 0.5 : 0;
-      if (habit) { if (x === live[0]) base = v; v -= base; }
-      x.sum += v; x.sq += v * v;
+      let v = score
+        ? score(g)
+        : g.winner === id
+          ? 1
+          : g.winner === "draw"
+            ? 0.5
+            : 0;
+      if (habit) {
+        if (x === live[0]) base = v;
+        v -= base;
+      }
+      x.sum += v;
+      x.sq += v * v;
     }
     n++;
-    if (!habit && n >= 8 && Math.log2(n) % 1 === 0 && live.length > 2) live = live.sort((a, b) => b.sum - a.sum).slice(0, Math.ceil(live.length / 2));
+    if (!habit && n >= 8 && Math.log2(n) % 1 === 0 && live.length > 2)
+      live = live
+        .sort((a, b) => b.sum - a.sum)
+        .slice(0, Math.ceil(live.length / 2));
   }
   if (habit) {
-    const sure = live.map((x, i) => { const mean = x.sum / n; return i ? mean - 1.2 * Math.sqrt(Math.max(1e-6, x.sq / n - mean * mean) / n) : 0; });
+    const sure = live.map((x, i) => {
+      const mean = x.sum / n;
+      return i
+        ? mean - 1.2 * Math.sqrt(Math.max(1e-6, x.sq / n - mean * mean) / n)
+        : 0;
+    });
     return live[sure.indexOf(Math.max(...sure))].m;
   }
   return live.reduce((a, b) => (b.sum > a.sum ? b : a)).m;

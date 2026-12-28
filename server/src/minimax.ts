@@ -14,7 +14,11 @@ export interface Position<M> {
 export const WIN = 100_000;
 
 /** Nilai tiap langkah, dari pencarian paling dalam yang sempat selesai */
-export function rank<M>(pos: Position<M>, depth: number, nodes: number): { m: M; v: number }[] {
+export function rank<M>(
+  pos: Position<M>,
+  depth: number,
+  nodes: number,
+): { m: M; v: number }[] {
   let left = nodes;
   const walk = (d: number, a: number, b: number): number => {
     const end = pos.over();
@@ -24,7 +28,8 @@ export function rank<M>(pos: Position<M>, depth: number, nodes: number): { m: M;
     if (--left <= 0 || d <= 0) return pos.score();
     let best = -Infinity;
     for (const m of pos.moves()) {
-      const undo = pos.make(m), v = -walk(d - 1, -b, -a);
+      const undo = pos.make(m),
+        v = -walk(d - 1, -b, -a);
       undo();
       if (v > best) best = v;
       if (v > a) a = v;

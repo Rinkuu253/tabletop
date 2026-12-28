@@ -1,5 +1,7 @@
 /** Satu lembar senilai ini, satu tumpuk penuh isi segini: tingginya langsung menunjukkan siapa yang banyak uang */
-export const NOTE = 50, PILE = 10, MOST = 15;
+export const NOTE = 50,
+  PILE = 10,
+  MOST = 15;
 /** Jumlah lembar di tiap tumpukan, dari kiri */
 export const piles = (cash: number): number[] => {
   let left = Math.min(Math.ceil(cash / NOTE), PILE * MOST);

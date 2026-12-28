@@ -1,10 +1,62 @@
-.pp-fit { width: 100%; height: 100%; display: grid; place-items: center; }
-.pp-grid { display: grid; gap: 2px; padding: 4px; border-radius: 14px; background: #0d3347; touch-action: manipulation; }
-.pp-grid button { min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 5px; background: #1b536f; aspect-ratio: 1; }
-.pp-grid svg { display: block; width: 100%; height: 100%; fill: none; stroke-linecap: round; }
-.pp-grid svg.spun { animation: pp-turn .16s ease-out; } @keyframes pp-turn { from { transform: rotate(-90deg); } }
-.pp-grid .rim { stroke: #0a1c28; stroke-width: 15; }
-.pp-grid .core { stroke: #9aa9b8; stroke-width: 8; }
-.pp-grid circle { fill: #9aa9b8; stroke: #0a1c28; stroke-width: 3; }
-.pp-grid .wet .core { stroke: #38c8f0; } .pp-grid .wet circle { fill: #38c8f0; }
-.pp-grid rect { fill: #ffd34d; stroke: #0a1c28; stroke-width: 3; }
+.pp-fit {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.pp-grid {
+  display: grid;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #0d3347;
+  touch-action: manipulation;
+}
+.pp-grid button {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: #1b536f;
+  aspect-ratio: 1;
+}
+.pp-grid svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+}
+.pp-grid svg.spun {
+  animation: pp-turn 0.16s ease-out;
+}
+@keyframes pp-turn {
+  from {
+    transform: rotate(-90deg);
+  }
+}
+.pp-grid .rim {
+  stroke: #0a1c28;
+  stroke-width: 15;
+}
+.pp-grid .core {
+  stroke: #9aa9b8;
+  stroke-width: 8;
+}
+.pp-grid circle {
+  fill: #9aa9b8;
+  stroke: #0a1c28;
+  stroke-width: 3;
+}
+.pp-grid .wet .core {
+  stroke: #38c8f0;
+}
+.pp-grid .wet circle {
+  fill: #38c8f0;
+}
+.pp-grid rect {
+  fill: #ffd34d;
+  stroke: #0a1c28;
+  stroke-width: 3;
+}

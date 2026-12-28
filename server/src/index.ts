@@ -13,36 +13,74 @@ const clientDir = path.resolve(import.meta.dirname, "../../client/dist");
 const store = await Store.open(process.env.DATA_DIR);
 useStore(store);
 // Tanpa volume, koleksi semua orang hilang tiap deploy. Jadi fiturnya baru menyala setelah volumenya terpasang; KOSMETIK=1 memaksanya untuk mencoba di komputer sendiri
-const dompet = store && (store.kind === "volume" || process.env.KOSMETIK === "1") ? store.dompet : null;
+const dompet =
+  store && (store.kind === "volume" || process.env.KOSMETIK === "1")
+    ? store.dompet
+    : null;
 useDompet(dompet);
 /** Nama file utama halaman; browser yang kembali setelah deploy membandingkannya dengan miliknya */
-const web = existsSync(clientDir) ? /\/assets\/index-[\w-]+\.js/.exec(readFileSync(path.join(clientDir, "index.html"), "utf8"))?.[0] ?? null : null;
+const web = existsSync(clientDir)
+  ? (/\/assets\/index-[\w-]+\.js/.exec(
+      readFileSync(path.join(clientDir, "index.html"), "utf8"),
+    )?.[0] ?? null)
+  : null;
 
 const server = new Server({
   greet: false,
   // Ping rutin menjaga koneksi tidak dianggap idle oleh Cloudflare
-  transport: new WebSocketTransport({ pingInterval: 10_000, pingMaxRetries: 3, maxPayload: 4 * 1024 }),
+  transport: new WebSocketTransport({
+    pingInterval: 10_000,
+    pingMaxRetries: 3,
+    maxPayload: 4 * 1024,
+  }),
   express: (app) => {
     app.disable("x-powered-by");
-    app.get("/health", (_req, res) => { res.json({ ok: true, simpan: store?.kind ?? "tidak", koleksi: !!dompet }); });
+    app.get("/health", (_req, res) => {
+      res.json({ ok: true, simpan: store?.kind ?? "tidak", koleksi: !!dompet });
+    });
     // Dipakai halaman undangan dan tombol "Kembali ke meja"; client bisa ada di domain lain
     app.get("/meja/:code", (req, res) => {
-      const room = matchMaker.getLocalRoomById(req.params.code) as CardRoom | undefined;
-      res.set({ "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" }).json({
-        ok: !!room, table: room?.peek() ?? null, web,
-        // Ada simpanannya tapi belum di server ini: sedang pindah, coba lagi sebentar
-        wait: !room && !!store?.has(req.params.code),
-      });
+      const room = matchMaker.getLocalRoomById(req.params.code) as
+        CardRoom | undefined;
+      res
+        .set({
+          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "no-store",
+        })
+        .json({
+          ok: !!room,
+          table: room?.peek() ?? null,
+          web,
+          // Ada simpanannya tapi belum di server ini: sedang pindah, coba lagi sebentar
+          wait: !room && !!store?.has(req.params.code),
+        });
     });
     app.post("/koleksi", express.text({ limit: "1kb" }), koleksi(dompet));
     if (!existsSync(clientDir)) return;
-    app.use("/assets", express.static(path.join(clientDir, "assets"), { immutable: true, maxAge: "1y" }));
+    app.use(
+      "/assets",
+      express.static(path.join(clientDir, "assets"), {
+        immutable: true,
+        maxAge: "1y",
+      }),
+    );
     // Saat deploy, container lama bisa kebagian permintaan file baru. Tanpa no-store, Cloudflare menyimpan 404-nya berjam-jam dan situs jadi kosong
-    app.use("/assets", (_req, res) => { res.set("Cache-Control", "no-store").sendStatus(404); });
+    app.use("/assets", (_req, res) => {
+      res.set("Cache-Control", "no-store").sendStatus(404);
+    });
     // no-store: Cloudflare menambah umur simpan 4 jam ke file .js, sedangkan yang ini harus selalu versi terbaru
-    app.get("/sw.js", (_req, res) => { res.set("Cache-Control", "no-store").sendFile(path.join(clientDir, "sw.js"), { cacheControl: false }); });
+    app.get("/sw.js", (_req, res) => {
+      res
+        .set("Cache-Control", "no-store")
+        .sendFile(path.join(clientDir, "sw.js"), { cacheControl: false });
+    });
     app.use(express.static(clientDir, { maxAge: 0 }));
-    app.get(["/r/:code", "/sendiri", "/sendiri/:id", "/berdua", "/berdua/:id"], (_req, res) => { res.sendFile(path.join(clientDir, "index.html")); });
+    app.get(
+      ["/r/:code", "/sendiri", "/sendiri/:id", "/berdua", "/berdua/:id"],
+      (_req, res) => {
+        res.sendFile(path.join(clientDir, "index.html"));
+      },
+    );
   },
 });
 
@@ -50,4 +88,6 @@ server.define("kartu", CardRoom);
 server.onBeforeShutdown(async () => store?.release());
 await server.listen(port, "0.0.0.0");
 store?.run(CardRoom.restore);
-console.log(`Meja jalan di port ${port}, disimpan di: ${store?.kind ?? "memori saja"}`);
+console.log(
+  `Meja jalan di port ${port}, disimpan di: ${store?.kind ?? "memori saja"}`,
+);

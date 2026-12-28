@@ -3,20 +3,51 @@
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { RuleError } from "./game.js";
-import { CASE_PRICE, DAY_CAP, draw, FIRST_BONUS, FIRST_LEAST, itemOf, SLOTS, TIER, type Item, type Koleksi, type Outfit, type Prize, type Slot } from "./kosmetik-data.js";
+import {
+  CASE_PRICE,
+  DAY_CAP,
+  draw,
+  FIRST_BONUS,
+  FIRST_LEAST,
+  itemOf,
+  SLOTS,
+  TIER,
+  type Item,
+  type Koleksi,
+  type Outfit,
+  type Prize,
+  type Slot,
+} from "./kosmetik-data.js";
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // tanpa I, O, 0, 1
-const newCode = () => Array.from({ length: 12 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
+const newCode = () =>
+  Array.from({ length: 12 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
 const clean = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, "");
 const hash = (x: string) => createHash("sha256").update(x).digest("hex");
 const random = () => randomInt(0, 2 ** 32) / 2 ** 32;
 /** Hari di WIB; batas harian mulai lagi tengah malam */
-export const dayOf = (at: number) => new Date(at + 7 * 3_600_000).toISOString().slice(0, 10);
+export const dayOf = (at: number) =>
+  new Date(at + 7 * 3_600_000).toISOString().slice(0, 10);
 
-interface Row { id: string; kode: string; poin: number; serpihan: number; hari: string; hari_poin: number; hari_bonus: string; sejak_epic: number; sejak_legendary: number; dipakai: string }
+interface Row {
+  id: string;
+  kode: string;
+  poin: number;
+  serpihan: number;
+  hari: string;
+  hari_poin: number;
+  hari_bonus: string;
+  sejak_epic: number;
+  sejak_legendary: number;
+  dipakai: string;
+}
 
 export class Dompet {
-  constructor(private db: DatabaseSync, private rng: () => number = random, private now: () => number = Date.now) {
+  constructor(
+    private db: DatabaseSync,
+    private rng: () => number = random,
+    private now: () => number = Date.now,
+  ) {
     db.exec(`CREATE TABLE IF NOT EXISTS pemain (id TEXT PRIMARY KEY, kode TEXT NOT NULL UNIQUE, poin INTEGER NOT NULL DEFAULT 0, serpihan INTEGER NOT NULL DEFAULT 0,
         hari TEXT NOT NULL DEFAULT '', hari_poin INTEGER NOT NULL DEFAULT 0, hari_bonus TEXT NOT NULL DEFAULT '', sejak_epic INTEGER NOT NULL DEFAULT 0, sejak_legendary INTEGER NOT NULL DEFAULT 0, dipakai TEXT NOT NULL DEFAULT '{}');
       CREATE TABLE IF NOT EXISTS perangkat (sidik TEXT PRIMARY KEY, pemain TEXT NOT NULL);
@@ -24,88 +55,173 @@ export class Dompet {
       CREATE TABLE IF NOT EXISTS ronde (id TEXT PRIMARY KEY, selesai INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS akun (kunci TEXT PRIMARY KEY, nama TEXT NOT NULL, pemain TEXT NOT NULL UNIQUE, sandi TEXT NOT NULL, dibuat INTEGER NOT NULL);`);
     // Koleksi tamu yang disisihkan selama browser ini masuk ke akun. Ditambah belakangan, jadi file lama perlu disusulkan
-    if (!(db.prepare("PRAGMA table_info(perangkat)").all() as { name: string }[]).some((x) => x.name === "tamu")) db.exec("ALTER TABLE perangkat ADD COLUMN tamu TEXT");
+    if (
+      !(
+        db.prepare("PRAGMA table_info(perangkat)").all() as { name: string }[]
+      ).some((x) => x.name === "tamu")
+    )
+      db.exec("ALTER TABLE perangkat ADD COLUMN tamu TEXT");
   }
 
   /** Semuanya jadi, atau tidak sama sekali. IMMEDIATE: saat deploy dua server memakai file yang sama */
   private all<T>(fn: () => T): T {
     this.db.exec("BEGIN IMMEDIATE");
-    try { const x = fn(); this.db.exec("COMMIT"); return x; } catch (e) { this.db.exec("ROLLBACK"); throw e; }
+    try {
+      const x = fn();
+      this.db.exec("COMMIT");
+      return x;
+    } catch (e) {
+      this.db.exec("ROLLBACK");
+      throw e;
+    }
   }
   private find(device: string) {
-    return this.db.prepare("SELECT p.* FROM perangkat d JOIN pemain p ON p.id = d.pemain WHERE d.sidik = ?").get(hash(device)) as unknown as Row | undefined;
+    return this.db
+      .prepare(
+        "SELECT p.* FROM perangkat d JOIN pemain p ON p.id = d.pemain WHERE d.sidik = ?",
+      )
+      .get(hash(device)) as unknown as Row | undefined;
   }
   /** Pemain di browser ini; dibuatkan kalau belum ada */
   private mine(device: string): Row {
     const old = this.find(device);
     if (old) return old;
     const id = randomUUID();
-    this.db.prepare("INSERT INTO pemain (id, kode) VALUES (?, ?)").run(id, newCode());
-    this.db.prepare("INSERT INTO perangkat (sidik, pemain) VALUES (?, ?)").run(hash(device), id);
+    this.db
+      .prepare("INSERT INTO pemain (id, kode) VALUES (?, ?)")
+      .run(id, newCode());
+    this.db
+      .prepare("INSERT INTO perangkat (sidik, pemain) VALUES (?, ?)")
+      .run(hash(device), id);
     return this.find(device)!;
   }
-  private items(id: string) { return (this.db.prepare("SELECT item FROM koleksi WHERE pemain = ? ORDER BY rowid").all(id) as { item: string }[]).map((x) => x.item); }
+  private items(id: string) {
+    return (
+      this.db
+        .prepare("SELECT item FROM koleksi WHERE pemain = ? ORDER BY rowid")
+        .all(id) as { item: string }[]
+    ).map((x) => x.item);
+  }
   private show(device: string): Koleksi {
     const p = this.find(device);
-    if (!p) return { points: 0, dust: 0, items: [], worn: {}, pity: { epic: 0, legendary: 0 }, today: 0, akun: null };
-    return { points: p.poin, dust: p.serpihan, items: this.items(p.id), worn: this.outfit(p), pity: { epic: p.sejak_epic, legendary: p.sejak_legendary }, today: p.hari === dayOf(this.now()) ? p.hari_poin : 0, akun: this.nameOf(p.id) };
+    if (!p)
+      return {
+        points: 0,
+        dust: 0,
+        items: [],
+        worn: {},
+        pity: { epic: 0, legendary: 0 },
+        today: 0,
+        akun: null,
+      };
+    return {
+      points: p.poin,
+      dust: p.serpihan,
+      items: this.items(p.id),
+      worn: this.outfit(p),
+      pity: { epic: p.sejak_epic, legendary: p.sejak_legendary },
+      today: p.hari === dayOf(this.now()) ? p.hari_poin : 0,
+      akun: this.nameOf(p.id),
+    };
   }
   /** Item yang sudah tidak ada di daftar dilewati */
   private outfit(p: Row): Outfit {
-    return Object.fromEntries(Object.entries(JSON.parse(p.dipakai) as Outfit).filter(([slot, id]) => itemOf(id)?.slot === slot));
+    return Object.fromEntries(
+      Object.entries(JSON.parse(p.dipakai) as Outfit).filter(
+        ([slot, id]) => itemOf(id)?.slot === slot,
+      ),
+    );
   }
 
-  look(device: string) { return this.show(device); }
-  worn(device: string): Outfit { const p = this.find(device); return p ? this.outfit(p) : {}; }
+  look(device: string) {
+    return this.show(device);
+  }
+  worn(device: string): Outfit {
+    const p = this.find(device);
+    return p ? this.outfit(p) : {};
+  }
   /** Dua browser dengan koleksi yang sama adalah orang yang sama */
-  who(device: string) { return this.find(device)?.id ?? hash(device); }
+  who(device: string) {
+    return this.find(device)?.id ?? hash(device);
+  }
 
   open(device: string): { item: string; dust: number; koleksi: Koleksi } {
     return this.all(() => {
       const p = this.mine(device);
-      if (p.poin < CASE_PRICE) throw new RuleError(`Poinmu kurang ${CASE_PRICE - p.poin} lagi`);
-      const { item, pity } = draw({ epic: p.sejak_epic, legendary: p.sejak_legendary }, this.rng);
+      if (p.poin < CASE_PRICE)
+        throw new RuleError(`Poinmu kurang ${CASE_PRICE - p.poin} lagi`);
+      const { item, pity } = draw(
+        { epic: p.sejak_epic, legendary: p.sejak_legendary },
+        this.rng,
+      );
       const dust = this.give(p.id, item) ? 0 : TIER[item.tier].dust;
-      this.db.prepare("UPDATE pemain SET poin = poin - ?, serpihan = serpihan + ?, sejak_epic = ?, sejak_legendary = ? WHERE id = ?").run(CASE_PRICE, dust, pity.epic, pity.legendary, p.id);
+      this.db
+        .prepare(
+          "UPDATE pemain SET poin = poin - ?, serpihan = serpihan + ?, sejak_epic = ?, sejak_legendary = ? WHERE id = ?",
+        )
+        .run(CASE_PRICE, dust, pity.epic, pity.legendary, p.id);
       return { item: item.id, dust, koleksi: this.show(device) };
     });
   }
   /** false = sudah punya */
-  private give(id: string, item: Item) { return Number(this.db.prepare("INSERT OR IGNORE INTO koleksi (pemain, item) VALUES (?, ?)").run(id, item.id).changes) > 0; }
+  private give(id: string, item: Item) {
+    return (
+      Number(
+        this.db
+          .prepare("INSERT OR IGNORE INTO koleksi (pemain, item) VALUES (?, ?)")
+          .run(id, item.id).changes,
+      ) > 0
+    );
+  }
 
   craft(device: string, id: string): Koleksi {
     return this.all(() => {
-      const p = this.mine(device), item = itemOf(id);
+      const p = this.mine(device),
+        item = itemOf(id);
       if (!item) throw new RuleError("Item itu tidak ada");
       const { cost } = TIER[item.tier];
-      if (p.serpihan < cost) throw new RuleError(`Serpihanmu kurang ${cost - p.serpihan} lagi`);
-      if (!this.give(p.id, item)) throw new RuleError("Item itu sudah kamu punya");
-      this.db.prepare("UPDATE pemain SET serpihan = serpihan - ? WHERE id = ?").run(cost, p.id);
+      if (p.serpihan < cost)
+        throw new RuleError(`Serpihanmu kurang ${cost - p.serpihan} lagi`);
+      if (!this.give(p.id, item))
+        throw new RuleError("Item itu sudah kamu punya");
+      this.db
+        .prepare("UPDATE pemain SET serpihan = serpihan - ? WHERE id = ?")
+        .run(cost, p.id);
       return this.show(device);
     });
   }
   /** `id` null = kembali ke tampilan bawaan */
   wear(device: string, slot: string, id: string | null): Koleksi {
     return this.all(() => {
-      if (!Object.hasOwn(SLOTS, slot)) throw new RuleError("Jenis item itu tidak ada");
-      const p = this.mine(device), worn = this.outfit(p);
+      if (!Object.hasOwn(SLOTS, slot))
+        throw new RuleError("Jenis item itu tidak ada");
+      const p = this.mine(device),
+        worn = this.outfit(p);
       if (id === null) delete worn[slot as Slot];
       else {
-        if (itemOf(id)?.slot !== slot || !this.items(p.id).includes(id)) throw new RuleError("Item itu belum kamu punya");
+        if (itemOf(id)?.slot !== slot || !this.items(p.id).includes(id))
+          throw new RuleError("Item itu belum kamu punya");
         worn[slot as Slot] = id;
       }
-      this.db.prepare("UPDATE pemain SET dipakai = ? WHERE id = ?").run(JSON.stringify(worn), p.id);
+      this.db
+        .prepare("UPDATE pemain SET dipakai = ? WHERE id = ?")
+        .run(JSON.stringify(worn), p.id);
       return this.show(device);
     });
   }
 
   /** Kode rahasia untuk membuka koleksi ini di browser lain */
-  code(device: string) { return this.all(() => this.mine(device).kode); }
+  code(device: string) {
+    return this.all(() => this.mine(device).kode);
+  }
   /** Memakai koleksi milik kode itu di browser ini. Isi koleksi yang lama ikut digabung */
   link(device: string, code: string): Koleksi {
     return this.all(() => {
-      const to = this.db.prepare("SELECT * FROM pemain WHERE kode = ?").get(clean(code)) as unknown as Row | undefined;
-      if (!to) throw new RuleError("Kodenya tidak cocok dengan koleksi mana pun");
+      const to = this.db
+        .prepare("SELECT * FROM pemain WHERE kode = ?")
+        .get(clean(code)) as unknown as Row | undefined;
+      if (!to)
+        throw new RuleError("Kodenya tidak cocok dengan koleksi mana pun");
       const from = this.find(device);
       if (from?.id === to.id) return this.show(device);
       this.attach(device, from, to, true);
@@ -114,41 +230,112 @@ export class Dompet {
   }
 
   /** Browser ini pindah ke koleksi `to`. Koleksi tamunya digabung kalau diminta; kalau tidak, disimpan dan kembali saat keluar. Koleksi milik akun lain tidak pernah ikut digabung */
-  private attach(device: string, from: Row | undefined, to: Row, merge: boolean) {
+  private attach(
+    device: string,
+    from: Row | undefined,
+    to: Row,
+    merge: boolean,
+  ) {
     const guest = from && !this.nameOf(from.id) ? from : null;
-    if (guest && merge) { this.merge(guest, to); return; }
-    if (from) this.db.prepare("UPDATE perangkat SET pemain = ?, tamu = coalesce(?, tamu) WHERE sidik = ?").run(to.id, guest?.id ?? null, hash(device));
-    else this.db.prepare("INSERT INTO perangkat (sidik, pemain) VALUES (?, ?)").run(hash(device), to.id);
+    if (guest && merge) {
+      this.merge(guest, to);
+      return;
+    }
+    if (from)
+      this.db
+        .prepare(
+          "UPDATE perangkat SET pemain = ?, tamu = coalesce(?, tamu) WHERE sidik = ?",
+        )
+        .run(to.id, guest?.id ?? null, hash(device));
+    else
+      this.db
+        .prepare("INSERT INTO perangkat (sidik, pemain) VALUES (?, ?)")
+        .run(hash(device), to.id);
   }
   /** Seluruh isi `from` masuk ke `to`, lalu `from` dihapus */
   private merge(from: Row, to: Row) {
     let dust = from.serpihan;
-    for (const id of this.items(from.id)) { const item = itemOf(id); if (item && !this.give(to.id, item)) dust += TIER[item.tier].dust; }
-    const today = dayOf(this.now()), earned = (p: Row) => (p.hari === today ? p.hari_poin : 0);
-    this.db.prepare("UPDATE pemain SET poin = poin + ?, serpihan = serpihan + ?, hari = ?, hari_poin = ?, sejak_epic = max(sejak_epic, ?), sejak_legendary = max(sejak_legendary, ?), hari_bonus = max(hari_bonus, ?) WHERE id = ?")
-      .run(from.poin, dust, earned(from) || earned(to) ? today : to.hari, earned(from) + earned(to), from.sejak_epic, from.sejak_legendary, from.hari_bonus, to.id);
-    this.db.prepare("UPDATE perangkat SET pemain = ? WHERE pemain = ?").run(to.id, from.id);
-    this.db.prepare("UPDATE perangkat SET tamu = NULL WHERE tamu = ?").run(from.id);
+    for (const id of this.items(from.id)) {
+      const item = itemOf(id);
+      if (item && !this.give(to.id, item)) dust += TIER[item.tier].dust;
+    }
+    const today = dayOf(this.now()),
+      earned = (p: Row) => (p.hari === today ? p.hari_poin : 0);
+    this.db
+      .prepare(
+        "UPDATE pemain SET poin = poin + ?, serpihan = serpihan + ?, hari = ?, hari_poin = ?, sejak_epic = max(sejak_epic, ?), sejak_legendary = max(sejak_legendary, ?), hari_bonus = max(hari_bonus, ?) WHERE id = ?",
+      )
+      .run(
+        from.poin,
+        dust,
+        earned(from) || earned(to) ? today : to.hari,
+        earned(from) + earned(to),
+        from.sejak_epic,
+        from.sejak_legendary,
+        from.hari_bonus,
+        to.id,
+      );
+    this.db
+      .prepare("UPDATE perangkat SET pemain = ? WHERE pemain = ?")
+      .run(to.id, from.id);
+    this.db
+      .prepare("UPDATE perangkat SET tamu = NULL WHERE tamu = ?")
+      .run(from.id);
     this.db.prepare("DELETE FROM koleksi WHERE pemain = ?").run(from.id);
     this.db.prepare("DELETE FROM pemain WHERE id = ?").run(from.id);
   }
 
   // Akun. Sandinya sudah disegel di akun.ts sebelum sampai ke sini
-  private nameOf(id: string) { return (this.db.prepare("SELECT nama FROM akun WHERE pemain = ?").get(id) as { nama: string } | undefined)?.nama ?? null; }
-  private byId(id: string) { return this.db.prepare("SELECT * FROM pemain WHERE id = ?").get(id) as unknown as Row | undefined; }
-  account(nama: string) { return this.db.prepare("SELECT nama, pemain, sandi FROM akun WHERE kunci = ?").get(nama.toLowerCase()) as { nama: string; pemain: string; sandi: string } | undefined; }
-  accountByCode(code: string) { return this.db.prepare("SELECT a.nama, a.pemain FROM akun a JOIN pemain p ON p.id = a.pemain WHERE p.kode = ?").get(clean(code)) as { nama: string; pemain: string } | undefined; }
+  private nameOf(id: string) {
+    return (
+      (
+        this.db.prepare("SELECT nama FROM akun WHERE pemain = ?").get(id) as
+          { nama: string } | undefined
+      )?.nama ?? null
+    );
+  }
+  private byId(id: string) {
+    return this.db
+      .prepare("SELECT * FROM pemain WHERE id = ?")
+      .get(id) as unknown as Row | undefined;
+  }
+  account(nama: string) {
+    return this.db
+      .prepare("SELECT nama, pemain, sandi FROM akun WHERE kunci = ?")
+      .get(nama.toLowerCase()) as
+      { nama: string; pemain: string; sandi: string } | undefined;
+  }
+  accountByCode(code: string) {
+    return this.db
+      .prepare(
+        "SELECT a.nama, a.pemain FROM akun a JOIN pemain p ON p.id = a.pemain WHERE p.kode = ?",
+      )
+      .get(clean(code)) as { nama: string; pemain: string } | undefined;
+  }
   register(device: string, nama: string, sandi: string) {
     return this.all(() => {
       const p = this.mine(device);
-      if (this.nameOf(p.id)) throw new RuleError("Kamu sudah masuk ke akun. Keluar dulu untuk membuat yang baru.");
-      if (!Number(this.db.prepare("INSERT OR IGNORE INTO akun (kunci, nama, pemain, sandi, dibuat) VALUES (?, ?, ?, ?, ?)").run(nama.toLowerCase(), nama, p.id, sandi, this.now()).changes)) throw new RuleError("Nama akun itu sudah dipakai");
+      if (this.nameOf(p.id))
+        throw new RuleError(
+          "Kamu sudah masuk ke akun. Keluar dulu untuk membuat yang baru.",
+        );
+      if (
+        !Number(
+          this.db
+            .prepare(
+              "INSERT OR IGNORE INTO akun (kunci, nama, pemain, sandi, dibuat) VALUES (?, ?, ?, ?, ?)",
+            )
+            .run(nama.toLowerCase(), nama, p.id, sandi, this.now()).changes,
+        )
+      )
+        throw new RuleError("Nama akun itu sudah dipakai");
       return { koleksi: this.show(device), kode: p.kode };
     });
   }
   enter(device: string, id: string, merge: boolean): Koleksi {
     return this.all(() => {
-      const from = this.find(device), to = this.byId(id)!;
+      const from = this.find(device),
+        to = this.byId(id)!;
       if (from?.id !== to.id) this.attach(device, from, to, merge);
       return this.show(device);
     });
@@ -158,9 +345,19 @@ export class Dompet {
     return this.all(() => {
       const p = this.find(device);
       if (p && this.nameOf(p.id)) {
-        const { tamu } = this.db.prepare("SELECT tamu FROM perangkat WHERE sidik = ?").get(hash(device)) as { tamu: string | null };
-        if (tamu && this.byId(tamu)) this.db.prepare("UPDATE perangkat SET pemain = tamu, tamu = NULL WHERE sidik = ?").run(hash(device));
-        else this.db.prepare("DELETE FROM perangkat WHERE sidik = ?").run(hash(device));
+        const { tamu } = this.db
+          .prepare("SELECT tamu FROM perangkat WHERE sidik = ?")
+          .get(hash(device)) as { tamu: string | null };
+        if (tamu && this.byId(tamu))
+          this.db
+            .prepare(
+              "UPDATE perangkat SET pemain = tamu, tamu = NULL WHERE sidik = ?",
+            )
+            .run(hash(device));
+        else
+          this.db
+            .prepare("DELETE FROM perangkat WHERE sidik = ?")
+            .run(hash(device));
       }
       return this.show(device);
     });
@@ -169,26 +366,71 @@ export class Dompet {
   reseal(device: string, id: string, sandi: string) {
     return this.all(() => {
       const kode = newCode();
-      this.db.prepare("UPDATE akun SET sandi = ? WHERE pemain = ?").run(sandi, id);
+      this.db
+        .prepare("UPDATE akun SET sandi = ? WHERE pemain = ?")
+        .run(sandi, id);
       this.db.prepare("UPDATE pemain SET kode = ? WHERE id = ?").run(kode, id);
-      this.db.prepare("UPDATE perangkat SET tamu = NULL WHERE tamu = ?").run(id);
-      this.db.prepare("DELETE FROM perangkat WHERE pemain = ? AND sidik != ? AND tamu IS NULL").run(id, hash(device));
-      this.db.prepare("UPDATE perangkat SET pemain = tamu, tamu = NULL WHERE pemain = ? AND sidik != ?").run(id, hash(device));
+      this.db
+        .prepare("UPDATE perangkat SET tamu = NULL WHERE tamu = ?")
+        .run(id);
+      this.db
+        .prepare(
+          "DELETE FROM perangkat WHERE pemain = ? AND sidik != ? AND tamu IS NULL",
+        )
+        .run(id, hash(device));
+      this.db
+        .prepare(
+          "UPDATE perangkat SET pemain = tamu, tamu = NULL WHERE pemain = ? AND sidik != ?",
+        )
+        .run(id, hash(device));
       return { koleksi: this.show(device), kode };
     });
   }
 
   /** Membagikan poin satu ronde. Ronde yang sama tidak dibayar dua kali, walau server mati sebelum mejanya tersimpan */
-  pay(round: string, wins: { device: string; n: number }[]): Map<string, Prize> {
+  pay(
+    round: string,
+    wins: { device: string; n: number }[],
+  ): Map<string, Prize> {
     return this.all(() => {
-      const now = this.now(), today = dayOf(now), out = new Map<string, Prize>();
-      if (!Number(this.db.prepare("INSERT OR IGNORE INTO ronde (id, selesai) VALUES (?, ?)").run(round, now).changes)) return out;
-      this.db.prepare("DELETE FROM ronde WHERE selesai < ?").run(now - 7 * 86_400_000);
+      const now = this.now(),
+        today = dayOf(now),
+        out = new Map<string, Prize>();
+      if (
+        !Number(
+          this.db
+            .prepare("INSERT OR IGNORE INTO ronde (id, selesai) VALUES (?, ?)")
+            .run(round, now).changes,
+        )
+      )
+        return out;
+      this.db
+        .prepare("DELETE FROM ronde WHERE selesai < ?")
+        .run(now - 7 * 86_400_000);
       for (const { device, n } of wins) {
-        const p = this.mine(device), first = p.hari_bonus !== today && n >= FIRST_LEAST, had = p.hari === today ? p.hari_poin : 0;
-        const got = Math.max(0, Math.min(DAY_CAP - had, n + (first ? FIRST_BONUS : 0)));
-        if (got) this.db.prepare("UPDATE pemain SET poin = poin + ?, hari = ?, hari_poin = ?, hari_bonus = ? WHERE id = ?").run(got, today, had + got, first ? today : p.hari_bonus, p.id);
-        out.set(device, { n: got, first: first && got > 0, total: p.poin + got, ...(n > 0 && !got ? { why: `Poin hari ini sudah penuh (${DAY_CAP}). Lanjut lagi besok.` } : {}) });
+        const p = this.mine(device),
+          first = p.hari_bonus !== today && n >= FIRST_LEAST,
+          had = p.hari === today ? p.hari_poin : 0;
+        const got = Math.max(
+          0,
+          Math.min(DAY_CAP - had, n + (first ? FIRST_BONUS : 0)),
+        );
+        if (got)
+          this.db
+            .prepare(
+              "UPDATE pemain SET poin = poin + ?, hari = ?, hari_poin = ?, hari_bonus = ? WHERE id = ?",
+            )
+            .run(got, today, had + got, first ? today : p.hari_bonus, p.id);
+        out.set(device, {
+          n: got,
+          first: first && got > 0,
+          total: p.poin + got,
+          ...(n > 0 && !got
+            ? {
+                why: `Poin hari ini sudah penuh (${DAY_CAP}). Lanjut lagi besok.`,
+              }
+            : {}),
+        });
       }
       return out;
     });

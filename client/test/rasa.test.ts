@@ -14,7 +14,10 @@ describe("barang khas tiap peta", () => {
       expect(names).toHaveLength(GOODS.length);
       expect(new Set(names).size).toBe(GOODS.length);
       pakai(size as keyof typeof KHAS);
-      names!.forEach((n, g) => { expect(goodName(g)).toBe(n); if (n !== GOODS[g]) expect(khasOf(g)?.icon, n).toBeTruthy(); });
+      names!.forEach((n, g) => {
+        expect(goodName(g)).toBe(n);
+        if (n !== GOODS[g]) expect(khasOf(g)?.icon, n).toBeTruthy();
+      });
     }
   });
   test("barang jadinya juga khas, dan tidak kembar dengan barang mentah mana pun", () => {
@@ -22,27 +25,55 @@ describe("barang khas tiap peta", () => {
     for (const [size, names] of Object.entries(KHAS_JADI)) {
       expect(names).toHaveLength(WARE_NAMES.length);
       pakai(size as keyof typeof KHAS);
-      names!.forEach((n, w) => { expect(goodName(WARE + w)).toBe(n); expect(khasOf(WARE + w)?.icon, n).toBeTruthy(); });
+      names!.forEach((n, w) => {
+        expect(goodName(WARE + w)).toBe(n);
+        expect(khasOf(WARE + w)?.icon, n).toBeTruthy();
+      });
       expect(goodName(WARE - 1)).toBe("Emas");
     }
-    const all = [...Object.values(KHAS), ...Object.values(KHAS_JADI)].flat().filter((n) => !GOODS.includes(n!));
+    const all = [...Object.values(KHAS), ...Object.values(KHAS_JADI)]
+      .flat()
+      .filter((n) => !GOODS.includes(n!));
     expect(new Set(all).size).toBe(all.length);
     pakai("beku");
-    expect(kata("minta 1 cincin perak dan 2 kain, bayar 1 perak")).toBe("minta 1 cincin kristal dan 2 mantel, bayar 1 perak");
+    expect(kata("minta 1 cincin perak dan 2 kain, bayar 1 perak")).toBe(
+      "minta 1 cincin kristal dan 2 mantel, bayar 1 perak",
+    );
   });
   test("tanpa peta khas semuanya tetap nama biasa", () => {
-    for (const size of [null, "segara", "raya", "kecil"] as const) { pakai(size); expect(goodName(0)).toBe("Kayu"); expect(kata("Kurang 1 batu")).toBe("Kurang 1 batu"); expect(khasOf(0)).toBeUndefined(); }
+    for (const size of [null, "segara", "raya", "kecil"] as const) {
+      pakai(size);
+      expect(goodName(0)).toBe("Kayu");
+      expect(kata("Kurang 1 batu")).toBe("Kurang 1 batu");
+      expect(khasOf(0)).toBeUndefined();
+    }
   });
   test("tulisan diterjemahkan sekali jalan, huruf besarnya ikut", () => {
     pakai("beku");
-    expect(kata("Kurang 2 kayu, 1 batu. Domba dan padi.")).toBe("Kurang 2 pinus, 1 granit. Rusa dan gandum.");
-    expect(kata("runtuh jadi petak rempah")).toBe("runtuh jadi petak kristal atau ambar");
+    expect(kata("Kurang 2 kayu, 1 batu. Domba dan padi.")).toBe(
+      "Kurang 2 pinus, 1 granit. Rusa dan gandum.",
+    );
+    expect(kata("runtuh jadi petak rempah")).toBe(
+      "runtuh jadi petak kristal atau ambar",
+    );
     expect(kata("berbatu, kayuh, 1 perak")).toBe("berbatu, kayuh, 1 perak");
     pakai("gersang");
     expect(kata(kata("1 garam dan 2 cengkih"))).toBe("1 garam dan 2 kemenyan");
   });
   test("potongan layar ikut diterjemahkan sampai ke dalam", () => {
     pakai("pulau");
-    expect(renderToStaticMarkup(rasa(h("p", { className: "kayu" }, "Bayar 1 ", h("b", { title: "padi" }, "padi"), [h("i", { key: 1 }, "Batu")])))).toBe('<p class="kayu">Bayar 1 <b title="sagu">sagu</b><i>Koral</i></p>');
+    expect(
+      renderToStaticMarkup(
+        rasa(
+          h(
+            "p",
+            { className: "kayu" },
+            "Bayar 1 ",
+            h("b", { title: "padi" }, "padi"),
+            [h("i", { key: 1 }, "Batu")],
+          ),
+        ),
+      ),
+    ).toBe('<p class="kayu">Bayar 1 <b title="sagu">sagu</b><i>Koral</i></p>');
   });
 });

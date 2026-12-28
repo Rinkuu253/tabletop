@@ -1,15 +1,103 @@
-.bs-list { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; }
-.bs-list ol { margin: auto; padding: 4px 0; list-style: none; display: grid; gap: 6px; }
-.bs-list li { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 12px; background: var(--paper); }
-.bs-list li.now { box-shadow: 0 0 0 3px var(--brand); } .bs-list li.secret { box-shadow: 0 0 0 3px #35b866; }
-.bs-list li > b { width: 20px; text-align: center; color: var(--muted); }
-.bs-list li > button { padding: 0; border: 0; background: none; }
-.bs-peg { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #8884; color: #fff; font-style: normal; font-size: 16px; text-shadow: 0 1px 2px #0008; }
-.bs-hint { width: 46px; display: flex; flex-wrap: wrap; gap: 3px; }
-.bs-hint i { width: 12px; height: 12px; border-radius: 50%; background: #8883; }
-.bs-hint i.hit { background: #16181d; box-shadow: 0 0 0 1px #fff8; } .bs-hint i.near { background: #fff; box-shadow: inset 0 0 0 2px #16181d; }
-.bs-tools { flex: 1; display: grid; gap: 8px; }
-.bs-colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-.bs-colors button { aspect-ratio: 1; min-width: 0; padding: 0; border: 3px solid #fff; border-radius: 50%; color: #fff; font-size: 18px; text-shadow: 0 1px 2px #0008; box-shadow: 0 2px 6px #0004; touch-action: manipulation; }
-.bs-colors button:disabled { opacity: .35; }
-.bs-row { display: flex; gap: 10px; } .bs-row .btn { flex: 1; }
+.bs-list {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.bs-list ol {
+  margin: auto;
+  padding: 4px 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.bs-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: var(--paper);
+}
+.bs-list li.now {
+  box-shadow: 0 0 0 3px var(--brand);
+}
+.bs-list li.secret {
+  box-shadow: 0 0 0 3px #35b866;
+}
+.bs-list li > b {
+  width: 20px;
+  text-align: center;
+  color: var(--muted);
+}
+.bs-list li > button {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.bs-peg {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #8884;
+  color: #fff;
+  font-style: normal;
+  font-size: 16px;
+  text-shadow: 0 1px 2px #0008;
+}
+.bs-hint {
+  width: 46px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.bs-hint i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #8883;
+}
+.bs-hint i.hit {
+  background: #16181d;
+  box-shadow: 0 0 0 1px #fff8;
+}
+.bs-hint i.near {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px #16181d;
+}
+.bs-tools {
+  flex: 1;
+  display: grid;
+  gap: 8px;
+}
+.bs-colors {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.bs-colors button {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 18px;
+  text-shadow: 0 1px 2px #0008;
+  box-shadow: 0 2px 6px #0004;
+  touch-action: manipulation;
+}
+.bs-colors button:disabled {
+  opacity: 0.35;
+}
+.bs-row {
+  display: flex;
+  gap: 10px;
+}
+.bs-row .btn {
+  flex: 1;
+}

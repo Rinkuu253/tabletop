@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { BASE, canPay, capOf, LATER, meal, PLACES, START_COINS } from "../src/nelayan-data.js";
+import {
+  BASE,
+  canPay,
+  capOf,
+  LATER,
+  meal,
+  PLACES,
+  START_COINS,
+} from "../src/nelayan-data.js";
 import { Nelayan, pointsOf } from "../src/nelayan.js";
 import { seeded } from "./rng.js";
 
 const ids = (n: number) => ["a", "b", "c", "d"].slice(0, n);
-const make = (n = 2, mode = "normal", seed = 3) => new Nelayan(ids(n), mode, 0, seeded(seed));
-const go = (g: Nelayan, at: string, more: object = {}) => g.act(g.turn, { t: "go", at, ...more });
+const make = (n = 2, mode = "normal", seed = 3) =>
+  new Nelayan(ids(n), mode, 0, seeded(seed));
+const go = (g: Nelayan, at: string, more: object = {}) =>
+  g.act(g.turn, { t: "go", at, ...more });
 
 describe("desa nelayan", () => {
   it("tempat yang sudah diisi tidak bisa dipakai orang lain, kecuali Pantai", () => {
@@ -21,7 +31,12 @@ describe("desa nelayan", () => {
     expect(capOf("laut", 4)).toBe(2);
   });
   it("yang jalan belakangan mulai dengan koin lebih banyak", () => {
-    for (const n of [2, 3, 4]) expect(new Nelayan(ids(n), "normal", 1, seeded(1)).players.map((_, i, all) => all[(1 + i) % n].coin)).toEqual(START_COINS[n]);
+    for (const n of [2, 3, 4])
+      expect(
+        new Nelayan(ids(n), "normal", 1, seeded(1)).players.map(
+          (_, i, all) => all[(1 + i) % n].coin,
+        ),
+      ).toEqual(START_COINS[n]);
   });
   it("malam hari warga makan, yang kurang mengurangi poin, dan tempat yang dibiarkan menumpuk", () => {
     const g = make();
@@ -64,24 +79,33 @@ describe("desa nelayan", () => {
   });
   it("bot Sulit tidak tahu urutan tempat yang belum dibuka", () => {
     const g = make(3);
-    const was = [...g.later], seen = new Set<string>();
-    for (let s = 0; s < 20; s++) { g.blur("a", seeded(s)); seen.add(g.later.join()); expect([...g.later].sort()).toEqual([...was].sort()); }
+    const was = [...g.later],
+      seen = new Set<string>();
+    for (let s = 0; s < 20; s++) {
+      g.blur("a", seeded(s));
+      seen.add(g.later.join());
+      expect([...g.later].sort()).toEqual([...was].sort());
+    }
     expect(seen.size).toBeGreaterThan(5);
   });
   it("bot menyelesaikan permainan tanpa barang minus", () => {
-    for (const mode of ["normal", "kilat"]) for (let s = 0; s < 60; s++) {
-      const n = 2 + (s % 3), g = new Nelayan(ids(n), mode, s, seeded(s));
-      for (let k = 0; !g.winner; k++) {
-        expect(k).toBeLessThan(200);
-        s % 5 ? g.bot(g.turn, s % 2 ? "mudah" : "sedang") : g.timeout(g.turn);
-        for (const p of g.players) expect(canPay(p, [0, 0, 0, 0])).toBe(true);
+    for (const mode of ["normal", "kilat"])
+      for (let s = 0; s < 60; s++) {
+        const n = 2 + (s % 3),
+          g = new Nelayan(ids(n), mode, s, seeded(s));
+        for (let k = 0; !g.winner; k++) {
+          expect(k).toBeLessThan(200);
+          s % 5 ? g.bot(g.turn, s % 2 ? "mudah" : "sedang") : g.timeout(g.turn);
+          for (const p of g.players) expect(canPay(p, [0, 0, 0, 0])).toBe(true);
+        }
+        expect(g.round).toBe(mode === "kilat" ? 6 : 8);
+        expect(g.spots.length).toBe(BASE.length + g.round);
+        for (const spot of g.spots)
+          expect([...BASE, ...LATER]).toContain(spot.id);
+        const top = g.players.find((p) => p.id === g.winner)!;
+        for (const p of g.players)
+          expect(pointsOf(p)).toBeLessThanOrEqual(pointsOf(top));
       }
-      expect(g.round).toBe(mode === "kilat" ? 6 : 8);
-      expect(g.spots.length).toBe(BASE.length + g.round);
-      for (const spot of g.spots) expect([...BASE, ...LATER]).toContain(spot.id);
-      const top = g.players.find((p) => p.id === g.winner)!;
-      for (const p of g.players) expect(pointsOf(p)).toBeLessThanOrEqual(pointsOf(top));
-    }
     expect(Object.keys(PLACES)).toHaveLength(BASE.length + LATER.length);
   });
 });

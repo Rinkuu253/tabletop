@@ -4,35 +4,55 @@ import { useSyncExternalStore } from "react";
 const subs = new Set<() => void>();
 const tell = () => subs.forEach((f) => f());
 addEventListener("popstate", tell);
-export const usePath = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => location.pathname);
+export const usePath = () =>
+  useSyncExternalStore(
+    (f) => {
+      subs.add(f);
+      return () => {
+        subs.delete(f);
+      };
+    },
+    () => location.pathname,
+  );
 
 /** Game sendirian di alamat ini; null = daftar; undefined = bukan bagian main sendiri */
 export function soloOf(path: string): string | null | undefined {
   const m = path.match(/^\/sendiri(?:\/([a-z0-9-]+))?\/?$/);
-  return m ? m[1] ?? null : undefined;
+  return m ? (m[1] ?? null) : undefined;
 }
 
 /** Game berdua satu HP di alamat ini; null = daftar; undefined = bukan bagian itu */
 export function duoOf(path: string): string | null | undefined {
   const m = path.match(/^\/berdua(?:\/([a-z0-9-]+))?\/?$/);
-  return m ? m[1] ?? null : undefined;
+  return m ? (m[1] ?? null) : undefined;
 }
 export type Side = "bareng" | "sendiri" | "berdua";
 
 const TAB = "meja.halaman";
 /** Pindah antar bagian halaman depan; pilihannya diingat */
 export function showTab(side: Side) {
-  try { localStorage.setItem(TAB, side); } catch { /* mode privat */ }
+  try {
+    localStorage.setItem(TAB, side);
+  } catch {
+    /* mode privat */
+  }
   history.replaceState(null, "", side === "bareng" ? "/" : `/${side}`);
   tell();
 }
-function open(path: string) { history.pushState({ dalam: true }, "", path); scrollTo(0, 0); tell(); }
+function open(path: string) {
+  history.pushState({ dalam: true }, "", path);
+  scrollTo(0, 0);
+  tell();
+}
 export const openSolo = (id: string) => open(`/sendiri/${id}`);
 export const openDuo = (id: string) => open(`/berdua/${id}`);
 /** Tombol kembali di game: sama dengan tombol kembali HP kalau datang dari daftar */
 function close(list: string) {
   if ((history.state as { dalam?: boolean } | null)?.dalam) history.back();
-  else { history.replaceState(null, "", list); tell(); }
+  else {
+    history.replaceState(null, "", list);
+    tell();
+  }
 }
 export const closeSolo = () => close("/sendiri");
 export const closeDuo = () => close("/berdua");
@@ -40,7 +60,12 @@ export const closeDuo = () => close("/berdua");
 // Dibuka di alamat utama: lanjut ke bagian yang terakhir dipakai, atau ke main sendiri kalau sedang tanpa internet
 if (location.pathname === "/") {
   let last: string | null = null;
-  try { last = localStorage.getItem(TAB); } catch { /* mode privat */ }
+  try {
+    last = localStorage.getItem(TAB);
+  } catch {
+    /* mode privat */
+  }
   if (last === "berdua") history.replaceState(null, "", "/berdua");
-  else if (last === "sendiri" || !navigator.onLine) history.replaceState(null, "", "/sendiri");
+  else if (last === "sendiri" || !navigator.onLine)
+    history.replaceState(null, "", "/sendiri");
 }

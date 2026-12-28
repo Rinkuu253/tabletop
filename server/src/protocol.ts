@@ -17,7 +17,15 @@ import type { SchoolId } from "./duel-cards.js";
 import type { Perk, Pile } from "./permata-cards.js";
 import type { BuildId, Haul, PlaceId } from "./nelayan-data.js";
 import type { Bekal } from "./bohong-cards.js";
-import type { CardId, Extra, Goods, Hap, QuestId, RempahMap, Season } from "./rempah-map.js";
+import type {
+  CardId,
+  Extra,
+  Goods,
+  Hap,
+  QuestId,
+  RempahMap,
+  Season,
+} from "./rempah-map.js";
 import type { Ocean } from "./rempah-laut.js";
 import type { Beast, Job } from "./jagat-data.js";
 import type { Mission } from "./jagat-armada.js";
@@ -27,30 +35,109 @@ import type { City } from "./jagat-dagang.js";
 import type { Land } from "./rempah-darat.js";
 import type { SurakartaMove } from "./surakarta-board.js";
 
-export type Color = "cabai" | "kunyit" | "pandan" | "telang"
-  /* sisi gelap UNO Flip */ | "mawar" | "toska" | "jingga" | "lembayung";
-export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
-  | "gaple" | "remi" | "poker" | "ludo" | "congklak" | "xox" | "ular" | "bola" | "pool" | "cangkul" | "rempah"
-  | "catur" | "kapal" | "halma" | "kampung" | "bom" | "werewolf" | "gambar"
-  | "truf" | "empatsatu"
-  | "pasar" | "bohong" | "receh"
-  | "padang" | "permata" | "kereta" | "front"
-  | "macanan" | "surakarta" | "gundu" | "labirin" | "balik" | "duel" | "nelayan" | "jagat" | "golf" | "boling" | "petasan";
+export type Color =
+  | "cabai"
+  | "kunyit"
+  | "pandan"
+  | "telang"
+  /* sisi gelap UNO Flip */
+  | "mawar"
+  | "toska"
+  | "jingga"
+  | "lembayung";
+export type GameId =
+  | "satu"
+  | "capsa"
+  | "blackjack"
+  | "juragan"
+  | "mahjong"
+  | "gaple"
+  | "remi"
+  | "poker"
+  | "ludo"
+  | "congklak"
+  | "xox"
+  | "ular"
+  | "bola"
+  | "pool"
+  | "cangkul"
+  | "rempah"
+  | "catur"
+  | "kapal"
+  | "halma"
+  | "kampung"
+  | "bom"
+  | "werewolf"
+  | "gambar"
+  | "truf"
+  | "empatsatu"
+  | "pasar"
+  | "bohong"
+  | "receh"
+  | "padang"
+  | "permata"
+  | "kereta"
+  | "front"
+  | "macanan"
+  | "surakarta"
+  | "gundu"
+  | "labirin"
+  | "balik"
+  | "duel"
+  | "nelayan"
+  | "jagat"
+  | "golf"
+  | "boling"
+  | "petasan";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
 export type Value =
-  | "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
-  | "skip" | "reverse" | "draw2" | "wild" | "wild4"
-  /* UNO Flip */ | "draw1" | "wild2" | "flip" | "draw5" | "skipall" | "hunt"
-  /* Tanpa Ampun; purge = buang semua yang sewarna */ | "wild6" | "wild10" | "purge";
+  | "0"
+  | "1"
+  | "2"
+  | "3"
+  | "4"
+  | "5"
+  | "6"
+  | "7"
+  | "8"
+  | "9"
+  | "skip"
+  | "reverse"
+  | "draw2"
+  | "wild"
+  | "wild4"
+  /* UNO Flip */
+  | "draw1"
+  | "wild2"
+  | "flip"
+  | "draw5"
+  | "skipall"
+  | "hunt"
+  /* Tanpa Ampun; purge = buang semua yang sewarna */
+  | "wild6"
+  | "wild10"
+  | "purge";
 
 /** Satu sisi kartu */
-export interface Side { color: Color | null; value: Value; /** Sisi gelap UNO Flip */ dark?: boolean }
-export interface Card extends Side { id: string; /** Sisi sebaliknya, hanya di UNO Flip */ back?: Side }
+export interface Side {
+  color: Color | null;
+  value: Value;
+  /** Sisi gelap UNO Flip */ dark?: boolean;
+}
+export interface Card extends Side {
+  id: string;
+  /** Sisi sebaliknya, hanya di UNO Flip */ back?: Side;
+}
 
 export type Action =
-  | { t: "play"; cardId: string; color?: Color; /** Lawan tukar tangan untuk kartu 7 */ target?: string }
+  | {
+      t: "play";
+      cardId: string;
+      color?: Color;
+      /** Lawan tukar tangan untuk kartu 7 */ target?: string;
+    }
   /** Menantang +4 yang baru dilempar ke kamu */
   | { t: "dare" }
   | { t: "draw" }
@@ -69,7 +156,14 @@ export interface PCard {
   suit: Suit;
 }
 export type ComboType =
-  | "single" | "pair" | "triple" | "straight" | "flush" | "fullhouse" | "four" | "straightflush";
+  | "single"
+  | "pair"
+  | "triple"
+  | "straight"
+  | "flush"
+  | "fullhouse"
+  | "four"
+  | "straightflush";
 
 export type CapsaAction = { t: "play"; cards: string[] } | { t: "pass" };
 
@@ -77,16 +171,38 @@ export type CapsaAction = { t: "play"; cards: string[] } | { t: "pass" };
 export type GameEvent =
   | { t: "start" }
   /** Dadu pembuka menunjuk siapa yang mulai */
-  | { t: "opener"; p: string; /** null = lempar koin, untuk ronde yang cuma diikuti 2 orang */ dice: [number, number] | null; role: string }
+  | {
+      t: "opener";
+      p: string;
+      /** null = lempar koin, untuk ronde yang cuma diikuti 2 orang */ dice:
+        [number, number] | null;
+      role: string;
+    }
   | { t: "play"; p: string; card: Card; color: Color }
   | { t: "draw"; p: string; n: number; why: "ambil" | "hukuman" | "mesin" }
   | { t: "pass"; p: string }
   /** Mini Golf: semua pukulan dilepas bersamaan di lubang `hole` (golf-rules.ts) */
   | { t: "golf"; hole: number; shots: GolfShot[]; no: number }
   /** Bowling: satu lemparan ke pin `from` yang masih berdiri (boling-rules.ts) */
-  | { t: "boling"; p: string; x: number; a: number; power: number; spin: number; from: number[]; no: number }
+  | {
+      t: "boling";
+      p: string;
+      x: number;
+      a: number;
+      power: number;
+      spin: number;
+      from: number[];
+      no: number;
+    }
   /** Gundu: gaco disentil; `from` posisi semua gundu sebelumnya (lihat gundu-rules.ts) */
-  | { t: "flick"; p: string; vx: number; vy: number; from: number[]; no: number }
+  | {
+      t: "flick";
+      p: string;
+      vx: number;
+      vy: number;
+      from: number[];
+      no: number;
+    }
   /** UNO: p menantang +4 dari q. ok = q memang masih punya warnanya */
   | { t: "dare"; p: string; q: string; ok: boolean }
   /** UNO: kartu 7, p dan q bertukar tangan */
@@ -125,18 +241,46 @@ export type GameEvent =
   /** Pengumuman papan hidup Monopoly: peta berubah, monster, bos */
   | { t: "alert"; title: string; text: string; good: boolean }
   /** Adegan di papan Dungeon. serang = p melukai naga n dan membalas hurt; sembur = naga menyerang semua; sisanya kejadian di petak itu */
-  | { t: "scene"; what: "serang" | "sembur" | "pintu" | "monster" | "jebakan" | "peti"; p: string; tile: number; good: boolean; n: number; hurt: number; hp: number; crit: boolean }
+  | {
+      t: "scene";
+      what: "serang" | "sembur" | "pintu" | "monster" | "jebakan" | "peti";
+      p: string;
+      tile: number;
+      good: boolean;
+      n: number;
+      hurt: number;
+      hp: number;
+      crit: boolean;
+    }
   /** Jalur Rempah: hasil panen satu lemparan; dry = yang tidak dapat apa-apa dan menerima 1 koin */
-  | { t: "yield"; got: { p: string; good: number; n: number; tile: number }[]; dry: string[] }
+  | {
+      t: "yield";
+      got: { p: string; good: number; n: number; tile: number }[];
+      dry: string[];
+    }
   /** Jalur Rempah: kolam ikan yang panen, dan pukulan p ke gurita */
-  | { t: "ikan"; got: { p: string; tile: number; n: number; /** Jagat Rempah: koin dari jenis ikannya */ coins?: number }[] }
+  | {
+      t: "ikan";
+      got: {
+        p: string;
+        tile: number;
+        n: number;
+        /** Jagat Rempah: koin dari jenis ikannya */ coins?: number;
+      }[];
+    }
   | { t: "gurita"; p: string; tile: number; hit: number; hp: number }
   /** Catur: satu buah berpindah; take = memakan */
   | { t: "place"; p: string; take: boolean }
   /** Perang Kapal: tembakan p ke laut lawan */
   | { t: "fire"; p: string; at: number; hit: boolean }
   /** Perang Kapal: senjata khusus p ke laut lawan. spot = titik sasarannya. Hasil radar tidak ikut di sini, cuma ada di `seen` pemiliknya */
-  | { t: "arm"; p: string; arm: Arm; spot: number; at: { at: number; hit: boolean }[] }
+  | {
+      t: "arm";
+      p: string;
+      arm: Arm;
+      spot: number;
+      at: { at: number; hit: boolean }[];
+    }
   /** Halma: lubang yang diinjak pion, termasuk asalnya */
   | { t: "leap"; p: string; pawn: number; path: number[] }
   /** Bangun Kampung: satu ubin ditaruh; satu wilayah memberi p sebanyak n */
@@ -144,19 +288,64 @@ export type GameEvent =
   | { t: "panen"; p: string; n: number }
   | { t: "discard"; p: string; tile: MjTile }
   /** Kartu Bom. take = p menerima satu kartu dari q, tanpa menyebut kartunya */
-  | { t: "bom"; do: "play" | "retur" | "open" | "tick" | "safe" | "hide" | "boom" | "take" | "mix" | "event"; p: string; q: string }
+  | {
+      t: "bom";
+      do:
+        | "play"
+        | "retur"
+        | "open"
+        | "tick"
+        | "safe"
+        | "hide"
+        | "boom"
+        | "take"
+        | "mix"
+        | "event";
+      p: string;
+      q: string;
+    }
   /** Kereta Nusantara. cards = yang diambil dari peron atau dibayarkan, menurut muatan; yang tertutup tidak diisi */
-  | { t: "kereta"; do: "take" | "deck" | "rute" | "build" | "order"; p: string; line: number; cards: number[] }
+  | {
+      t: "kereta";
+      do: "take" | "deck" | "rute" | "build" | "order";
+      p: string;
+      line: number;
+      cards: number[];
+    }
   /** Juragan Pasar. kinds = kartu yang terlihat semua orang; pay = p menyerahkan ke q */
-  | { t: "pasar"; do: "draw" | "put" | "bank" | "use" | "ogah" | "pay"; p: string; q: string; kinds: string[] }
+  | {
+      t: "pasar";
+      do: "draw" | "put" | "bank" | "use" | "ogah" | "pay";
+      p: string;
+      q: string;
+      kinds: string[];
+    }
   /** Juragan Permata. at = nomor nampan atau pesanan, card = kartu yang dibeli, gems = butir yang berpindah */
   /** Duel Pendekar: dek sudah siap, atau kedua jurus dibuka */
   | { t: "duel"; do: "start" | "reveal" }
   /** Desa Nelayan. gain = barang dan koin yang didapat (minus = dibayar); at = tempatnya */
-  | { t: "desa"; do: "go" | "build" | "night" | "open"; p: string; at: PlaceId | null; gain: Haul }
-  | { t: "permata"; do: "take" | "buy" | "drop" | "order"; p: string; at: number; card: number; gems: Pile }
+  | {
+      t: "desa";
+      do: "go" | "build" | "night" | "open";
+      p: string;
+      at: PlaceId | null;
+      gain: Haul;
+    }
+  | {
+      t: "permata";
+      do: "take" | "buy" | "drop" | "order";
+      p: string;
+      at: number;
+      card: number;
+      gems: Pile;
+    }
   /** Bohong Dong. n = banyaknya kartu; isinya tidak pernah ikut */
-  | { t: "bohong"; do: "play" | "open" | "take" | "clear"; p: string; n: number }
+  | {
+      t: "bohong";
+      do: "play" | "open" | "take" | "clear";
+      p: string;
+      n: number;
+    }
   /** Kartu Receh: jawaban terkumpul semua, atau juri sudah memilih */
   | { t: "receh"; do: "show" | "pick"; p: string }
   /** Nasi Padang: semua pilihan dibuka bersamaan, atau babaknya selesai */
@@ -174,28 +363,77 @@ export type GameEvent =
   /** Kartu iseng Ular Tangga. q = yang dikerjai, n = petak yang dipasangi atau angka dadu yang dipilih */
   | { t: "iseng"; p: string; card: IsengId; q: string; n: number }
   /** Pion digeser lurus ke petak lain, dan pemain mendapat kartu dari petak kado */
-  | { t: "geser"; p: string; from: number; to: number } | { t: "kado"; p: string }
+  | { t: "geser"; p: string; from: number; to: number }
+  | { t: "kado"; p: string }
   /** Client memutar ulang tendangan ini dengan simulate() dari pitch.ts */
-  | { t: "kick"; p: string; disc: number; vx: number; vy: number; from: number[]; no: number; /** Bola kacau yang masih berefek di sodokan ini */ magic?: Magic; /** Bola hantu pindah ke sini sesudahnya */ hantu?: { ball: number; x: number; y: number } }
+  | {
+      t: "kick";
+      p: string;
+      disc: number;
+      vx: number;
+      vy: number;
+      from: number[];
+      no: number;
+      /** Bola kacau yang masih berefek di sodokan ini */ magic?: Magic;
+      /** Bola hantu pindah ke sini sesudahnya */ hantu?: {
+        ball: number;
+        x: number;
+        y: number;
+      };
+    }
   /** Sodokan billiard; diputar ulang dengan simulate() dari table8.ts */
-  | { t: "shot"; p: string; vx: number; vy: number; /** Titik sodok, lihat Spin di table8.ts */ sx: number; sy: number; from: number[]; no: number; /** Bola kacau yang masih berefek di sodokan ini */ magic?: Magic; /** Bola hantu pindah ke sini sesudahnya */ hantu?: { ball: number; x: number; y: number } };
+  | {
+      t: "shot";
+      p: string;
+      vx: number;
+      vy: number;
+      /** Titik sodok, lihat Spin di table8.ts */ sx: number;
+      sy: number;
+      from: number[];
+      no: number;
+      /** Bola kacau yang masih berefek di sodokan ini */ magic?: Magic;
+      /** Bola hantu pindah ke sini sesudahnya */ hantu?: {
+        ball: number;
+        x: number;
+        y: number;
+      };
+    };
 
 /** a di kiri, b di kanan */
-export interface Domino { id: string; a: number; b: number }
+export interface Domino {
+  id: string;
+  a: number;
+  b: number;
+}
 
 // ---------- blackjack ----------
 
 export interface BjHand {
-  cards: PCard[]; bet: number; done: boolean; net: number;
+  cards: PCard[];
+  bet: number;
+  done: boolean;
+  net: number;
   result: "menang" | "kalah" | "seri" | "bust" | "blackjack" | null;
 }
 
 // ---------- mahjong ----------
 
 /** kind 0-33, lihat tiles.ts */
-export interface MjTile { id: string; kind: number }
-export interface MjMeld { type: "chi" | "pon" | "kan"; tiles: MjTile[]; /** false = kan tertutup */ open: boolean }
-export interface MjClaim { hu: boolean; pon: boolean; kan: boolean; /** Pilihan pasangan ubin dari tangan */ chi: string[][] }
+export interface MjTile {
+  id: string;
+  kind: number;
+}
+export interface MjMeld {
+  type: "chi" | "pon" | "kan";
+  tiles: MjTile[];
+  /** false = kan tertutup */ open: boolean;
+}
+export interface MjClaim {
+  hu: boolean;
+  pon: boolean;
+  kan: boolean;
+  /** Pilihan pasangan ubin dari tangan */ chi: string[][];
+}
 
 export interface SeatView {
   id: string;
@@ -240,7 +478,12 @@ export interface SatuMatch {
   round: number;
   scores: Record<string, number>;
   /** Hasil ronde yang baru selesai, selama jeda sebelum ronde berikutnya dan di akhir. hands = isi tangan yang jadi poin */
-  last: { p: string; n: number; hands: { id: string; cards: number; points: number; out: boolean }[]; pauseMs: number } | null;
+  last: {
+    p: string;
+    n: number;
+    hands: { id: string; cards: number; points: number; out: boolean }[];
+    pauseMs: number;
+  } | null;
 }
 export interface SatuView extends BaseView {
   kind: "satu";
@@ -256,7 +499,11 @@ export interface SatuView extends BaseView {
   jump: string[];
   mode: Mode;
   /** UNO Flip: sisi yang sedang dimainkan, sisi belakang tangan tiap pemain, dan sisi belakang tumpukan. null di mode lain */
-  flip: { dark: boolean; behind: Record<string, Side[]>; deck: Side | null } | null;
+  flip: {
+    dark: boolean;
+    behind: Record<string, Side[]>;
+    deck: Side | null;
+  } | null;
   /** Hukuman yang menunggu bukan sejumlah kartu, tapi ambil sampai dapat warnanya */
   hunt: boolean;
   /** Siapa yang jalan setelah giliran sekarang, kalau tidak ada kartu aksi */
@@ -286,7 +533,10 @@ export interface BlackjackView extends BaseView {
   hidden: boolean;
   dealerTotal: number;
   players: {
-    id: string; chips: number; bet: number; out: boolean;
+    id: string;
+    chips: number;
+    bet: number;
+    out: boolean;
     hands: (BjHand & { total: number; soft: boolean; active: boolean })[];
   }[];
   canBet: boolean;
@@ -300,7 +550,16 @@ export interface JuraganView extends BaseView {
   theme: ThemeId;
   /** react = pemain yang diserang memutuskan mau menolak atau tidak */
   /** mini = pemain di giliran ini sedang main mesin arcade; fight = memilih gerakan melawan naga */
-  phase: "roll" | "offer" | "debt" | "rent" | "swap" | "react" | "trade" | "mini" | "fight";
+  phase:
+    | "roll"
+    | "offer"
+    | "debt"
+    | "rent"
+    | "swap"
+    | "react"
+    | "trade"
+    | "mini"
+    | "fight";
   round: number;
   /** null = main sampai tinggal satu pemain */
   rounds: number | null;
@@ -309,45 +568,103 @@ export interface JuraganView extends BaseView {
   dice: [number, number] | null;
   pot: number;
   card: string | null;
-  players: { id: string; pos: number; cash: number; /** cash + land + build */ worth: number; land: number; build: number; jailed: boolean; out: boolean; loaned: boolean; /** Menyimpan kartu aksi; isinya rahasia */ holding: boolean; /** Sewa petaknya sedang dobel */ boost: boolean }[];
+  players: {
+    id: string;
+    pos: number;
+    cash: number;
+    /** cash + land + build */ worth: number;
+    land: number;
+    build: number;
+    jailed: boolean;
+    out: boolean;
+    loaned: boolean;
+    /** Menyimpan kartu aksi; isinya rahasia */ holding: boolean;
+    /** Sewa petaknya sedang dobel */ boost: boolean;
+  }[];
   /** rent untuk listrik/air = pengali jumlah dadu */
   own: { tile: number; p: string; level: number; rent: number }[];
   /**
    * from terisi = ambil alih dari pemain itu; build > 0 = membangun sampai tingkat itu di lahan sendiri.
    * price null = tidak bisa dibeli dengan uang; card = bisa diambil dengan kartu yang disimpan
    */
-  offer: { tile: number; price: number | null; from: string | null; build: number; card: boolean; /** Terisi saat berhenti di Start: lahan yang boleh dibangun, pilih satu */ sites: number[] } | null;
+  offer: {
+    tile: number;
+    price: number | null;
+    from: string | null;
+    build: number;
+    card: boolean;
+    /** Terisi saat berhenti di Start: lahan yang boleh dibangun, pilih satu */ sites: number[];
+  } | null;
   /** Pemain di giliran ini tidak sanggup bayar n; pilih jual petak atau pinjam (sekali) */
-  debt: { n: number; to: string | null; loan: boolean; sell: { tile: number; price: number }[]; auto: { tiles: number[]; total: number } | null } | null;
+  debt: {
+    n: number;
+    to: string | null;
+    loan: boolean;
+    sell: { tile: number; price: number }[];
+    auto: { tiles: number[]; total: number } | null;
+  } | null;
   /** Kartu aksimu */
   hand: ActionId | null;
   /** Kartu di tanganmu bisa dipakai sekarang, sebelum lempar dadu */
   canPlay: boolean;
   /** Kena sewa dan kamu punya kartu yang bisa meringankannya */
-  rent: { n: number; to: string; card: boolean; /** Yang harus dibayar nanti kalau kasbon; null = tidak bisa kasbon */ kasbon: number | null } | null;
+  rent: {
+    n: number;
+    to: string;
+    card: boolean;
+    /** Yang harus dibayar nanti kalau kasbon; null = tidak bisa kasbon */ kasbon:
+      number | null;
+  } | null;
   /** Dapat kartu aksi baru padahal sudah menyimpan satu */
   swap: ActionId | null;
   /** Kamu diserang dan punya kartu Tolak */
-  attack: { by: string; kind: "takeover" | ActionId; tile: number | null } | null;
+  attack: {
+    by: string;
+    kind: "takeover" | ActionId;
+    tile: number | null;
+  } | null;
   canRoll: boolean;
   canTrade: boolean;
   /** Tawaran tukar petak yang sedang dijawab `to`. cash > 0 = penawar menambah uang, < 0 = meminta uang */
   trade: Trade | null;
   /** Terisi di papan hidup. tour = kamu boleh pergi ke petak mana saja sekarang */
-  live: { cells: Cells; warn: number[]; hot: number[]; tickets: { id: string; n: number }[]; tour: boolean; boss: { hp: number; max: number } | null; /** Bajak laut */ treasure: { tile: number; n: number } | null; /** Zombie */ sick: number[]; bitten: string[] } | null;
+  live: {
+    cells: Cells;
+    warn: number[];
+    hot: number[];
+    tickets: { id: string; n: number }[];
+    tour: boolean;
+    boss: { hp: number; max: number } | null;
+    /** Bajak laut */ treasure: { tile: number; n: number } | null;
+    /** Zombie */ sick: number[];
+    bitten: string[];
+  } | null;
   /** Mekanik khas tema, lihat juragan-khas.ts */
   khas: KhasView;
   /** Kejadian papan yang sedang berlaku, sampai putaran `until` selesai */
   news: { i: number; until: number } | null;
 }
-export interface Trade { by: string; to: string; give: number[]; get: number[]; cash: number }
+export interface Trade {
+  by: string;
+  to: string;
+  give: number[];
+  get: number[];
+  cash: number;
+}
 
 export interface MahjongView extends BaseView {
   kind: "mahjong";
   hand: MjTile[];
   drawnId: string | null;
   wall: number;
-  players: { id: string; wind: number; discards: MjTile[]; melds: MjMeld[]; riichi: boolean; /** Buangan yang direbahkan sebagai tanda riichi */ sideways: string | null }[];
+  players: {
+    id: string;
+    wind: number;
+    discards: MjTile[];
+    melds: MjMeld[];
+    riichi: boolean;
+    /** Buangan yang direbahkan sebagai tanda riichi */ sideways: string | null;
+  }[];
   last: string | null;
   lastBy: string | null;
   claiming: boolean;
@@ -358,7 +675,12 @@ export interface MahjongView extends BaseView {
   kans: number[];
   /** Ubin yang ditunggu kalau tanganmu tinggal satu lagi */
   waits: number[];
-  result: { hand: MjTile[]; melds: MjMeld[]; fans: { name: string; fan: number }[]; from: string | null } | null;
+  result: {
+    hand: MjTile[];
+    melds: MjMeld[];
+    fans: { name: string; fan: number }[];
+    from: string | null;
+  } | null;
 }
 
 export interface GapleView extends BaseView {
@@ -398,9 +720,16 @@ export interface PokerView extends BaseView {
   pot: number;
   high: number;
   players: {
-    id: string; chips: number; bet: number; folded: boolean; dealer: boolean; inHand: boolean; won: number;
+    id: string;
+    chips: number;
+    bet: number;
+    folded: boolean;
+    dealer: boolean;
+    inHand: boolean;
+    won: number;
     /** Kosong kalau tertutup */
-    cards: PCard[]; name: string | null;
+    cards: PCard[];
+    name: string | null;
   }[];
   mine: string | null;
   call: number;
@@ -438,7 +767,8 @@ export interface XoxView extends BaseView {
   fading: [number, number] | null;
 }
 
-export type IsengId = "tukar" | "pasang" | "kebal" | "pilih" | "dorong" | "tidur" | "dobel";
+export type IsengId =
+  "tukar" | "pasang" | "kebal" | "pilih" | "dorong" | "tidur" | "dobel";
 export interface UlarView extends BaseView {
   kind: "ular";
   die: number | null;
@@ -486,7 +816,13 @@ export interface BolaView extends BaseView {
 export type MagicId = "bom" | "berat" | "licin" | "karet" | "hantu" | "emas";
 /** Bola nomor berapa punya efek apa */
 export type Magic = Record<number, MagicId>;
-export interface GolfShot { p: string; x: number; y: number; vx: number; vy: number }
+export interface GolfShot {
+  p: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+}
 export interface GolfView extends BaseView {
   kind: "golf";
   /** Nomor lubang di HOLES (golf-rules.ts) */
@@ -499,7 +835,14 @@ export interface GolfView extends BaseView {
   waiting: string[];
   /** Bidikanmu yang belum dilepas */
   shot: [number, number] | null;
-  players: { id: string; x: number; y: number; strokes: number; holed: boolean; total: number }[];
+  players: {
+    id: string;
+    x: number;
+    y: number;
+    strokes: number;
+    holed: boolean;
+    total: number;
+  }[];
 }
 export interface BolingView extends BaseView {
   kind: "boling";
@@ -550,7 +893,10 @@ export interface PoolView extends BaseView {
   shots: number;
 }
 
-export interface BomCard { id: string; kind: BomKind }
+export interface BomCard {
+  id: string;
+  kind: BomKind;
+}
 export interface BomView extends BaseView {
   kind: "bom";
   /** window = kartu yang baru dimainkan masih bisa diretur; boom = bom terbuka tanpa gunting, sebentar lagi meledak */
@@ -576,14 +922,28 @@ export interface BomView extends BaseView {
   /** Kartu buangan terakhir, yang teratas paling belakang */
   pile: { kind: BomKind; p: string }[];
   /** off = sedang diretur; last = pemain kartu terakhir di rangkaian ini */
-  pending: { what: "card" | "pair" | "trio"; kind: BomKind; p: string; q: string; want: BomKind | null; off: boolean; last: string } | null;
+  pending: {
+    what: "card" | "pair" | "trio";
+    kind: BomKind;
+    p: string;
+    q: string;
+    want: BomKind | null;
+    off: boolean;
+    last: string;
+  } | null;
   canRetur: boolean;
   /** Paket yang kamu tahu isinya; at 0 = paling atas */
   known: { at: number; kind: BomKind }[];
   /** Yang sudah meledak, berurutan */
   out: string[];
   /** Kartu yang baru kamu dapat atau hilang; cuma dikirim ke kamu */
-  news: { n: number; how: "open" | "got" | "lost" | "swap" | "bonus" | "seized"; kind: BomKind | null; who: string; id: string | null } | null;
+  news: {
+    n: number;
+    how: "open" | "got" | "lost" | "swap" | "bonus" | "seized";
+    kind: BomKind | null;
+    who: string;
+    id: string | null;
+  } | null;
 }
 
 export interface CangkulView extends BaseView {
@@ -602,7 +962,12 @@ export interface CangkulView extends BaseView {
   fresh: string[];
 }
 
-export interface TrufRound { targets: number[]; took: number[]; gains: number[]; trump: Suit }
+export interface TrufRound {
+  targets: number[];
+  took: number[];
+  gains: number[];
+  trump: Suit;
+}
 /** Semua daftar berisi dua angka urut tim: pemain ke-1 dan ke-3 tim 0, ke-2 dan ke-4 tim 1 */
 export interface TrufView extends BaseView {
   kind: "truf";
@@ -610,10 +975,18 @@ export interface TrufView extends BaseView {
   phase: "bid" | "reveal" | "shift" | "play" | "trick" | "score";
   /** Tim yang menang; `winner` berisi "tim-0" atau "tim-1" */
   winners: string[];
-  round: number; rounds: number;
+  round: number;
+  rounds: number;
   score: number[];
   /** card dan bid baru terisi setelah semua orang menebak */
-  players: { id: string; team: 0 | 1; ready: boolean; card: PCard | null; bid: number | null; took: number }[];
+  players: {
+    id: string;
+    team: 0 | 1;
+    ready: boolean;
+    card: PCard | null;
+    bid: number | null;
+    took: number;
+  }[];
   targets: number[] | null;
   took: number[];
   trump: Suit | null;
@@ -632,11 +1005,17 @@ export interface TrufView extends BaseView {
   pauseMs: number;
 }
 
-export interface EmpatSatuHand { id: string; hand: PCard[]; /** Lambang yang dihitung */ suit: Suit; value: number }
+export interface EmpatSatuHand {
+  id: string;
+  hand: PCard[];
+  /** Lambang yang dihitung */ suit: Suit;
+  value: number;
+}
 export interface EmpatSatuView extends BaseView {
   kind: "empatsatu";
   phase: "draw" | "discard" | "show";
-  round: number; rounds: number;
+  round: number;
+  rounds: number;
   deck: number;
   /** Buangan tiap pemain, yang teratas paling belakang */
   players: { id: string; score: number; pile: PCard[] }[];
@@ -645,14 +1024,19 @@ export interface EmpatSatuView extends BaseView {
   /** Pemilik buangan yang bisa diambil pemain di giliran ini */
   from: string | null;
   hand: PCard[];
-  suit: Suit; value: number;
+  suit: Suit;
+  value: number;
   freshId: string | null;
   takenId: string | null;
   canClose: boolean;
   /** Tumpukan habis: ambil buangan, atau buka semua kartu */
   empty: boolean;
   /** Isi tangan semua orang setelah ronde ditutup, dari nilai tertinggi */
-  result: { hands: EmpatSatuHand[]; by: string; how: "tutup" | "pas" | "habis" } | null;
+  result: {
+    hands: EmpatSatuHand[];
+    by: string;
+    how: "tutup" | "pas" | "habis";
+  } | null;
   history: { p: string; values: Record<string, number> }[];
   pauseMs: number;
 }
@@ -664,19 +1048,53 @@ export interface RempahView extends BaseView {
   jagat?: JagatView;
   /** town dan route = menaruh kampung dan jalur awal; discard = yang kelebihan barang membuang separuh */
   /** rest = istirahat antar babak, cuma di Jagat Rempah */
-  phase: "town" | "route" | "roll" | "discard" | "pirate" | "main" | "trade" | "rest";
+  phase:
+    | "town"
+    | "route"
+    | "roll"
+    | "discard"
+    | "pirate"
+    | "main"
+    | "trade"
+    | "rest";
   goal: number;
   /** Berapa giliran sudah berjalan; dipakai untuk waktu di papan */
-  turnNo: number; round: number;
+  turnNo: number;
+  round: number;
   map: RempahMap;
   dice: [number, number] | null;
   /** Petak yang ditempati perompak, -1 = belum datang */
   pirate: number;
   deck: number;
-  towns: { v: number; p: string; big: boolean; /** Sudah jadi keraton */ top: boolean; /** Jurusan kampung di Jagat Rempah */ job?: Job; /** Bengkel ternama */ famed?: boolean }[];
+  towns: {
+    v: number;
+    p: string;
+    big: boolean;
+    /** Sudah jadi keraton */ top: boolean;
+    /** Jurusan kampung di Jagat Rempah */ job?: Job;
+    /** Bengkel ternama */ famed?: boolean;
+  }[];
   routes: { e: number; p: string }[];
   /** points tanpa kartu pusaka, kecuali permainannya sudah selesai */
-  players: { id: string; goods: number; coins: number; fish: number; cards: number; guards: number; points: number; bonus: number; length: number; longest: boolean; admiral: boolean; /** Misinya, terbuka begitu tuntas atau permainan selesai */ quest: { id: QuestId; done: boolean } | null; /** Banyaknya barang yang masih harus dibuang */ owes: number; /** Gudang Rahasia sedang berlaku */ safe: boolean }[];
+  players: {
+    id: string;
+    goods: number;
+    coins: number;
+    fish: number;
+    cards: number;
+    guards: number;
+    points: number;
+    bonus: number;
+    length: number;
+    longest: boolean;
+    admiral: boolean;
+    /** Misinya, terbuka begitu tuntas atau permainan selesai */ quest: {
+      id: QuestId;
+      done: boolean;
+    } | null;
+    /** Banyaknya barang yang masih harus dibuang */ owes: number;
+    /** Gudang Rahasia sedang berlaku */ safe: boolean;
+  }[];
   /** Petak yang masih tertutup kabut. Barang dan angkanya tidak dikirim: di `map` tertulis -1 dan 0 */
   fog: number[];
   /** Pesanan raja yang terbuka; left = sisa putaran sebelum diganti */
@@ -693,8 +1111,11 @@ export interface RempahView extends BaseView {
   /** Demam rempah: barangnya, sisa putarannya, dan yang sudah dijual tiap pemain */
   fair: { hot: number; left: number; sold: number[] } | null;
   /** Suara per barang di Musyawarah pulau, tawaran tertinggi di Lelang tanah, dan taruhanku yang masih jalan */
-  /** Pasar hidup: harga tiap barang, null kalau tidak menyala */ prices: number[] | null; /** Per barang di giliran ini: 1 sudah dibeli, -1 sudah dijual */ dealt: number[];
-  poll: number[] | null; bid: { p: string; n: number } | null;
+  /** Pasar hidup: harga tiap barang, null kalau tidak menyala */ prices:
+    number[] | null;
+  /** Per barang di giliran ini: 1 sudah dibeli, -1 sudah dijual */ dealt: number[];
+  poll: number[] | null;
+  bid: { p: string; n: number } | null;
   ocean: (Ocean & { hit: boolean }) | null;
   hand: Goods;
   cards: { id: CardId; ready: boolean }[];
@@ -703,49 +1124,147 @@ export interface RempahView extends BaseView {
   /** Berapa barang sejenis untuk 1 barang lain di pasar */
   rates: Goods;
   /** Tempat yang sah, walau barangnya belum cukup */
-  spots: { town: number[]; city: number[]; /** Bandar yang boleh naik jadi keraton */ palace: number[]; route: number[]; /** Petakku yang bisa dipanen lagi pakai ikan */ feast: number[]; /** Petak yang boleh kupilih untuk pupuk atau sengketa */ tend: number[]; /** Petak tujuan mengusir tikus */ rat: number[]; expedition: number[] };
+  spots: {
+    town: number[];
+    city: number[];
+    /** Bandar yang boleh naik jadi keraton */ palace: number[];
+    route: number[];
+    /** Petakku yang bisa dipanen lagi pakai ikan */ feast: number[];
+    /** Petak yang boleh kupilih untuk pupuk atau sengketa */ tend: number[];
+    /** Petak tujuan mengusir tikus */ rat: number[];
+    expedition: number[];
+  };
   /** Sisa jalur gratis dari kartu Mandor Jalan */
   free: number;
-  can: { roll: boolean; end: boolean; jalur: boolean; kampung: boolean; bandar: boolean; kartu: boolean; offer: boolean; /** Mengirim barang ke teman setim */ /** Musyawarah bisa diisi sekarang */ pick: boolean; send: boolean };
+  can: {
+    roll: boolean;
+    end: boolean;
+    jalur: boolean;
+    kampung: boolean;
+    bandar: boolean;
+    kartu: boolean;
+    offer: boolean;
+    /** Mengirim barang ke teman setim */ /** Musyawarah bisa diisi sekarang */ pick: boolean;
+    send: boolean;
+  };
   /** Aturan tambahan di ronde ini */
   extra: Extra;
   /** Mode tim: teman setimmu, dengan isi tangan, kartu, dan misinya. Pemain ke-i ada di tim i % 2. Kosong kalau main sendiri-sendiri */
-  mates: { id: string; goods: Goods; cards: CardId[]; quest: { id: QuestId; have: number; n: number; done: boolean } | null }[];
+  mates: {
+    id: string;
+    goods: Goods;
+    cards: CardId[];
+    quest: { id: QuestId; have: number; n: number; done: boolean } | null;
+  }[];
   /** Semua yang menang; satu orang kalau bukan mode tim */
   winners: string[];
   /** Peristiwa yang sedang berlaku, dan yang sudah diumumkan untuk putaran depan */
-  now: Hap | null; next: Hap | null;
+  now: Hap | null;
+  next: Hap | null;
   /** Misi rahasiamu */
   quest: { id: QuestId; have: number; n: number; done: boolean } | null;
   /** Angin Muson berlaku di giliranmu ini */
   wind: boolean;
   /** wait = yang belum menjawab. Kalau kosong, penawar memilih salah satu dari yes */
-  trade: { by: string; give: Goods; get: Goods; yes: string[]; no: string[]; wait: string[] } | null;
+  trade: {
+    by: string;
+    give: Goods;
+    get: Goods;
+    yes: string[];
+    no: string[];
+    wait: string[];
+  } | null;
 }
 
 export interface JagatView {
-  heroes: { p: string; at: number; hp: number; max: number; atk: number; move: number; level: number; xp: number; /** Pengalaman untuk level berikutnya, 0 = sudah mentok */ next: number; out: boolean; weapon: number; armor: number; potion: number }[];
-  monsters: { id: number; kind: Beast; at: number; hp: number; max: number; atk: number }[];
+  heroes: {
+    p: string;
+    at: number;
+    hp: number;
+    max: number;
+    atk: number;
+    move: number;
+    level: number;
+    xp: number;
+    /** Pengalaman untuk level berikutnya, 0 = sudah mentok */ next: number;
+    out: boolean;
+    weapon: number;
+    armor: number;
+    potion: number;
+  }[];
+  monsters: {
+    id: number;
+    kind: Beast;
+    at: number;
+    hp: number;
+    max: number;
+    atk: number;
+  }[];
   /** Yang terlihat semua orang */
-  kits: { p: string; metals: number[]; wares: number[]; /** Level bengkel (0 = belum punya) dan barang jadi keahliannya */ level: number; skills: number[]; orders: number; hunted: number; /** Petak kabut yang disingkap, dan pulau yang ditemukan pertama kali */ charted: number; found: number; /** Persen yang masih hilang waktu angka 7, dan perlindungannya */ share: number; by: string; /** Sapi yang sudah jinak */ cows: number }[];
+  kits: {
+    p: string;
+    metals: number[];
+    wares: number[];
+    /** Level bengkel (0 = belum punya) dan barang jadi keahliannya */ level: number;
+    skills: number[];
+    orders: number;
+    hunted: number;
+    /** Petak kabut yang disingkap, dan pulau yang ditemukan pertama kali */ charted: number;
+    found: number;
+    /** Persen yang masih hilang waktu angka 7, dan perlindungannya */ share: number;
+    by: string;
+    /** Sapi yang sudah jinak */ cows: number;
+  }[];
   /** Brankas bisa kubeli (bahannya belum tentu cukup) */
   vault: boolean;
   /** Gempa atau Pancaroba. swaps kosong = baru diumumkan; left = putaran sampai mulai atau sampai angkanya kembali */
-  alam: { kind: Alam; area: number[]; swaps: Swap[]; /** Pertukaran yang akan terjadi, selama masih diumumkan */ plan: Swap[]; left: number } | null;
+  alam: {
+    kind: Alam;
+    area: number[];
+    swaps: Swap[];
+    /** Pertukaran yang akan terjadi, selama masih diumumkan */ plan: Swap[];
+    left: number;
+  } | null;
   /** Dua kartu teratas, cuma untuk yang sedang jalan */
   offer: CardId[];
   /** Cuaca yang sedang berlaku, atau badai yang diumumkan untuk putaran depan (on = false) */
-  langit: { kind: Langit; on: boolean; left: number; /** Petak yang panennya dobel atau gagal */ tiles: number[] } | null;
+  langit: {
+    kind: Langit;
+    on: boolean;
+    left: number;
+    /** Petak yang panennya dobel atau gagal */ tiles: number[];
+  } | null;
   /** Logamku (besi, perunggu, perak, emas), barang jadi, gelar, dan pesanan kota */
-  metals: number[]; wares: number[]; asks: { city: number; wares: number[] }[];
+  metals: number[];
+  wares: number[];
+  asks: { city: number; wares: number[] }[];
   /** Kota dagang, dan kota tempat bazaar berikutnya */
-  cities: City[]; fairAt: number;
+  cities: City[];
+  fairAt: number;
   /** Karavan semua pemain: titik yang masih harus dilewati (yang pertama = tempatnya sekarang) dan sisa putarannya */
-  caravans: { p: string; city: number; cargo: number[]; path: number[]; rounds: number; /** Membayar pengawal, dan sudah kecurian di perjalanan ini */ guard: boolean; robbed: boolean; escort: boolean; safe: boolean }[];
+  caravans: {
+    p: string;
+    city: number;
+    cargo: number[];
+    path: number[];
+    rounds: number;
+    /** Membayar pengawal, dan sudah kecurian di perjalanan ini */ guard: boolean;
+    robbed: boolean;
+    escort: boolean;
+    safe: boolean;
+  }[];
   /** Kota yang terjangkau jalurku */
-  trips: { city: number; path: number[]; rounds: number; bonus: number; /** Jalannya lewat di tepi petak perompak */ danger: boolean; escort: boolean }[];
+  trips: {
+    city: number;
+    path: number[];
+    rounds: number;
+    bonus: number;
+    /** Jalannya lewat di tepi petak perompak */ danger: boolean;
+    escort: boolean;
+  }[];
   /** Barang jadi yang bisa dibuat bengkelku sekarang, dan yang sudah jadi keahliannya */
-  makes: number[]; skills: number[];
+  makes: number[];
+  skills: number[];
   /** Putaran sampai bazaar berikutnya, 0 = sedang buka */
   bazaar: number;
   /** Tambang: sisa isi, tingkat galian, putaran sebelum runtuh (0 = buka), pemilik galian dan yang sudah bayar tingkat ini */
@@ -757,45 +1276,88 @@ export interface JagatView {
   /** Musim sekarang; null di ronde yang mulai sebelum ada musim */
   musim: Musim | null;
   /** Kawanan sapi yang terlihat, yang bisa kujinakkan sekarang, dan muatan karavanku */
-  herds: number[]; tame: number[]; load: number;
+  herds: number[];
+  tame: number[];
+  load: number;
   /** Perompak sewaan (left = sisa giliran pemiliknya), dan petak yang bisa kututup dengan perompak sewaan */
   /** Zaman Perompak: petak tiap lanun, dan petak tujuannya. -1 = tidak ada */
   lanun: { c: number; next: number }[];
-  rents: { p: string; c: number; left: number }[]; rentable: number[];
+  rents: { p: string; c: number; left: number }[];
+  rentable: number[];
   /** Barang tambahan untuk kartu kabar putaran ini */
   cardAdd: number;
   /** Armada yang mendekat: sisa putaran, kekuatannya, bagian dan pertahanan tiap pemain (urutan kursi), dan petaknya sekarang (-1 = belum terlihat) */
-  fleet: { left: number; need: number; share: number[]; guard: number[]; at: number } | null;
+  fleet: {
+    left: number;
+    need: number;
+    share: number[];
+    guard: number[];
+    at: number;
+  } | null;
   /** Misi penjelajah: yang sudah menyelesaikan berurutan, dan kemajuan tiap pemain (urutan kursi) */
   quests: { id: Mission; by: string[]; at: number[] }[];
   /** Kapal semua pemain, petaknya, dan sisa giliran istirahatnya */
   ships: { p: string; c: number; rest: number }[];
   /** Petak yang bisa dilayari kapalku sekarang, petak tempat kapal baru bisa dilepas, dan kolam di bawah kapalku yang bisa dijala */
-  sail: number[]; yards: number[]; net: boolean;
-  act: number; waits: string[]; news: News[];
+  sail: number[];
+  yards: number[];
+  net: boolean;
+  act: number;
+  waits: string[];
+  news: News[];
   /** Kenapa belum bisa dibangun: `short` untuk tombolnya, `note` waktu tombolnya ditekan. null = bisa */
-  why: Record<"kampung" | "bandar" | "keraton" | "kartu" | "galian" | "kapal" | Job, { short: string; note: string } | null>;
+  why: Record<
+    "kampung" | "bandar" | "keraton" | "kartu" | "galian" | "kapal" | Job,
+    { short: string; note: string } | null
+  >;
   /** Barang tambahan untuk tiap bangunan putaran ini, dan kenaikan berikutnya */
   /** add = tambahan yang kamu bayar, sudah termasuk tilt: geseran harga dari banyaknya bangunanmu */
-  inflasi: { add: number; tilt: number; next: { from: number; add: number } | null };
-  mines: { c: number; metal: number; left: number; level: number; closing: number; digs: string[]; paid: string[] }[];
+  inflasi: {
+    add: number;
+    tilt: number;
+    next: { from: number; add: number } | null;
+  };
+  mines: {
+    c: number;
+    metal: number;
+    left: number;
+    level: number;
+    closing: number;
+    digs: string[];
+    paid: string[];
+  }[];
   /** Tambang yang bisa kubuka galiannya, yang bisa kugali lebih dalam, bisa merekrut jagoan, dan petak yang terancam monster */
-  digs: number[]; deeps: { c: number; level: number; coins: number; cost: number[] }[]; recruit: boolean; areas: number[]; /** Sarang monster */ lairs: number[];
+  digs: number[];
+  deeps: { c: number; level: number; coins: number; cost: number[] }[];
+  recruit: boolean;
+  areas: number[];
+  /** Sarang monster */ lairs: number[];
   /** Jembatan berbesi, jembatan yang sedang kena badai, dan jembatanku yang bisa diperkuat sekarang */
-  iron: number[]; risk: number[]; braces: number[];
+  iron: number[];
+  risk: number[];
+  braces: number[];
   /** Berapa kali lagi bengkelku bisa bekerja giliran ini, dan levelnya (0 = belum punya) */
-  forge: number; smithy: number;
+  forge: number;
+  smithy: number;
   /** Tujuan jagoan, monster yang bisa diserang, dan kampung yang bisa diberi jurusan */
-  moves: number[]; targets: number[]; jobs: Record<Job, number[]>;
+  moves: number[];
+  targets: number[];
+  jobs: Record<Job, number[]>;
 }
 
 /** Satu baris obrolan; p kosong = moderator. {q} diganti nama pemain di client */
-export interface ChatLine { n: number; p: string; text: string; q?: string }
+export interface ChatLine {
+  n: number;
+  p: string;
+  text: string;
+  q?: string;
+}
 
 export interface WerewolfView extends BaseView {
   kind: "werewolf";
   /** role = melihat kartu peran, dawn = kabar pagi, hunt = pemburu memilih, shot = hasilnya, verdict = hasil pemungutan suara */
-  phase: "role" | "night" | "dawn" | "hunt" | "shot" | "talk" | "vote" | "verdict";
+  phase:
+    "role" | "night" | "dawn" | "hunt" | "shot" | "talk" | "vote" | "verdict";
   day: number;
   /** Semua yang menang; kosong selama permainan jalan. `winner` berisi "warga" atau "serigala" */
   winners: string[];
@@ -804,7 +1366,13 @@ export interface WerewolfView extends BaseView {
   /** Susunan peran di ronde ini; terbuka untuk semua */
   deck: Role[];
   /** role orang lain hanya terisi kalau sudah gugur, sesama serigala, atau permainan selesai */
-  players: { id: string; alive: boolean; role: Role | null; /** Yang sedang dia curigai, terbuka untuk semua */ point: string | null; ready: boolean }[];
+  players: {
+    id: string;
+    alive: boolean;
+    role: Role | null;
+    /** Yang sedang dia curigai, terbuka untuk semua */ point: string | null;
+    ready: boolean;
+  }[];
   /** Yang boleh kamu pilih sekarang; kosong = tidak ada yang perlu dipilih */
   targets: string[];
   /** Pilihanmu: "" = lewat, null = belum memilih */
@@ -812,7 +1380,8 @@ export interface WerewolfView extends BaseView {
   /** Pilihan sesama serigala malam ini */
   pack: { by: string; to: string }[];
   /** Berapa orang yang sudah memilih, dari berapa */
-  done: number; total: number;
+  done: number;
+  total: number;
   /** Hasil terawanganmu */
   seen: { id: string; wolf: boolean }[];
   /** Dukun: santetnya masih ada */
@@ -835,7 +1404,8 @@ export interface GambarView extends BaseView {
   phase: "pick" | "draw" | "reveal";
   /** Yang sedang menggambar */
   artist: string;
-  round: number; rounds: number;
+  round: number;
+  rounds: number;
   /** Nomor gambar, dan banyaknya goresan yang sudah tercatat di server */
   pic: number;
   /** Tantangan untuk gambar ini, terbuka untuk semua */
@@ -846,7 +1416,8 @@ export interface GambarView extends BaseView {
   word: string | null;
   /** Satu isi per huruf; "" = belum dibuka, " " = spasi */
   mask: string[];
-  left: number; limit: number;
+  left: number;
+  limit: number;
   players: { id: string; score: number; gain: number; hit: boolean }[];
   /** hit = tebakan benar; isi tebakannya tidak pernah ikut dikirim */
   chat: (ChatLine & { hit: boolean })[];
@@ -855,9 +1426,15 @@ export interface GambarView extends BaseView {
   canGuess: boolean;
 }
 /** Paket goresan; n = nomor goresan pertama di dalamnya. all = isi lengkap, menggantikan yang ada di layar */
-export interface ArtPacket { pic: number; n: number; ops: ArtOp[]; all?: boolean }
+export interface ArtPacket {
+  pic: number;
+  n: number;
+  ops: ArtOp[];
+  all?: boolean;
+}
 
-export type CaturEnd = "mat" | "menyerah" | "sepakat" | "pat" | "ulang" | "limapuluh" | "kurang";
+export type CaturEnd =
+  "mat" | "menyerah" | "sepakat" | "pat" | "ulang" | "limapuluh" | "kurang";
 /** Petak 0 = a1, 63 = h8 */
 export interface CaturView extends BaseView {
   kind: "catur";
@@ -888,7 +1465,13 @@ export interface KapalView extends BaseView {
   /** Banyaknya petak yang harus dipilih di giliran ini */
   rounds: number;
   /** Laut tiap pemain. shots = tembakan lawan ke sana; spot null = letaknya masih rahasia */
-  players: { id: string; ready: boolean; shots: { at: number; hit: boolean }[]; ships: { spot: Ship | null; sunk: boolean }[]; /** Senjata khusus yang belum dipakai */ arms: Arm[] }[];
+  players: {
+    id: string;
+    ready: boolean;
+    shots: { at: number; hit: boolean }[];
+    ships: { spot: Ship | null; sunk: boolean }[];
+    /** Senjata khusus yang belum dipakai */ arms: Arm[];
+  }[];
   /** Senjata khusus yang dipakai di ronde ini */
   arms: Arm[];
   /** Hasil radarmu di laut lawan */
@@ -897,11 +1480,15 @@ export interface KapalView extends BaseView {
 
 /** Satu tagihan atau serangan yang menunggu jawaban */
 export interface PasarAsk {
-  p: string; q: string; act: PasarAct;
+  p: string;
+  q: string;
+  act: PasarAct;
   /** Yang harus dibayar, 0 = bukan tagihan */
   n: number;
   /** Barang yang diincar, barang penukarnya, atau lapak yang diborong */
-  card: string | null; give: string | null; g: GoodsId | null;
+  card: string | null;
+  give: string | null;
+  g: GoodsId | null;
   /** Sedang ditolak dengan Ogah; yang ditunggu sekarang `p` */
   refused: boolean;
   /** Banyaknya Ogah yang sudah keluar */
@@ -935,7 +1522,17 @@ export interface PasarView extends BaseView {
 export interface DuelLast {
   round: number;
   /** card = nomor kartu di duel-cards.ts, -1 = tarik napas; worked false = siasat terpotong atau tangkisan meleset */
-  sides: { id: string; card: number; worked: boolean; hurt: number; blocked: number; poisonHurt: number; heal: number; draw: number; discard: number }[];
+  sides: {
+    id: string;
+    card: number;
+    worked: boolean;
+    hurt: number;
+    blocked: number;
+    poisonHurt: number;
+    heal: number;
+    draw: number;
+    discard: number;
+  }[];
 }
 export interface DuelView extends BaseView {
   kind: "duel";
@@ -947,7 +1544,20 @@ export interface DuelView extends BaseView {
   /** Sisa dekmu, tanpa urutan */
   deck: number[];
   /** school null = belum dibuka; ready = sudah mengunci dek atau jurus */
-  players: { id: string; school: SchoolId | null; ready: boolean; hp: number; max: number; energy: number; poison: number; focus: number; chain: boolean; hand: number; pile: number; used: number[] }[];
+  players: {
+    id: string;
+    school: SchoolId | null;
+    ready: boolean;
+    hp: number;
+    max: number;
+    energy: number;
+    poison: number;
+    focus: number;
+    chain: boolean;
+    hand: number;
+    pile: number;
+    used: number[];
+  }[];
   last: DuelLast | null;
 }
 
@@ -968,7 +1578,18 @@ export interface PermataView extends BaseView {
   sale: [number, number];
   orders: { k: number; by: string[] }[];
   /** secret null = pesanan rahasia lawan yang belum terpenuhi */
-  players: { id: string; gems: Pile; cut: Pile; perks: Perk[]; types: Pile; crew: number; cards: number[]; points: number; secret: number | null; paid: boolean }[];
+  players: {
+    id: string;
+    gems: Pile;
+    cut: Pile;
+    perks: Perk[];
+    types: Pile;
+    crew: number;
+    cards: number[];
+    points: number;
+    secret: number | null;
+    paid: boolean;
+  }[];
 }
 
 /** Tempat dan bangunannya ada di nelayan-data.ts */
@@ -980,12 +1601,35 @@ export interface NelayanView extends BaseView {
   spots: { id: PlaceId; taken: string[]; pile: Haul }[];
   /** Tempat yang masih tertutup */
   closed: number;
-  players: { id: string; goods: [number, number, number]; coin: number; built: BuildId[]; first: BuildId[]; free: number; men: number; feasts: number; hungry: number; points: number }[];
+  players: {
+    id: string;
+    goods: [number, number, number];
+    coin: number;
+    built: BuildId[];
+    first: BuildId[];
+    free: number;
+    men: number;
+    feasts: number;
+    hungry: number;
+    points: number;
+  }[];
   /** Makan malam terakhir */
-  night: { round: number; list: { p: string; ikan: number; padi: number; short: number; coin: number }[] } | null;
+  night: {
+    round: number;
+    list: {
+      p: string;
+      ikan: number;
+      padi: number;
+      short: number;
+      coin: number;
+    }[];
+  } | null;
 }
 
-export interface BekalCard { id: string; kind: Bekal }
+export interface BekalCard {
+  id: string;
+  kind: Bekal;
+}
 export interface BohongView extends BaseView {
   kind: "bohong";
   /** window = semua boleh menuduh; accused = sudah dituduh, belum dibuka; open = kotaknya dibuka */
@@ -995,7 +1639,8 @@ export interface BohongView extends BaseView {
   /** Isi yang harus diakui sampai kotaknya kosong; null = bebas memilih */
   claim: Bekal | null;
   /** Yang ada di permainan ini, dan berapa lembar tiap jenis */
-  kinds: Bekal[]; copies: number;
+  kinds: Bekal[];
+  copies: number;
   /** Kiriman terakhir */
   last: { p: string; n: number } | null;
   /** Banyaknya kartu di kotak */
@@ -1006,7 +1651,14 @@ export interface BohongView extends BaseView {
   trust: string[];
   canAccuse: boolean;
   /** Terisi saat kotaknya dibuka */
-  proof: { by: string; p: string; cards: Bekal[]; lie: boolean; loser: string; n: number } | null;
+  proof: {
+    by: string;
+    p: string;
+    cards: Bekal[];
+    lie: boolean;
+    loser: string;
+    n: number;
+  } | null;
   /** Kartu yang baru kamu angkut */
   fresh: string[];
 }
@@ -1018,14 +1670,20 @@ export interface RecehView extends BaseView {
   goal: number;
   judge: string;
   /** Kalimat dengan ___ sebanyak pick */
-  prompt: string; pick: number;
+  prompt: string;
+  pick: number;
   hand: { id: string; text: string }[];
   /** Kartu yang sudah kamu kirim */
   sent: string[];
   /** Yang belum mengirim; kosong setelah semuanya terkumpul */
   waiting: string[];
   /** Diacak, tanpa nama. mine hanya benar di layar pengirimnya */
-  answers: { texts: string[]; laughs: number; mine: boolean; laughed: boolean }[];
+  answers: {
+    texts: string[];
+    laughs: number;
+    mine: boolean;
+    laughed: boolean;
+  }[];
   /** Nomor jawaban pilihan juri dan pengirimnya */
   won: { at: number; p: string } | null;
   players: { id: string; score: number }[];
@@ -1037,51 +1695,79 @@ export interface PadangView extends BaseView {
   kind: "padang";
   /** pick = semua memilih bersamaan, bill = hitungan di akhir babak */
   phase: "pick" | "bill";
-  round: number; rounds: number;
+  round: number;
+  rounds: number;
   /** Berapa kali baki sudah digeser di babak ini */
   no: number;
   /** Baki di depanmu, dan yang sudah kamu pilih (belum terlihat orang lain) */
-  tray: DishCard[]; pick: string[];
+  tray: DishCard[];
+  pick: string[];
   /** Jatah Tambuah (ambil dua sekaligus) masih ada */
   extra: boolean;
   /** Sudah menekan lanjut di hitungan babak */
   ok: boolean;
   waiting: string[];
   /** Baki datang dari siapa, dan digeser ke siapa. dir 1 = ke kursi berikutnya */
-  from: string; to: string; dir: number;
+  from: string;
+  to: string;
+  dir: number;
   last: { p: string; kinds: Dish[] }[];
   /** Isi piring terbuka untuk semua. total sudah termasuk piring yang sekarang */
-  players: { id: string; plate: DishCard[]; extra: boolean; scores: number[]; total: number; bill: Bill }[];
+  players: {
+    id: string;
+    plate: DishCard[];
+    extra: boolean;
+    scores: number[];
+    total: number;
+    bill: Bill;
+  }[];
 }
 
 /** Hitungan akhir satu pemain Kereta Nusantara */
 export interface KeretaResult {
-  id: string; track: number; orders: number;
+  id: string;
+  track: number;
+  orders: number;
   /** r = nomor di RUTE; via = jalur lawan yang ditumpangi */
-  routes: { r: number; v: number; ok: boolean; via: number | null }[]; secret: number;
+  routes: { r: number; v: number; ok: boolean; via: number | null }[];
+  secret: number;
   /** Biaya menumpang, dikurangi yang diterima dari penumpang */
-  ride: number; wilayah: number; wide: number; total: number;
+  ride: number;
+  wilayah: number;
+  wide: number;
+  total: number;
 }
 /** Nomor kota, jalur, rute, dan pesanan ada di kereta-map.ts */
 export interface KeretaView extends BaseView {
   kind: "kereta";
   /** pick = semua memilih rute awal, choose = pemilik giliran memilih rute baru */
   phase: "pick" | "turn" | "choose";
-  cur: string; round: number;
+  cur: string;
+  round: number;
   /** Banyaknya kartu tiap muatan */
   hand: number[];
   perons: number[][];
-  deck: number; routeDeck: number;
+  deck: number;
+  routeDeck: number;
   /** Pemilik tiap jalur */
   owners: string[][];
-  orders: number[]; orderDeck: number;
+  orders: number[];
+  orderDeck: number;
   /** Giliran yang tersisa setelah peluit terakhir */
   last: number | null;
   recent: { p: string; line: number } | null;
   /** Rute rahasiamu, dan yang sedang ditawarkan ke kamu */
-  routes: number[]; offer: number[];
-  waiting: string[]; canPass: boolean;
-  players: { id: string; rel: number; routes: number; points: number; orders: number[] }[];
+  routes: number[];
+  offer: number[];
+  waiting: string[];
+  canPass: boolean;
+  players: {
+    id: string;
+    rel: number;
+    routes: number;
+    points: number;
+    orders: number[];
+  }[];
   result: KeretaResult[] | null;
 }
 
@@ -1095,22 +1781,48 @@ export interface FrontDraft {
   rise: number | null;
 }
 /** Satu pertempuran di laporan. by dan def nomor pemain; -1 = netral */
-export interface FrontBattle { at: number; kind: "darat" | "udara" | "roket"; by: number; def: number; lost: number; killed: number; took: boolean }
+export interface FrontBattle {
+  at: number;
+  kind: "darat" | "udara" | "roket";
+  by: number;
+  def: number;
+  lost: number;
+  killed: number;
+  took: boolean;
+}
 /** Nomor petak, pasukan, dan negara ada di front-map.ts */
 export interface FrontView extends BaseView {
   kind: "front";
   phase: "orders" | "report";
-  round: number; turns: number; act: number; event: string | null;
+  round: number;
+  turns: number;
+  act: number;
+  event: string | null;
   land: Terrain[];
   /** Nomor pemain di tiap petak; -1 = netral */
   owner: number[];
   units: Units[];
   /** Petak yang terputus dari pasokan */
   cut: number[];
-  players: { id: string; nation: number; points: number; regions: number; capitals: number; army: number; ready: boolean; traitor: boolean }[];
+  players: {
+    id: string;
+    nation: number;
+    points: number;
+    regions: number;
+    capitals: number;
+    army: number;
+    ready: boolean;
+    traitor: boolean;
+  }[];
   /** Poin untuk menang seketika */
   goal: number;
-  me: { industry: number; oil: number; income: { industry: number; oil: number }; spent: { industry: number; oil: number }; draft: FrontDraft } | null;
+  me: {
+    industry: number;
+    oil: number;
+    income: { industry: number; oil: number };
+    spent: { industry: number; oil: number };
+    draft: FrontDraft;
+  } | null;
   pacts: string[][];
   /** [yang menawarkan, yang ditawari] */
   offers: string[][];
@@ -1181,7 +1893,12 @@ export interface KampungView extends BaseView {
   /** Urut giliran. men = warga yang belum bertugas */
   players: { id: string; score: number; men: number }[];
   /** Ubin terakhir, dan wilayah yang jadi karenanya. men = warga yang pulang */
-  last: { p: string; i: number; f: number | null; got: { p: string; n: number; t: Part; tiles: number[]; men: Man[] }[] } | null;
+  last: {
+    p: string;
+    i: number;
+    f: number | null;
+    got: { p: string; n: number; t: Part; tiles: number[]; men: Man[] }[];
+  } | null;
   /** Hitungan akhir untuk wilayah yang belum jadi dan sawah. i = ubin tempat warganya */
   ending: { p: string; n: number; t: Part; i: number; tiles: number }[] | null;
 }
@@ -1213,12 +1930,48 @@ export interface SurakartaView extends BaseView {
 }
 
 export type GameView =
-  | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
-  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | GunduView | GolfView | BolingView | CangkulView | RempahView
-  | CaturView | KapalView | HalmaView | KampungView | BomView | WerewolfView | GambarView
-  | TrufView | EmpatSatuView | PasarView | BohongView | RecehView
-  | PadangView | PermataView | KeretaView | FrontView
-  | MacananView | SurakartaView | LabirinView | BalikView | DuelView | NelayanView | PetasanView;
+  | SatuView
+  | CapsaView
+  | BlackjackView
+  | JuraganView
+  | MahjongView
+  | GapleView
+  | RemiView
+  | PokerView
+  | LudoView
+  | CongklakView
+  | XoxView
+  | UlarView
+  | BolaView
+  | PoolView
+  | GunduView
+  | GolfView
+  | BolingView
+  | CangkulView
+  | RempahView
+  | CaturView
+  | KapalView
+  | HalmaView
+  | KampungView
+  | BomView
+  | WerewolfView
+  | GambarView
+  | TrufView
+  | EmpatSatuView
+  | PasarView
+  | BohongView
+  | RecehView
+  | PadangView
+  | PermataView
+  | KeretaView
+  | FrontView
+  | MacananView
+  | SurakartaView
+  | LabirinView
+  | BalikView
+  | DuelView
+  | NelayanView
+  | PetasanView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {
@@ -1239,21 +1992,24 @@ export interface OpeningView {
   /** Kursi menurut giliran, mulai dari yang pertama jalan */
   order: string[];
   /** Yang ditunjuk dadu atau koin, dan sebutannya */
-  p: string; role: string;
+  p: string;
+  role: string;
   /** Cara menentukannya; null = lempar koin kalau berdua */
   dice: [number, number] | null;
   /** Diisi kalau kartunya sendiri yang menentukan, tanpa dadu dan koin */
   why: string;
   /** Yang sudah menekan siap */
   ready: string[];
-  leftMs: number; totalMs: number;
+  leftMs: number;
+  totalMs: number;
 }
 
 /** Yang boleh dilihat pemegang link sebelum duduk */
 export interface Peek {
   gameId: GameId;
   mode: string;
-  paused: boolean; phase: RoomView["phase"];
+  paused: boolean;
+  phase: RoomView["phase"];
   maxSeats: number;
   host: string | null;
   seats: { name: string; bot: boolean }[];

@@ -7,16 +7,39 @@ import type { Duel } from "../list";
 import { soal, type Soal } from "./soal";
 
 const TOP = 7;
-interface Round { q: Soal; n: number; lit: boolean; out: boolean[]; done: { p: number; ok: boolean } | null }
-const round = (n: number, before?: Soal["kind"]): Round => ({ q: soal(Math.random, before), n, lit: false, out: [false, false], done: null });
+interface Round {
+  q: Soal;
+  n: number;
+  lit: boolean;
+  out: boolean[];
+  done: { p: number; ok: boolean } | null;
+}
+const round = (n: number, before?: Soal["kind"]): Round => ({
+  q: soal(Math.random, before),
+  n,
+  lit: false,
+  out: [false, false],
+  done: null,
+});
 
-function Play({ names, onLeave, onAgain }: { names: string[]; onLeave: () => void; onAgain: () => void }) {
+function Play({
+  names,
+  onLeave,
+  onAgain,
+}: {
+  names: string[];
+  onLeave: () => void;
+  onAgain: () => void;
+}) {
   const [score, setScore] = useState([0, 0]);
   const [r, set] = useState(() => round(1));
   const winner = score.findIndex((n) => n >= TOP);
   useEffect(() => {
     if (r.q.kind !== "hijau" || r.lit || r.done) return;
-    const t = setTimeout(() => { set((x) => ({ ...x, lit: true })); play("turn"); }, r.q.after);
+    const t = setTimeout(() => {
+      set((x) => ({ ...x, lit: true }));
+      play("turn");
+    }, r.q.after);
     return () => clearTimeout(t);
   }, [r.n, r.lit, !r.done]);
   // Jeda sebentar supaya hasilnya terbaca, lalu tantangan berikutnya
@@ -43,14 +66,44 @@ function Play({ names, onLeave, onAgain }: { names: string[]; onLeave: () => voi
   };
 
   const half = (p: number) => {
-    const mine = r.done?.p === p, note = r.done ? (mine ? "Poin untukmu!" : r.done.p < 0 ? "Dua-duanya salah" : `Keduluan ${names[r.done.p]}`) : r.out[p] ? "Salah! Tunggu lawan" : r.q.ask;
+    const mine = r.done?.p === p,
+      note = r.done
+        ? mine
+          ? "Poin untukmu!"
+          : r.done.p < 0
+            ? "Dua-duanya salah"
+            : `Keduluan ${names[r.done.p]}`
+        : r.out[p]
+          ? "Salah! Tunggu lawan"
+          : r.q.ask;
     return (
-      <section className={`dd-half p${p}${mine ? " won" : ""}${r.out[p] ? " out" : ""}`} aria-label={names[p]}>
-        <header><span>{names[p]}</span><b>{score[p]}<small>/{TOP}</small></b></header>
+      <section
+        className={`dd-half p${p}${mine ? " won" : ""}${r.out[p] ? " out" : ""}`}
+        aria-label={names[p]}
+      >
+        <header>
+          <span>{names[p]}</span>
+          <b>
+            {score[p]}
+            <small>/{TOP}</small>
+          </b>
+        </header>
         <p role="status">{note}</p>
         {r.q.show && <strong style={{ color: r.q.ink }}>{r.q.show}</strong>}
         <div className={`dd-options ${r.q.kind}${r.lit ? " lit" : ""}`}>
-          {r.q.options.map((o, i) => <button key={`${r.n}-${i}`} type="button" disabled={!!r.done || r.out[p]} onPointerDown={() => tap(p, i)} onKeyDown={(e) => { if (e.key === "Enter") tap(p, i); }}>{r.q.kind === "hijau" && r.lit ? "SEKARANG!" : o}</button>)}
+          {r.q.options.map((o, i) => (
+            <button
+              key={`${r.n}-${i}`}
+              type="button"
+              disabled={!!r.done || r.out[p]}
+              onPointerDown={() => tap(p, i)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") tap(p, i);
+              }}
+            >
+              {r.q.kind === "hijau" && r.lit ? "SEKARANG!" : o}
+            </button>
+          ))}
         </div>
       </section>
     );
@@ -58,9 +111,22 @@ function Play({ names, onLeave, onAgain }: { names: string[]; onLeave: () => voi
   return (
     <main className="dd-live split cepat">
       {half(1)}
-      <button className="theme dd-exit" aria-label="Keluar" title="Keluar" onClick={onLeave}>✕</button>
+      <button
+        className="theme dd-exit"
+        aria-label="Keluar"
+        title="Keluar"
+        onClick={onLeave}
+      >
+        ✕
+      </button>
       {half(0)}
-      {winner >= 0 && <Winner title={`${names[winner]} menang!`} text={`${score[0]} - ${score[1]}`} onAgain={onAgain} />}
+      {winner >= 0 && (
+        <Winner
+          title={`${names[winner]} menang!`}
+          text={`${score[0]} - ${score[1]}`}
+          onAgain={onAgain}
+        />
+      )}
     </main>
   );
 }
@@ -68,6 +134,21 @@ function Play({ names, onLeave, onAgain }: { names: string[]; onLeave: () => voi
 export default function AduCepat({ duel }: { duel: Duel }) {
   const [names, setNames] = useNames();
   const [n, setN] = useState(0);
-  if (!n) return <Setup duel={duel} names={names} onNames={setNames} onStart={() => setN(1)} />;
-  return <Play key={n} names={names} onLeave={closeDuo} onAgain={() => setN(n + 1)} />;
+  if (!n)
+    return (
+      <Setup
+        duel={duel}
+        names={names}
+        onNames={setNames}
+        onStart={() => setN(1)}
+      />
+    );
+  return (
+    <Play
+      key={n}
+      names={names}
+      onLeave={closeDuo}
+      onAgain={() => setN(n + 1)}
+    />
+  );
 }
