@@ -317,7 +317,7 @@ describe("jagat rempah", () => {
   });
   it("karavan: jalan sendiri, terjual sesuai perkiraan, dan harganya turun", () => {
     const { g, p, id, path } = linked(4), city = g.cities[0], load = cargo([0, 2], [ORE, 1]);
-    g.players[p].goods = [2, 0, 0, 0, 0, 0, 0]; g.kits[p].wares = [1, 0, 0, 0]; g.players[p].coins = 0; g.asks = [];
+    g.players[p].goods = [2, 0, 0, 0, 0, 0, 0]; g.kits[p].wares = [1, 0, 0, 0, 0, 0]; g.players[p].coins = 0; g.asks = [];
     const trip = g.view(id).jagat.trips.find((x: any) => x.city === 0);
     expect([trip.path, trip.rounds]).toEqual([path, Math.ceil(4 / PACE)]);
     expect(() => g.act(id, { t: "kirim", city: 0, cargo: cargo([0, LOAD + 1]) })).toThrow();
@@ -333,7 +333,7 @@ describe("jagat rempah", () => {
   });
   it("pesanan kota dipenuhi karavan yang membawa dua barangnya, dan bazaar menaikkan harga perhiasan", () => {
     const { g, p, id } = linked(2), was = g.open(p);
-    g.kits[p].wares = [2, 0, 0, 0]; g.asks = [{ city: 0, wares: [0, 0] }];
+    g.kits[p].wares = [2, 0, 0, 0, 0, 0]; g.asks = [{ city: 0, wares: [0, 0] }];
     g.act(id, { t: "kirim", city: 0, cargo: cargo([ORE, 2]) });
     const coins = g.players[p].coins;
     g.travel([]);
@@ -376,7 +376,7 @@ describe("jagat rempah", () => {
   });
   it("bengkel: satu tiap pemain, naik sampai level 3, dan tiap level membuka yang dijanjikan", () => {
     const g = ready(), p = g.cur, id = g.turn, v = [...g.towns].find(([, x]: any) => x.p === p)![0], was = g.open(p), t = () => g.towns.get(v);
-    const rich = () => { g.players[p].goods = [9, 9, 9, 9, 9, 9, 9]; g.kits[p].metals = [9, 9, 9, 9]; g.kits[p].wares = [0, 0, 0, 0]; };
+    const rich = () => { g.players[p].goods = [9, 9, 9, 9, 9, 9, 9]; g.kits[p].metals = [9, 9, 9, 9]; g.kits[p].wares = [0, 0, 0, 0, 0, 0]; };
     g.round = 1; rich();
     g.act(id, { t: "job", job: "bengkel", v });
     expect(() => g.act(id, { t: "craft", ware: 2 })).toThrow("level 2");
@@ -444,7 +444,19 @@ describe("jagat rempah", () => {
     for (const t of g.towns.values()) delete t.skill;
     expect(stale(encode({ game: g, recap: null }, rng), "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
     const back = decode<any>(encode(g, rng), rng);
-    expect([back.cities.length, back.kits[0].wares]).toEqual([4, [0, 0, 2, 1]]);
+    expect([back.cities.length, back.kits[0].wares]).toEqual([4, [0, 0, 2, 1, 0, 0]]);
+  });
+  it("ronde dari sebelum ada Kain dan Arca: gudang, muatan, dan harga kotanya dilengkapi", () => {
+    const rng = seeded(9), g = new Jagat(who(4), 80, 0, rng) as any;
+    for (let k = 0; k < 1500; k++) g.bot(g.actors[0]);
+    for (const k of g.kits) k.wares = [1, 0, 0, 2];
+    for (const x of g.caravans) x.cargo = x.cargo.slice(0, 11);
+    for (const x of g.cities) { x.base = x.base.slice(0, 11); x.now = x.now.slice(0, 11); }
+    const back = decode<any>(encode(g, rng), rng);
+    expect(back.kits[0].wares).toEqual([1, 0, 0, 2, 0, 0]);
+    for (const x of back.cities) { expect([x.base.length, x.now.length]).toEqual([13, 13]); expect(Math.min(...x.now)).toBeGreaterThan(0); }
+    for (let k = 0; k < 2000 && !back.winner; k++) back.bot(back.actors[0]);
+    expect(back.round).toBeGreaterThan(g.round);
   });
   it("gempa: diumumkan dulu, 4 petak bertukar 3 putaran, kembali persis, dan tidak merugikan orang yang sama dua kali", () => {
     for (let k = 0; k < 20; k++) {
@@ -623,7 +635,7 @@ describe("jagat rempah", () => {
     g.players[p].cards = [1, 2, 3, 4].map(() => ({ id: "pusaka", turn: 0 }));
     expect(g.points(p)).toBe(open + 2);
     expect(g.view(id).secret).toBe(2);
-    g.kits[p].wares = [1, 0, 0, 0];
+    g.kits[p].wares = [1, 0, 0, 0, 0, 0];
     expect(() => g.act(id, { t: "vend", ware: 0 })).toThrow();
   });
   it("hantaman genderuwo tidak mengambil barang, naga mengambil", () => {

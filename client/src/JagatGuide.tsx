@@ -18,7 +18,7 @@ import { GUNUNG, GURUN, KUTUB, OASE, RIMBA, STAMINA, STEP } from "../../server/s
 import { BeastArt, HeroArt } from "./Jagat";
 import { Book, Box, Ic, More, Steps } from "./panduan";
 import { GoodIcon, Koin, Pile, Pirate, SapiArt, Tile, Town, Mist } from "./rempahart";
-import { PetaIni } from "./JagatDunia";
+import { goodsOfMap, PetaIni } from "./JagatDunia";
 import { SEA_ART } from "./RempahLaut";
 import { FleetArt, FleetRules, MissionPic } from "./JagatArmada";
 import { FLEET, HERO_POINTS, MISSION_COUNT, MISSION_POINTS, MISSIONS, missionsOf } from "../../server/src/jagat-armada";
@@ -60,7 +60,7 @@ export function JagatGuide({ size, goal, alert = "", live, onClose }: { size: Si
       ...(wild ? [{ id: "petaini", name: "Peta ini", line: z.name, art: <Pic box="-1 -1 2 2"><WildTile x={0} y={0} kind={size === "beku" ? KUTUB : size === "gersang" ? GURUN : GUNUNG} /></Pic>, body: <PetaIni size={size} /> }] : []),
       { id: "barang", name: "Barang", line: "Tujuh barang, sapi, dan ikan", art: <Pic box="-1 -1 2 2"><Tile x={0} y={0} good={DOMBA} num={9} bare /></Pic>, body: <>
         <p>Tiap barang punya gunanya sendiri. Kayu dan batu untuk membangun, padi dan domba untuk memberi makan, garam, cengkih, dan pala untuk dagang.</p>
-        <Box title="Tujuh barang" tint="sea"><Steps items={["Jalur, kampung, bengkel. Tambang juga butuh kayu.", "Bandar dan kartu kabar.", "Kampung, bandar, dan pakan sapi. Tidak tumbuh di gurun.", "Kartu kabar dan cincin. Lebih mahal di semua kota.", "Kartu kabar dan kalung. Lebih mahal di semua kota.", "Jalur, bandar, benteng, keraton.", "Kampung, keraton, dan membuka galian. Cuma ada di tanah biasa, tidak di kutub atau gurun."].map((use, g) => [<GoodIcon g={g} />, `${goodName(g)}, sekitar ${landsOf(size as JagatSize)[g]} petak`, use] as [React.ReactNode, string, string])} /></Box>
+        <Box title="Tujuh barang" tint="sea"><Steps items={goodsOfMap(size as JagatSize)} /></Box>
         <Box title="Harga bangunan" tint="clove"><ul><li><b>Jalur</b> <Pile goods={COST.jalur} /></li><li><b>Kampung</b> <Pile goods={COST.kampung} /></li><li><b>Bandar</b> <Pile goods={COST.bandar} /></li><li><b>Kartu kabar</b> <Pile goods={COST.kartu} /></li></ul></Box>
         <Box title="Sapi" tint="sea"><Steps items={[[<svg viewBox="0 0 24 24" aria-hidden="true"><SapiArt /></svg>, `${HERDS} kawanan berkeliaran di peta`, "Munculnya di petak padi dan domba yang belum ada kampungnya. Tempatnya terlihat semua orang."], [<GoodIcon g={PADI} />, "Bangun di sebelahnya, lalu jinakkan", `Bayar ${FODDER[PADI]} padi. Siapa cepat dia dapat, dan kawanan baru muncul di tempat lain.`], [<Koin />, `Muatan karavan tambah ${COW_LOAD} tiap sapi`, `Berlaku sampai selesai. Paling banyak ${COWS_MAX} sapi tiap pemain.`]]} /></Box>
         {hasSea(size) && <Box title="Ikan" tint="clove"><Steps items={[[<svg viewBox="0 0 48 48" aria-hidden="true">{SEA_ART.ikan}</svg>, "1 ikan jadi 1 padi atau 1 domba", `Kampung atau jalur di tepi kolam panen tiap angkanya keluar. Muat ${FISH_MAX}, dan tidak dihitung waktu angka 7. Jenis ikan dan kapal ada di bab Laut.`]]} /></Box>}
@@ -145,7 +145,7 @@ export function JagatGuide({ size, goal, alert = "", live, onClose }: { size: Si
         <p>Tiap pemain punya satu bengkel. Tiap giliran dia bekerja sekali: {hunt && "menempa perlengkapan jagoan, atau "}membuat barang jadi.</p>
         {hunt && <Box title="Perlengkapan" tint="sea"><ul>{GEAR_IDS.map((id) => <li key={id}><b>{GEAR[id].name}</b> <Pile goods={[...GEAR[id].cost, ...GEAR[id].metal]} /> {GEAR[id].gain}.</li>)}</ul></Box>}
         <Box title="Tiga level" tint="sea"><ul>{SMITHY.map((x, i) => <li key={i}><b>Level {i + 1}</b> <Pile goods={[...x.cost, ...x.metal]} />: {x.gain}.</li>)}</ul><p>Naik level lewat tombol Bengkel di bagian Bangun, di tempat yang sama.</p></Box>
-        <Box title="Dua keahlian saja" tint="clove"><p>Barang <b>pertama</b> yang dibuat jadi keahliannya selamanya: satu barang biasa, dan satu perhiasan mulai level 2. Sisanya didapat dari barter dengan pemain lain.</p><ul>{WARES.map((w, i) => <li key={w.name}><GoodIcon g={WARE + i} /> <b>{w.name}</b> <Pile goods={[...w.cost, ...w.metal]} /> sekitar {w.price} koin di kota</li>)}</ul></Box>
+        <Box title="Dua keahlian saja" tint="clove"><p>Barang <b>pertama</b> yang dibuat jadi keahliannya selamanya: satu barang biasa, dan satu perhiasan mulai level 2. Sisanya didapat dari barter dengan pemain lain. Jauh dari tambang? Kain dan arca tidak butuh logam.</p><ul>{WARES.map((w, i) => <li key={w.name}><GoodIcon g={WARE + i} /> <b>{goodName(WARE + i)}</b> <Pile goods={[...w.cost, ...w.metal]} /> sekitar {w.price} koin di kota</li>)}</ul></Box>
         <p>Peta {z.name} muat sampai {z.seats} pemain.</p>
         <p>Tombol <b>Auto</b> di pojok peta membuat bot memainkan giliranmu, selevel antara Mudah dan Sedang. Khusus yang punya akun, bukan tamu. Kalau lebih dari separuh giliranmu otomatis, ronde itu tidak dapat poin koleksi.</p>
       </> },

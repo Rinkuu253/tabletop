@@ -88,7 +88,7 @@ export const JOBS: Record<Job, { name: string; cost: Goods; metal: Metals; max: 
 };
 /** Bengkel naik level di tempatnya, dan nilainya sama dengan levelnya. Biayanya tidak ikut inflasi */
 export const SMITHY: { cost: Goods; metal: Metals; gain: string }[] = [
-  { cost: JOBS.bengkel.cost, metal: JOBS.bengkel.metal, gain: "1 poin. Pilih satu: Perkakas atau Gong" },
+  { cost: JOBS.bengkel.cost, metal: JOBS.bengkel.metal, gain: "1 poin. Pilih satu: Perkakas, Gong, Kain, atau Arca" },
   { cost: [1, 0, 0, 0, 0, 1, 0], metal: [1, 1, 0, 0], gain: "2 poin. Tambah satu perhiasan: Cincin Perak atau Kalung Emas" },
   { cost: [1, 0, 0, 0, 0, 1, 0], metal: [1, 0, 2, 0], gain: "3 poin dan jadi ternama. Membuat 2 barang tiap giliran" },
 ];
@@ -114,6 +114,9 @@ export const WARES: { name: string; cost: Goods; metal: Metals; price: number; j
   { name: WARE_NAMES[1], cost: [1, 0, 0, 0, 0, 0, 0], metal: [0, 2, 0, 0], price: 16 },
   { name: WARE_NAMES[2], cost: [0, 0, 0, 1, 0, 0, 0], metal: [0, 0, 2, 0], price: 23, jewel: true },
   { name: WARE_NAMES[3], cost: [0, 0, 0, 0, 1, 0, 0], metal: [0, 0, 0, 2], price: 31, jewel: true },
+  // Tanpa logam, supaya bengkel yang jauh dari tambang juga punya kerjaan
+  { name: WARE_NAMES[4], cost: [0, 1, 0, 0, 0, 0, 2], metal: [0, 0, 0, 0], price: 9 },
+  { name: WARE_NAMES[5], cost: [0, 0, 1, 0, 0, 2, 0], metal: [0, 0, 0, 0], price: 9 },
 ];
 export const WARE_MAX = 3, JAGAT_PURSE = 60;
 /** Kartu Pusaka yang dihitung tiap pemain */

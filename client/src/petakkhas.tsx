@@ -1,9 +1,10 @@
 // Gambar barang khas tiap peta Jagat Rempah: warna tanah, ikon, dan dua pemandangan. Namanya di rasa.ts.
 // Satuan pemandangannya sama dengan petakart.tsx: sisi segi enam = 1, tempat angka dadu dibiarkan kosong.
 import type { ReactNode } from "react";
-import { GOODS } from "../../server/src/rempah-map";
+import { GOODS, WARE } from "../../server/src/rempah-map";
+import { JADI } from "./jadikhas";
 import { all, Batu, Crowns, dot, f, Hut, Logs, Pines, poly, rows, shade, slope, type P, type Quarry } from "./petakalat";
-import { KHAS, khas } from "./rasa";
+import { KHAS, KHAS_JADI, khas } from "./rasa";
 
 type V = { v: number };
 type Draw = (x: number, y: number, s: number) => string;
@@ -184,7 +185,7 @@ const ICON: Record<string, ReactNode> = {
   Kapur: <><path d="M4 21l1.500-11L9 8l2 13zM12 21l1-16 4-2 3 18z" fill="#fbf7ea" /><path d="M5.500 10L9 8l1.500 2-3 1.500zM13 5l4-2 1.500 2.500L15 7z" fill="#fff" /><path d="M7 14l.500 3M15.500 10l.5 5" fill="none" stroke="#b3a783" /></>,
   Kambing: beast(KAMBING, 64, 9.5, 21.5),
 };
-type Look = { land: string; icon: ReactNode; scene: ReactNode[] };
+type Look = { land?: string; icon: ReactNode; scene?: ReactNode[] };
 const two = (S: (p: V) => ReactNode) => [<S key={0} v={0} />, <S key={1} v={1} />];
 /** Warna dasar petak dan pemandangannya. Tujuh warna di satu peta dibuat berjauhan */
 const VIEW: Record<string, [land: string, scene: (p: V) => ReactNode]> = {
@@ -218,8 +219,9 @@ const VIEW: Record<string, [land: string, scene: (p: V) => ReactNode]> = {
 };
 /** Dibuat sekali, waktu pertama kali dipakai */
 const made: Record<string, Look> = {};
-/** Gambar barang di peta yang sedang ditampilkan. Kosong kalau barangnya memakai gambar biasa */
+/** Gambar barang di peta yang sedang ditampilkan. Kosong kalau barangnya memakai gambar biasa; barang jadi cuma punya ikon */
 export function khasOf(g: number): Look | undefined {
-  const size = khas(), name = size && g < GOODS.length ? KHAS[size]![g] : "", view = VIEW[name];
-  return view && (made[name] ??= { land: view[0], icon: ICON[name], scene: two(view[1]) });
+  const size = khas(), name = !size ? "" : g < GOODS.length ? KHAS[size]![g] : KHAS_JADI[size]?.[g - WARE] ?? "", view = VIEW[name];
+  if (view) return (made[name] ??= { land: view[0], icon: ICON[name], scene: two(view[1]) });
+  return JADI[name] ? (made[name] ??= { icon: JADI[name] }) : undefined;
 }

@@ -188,9 +188,9 @@ export function JagatSheet({ view, game, onClose }: { view: RoomView; game: Remp
         {METALS.map((_, m) => <li key={m}><span><GoodIcon g={ORE + m} /><b>{METALS[m]}</b> x{j.metals[m]}</span><button className="btn" disabled={!turn || !j.metals[m]} onClick={() => act({ t: "cash", metal: m })}>Jadi <Koin />{CASH[m]}</button></li>)}
       </ul></section>
       <section><h3>Barang jadi <small>{j.smithy ? turn ? `bengkel bisa bekerja ${j.forge} kali lagi` : "dibuat di giliranmu" : "butuh bengkel untuk membuat"}</small></h3>
-      <ol className="jg-levels">{SMITHY.map((x, i) => <li key={i} className={j.smithy > i ? "on" : ""}><b>Level {i + 1}</b><span>{x.gain}.{i < 2 && j.skills.filter((w) => !!WARES[w].jewel === (i === 1)).map((w) => <em key={w}> Pilihanmu: {WARES[w].name}.</em>)}</span>{j.smithy <= i && <Pile goods={withOre(x.cost, x.metal)} have={have} />}</li>)}</ol>
+      <ol className="jg-levels">{SMITHY.map((x, i) => <li key={i} className={j.smithy > i ? "on" : ""}><b>Level {i + 1}</b><span>{kata(x.gain)}.{i < 2 && j.skills.filter((w) => !!WARES[w].jewel === (i === 1)).map((w) => <em key={w}> Pilihanmu: {goodName(WARE + w)}.</em>)}</span>{j.smithy <= i && <Pile goods={withOre(x.cost, x.metal)} have={have} />}</li>)}</ol>
       <p className="muted">Naik level lewat tombol Bengkel di bagian Bangun. Biayanya tetap, tidak ikut naik tiap babak.</p>
-      <ul className="jg-list">{WARES.map((w, i) => <li key={w.name}><span><GoodIcon g={WARE + i} /><b>{w.name}</b> x{j.wares[i]}<Pile goods={withOre(w.cost, w.metal)} have={have} /><small>Di kota sekitar {w.price} koin{w.jewel && ", perhiasan dobel waktu bazaar"}</small></span>
+      <ul className="jg-list">{WARES.map((w, i) => <li key={w.name}><span><GoodIcon g={WARE + i} /><b>{goodName(WARE + i)}</b> x{j.wares[i]}<Pile goods={withOre(w.cost, w.metal)} have={have} /><small>Di kota sekitar {w.price} koin{w.jewel && ", perhiasan dobel waktu bazaar"}</small></span>
         <button className="btn" disabled={!turn || !j.makes.includes(i) || j.wares[i] >= WARE_MAX || !covers(have, withOre(w.cost, w.metal))} onClick={() => act({ t: "craft", ware: i })}>Buat</button></li>)}</ul>
       <p className="muted">Barang jadi dijual lewat karavan ke kota dagang, atau dibarter dengan pemain lain.</p></section>
       <section><h3>Kalau angka 7 keluar <small>kamu membuang {mine?.share ?? 100}%{mine?.by && `, berkat ${mine.by}`}</small></h3>
@@ -204,7 +204,7 @@ export function JagatSheet({ view, game, onClose }: { view: RoomView; game: Remp
       <section><h3>Jurusan kampung <small>permanen, tidak bisa lagi jadi bandar atau keraton</small></h3>
       <ul className="jg-list">{JOB_IDS.map((id) => <li key={id}><span><b>{JOBS[id].name}</b><Pile goods={withOre(JOBS[id].cost, JOBS[id].metal)} have={have} /><small>{wild ? JOBS[id].wild : JOBS[id].gain}. Paling banyak {JOBS[id].max}{id === "bengkel" && ", bisa naik sampai level 3"}.</small></span></li>)}</ul></section>
       <section><h3>{wild ? "Para jagoan" : "Para pemain"}</h3>
-      <ul className="jg-list">{j.kits.map((k) => { const h = j.heroes.find((x) => x.p === k.p); return <li key={k.p}><span><b>{nameIn(view, k.p)}</b><small>{h && `Level ${h.level}, nyawa ${h.hp}/${h.max}, ${k.hunted} monster, `}{k.level > 0 && `bengkel level ${k.level}, `}{k.orders} pesanan{k.cows > 0 && `, ${k.cows} sapi`}{k.skills.length > 0 && `, ahli ${k.skills.map((s) => WARES[s].name.toLowerCase()).join(" dan ")}`}</small></span></li>; })}</ul></section>
+      <ul className="jg-list">{j.kits.map((k) => { const h = j.heroes.find((x) => x.p === k.p); return <li key={k.p}><span><b>{nameIn(view, k.p)}</b><small>{h && `Level ${h.level}, nyawa ${h.hp}/${h.max}, ${k.hunted} monster, `}{k.level > 0 && `bengkel level ${k.level}, `}{k.orders} pesanan{k.cows > 0 && `, ${k.cows} sapi`}{k.skills.length > 0 && `, ahli ${k.skills.map((s) => goodName(WARE + s).toLowerCase()).join(" dan ")}`}</small></span></li>; })}</ul></section>
       </div>
       <button className="btn" onClick={onClose}>Tutup</button>
     </Modal>

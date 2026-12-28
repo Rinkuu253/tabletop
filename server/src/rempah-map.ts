@@ -13,7 +13,7 @@ export const KAYU = 0, GARAM = 1, PADI = 2, CENGKIH = 3, PALA = 4, BATU = 5, DOM
 export const METALS = ["Besi", "Perunggu", "Perak", "Emas"];
 export const ORE = GOODS.length;
 /** Barang jadi buatan bengkel di Jagat Rempah; di daftar gabungan letaknya setelah logam */
-export const WARE_NAMES = ["Perkakas", "Gong", "Cincin Perak", "Kalung Emas"];
+export const WARE_NAMES = ["Perkakas", "Gong", "Cincin Perak", "Kalung Emas", "Kain", "Arca"];
 export const WARE = ORE + METALS.length;
 export const goodName = (g: number): string => (g >= WARE ? WARE_NAMES[g - WARE] : g >= ORE ? METALS[g - ORE] : GOODS[g]);
 

@@ -1,18 +1,18 @@
 // Peta-peta Jagat Rempah: gambar kecilnya, pilihannya waktu membuat meja, dan bab "Peta ini" di panduan
-import type { ReactNode } from "react";
-import { barang, kata, khas, pakai, rasa } from "./rasa";
-import { BAJAK_GAP, BAJAK_PAY, evenMax, JAGAT_GOALS, landsOf, LANUN_STAY, mineCount, TROPHY_MAX, type JagatSize } from "../../server/src/jagat-data";
+import { useState, type ReactNode } from "react";
+import { barang, goodName, kata, khas, pakai, rasa } from "./rasa";
+import { BAJAK_GAP, BAJAK_PAY, evenMax, JAGAT_GOALS, landsOf, LANUN_STAY, mineCount, TROPHY_MAX, WARES, type JagatSize } from "../../server/src/jagat-data";
 import { FLEET, FLEET_GAP } from "../../server/src/jagat-armada";
 import { GURUN, KUTUB, OASE, GUNUNG } from "../../server/src/jagat-lingkungan";
 import { SAIL, sailOf } from "../../server/src/jagat-kapal";
 import { YEAR_PART } from "../../server/src/jagat-musim";
-import { BATU, DOMBA, GOODS, KAYU, ORE, PADI, SIZES, WORLDS, type SizeId, type WorldId } from "../../server/src/rempah-map";
+import { BATU, DOMBA, goodName as plain, GOODS, KAYU, ORE, PADI, SIZES, WARE, WORLDS, type SizeId, type WorldId } from "../../server/src/rempah-map";
 import { BeastArt, HeroArt, Lanun } from "./Jagat";
 import { FleetArt } from "./JagatArmada";
 import { ShipArt } from "./JagatKapal";
 import { WildTile } from "./JagatLahan";
-import { Box, Grid, Ic, Steps } from "./panduan";
-import { GoodIcon, Koin, Mist, Tile } from "./rempahart";
+import { Box, Ic, Steps } from "./panduan";
+import { GoodIcon, Koin, Mist, Pile, Tile } from "./rempahart";
 import { SEA_ART } from "./RempahLaut";
 
 const SEA = "#2f94a3", LAND = "#8fbf62", o = { stroke: "#1b2a30", strokeWidth: 1.6, strokeLinejoin: "round", strokeLinecap: "round" } as const;
@@ -89,12 +89,28 @@ function traits(size: SizeId): { items: Item[]; tips: string[] } {
     [<Ic n="tips" />, "Cocok untuk main pertama", "Peta lain mengubah satu atau dua hal dari sini. Pilihannya ada di bagian Peta waktu membuat meja."]],
     tips: ["Mulai di pulau besar, lalu cari pulau kecil yang punya barang yang kamu tidak punya."] };
 }
+/** Guna tiap barang mentah, urutannya sama dengan GOODS */
+const USES = ["Jalur, kampung, bengkel. Tambang, perkakas, dan gong juga butuh kayu.", "Bandar, kartu kabar, dan bahan kain.", "Kampung, bandar, pakan sapi, dan bahan arca. Tidak tumbuh di gurun.", "Kartu kabar dan bahan cincin perak. Lebih mahal di semua kota.", "Kartu kabar dan bahan kalung emas. Lebih mahal di semua kota.", "Jalur, bandar, benteng, keraton, dan bahan arca.", "Kampung, keraton, membuka galian, dan bahan kain. Cuma ada di tanah biasa, tidak di kutub atau gurun."];
+/** Tujuh barang mentah di peta ini: gambarnya, banyak petaknya, dan gunanya */
+export const goodsOfMap = (size: JagatSize): Item[] => USES.map((use, g) => [<GoodIcon g={g} />, `${goodName(g)}, sekitar ${landsOf(size)[g]} petak`, kata(use)]);
+
+/** Mengganti rasa untuk bagian yang digambar sesudahnya */
+const Rasa = ({ size }: { size: SizeId }) => { pakai(size); return null; };
+/** Bab satu peta: angkanya, yang beda, barang mentah, barang jadi dengan resepnya, dan sarannya. Peta lain bisa diintip dari deretan di atas */
 export function PetaIni({ size }: { size: SizeId }) {
-  const { items, tips } = traits(size);
+  const [seen, setSeen] = useState(size);
+  pakai(seen);
+  const { items, tips } = traits(seen), z = SIZES[seen], { isles, terrain } = z.shapes[0], skin = !!khas();
+  const poles = (kind: number) => terrain?.poles.filter((p) => p.kind === kind).reduce((a, p) => a + p.all, 0) ?? 0;
+  const facts: [string, number | string][] = [["Petak", isles.reduce((a, b) => a + b, 0)], ["Pulau", isles.length], ["Tambang", mineCount(seen as JagatSize)], ["Kutub", poles(KUTUB)], ["Gurun", poles(GURUN)], ["Pemain", `sampai ${z.seats}`], ["Target", JAGAT_GOALS[seen as JagatSize].join(" / ")], ...(seen in ROUNDS ? [["Lama", `${ROUNDS[seen as WorldId]} putaran`] as [string, string]] : [])];
   return <>
-    <div className="jg-petaini"><DuniaPic id={size} /><p><b>{SIZES[size].name}.</b> {kata(SIZES[size].about)}</p></div>
-    {khas() && <Box title="Barang di peta ini" tint="sun"><p>Yang beda cuma nama dan gambarnya. Harga dan gunanya sama.</p><Grid items={barang().map((name, g) => ({ art: <GoodIcon g={g} />, name, about: name === GOODS[g] ? "sama saja" : `pengganti ${GOODS[g].toLowerCase()}` }))} /></Box>}
-    <Box title="Yang beda di sini" tint="sea"><Steps items={rasa(items)} /></Box>
+    <div className="jg-intip" role="group" aria-label="Lihat panduan peta">{WORLDS.map((id) => <button key={id} type="button" aria-pressed={id === seen} onClick={() => setSeen(id)}><DuniaPic id={id} />{SIZES[id].name}{id === size && <small>petamu</small>}</button>)}</div>
+    <div className="jg-petaini"><DuniaPic id={seen} /><p><b>{z.name}.</b> {kata(z.about)}</p></div>
+    <dl className="jg-angka">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || "tidak ada"}</dd></div>)}</dl>
+    <Box title="Ciri khasnya" tint="sea"><Steps items={rasa(items)} /></Box>
+    <Box title="Barang mentahnya" tint="sun">{skin && <p>Nama dan gambarnya khas peta ini. Harga dan gunanya sama dengan di Samudra.</p>}<Steps items={goodsOfMap(seen as JagatSize).map(([art, name, use], g): Item => [art, name, goodName(g) === GOODS[g] ? use : `${use} Di Samudra: ${GOODS[g].toLowerCase()}.`])} /></Box>
+    <Box title="Barang jadi dan resepnya" tint="clove"><p>Dibuat di bengkel, lalu dijual ke kota atau dipakai untuk pesanan.</p><ul className="jg-resep">{WARES.map((w, i) => <li key={w.name}><GoodIcon g={WARE + i} /><span><b>{goodName(WARE + i)}</b> <Pile goods={[...w.cost, ...w.metal]} /><small>{kata([...w.cost, ...w.metal].flatMap((n, g) => (n ? [`${n} ${plain(g).toLowerCase()}`] : [])).join(" + "))}. Sekitar {w.price} koin{w.jewel ? ", mulai bengkel level 2" : ""}.{goodName(WARE + i) !== w.name && ` Di Samudra: ${w.name.toLowerCase()}.`}</small></span></li>)}</ul></Box>
     <Box title="Saran untuk peta ini" tint="leaf"><ul>{tips.map((t) => <li key={t}>{kata(t)}</li>)}</ul></Box>
+    <Rasa size={size} />
   </>;
 }

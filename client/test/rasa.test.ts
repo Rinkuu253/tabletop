@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { GOODS, WORLDS } from "../../server/src/rempah-map";
+import { GOODS, WARE, WARE_NAMES, WORLDS } from "../../server/src/rempah-map";
 import { khasOf } from "../src/petakkhas";
-import { goodName, kata, KHAS, pakai, rasa } from "../src/rasa";
+import { goodName, kata, KHAS, KHAS_JADI, pakai, rasa } from "../src/rasa";
 
 afterEach(() => pakai(null));
 
@@ -16,6 +16,19 @@ describe("barang khas tiap peta", () => {
       pakai(size as keyof typeof KHAS);
       names!.forEach((n, g) => { expect(goodName(g)).toBe(n); if (n !== GOODS[g]) expect(khasOf(g)?.icon, n).toBeTruthy(); });
     }
+  });
+  test("barang jadinya juga khas, dan tidak kembar dengan barang mentah mana pun", () => {
+    expect(Object.keys(KHAS_JADI)).toEqual(Object.keys(KHAS));
+    for (const [size, names] of Object.entries(KHAS_JADI)) {
+      expect(names).toHaveLength(WARE_NAMES.length);
+      pakai(size as keyof typeof KHAS);
+      names!.forEach((n, w) => { expect(goodName(WARE + w)).toBe(n); expect(khasOf(WARE + w)?.icon, n).toBeTruthy(); });
+      expect(goodName(WARE - 1)).toBe("Emas");
+    }
+    const all = [...Object.values(KHAS), ...Object.values(KHAS_JADI)].flat().filter((n) => !GOODS.includes(n!));
+    expect(new Set(all).size).toBe(all.length);
+    pakai("beku");
+    expect(kata("minta 1 cincin perak dan 2 kain, bayar 1 perak")).toBe("minta 1 cincin kristal dan 2 mantel, bayar 1 perak");
   });
   test("tanpa peta khas semuanya tetap nama biasa", () => {
     for (const size of [null, "segara", "raya", "kecil"] as const) { pakai(size); expect(goodName(0)).toBe("Kayu"); expect(kata("Kurang 1 batu")).toBe("Kurang 1 batu"); expect(khasOf(0)).toBeUndefined(); }

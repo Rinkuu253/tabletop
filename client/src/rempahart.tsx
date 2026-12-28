@@ -29,6 +29,9 @@ const ART: ReactNode[] = [
   <><path d="M3 22V4h18v18M3 4l-1-2M21 4l1-2" fill="none" stroke="#8a4a22" strokeWidth="2.400" /><path d="M9 4v3M15 4v3" fill="none" /><circle cx="12" cy="13.500" r="6.500" fill="#d98a3a" /><circle cx="12" cy="13.500" r="2.200" fill="#ffd9a0" /></>,
   <><circle cx="12" cy="15" r="6" fill="none" stroke="#2a1c12" strokeWidth="4.400" /><circle cx="12" cy="15" r="6" fill="none" stroke="#dbe4ee" strokeWidth="2.200" /><path d="M8.500 4.500L10.500 2h3l2 2.500L12 9z" fill="#5fc7e8" /></>,
   <><path d="M3 3C3 12 7 16 12 16S21 12 21 3" fill="none" stroke="#2a1c12" strokeWidth="4" /><path d="M3 3C3 12 7 16 12 16S21 12 21 3" fill="none" stroke="#f5c22c" strokeWidth="2" /><path d="M12 14l3.500 4L12 22.500 8.500 18z" fill="#e2402c" /></>,
+  // Kain batik terlipat, dan arca duduk
+  <><path d="M3 5h14l4 4v11H7l-4-4z" fill="#3f6f9e" /><path d="M3 5l4 4h14M7 9v11" fill="none" /><path d="M10 12.500l2 2-2 2-2-2zM17 12.500l2 2-2 2-2-2zM13.500 9.500l1.500 1.500M13.500 19.500l1.500-1.500" fill="#f3d9a0" stroke="#f3d9a0" strokeWidth=".8" /></>,
+  <><path d="M4 18.500h16V22H4z" fill="#8c8478" /><path d="M5 18.500q-.5-4 3.500-4.500L8 10h8l-.5 4q4 .5 3.500 4.500z" fill="#b5ad9f" /><path d="M12 1l2 2.500q2.500 1 2.500 4T12 11.500 7.500 10.500 7.500 7.500t2.500-4z" fill="#c9c2b6" /><path d="M9.700 7.500h1.300M13 7.500h1.300M10.800 9.500h2.400M9 15.500h6" fill="none" /></>,
 ];
 const Ink = ({ g }: { g: number }) => <g stroke="#2a1c12" strokeWidth="1.300" strokeLinejoin="round" strokeLinecap="round">{khasOf(g)?.icon ?? ART[g]}</g>;
 export const GoodIcon = ({ g, label = false }: { g: number; label?: boolean }) => <svg className="rp-good" viewBox="0 0 24 24" {...(label ? { role: "img", "aria-label": goodName(g) } : { "aria-hidden": true })}><Ink g={g} /></svg>;

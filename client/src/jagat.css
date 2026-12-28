@@ -204,3 +204,12 @@
 
 /* Barang khas tiap peta, di pilihan peta di lobi */
 .jg-barang { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 14px; font-weight: 600; } .jg-barang span { display: inline-flex; align-items: center; gap: 5px; } .jg-barang .rp-good { width: 22px; height: 22px; }
+/* Bab "Peta ini": deretan peta yang bisa diintip, angka peta, dan resep barang jadi */
+.jg-intip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.jg-intip button { display: grid; gap: 4px; align-content: start; padding: 5px 5px 7px; border: 2px solid var(--edge); border-radius: 12px; background: var(--paper, #fffaf0); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; cursor: pointer; }
+.jg-intip button[aria-pressed="true"] { border-color: #1d7482; box-shadow: 0 0 0 2px #1d7482; } .jg-intip button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
+.jg-intip small { font-weight: 500; }
+.jg-angka { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px 16px; margin: 14px 0; }
+.jg-angka dt { font-size: 13px; } .jg-angka dd { margin: 0; font-size: 17px; font-weight: 700; }
+.jg-resep { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px 18px; margin: 10px 0 0; padding: 0; list-style: none; }
+.jg-resep li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; } .jg-resep li > svg { width: 44px; height: 44px; } .jg-resep small { display: block; margin-top: 3px; }

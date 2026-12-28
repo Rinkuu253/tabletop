@@ -6,7 +6,7 @@ import { DESERT_PAY, GURUN, OASE, STAMINA, STEP } from "./jagat-lingkungan.js";
 import { onRiver } from "./rempah-laut.js";
 import { CENGKIH, GOODS, gridOf, ORE, PALA, type RempahMap } from "./rempah-map.js";
 
-/** Muatan: semua barang lalu 4 barang jadi */
+/** Muatan: semua barang lalu barang jadi */
 export type Cargo = number[];
 export const KINDS = GOODS.length + WARES.length;
 export const emptyCargo = (): Cargo => Array<number>(KINDS).fill(0);
@@ -108,6 +108,9 @@ export function makeCities(rng: Rng, map: RempahMap, ok: (c: number) => boolean)
   });
   return at.map((c, k) => { const dear = sand.includes(c) ? { dear: true as const } : {}, base = table.map((row, i) => row[k] + pay(dear, i)); return { c, name: CITY_NAMES[k], stuff: stuffs[k], cheap: 1, base, now: [...base], ...dear }; });
 }
+
+/** Harga barang jadi `w` di kota ke-k, untuk ronde yang mulai sebelum barang itu ada */
+export const wareAt = (w: number, k: number, city: Pick<City, "dear">) => Math.round(WARES[w].price * WARE_SPREAD[(k + w) % WARE_SPREAD.length]) + pay(city, ORE + w);
 
 /** Tiap putaran: harga kembali 1 ke harga biasanya, dan sesekali dua kota bertukar selera untuk satu barang */
 export function drift(rng: Rng, cities: City[]): { item: number; city: City } | null {

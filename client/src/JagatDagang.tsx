@@ -1,6 +1,6 @@
 // Dagang di Jagat Rempah: kota di papan, karavan yang berjalan, dan lembar untuk melihat harga dan mengirim barang.
 import { useState } from "react";
-import { BAZAAR_EVERY, payOf, wildOn, ORDERS_COINS, ORDERS_MAX, ORDERS_POINTS, WARES } from "../../server/src/jagat-data";
+import { BAZAAR_EVERY, payOf, wildOn, ORDERS_COINS, ORDERS_MAX, ORDERS_POINTS } from "../../server/src/jagat-data";
 import { BACK, emptyCargo, fills, GUARD_COINS, PACE, sell } from "../../server/src/jagat-dagang";
 import type { JagatView, RempahView, RoomView } from "../../server/src/protocol";
 import { gridOf, ORE, total, WARE, type Goods } from "../../server/src/rempah-map";
@@ -56,7 +56,7 @@ export function dagangLine(view: RoomView, game: RempahView) {
 }
 const nextFair = (game: RempahView) => (Math.floor(game.round / BAZAAR_EVERY) + 1) * BAZAAR_EVERY;
 
-const askText = (ask: JagatView["asks"][number]) => (ask.wares.length < 2 ? `1 ${WARES[ask.wares[0]].name}` : ask.wares[0] === ask.wares[1] ? `2 ${WARES[ask.wares[0]].name}` : ask.wares.map((w) => WARES[w].name).join(" + "));
+const askText = ({ wares }: JagatView["asks"][number]) => { const [a, b] = wares.map((w) => goodName(WARE + w)); return b === undefined ? `1 ${a}` : a === b ? `2 ${a}` : `${a} + ${b}`; };
 
 export function DagangSheet({ view, game, first, onClose }: { view: RoomView; game: RempahView; /** Kota yang dibuka duluan */ first: number | null; onClose: () => void }) {
   const j = game.jagat!, me = game.players.find((p) => p.id === view.you)!, turn = game.turn === view.you && game.phase === "main" && !game.winner;
