@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LEVEL_NAME, levelsOf } from "../../server/src/bots";
 import type { GameId, RoomView } from "../../server/src/protocol";
-import { GamePicker, GAMES } from "./GamePicker";
+import { GAMES } from "./games";
 import { Invite, usePeek } from "./Invite";
 import { Dress } from "./Dress";
 import { Kick, Kicked } from "./Kick";
@@ -30,7 +30,7 @@ import { setSong, songOf } from "./music";
 import { SoundButton, StickerButton, Stickers } from "./Stickers";
 import { played } from "./cari";
 import { Rak } from "./Rak";
-import { Table } from "./Table";
+import { part } from "./part";
 import type { Peek } from "../../server/src/protocol";
 import { Settings } from "./Settings";
 import { QrButton, share, ShareModal } from "./Share";
@@ -42,6 +42,9 @@ import { duoOf, showTab, soloOf, usePath, type Side } from "./sendiri/route";
 import { Duo, DuoTiles } from "./berdua/Berdua";
 import { kata, pakai } from "./rasa";
 import { Solo } from "./sendiri/Sendiri";
+
+const Table = part(() => import("./Table").then((m) => m.Table), "page");
+const GamePicker = part(() => import("./GamePicker").then((m) => m.GamePicker));
 
 export function App() {
   const net = useNet();
@@ -439,6 +442,11 @@ function Lobby({ view }: { view: RoomView }) {
   useEffect(() => {
     scrollTo(0, 0);
   }, []); // halaman depan bisa sedang tergulung jauh ke bawah
+  // Selagi menunggu di lobby, layar mejanya sudah diunduh: begitu dimulai langsung tampil
+  useEffect(() => {
+    Table.preload();
+    void import("./Table").then((m) => m.preloadScreen(view.gameId));
+  }, [view.gameId]);
   const host = view.host === view.you;
   // Game dengan jumlah kursi tetap mengisi kursi kosong dengan bot
   const short =

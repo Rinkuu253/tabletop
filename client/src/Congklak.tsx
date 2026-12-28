@@ -22,6 +22,7 @@ import {
   schedule,
 } from "./parts";
 import { play as sound } from "./sound";
+import "./congklak.css";
 
 /** Titik biji yang tersebar rapi (pola bunga matahari), jumlahnya dibatasi supaya tetap terbaca */
 const seeds = (n: number, max: number) =>

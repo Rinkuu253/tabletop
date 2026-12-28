@@ -6,6 +6,7 @@ import { Modal } from "./Modal";
 import { Steps } from "./MonopolyCards";
 import { act } from "./net";
 import { nameIn, Timer } from "./parts";
+import "./juragan.css";
 
 const MOST = 4;
 const names = (theme: Theme, xs: number[], cash: number) =>

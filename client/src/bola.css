@@ -1,0 +1,95 @@
+.bo-score {
+  flex: none;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  width: min(460px, calc(100% - 24px));
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.45);
+}
+.bo-score > b i {
+  font-style: normal;
+  opacity: 0.4;
+}
+.bo-team {
+  color: #fff;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px 9px;
+  font-weight: 700;
+  background: linear-gradient(#e0482f, #b52a13);
+}
+.bo-team.p1 {
+  background: linear-gradient(#3b7cd0, #2257a0);
+}
+.bo-team:not(.on) {
+  filter: brightness(0.72);
+}
+.bo-round {
+  flex: none;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.short .bo-round {
+  position: absolute;
+  left: 16px;
+  top: 34px;
+  margin: 0;
+  font-size: 13px;
+}
+.bo-power {
+  display: block;
+  width: 180px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+  overflow: hidden;
+}
+.bo-form {
+  flex: none;
+  align-self: stretch;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 4px 14px calc(14px + var(--safe-b));
+}
+.bo-forms {
+  display: flex;
+  gap: 8px;
+}
+.bola .bo-form .jr-actions {
+  width: min(420px, 100%);
+  min-height: 0;
+  padding: 0;
+}
+.portrait .bo-forms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+}
+.landscape .bo-form {
+  grid-template-columns: auto auto 180px;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+.short .bo-form {
+  padding: 0 10px 6px;
+  gap: 10px;
+}
+.short .bo-forms {
+  gap: 6px;
+}
+.short .bo-score {
+  margin-top: -28px;
+  width: 300px;
+  font-size: 14px;
+}
+.short .bo-team {
+  padding: 2px 8px 6px;
+}

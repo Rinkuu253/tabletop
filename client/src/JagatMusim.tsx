@@ -12,6 +12,7 @@ import type { RempahView } from "../../server/src/protocol";
 import { Modal } from "./Modal";
 import { GoodIcon } from "./rempahart";
 import { SeasonPic } from "./RempahMusim";
+import "./rempah.css";
 
 const names = (gs: number[]) =>
   gs.map((g) => goodName(g).toLowerCase()).join(" dan ");

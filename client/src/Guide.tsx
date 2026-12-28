@@ -12,6 +12,7 @@ import {
   Tips,
   type Chapter,
 } from "./panduan";
+import "./mahjong.css";
 
 /** "123m 11z": m karakter, p lingkaran, s bambu, z angin (1-4) lalu naga (5-7) */
 function Tiles({ of }: { of: string }) {

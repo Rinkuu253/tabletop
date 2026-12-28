@@ -30,6 +30,7 @@ import {
   TopBar,
   useViewport,
 } from "./parts";
+import "./mahjong.css";
 
 const WIND = ["Timur", "Selatan", "Barat", "Utara"];
 export const tileName = (k: number) =>

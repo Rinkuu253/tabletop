@@ -35,6 +35,7 @@ import { GoodIcon, hex, Pile, Route, Tile, Town } from "./rempahart";
 import { SeasonPic } from "./RempahMusim";
 import { play } from "./sound";
 import { calm } from "./parts";
+import "./rempah.css";
 
 const H = Math.sqrt(3) / 2;
 const low = (g: number) => goodName(g).toLowerCase();

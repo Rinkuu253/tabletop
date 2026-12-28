@@ -13,6 +13,7 @@ import {
   useViewport,
 } from "./parts";
 import { Face, name } from "./faces";
+import "./blackjack.css";
 
 type P = BlackjackView["players"][number];
 interface Shared {

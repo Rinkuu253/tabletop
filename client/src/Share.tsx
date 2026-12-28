@@ -2,7 +2,7 @@
 import qrcode from "qrcode-generator";
 import { useMemo, useState } from "react";
 import type { RoomView } from "../../server/src/protocol";
-import { gameTitle } from "./GamePicker";
+import { gameTitle } from "./games";
 import { Modal } from "./Modal";
 import { oops } from "./net";
 

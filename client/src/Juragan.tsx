@@ -106,6 +106,7 @@ import { TradeAnswer, TradeSheet, tradeText } from "./Trade";
 import { piles } from "./uang";
 import { useStage } from "./useStage";
 import { dieOf, wornBy } from "./worn";
+import "./juragan.css";
 
 const priceOf = (theme: Theme, i: number) => {
   const t = theme.board[i];

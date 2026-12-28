@@ -1,0 +1,368 @@
+.mj-table.solid {
+  display: block;
+  align-self: stretch;
+  width: auto;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 0;
+}
+.landscape .solid + .mj-info {
+  position: absolute;
+  left: 0;
+  top: 52px;
+  display: grid;
+  gap: 10px;
+  pointer-events: none;
+}
+.short .solid + .mj-info {
+  top: 30px;
+}
+.tile .idx {
+  position: absolute;
+  left: 7%;
+  top: 3%;
+  font-size: calc(var(--cw) * 0.25);
+  font-weight: 800;
+  line-height: 1;
+  color: #525a66;
+  z-index: 1;
+}
+.han {
+  position: absolute;
+  inset: 0 0 6%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  font:
+    700 calc(var(--cw) * 0.66)/1 "Noto Serif CJK TC",
+    "Songti TC",
+    "PMingLiU",
+    "Noto Sans CJK TC",
+    "PingFang TC",
+    "Microsoft JhengHei",
+    serif;
+}
+.han.num {
+  font-size: calc(var(--cw) * 0.44);
+  padding-left: 8%;
+}
+.mj .idx {
+  font-size: calc(var(--cw) * 0.36);
+  background: #fffdf5;
+  padding-right: 1px;
+}
+.meld {
+  display: inline-flex;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 5px;
+  background: rgb(31 26 46 / 0.16);
+}
+.mj-info {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 14px;
+}
+.claims.urgent {
+  width: max-content;
+  padding: 12px 22px 18px;
+  border-radius: 20px;
+  background: linear-gradient(#1b2438, #0d121e);
+  box-shadow:
+    0 0 0 2px var(--kunyit),
+    0 14px 40px rgb(0 0 0 / 0.6);
+  animation: rise 0.28s cubic-bezier(0.2, 1.5, 0.4, 1);
+  overflow: hidden;
+}
+.calls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px 12px;
+}
+.call.kan {
+  --c: #b87a08;
+  --d: #8a5a00;
+  --e: #573800;
+}
+.call.pon {
+  --c: #3f7fd2;
+  --d: #2359a3;
+  --e: #143768;
+}
+.call.chi {
+  --c: #2f9353;
+  --d: #1f6e3b;
+  --e: #104422;
+}
+.short .mj-info {
+  padding: 2px 14px;
+}
+.short .mj-info .say {
+  grid-auto-flow: column;
+  gap: 10px;
+  align-items: baseline;
+}
+.winning {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  --mj: 24px;
+  font-size: 15px;
+}
+.winning .river {
+  justify-content: center;
+}
+
+/* Meja empat sisi. --mj di dalam kolam = lebar ubin; 14.8 ubin = tengah 6.4 + dua kali 3 baris buangan */
+.mj-table {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  align-self: center;
+  display: grid;
+  gap: 6px;
+  border-radius: 22px;
+  background: var(--felt);
+  box-shadow:
+    0 0 0 6px var(--board),
+    0 10px 22px rgb(31 26 46 / 0.25);
+  padding: 8px;
+}
+.pond-box {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+.pond-side {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pond-side.p-right {
+  transform: rotate(-90deg);
+}
+.pond-side.p-top {
+  transform: rotate(180deg);
+}
+.pond-side.p-left {
+  transform: rotate(90deg);
+}
+.pond-rows {
+  position: absolute;
+  left: calc(var(--mj) * 4.2);
+  top: calc(var(--mj) * 10.65);
+  display: grid;
+  gap: calc(var(--mj) * 0.03);
+}
+.pond-row {
+  display: flex;
+  margin-left: calc(var(--shift) * var(--mj));
+  gap: calc(var(--mj) * 0.04);
+  height: calc(var(--mj) * 1.34);
+}
+.pond-side.p-top .mj {
+  transform: rotate(180deg);
+}
+.pond-side.p-top .slot.side .mj {
+  transform: rotate(270deg);
+}
+.mj-tag {
+  position: absolute;
+  left: calc(var(--mj) * 4.9);
+  width: calc(var(--mj) * 5);
+  bottom: calc(var(--mj) * 4.35);
+  height: clamp(16px, calc(var(--mj) * 0.8), 26px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: clamp(11px, calc(var(--mj) * 0.46), 15px);
+  font-weight: 700;
+  line-height: 1;
+}
+.pond-side.p-top .mj-tag {
+  transform: rotate(180deg);
+}
+.mj-side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  align-content: center;
+}
+.mj-side.active .plate {
+  box-shadow: 0 0 0 3px var(--kunyit);
+}
+.mj-side .note {
+  color: #fff;
+}
+.mj-side .melds {
+  justify-content: center;
+}
+.mj-side .meld {
+  background: rgb(0 0 0 / 0.28);
+}
+.wallet {
+  display: flex;
+  gap: 1px;
+  flex: none;
+}
+.landscape .mj-side {
+  transform: none;
+  justify-self: stretch;
+}
+.landscape .mj-table:not(.solid) {
+  width: min(100% - 40px, 1240px);
+  --mj: clamp(22px, 3.8vh, 32px);
+  grid-template:
+    auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 2fr)
+    minmax(0, 1fr);
+}
+.landscape .mj-side.left,
+.landscape .mj-side.right {
+  grid-row: 1 / 4;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+.landscape .mj-side.left {
+  grid-column: 1;
+}
+.landscape .mj-side.right {
+  grid-column: 3;
+}
+.landscape .mj-side.top {
+  grid-area: 1 / 2;
+}
+.landscape .mj-side.me {
+  grid-area: 3 / 2;
+  min-height: 30px;
+}
+.landscape .pond-box {
+  grid-area: 2 / 2;
+}
+.portrait .mj-table:not(.solid) {
+  width: calc(100% - 20px);
+  --mj: 17px;
+  gap: 4px;
+  padding: 6px;
+  grid-template: auto minmax(0, 1fr) auto / repeat(3, minmax(0, 1fr));
+}
+.portrait .mj-side.left {
+  grid-area: 1 / 1;
+}
+.portrait .mj-side.top {
+  grid-area: 1 / 2;
+}
+.portrait .mj-side.right {
+  grid-area: 1 / 3;
+}
+.portrait .mj-side.me {
+  grid-area: 3 / 1 / 4 / 4;
+  --mj: 22px;
+}
+.portrait .mj-side:not(.me) {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 4px;
+}
+.portrait .pond-box {
+  grid-area: 2 / 1 / 3 / 4;
+}
+.portrait .mj-info {
+  padding-bottom: 14px;
+}
+.portrait .mj-side .melds {
+  gap: 3px;
+}
+.portrait .claims.urgent {
+  width: calc(100% - 16px);
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 12px 18px;
+}
+.portrait .calls {
+  gap: 10px 8px;
+}
+.short .mj-table:not(.solid) {
+  width: calc(100% - 24px);
+  padding: 4px 8px;
+  gap: 2px 6px;
+  --mj: 17px;
+  grid-template:
+    auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.2fr)
+    minmax(0, 1fr);
+}
+.short .pond-box {
+  grid-area: 1 / 2 / 4 / 3;
+}
+.short .mj-side.top {
+  grid-area: 1 / 1;
+  justify-content: flex-start;
+}
+.short .mj-side.me {
+  grid-area: 3 / 3;
+  justify-content: flex-end;
+  min-height: 0;
+}
+.short .mj-side.left {
+  grid-row: 2 / 4;
+}
+.short .mj-side.right {
+  grid-row: 1 / 3;
+}
+.short .wallet {
+  display: none;
+}
+.short .mj-side .plate {
+  font-size: 12px;
+  padding: 0 3px 2px 7px;
+}
+.short .claims.urgent {
+  padding: 8px 14px 14px;
+}
+.g-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 8px;
+}
+.g-set {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.g-call {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 9px;
+  color: #fff;
+}
+.g-call.chi {
+  background: #1f6e3b;
+}
+.g-call.pon {
+  background: #2359a3;
+}
+.g-call.kan {
+  background: #8a5a00;
+}
+.g-call.riichi {
+  background: #76428c;
+}
+.g-call.win {
+  background: #c02a14;
+}

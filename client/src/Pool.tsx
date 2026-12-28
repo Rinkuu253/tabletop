@@ -42,6 +42,7 @@ import { poolSounds } from "./poolsound";
 import { PoolBar } from "./PoolBar";
 import { flatPool, inkOf, type PoolScene, type PoolStage } from "./pooltable";
 import { useReel, useStage } from "./useStage";
+import "./pool.css";
 
 /** Kurva tenaga: pelan di awal supaya sodokan halus gampang diatur */
 const speedOf = (t: number) => MIN_POWER + (MAX_POWER - MIN_POWER) * t ** 1.7;

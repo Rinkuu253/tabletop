@@ -15,6 +15,7 @@ import {
 } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
 import { GoodIcon, hex } from "./rempahart";
+import "./rempah.css";
 
 const INK = {
   stroke: "#1b1512",

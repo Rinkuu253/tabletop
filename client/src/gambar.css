@@ -442,9 +442,6 @@
 .portrait .drawing .tg-side {
   margin-top: 2px;
 }
-.portrait .chat ol {
-  padding: 8px 14px;
-}
 .short .tg {
   grid-template: 36px minmax(0, 1fr) / 124px minmax(0, 1fr) 246px;
   gap: 0 10px;

@@ -15,6 +15,7 @@ import { frozen } from "../../server/src/rempah-laut";
 import { gridOf, type RempahMap } from "../../server/src/rempah-map";
 import { Modal } from "./Modal";
 import { hex } from "./rempahart";
+import "./rempah.css";
 
 const GROUND: Record<number, string> = {
   [KUTUB]: "#dcedf6",

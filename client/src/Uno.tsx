@@ -46,6 +46,7 @@ import {
   useNewEvents,
   useViewport,
 } from "./parts";
+import "./uno.css";
 
 interface Shared {
   view: RoomView;

@@ -19,6 +19,7 @@ import {
   Tips,
 } from "./panduan";
 import { play } from "./sound";
+import "./papan.css";
 
 type Props = { onClose: () => void; alert?: string };
 

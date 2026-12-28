@@ -1,0 +1,52 @@
+/* ---------- cangkulan ---------- */
+.marble.ck-table {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--cw) * 0.45);
+  overflow: visible;
+}
+.ck-table .deck.gone {
+  opacity: 0.35;
+}
+.ck-trick {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: calc(var(--cw) * 0.14);
+}
+.ck-trick .face {
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.2),
+    0 2px 0 #cfd6e0,
+    0 8px 12px rgb(0 0 0 / 0.4);
+}
+.ck-trick .beaten {
+  opacity: 0.62;
+}
+.ck-trick li {
+  transition:
+    translate 0.2s,
+    opacity 0.2s;
+}
+.portrait .ck-table {
+  --cw: min(var(--cwp), 15.5vw, 7.3dvh);
+  align-items: center;
+}
+.portrait .ck-trick {
+  flex-wrap: wrap;
+  width: calc(var(--cw) * 3.3);
+  row-gap: 6px;
+}
+.portrait .ck-trick li {
+  gap: 5px;
+}
+.short .ck-table,
+.short .ck-table .card {
+  --cw: 46px;
+}
+.short .ck-trick li {
+  gap: 3px;
+}

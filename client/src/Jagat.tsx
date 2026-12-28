@@ -54,6 +54,7 @@ import { dagangLine, DagangPieces } from "./JagatDagang";
 import { FleetPieces, missionsLeft } from "./JagatArmada";
 import { ShipButtons, Ships } from "./JagatKapal";
 import { GoodIcon, Koin, Pile, SapiArt, SapiIcon } from "./rempahart";
+import "./rempah.css";
 import "./jagat.css";
 
 /** Bahan dan besi jadi satu deret ikon */

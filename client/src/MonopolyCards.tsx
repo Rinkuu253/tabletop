@@ -30,6 +30,7 @@ import { Modal } from "./Modal";
 import { Book, Box, Grid, Ic } from "./panduan";
 import { act } from "./net";
 import { nameIn } from "./parts";
+import "./juragan.css";
 
 const TONE: Record<ActionId, string> = {
   tolak: "#c8321e",

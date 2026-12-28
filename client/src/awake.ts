@@ -1,7 +1,7 @@
 // Hal-hal kecil selama duduk di meja: layar tidak mati, getar saat giliranmu, dan judul tab yang memberi tahu.
 import { useEffect } from "react";
 import type { RoomView } from "../../server/src/protocol";
-import { gameTitle } from "./GamePicker";
+import { gameTitle } from "./games";
 
 const KEY = "meja.getar";
 let on = (() => {

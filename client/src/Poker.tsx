@@ -13,6 +13,7 @@ import {
   useViewport,
 } from "./parts";
 import { Face, name } from "./faces";
+import "./poker.css";
 
 type P = PokerView["players"][number];
 interface Shared {

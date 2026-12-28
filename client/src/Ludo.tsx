@@ -19,6 +19,7 @@ import {
 } from "./parts";
 import { RollButton } from "./RollButton";
 import { play as sound } from "./sound";
+import "./ludo.css";
 
 const HOME = 56,
   SAFE = [0, 8, 13, 21, 26, 34, 39, 47];

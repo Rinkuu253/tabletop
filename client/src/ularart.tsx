@@ -1,6 +1,7 @@
 // Gambar papan ular tangga (satuan petak). Papannya benda cetak, jadi warnanya sama di tema terang dan gelap.
 import { PAWNS, uri } from "./kosmetikart";
 import { mid, along, type Jump, type XY } from "./ularpath";
+import "./ular.css";
 
 const SKINS = [
   ["#4f9f3f", "#d5ec8a", "#24591f"],

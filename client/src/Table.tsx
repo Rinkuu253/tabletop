@@ -1,52 +1,127 @@
 import { useEffect, useRef, useState } from "react";
-import type { RoomView } from "../../server/src/protocol";
-import { Blackjack } from "./Blackjack";
-import { Bola } from "./Bola";
-import { KartuBom } from "./KartuBom";
-import { Cangkul } from "./Cangkul";
-import { Bohong } from "./Bohong";
-import { Padang } from "./Padang";
-import { Pasar } from "./Pasar";
-import { Receh } from "./Receh";
-import { Capsa } from "./Capsa";
-import { Catur } from "./Catur";
-import { Congklak } from "./Congklak";
-import { Gallery, Gambar } from "./Gambar";
-import { Gaple } from "./Gaple";
-import { EmpatSatu, Hands } from "./EmpatSatu";
+import type { GameId, GameView, RoomView } from "../../server/src/protocol";
+import { part } from "./part";
 import { Finished } from "./Finished";
 import { Modal } from "./Modal";
 import { leave, quit, send } from "./net";
-import { Front } from "./Front";
-import { Halma } from "./Halma";
-import { Macanan } from "./Macanan";
-import { Surakarta } from "./Surakarta";
-import { Balik } from "./Balik";
-import { Labirin } from "./Labirin";
-import { Juragan } from "./Juragan";
-import { Kampung } from "./Kampung";
-import { Kapal } from "./Kapal";
-import { Kereta, RuteStory } from "./Kereta";
-import { Ludo } from "./Ludo";
-import { Mahjong, WinningHand } from "./Mahjong";
 import { calm, useNewEvents, useTurnSound } from "./parts";
-import { Permata } from "./Permata";
-import { Petasan } from "./Petasan";
-import { Nelayan } from "./Nelayan";
-import { Duel } from "./Duel";
-import { Poker } from "./Poker";
-import { Pool } from "./Pool";
-import { Gundu } from "./Gundu";
-import { Golf } from "./Golf";
-import { Boling } from "./Boling";
-import { Remi, Reveal } from "./Remi";
-import { Rempah } from "./Rempah";
-import { Uno } from "./Uno";
 import { announce, Opening, Shouts } from "./Show";
-import { Truf, TrufStory } from "./Truf";
-import { Ular } from "./Ular";
-import { Werewolf, WolfStory } from "./Werewolf";
-import { Xox } from "./Xox";
+
+const Blackjack = part(
+  () => import("./Blackjack").then((m) => m.Blackjack),
+  "page",
+);
+const Bola = part(() => import("./Bola").then((m) => m.Bola), "page");
+const KartuBom = part(
+  () => import("./KartuBom").then((m) => m.KartuBom),
+  "page",
+);
+const Cangkul = part(() => import("./Cangkul").then((m) => m.Cangkul), "page");
+const Bohong = part(() => import("./Bohong").then((m) => m.Bohong), "page");
+const Padang = part(() => import("./Padang").then((m) => m.Padang), "page");
+const Pasar = part(() => import("./Pasar").then((m) => m.Pasar), "page");
+const Receh = part(() => import("./Receh").then((m) => m.Receh), "page");
+const Capsa = part(() => import("./Capsa").then((m) => m.Capsa), "page");
+const Catur = part(() => import("./Catur").then((m) => m.Catur), "page");
+const Congklak = part(
+  () => import("./Congklak").then((m) => m.Congklak),
+  "page",
+);
+const Gallery = part(() => import("./Gambar").then((m) => m.Gallery));
+const Gambar = part(() => import("./Gambar").then((m) => m.Gambar), "page");
+const Gaple = part(() => import("./Gaple").then((m) => m.Gaple), "page");
+const EmpatSatu = part(
+  () => import("./EmpatSatu").then((m) => m.EmpatSatu),
+  "page",
+);
+const Hands = part(() => import("./EmpatSatu").then((m) => m.Hands));
+const Front = part(() => import("./Front").then((m) => m.Front), "page");
+const Halma = part(() => import("./Halma").then((m) => m.Halma), "page");
+const Macanan = part(() => import("./Macanan").then((m) => m.Macanan), "page");
+const Surakarta = part(
+  () => import("./Surakarta").then((m) => m.Surakarta),
+  "page",
+);
+const Balik = part(() => import("./Balik").then((m) => m.Balik), "page");
+const Labirin = part(() => import("./Labirin").then((m) => m.Labirin), "page");
+const Juragan = part(() => import("./Juragan").then((m) => m.Juragan), "page");
+const Kampung = part(() => import("./Kampung").then((m) => m.Kampung), "page");
+const Kapal = part(() => import("./Kapal").then((m) => m.Kapal), "page");
+const Kereta = part(() => import("./Kereta").then((m) => m.Kereta), "page");
+const RuteStory = part(() => import("./Kereta").then((m) => m.RuteStory));
+const Ludo = part(() => import("./Ludo").then((m) => m.Ludo), "page");
+const Mahjong = part(() => import("./Mahjong").then((m) => m.Mahjong), "page");
+const WinningHand = part(() => import("./Mahjong").then((m) => m.WinningHand));
+const Permata = part(() => import("./Permata").then((m) => m.Permata), "page");
+const Petasan = part(() => import("./Petasan").then((m) => m.Petasan), "page");
+const Nelayan = part(() => import("./Nelayan").then((m) => m.Nelayan), "page");
+const Duel = part(() => import("./Duel").then((m) => m.Duel), "page");
+const Poker = part(() => import("./Poker").then((m) => m.Poker), "page");
+const Pool = part(() => import("./Pool").then((m) => m.Pool), "page");
+const Gundu = part(() => import("./Gundu").then((m) => m.Gundu), "page");
+const Golf = part(() => import("./Golf").then((m) => m.Golf), "page");
+const Boling = part(() => import("./Boling").then((m) => m.Boling), "page");
+const Remi = part(() => import("./Remi").then((m) => m.Remi), "page");
+const Reveal = part(() => import("./Remi").then((m) => m.Reveal));
+const Rempah = part(() => import("./Rempah").then((m) => m.Rempah), "page");
+const Uno = part(() => import("./Uno").then((m) => m.Uno), "page");
+const Truf = part(() => import("./Truf").then((m) => m.Truf), "page");
+const TrufStory = part(() => import("./Truf").then((m) => m.TrufStory));
+const Ular = part(() => import("./Ular").then((m) => m.Ular), "page");
+const Werewolf = part(
+  () => import("./Werewolf").then((m) => m.Werewolf),
+  "page",
+);
+const WolfStory = part(() => import("./Werewolf").then((m) => m.WolfStory));
+const Xox = part(() => import("./Xox").then((m) => m.Xox), "page");
+const SCREENS: Record<GameView["kind"], { preload: () => void }> = {
+  satu: Uno,
+  capsa: Capsa,
+  blackjack: Blackjack,
+  juragan: Juragan,
+  rempah: Rempah,
+  mahjong: Mahjong,
+  gaple: Gaple,
+  remi: Remi,
+  cangkul: Cangkul,
+  bom: KartuBom,
+  truf: Truf,
+  empatsatu: EmpatSatu,
+  pasar: Pasar,
+  bohong: Bohong,
+  receh: Receh,
+  padang: Padang,
+  duel: Duel,
+  permata: Permata,
+  nelayan: Nelayan,
+  kereta: Kereta,
+  front: Front,
+  poker: Poker,
+  werewolf: Werewolf,
+  gambar: Gambar,
+  ludo: Ludo,
+  congklak: Congklak,
+  xox: Xox,
+  ular: Ular,
+  pool: Pool,
+  gundu: Gundu,
+  golf: Golf,
+  boling: Boling,
+  bola: Bola,
+  catur: Catur,
+  kapal: Kapal,
+  kampung: Kampung,
+  halma: Halma,
+  macanan: Macanan,
+  surakarta: Surakarta,
+  labirin: Labirin,
+  balik: Balik,
+  petasan: Petasan,
+};
+
+/** Mengunduh layar satu game lebih dulu. Jagat Rempah memakai layar Jalur Rempah */
+export const preloadScreen = (id: GameId) =>
+  SCREENS[id === "jagat" ? "rempah" : id].preload();
 
 function Screen({ view }: { view: RoomView }) {
   const game = view.game!;

@@ -100,6 +100,7 @@ import {
   LOOT_ODDS,
 } from "../../server/src/rempah-laut";
 import { play } from "./sound";
+import "./rempah.css";
 
 const H = Math.sqrt(3) / 2;
 export const BUILDS: { id: Build; name: string; gain: string }[] = [

@@ -11,6 +11,7 @@ import {
   TopBar,
   useViewport,
 } from "./parts";
+import "./xox.css";
 
 const Mark = ({ p }: { p: number }) => (
   <svg viewBox="0 0 40 40" className={`mk p${p}`} aria-hidden="true">

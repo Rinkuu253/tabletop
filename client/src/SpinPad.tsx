@@ -2,6 +2,7 @@
 import { type KeyboardEvent, type PointerEvent } from "react";
 import type { Spin } from "../../server/src/table8";
 import { clamp } from "./parts";
+import "./pool.css";
 
 export function spinName([x, y]: Spin) {
   const names = [

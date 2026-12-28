@@ -11,6 +11,7 @@ import { chance, gridOf } from "../../server/src/rempah-map";
 import { goodName } from "./rasa";
 import { Modal } from "./Modal";
 import { hex } from "./rempahart";
+import "./rempah.css";
 
 const NAMES = TITLES;
 

@@ -1,7 +1,7 @@
 // Halaman untuk yang membuka link undangan: lihat meja dan gamenya dulu, isi nama, langsung duduk.
 import { useEffect, useState } from "react";
 import type { Peek } from "../../server/src/protocol";
-import { GAMES, gameTitle } from "./GamePicker";
+import { GAMES, gameTitle } from "./games";
 import { hasSeat, join, oops, peek, saveName, savedName, useNet } from "./net";
 import { RoundTable, Stage, type Chair } from "./RoundTable";
 import { ThemeToggle } from "./theme";

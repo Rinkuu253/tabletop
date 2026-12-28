@@ -14,6 +14,7 @@ import {
 import { fishAt } from "../../server/src/jagat-kapal";
 import { onTile, type Box } from "./RempahCamera";
 import { hex, Token } from "./rempahart";
+import "./rempah.css";
 
 const INK = {
   stroke: "#1b1512",

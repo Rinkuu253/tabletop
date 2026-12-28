@@ -7,6 +7,7 @@ import { away, Dot, KartuFrame, useSizes } from "./KartuMeja";
 import { TrufGuide } from "./KartuGuides";
 import { act, oops } from "./net";
 import { around, Hand, lastLine, nameIn, Timer, useLanding } from "./parts";
+import "./kampung.css";
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
