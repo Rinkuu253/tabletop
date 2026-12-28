@@ -20,6 +20,10 @@ Game meja multiplayer di browser: **UNO**, **Capsa**, **Blackjack**, **Monopoly*
 - Kode meja di bar atas bisa ditekan kapan saja untuk mengajak teman lewat link atau kode QR (`Share.tsx`). Yang datang di tengah ronde atau saat meja penuh bisa antre, lalu duduk otomatis. Di halaman hasil, yang bukan host bisa menekan "Siap lagi"
 - Refresh, koneksi putus, atau tab ditutup: buka lagi link meja dari browser yang sama untuk kembali ke kursi dan kartu yang sama. Membuka halaman depan juga menawarkan "Kembali ke meja". Kalau semua orang hilang, ronde dijeda dan mejanya ditunggu sekitar 10 menit
 
+## Quest tutorial (`/belajar`)
+
+Khusus yang sudah masuk akun. Ada 35 quest yang dimainkan di papan asli melawan bot, dituntun satu langkah demi satu langkah: dasar Jalur Rempah, tiap mod, Jagat Rempah, lalu enam petanya. Progresnya tersimpan di akun. Pintunya di halaman depan.
+
 ## Game panjang
 
 Garis Depan bisa makan berjam-jam, jadi beberapa hal berbeda dari game lain (`patient` dan `keepMs` di kontrak `Game`): yang koneksinya putus tetap diberi waktu giliran penuh, mejanya disimpan 7 hari sejak orang terakhir keluar, dan bisa dijeda. Meja yang dijeda tidak menjalankan waktu, dan yang pergi tetap memegang kursinya. Satu orang paling banyak memegang 3 meja yang rondenya belum selesai.

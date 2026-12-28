@@ -26,6 +26,11 @@ export function duoOf(path: string): string | null | undefined {
   const m = path.match(/^\/berdua(?:\/([a-z0-9-]+))?\/?$/);
   return m ? (m[1] ?? null) : undefined;
 }
+/** Quest tutorial di alamat ini; null = daftar; undefined = bukan bagian itu */
+export function questOf(path: string): string | null | undefined {
+  const m = path.match(/^\/belajar(?:\/([a-z0-9-]+))?\/?$/);
+  return m ? (m[1] ?? null) : undefined;
+}
 export type Side = "bareng" | "sendiri" | "berdua";
 
 const TAB = "meja.halaman";
@@ -54,6 +59,17 @@ function close(list: string) {
     tell();
   }
 }
+export const openQuests = () => open("/belajar");
+/** Pindah dari satu quest ke quest berikutnya tidak menumpuk riwayat: tombol kembali selalu ke daftar */
+export function openQuest(key: string) {
+  if (!location.pathname.startsWith("/belajar/"))
+    return open(`/belajar/${key}`);
+  history.replaceState(history.state, "", `/belajar/${key}`);
+  scrollTo(0, 0);
+  tell();
+}
+export const closeQuest = () => close("/belajar");
+export const closeQuests = () => close("/");
 export const closeSolo = () => close("/sendiri");
 export const closeDuo = () => close("/berdua");
 

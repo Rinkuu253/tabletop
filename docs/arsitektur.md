@@ -93,6 +93,12 @@ Menambah game: terima tingkatnya di `bot(id, level)` (juga `react` dan `crew` ka
 - Alas Permata juga terpasang lewat `Dress.tsx`. Kereta, Nasi Padang, Permata, dan Kampung tidak punya `.plate`, jadi bingkai namanya jadi garis tepi di panel pemain (juga di `Dress.tsx`).
 - Punggung kartu, corak UNO, dan bingkai nama terpasang sendiri di layar yang memakai `data-seat`, `.back`, dan `.plate`. Semua bunyi peti dan koleksi ada di `client/src/casesound.ts`. Rumah, pion, dan dadu 3D ada di `client/src/skins3d.ts`; layarnya memakai `wornBy()` dan `dieOf()` dari `worn.ts`. Pion di Ular Tangga memakai gambar yang sama. Papan datar Monopoly dan Ludo (perangkat tanpa 3D) tetap memakai rumah dan pion biasa.
 
+## Quest tutorial
+
+- `client/src/quest/`: `run.ts` menjalankan class game server di browser (kamu melawan bot, dadu bisa diatur) dan mengecek langkah. Isinya di `dasar.ts`, `mod.ts`, `jagat.ts`, `peta.ts`; alat menyiapkan meja di `alat.ts`; layarnya `Belajar.tsx`, memakai layar `Rempah.tsx` yang sama.
+- Peta tiap quest diacak dengan benih tetap. Tiap langkah punya `solve`, dan `client/test/quest.test.ts` menamatkan semua quest: kalau aturan Rempah atau Jagat berubah, tes ini yang memberi tahu quest mana yang rusak. Petunjuk yang menyebut nama tombol harus ikut diubah kalau tombolnya ganti nama.
+- Progres disimpan di tabel `quest` (`dompet.ts`), lewat `POST /koleksi` (`belajar`, `lulus`). Tidak memberi poin atau hadiah.
+
 ## Main tanpa internet
 
 Service worker (`client/src/sendiri/sw.js`) hanya melayani `/`, `/sendiri`, `/berdua`, dan file yang dipakai game sendirian dan berdua. Halaman selalu diminta ke server dulu, jadi rilis baru langsung terpakai; simpanannya cuma cadangan saat jaringan gagal. `/sw.js` dikirim dengan `no-store` supaya Cloudflare tidak menahannya. Meja bareng teman tidak lewat sini.

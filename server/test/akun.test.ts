@@ -159,3 +159,19 @@ describe("akun", () => {
     expect(again.leave(A).points).toBe(150);
   });
 });
+
+describe("progres quest tutorial", () => {
+  it("cuma untuk yang masuk, ikut ke browser lain, dan tidak dobel", async () => {
+    const { d, akun } = make();
+    expect(() => d.passQuest(A, "dasar-awal")).toThrow("Masuk dulu");
+    await akun.daftar("ip", A, masuk("Mat"));
+    expect(d.quests(A)).toEqual([]);
+    d.passQuest(A, "dasar-awal");
+    d.passQuest(A, "dasar-awal");
+    expect(() => d.passQuest(A, "../x")).toThrow("tidak ada");
+    await akun.masuk("ip", B, masuk("Mat"));
+    expect(d.quests(B)).toEqual(["dasar-awal"]);
+    d.leave(B);
+    expect(d.quests(B)).toEqual([]);
+  });
+});

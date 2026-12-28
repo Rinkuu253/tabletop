@@ -76,7 +76,15 @@ const server = new Server({
     });
     app.use(express.static(clientDir, { maxAge: 0 }));
     app.get(
-      ["/r/:code", "/sendiri", "/sendiri/:id", "/berdua", "/berdua/:id"],
+      [
+        "/r/:code",
+        "/sendiri",
+        "/sendiri/:id",
+        "/berdua",
+        "/berdua/:id",
+        "/belajar",
+        "/belajar/:id",
+      ],
       (_req, res) => {
         res.sendFile(path.join(clientDir, "index.html"));
       },

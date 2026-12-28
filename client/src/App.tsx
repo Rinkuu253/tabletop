@@ -38,11 +38,23 @@ import { useAwake, useTitle } from "./awake";
 import { BackGuard } from "./parts";
 import { ThemeToggle } from "./theme";
 import { Tiles } from "./Tiles";
-import { duoOf, showTab, soloOf, usePath, type Side } from "./sendiri/route";
+import {
+  duoOf,
+  openQuests,
+  questOf,
+  showTab,
+  soloOf,
+  usePath,
+  type Side,
+} from "./sendiri/route";
 import { Duo, DuoTiles } from "./berdua/Berdua";
 import { kata, pakai } from "./rasa";
 import { Solo } from "./sendiri/Sendiri";
 
+const Belajar = part(
+  () => import("./quest/Belajar").then((m) => m.Belajar),
+  "page",
+);
 const Table = part(() => import("./Table").then((m) => m.Table), "page");
 const GamePicker = part(() => import("./GamePicker").then((m) => m.GamePicker));
 
@@ -51,8 +63,9 @@ export function App() {
   const notice = useNotices(net.view);
   const path = usePath(),
     solo = soloOf(path),
-    duo = duoOf(path);
-  useAwake(!!net.view || !!duo);
+    duo = duoOf(path),
+    quest = questOf(path);
+  useAwake(!!net.view || !!duo || !!quest);
   useTitle(net.view);
   if (!net.view) pakai(null);
   const song = songOf(net.view);
@@ -83,6 +96,8 @@ export function App() {
           <Solo id={solo} />
         ) : duo ? (
           <Duo key={duo} id={duo} />
+        ) : quest !== undefined ? (
+          <Belajar id={quest} />
         ) : (
           <Front />
         )
@@ -278,6 +293,12 @@ function Home({ gone }: { gone: string }) {
             {net.error ??
               `Meja ${gone} sudah bubar. Minta link baru, atau buka meja sendiri di sini.`}
           </p>
+        )}
+        {akun && side === "bareng" && (
+          <button type="button" className="btn quest-door" onClick={openQuests}>
+            <b>Belajar Jalur Rempah</b>
+            <small>Tutorial quest, sampai Jagat Rempah</small>
+          </button>
         )}
         {mine.length > 0 && (
           <section className="active-tables" aria-label="Meja aktif">

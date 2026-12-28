@@ -53,6 +53,7 @@ export class Dompet {
       CREATE TABLE IF NOT EXISTS perangkat (sidik TEXT PRIMARY KEY, pemain TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS koleksi (pemain TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY (pemain, item));
       CREATE TABLE IF NOT EXISTS ronde (id TEXT PRIMARY KEY, selesai INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS quest (pemain TEXT NOT NULL, quest TEXT NOT NULL, PRIMARY KEY (pemain, quest));
       CREATE TABLE IF NOT EXISTS akun (kunci TEXT PRIMARY KEY, nama TEXT NOT NULL, pemain TEXT NOT NULL UNIQUE, sandi TEXT NOT NULL, dibuat INTEGER NOT NULL);`);
     // Koleksi tamu yang disisihkan selama browser ini masuk ke akun. Ditambah belakangan, jadi file lama perlu disusulkan
     if (
@@ -282,6 +283,10 @@ export class Dompet {
       .prepare("UPDATE perangkat SET tamu = NULL WHERE tamu = ?")
       .run(from.id);
     this.db.prepare("DELETE FROM koleksi WHERE pemain = ?").run(from.id);
+    this.db
+      .prepare("UPDATE OR IGNORE quest SET pemain = ? WHERE pemain = ?")
+      .run(to.id, from.id);
+    this.db.prepare("DELETE FROM quest WHERE pemain = ?").run(from.id);
     this.db.prepare("DELETE FROM pemain WHERE id = ?").run(from.id);
   }
 
@@ -384,6 +389,32 @@ export class Dompet {
         )
         .run(id, hash(device));
       return { koleksi: this.show(device), kode };
+    });
+  }
+
+  /** Quest tutorial yang sudah ditamatkan akun di browser ini. Tamu tidak punya progres */
+  quests(device: string): string[] {
+    const p = this.find(device);
+    if (!p || !this.nameOf(p.id)) return [];
+    return (
+      this.db
+        .prepare("SELECT quest FROM quest WHERE pemain = ? ORDER BY rowid")
+        .all(p.id) as { quest: string }[]
+    ).map((x) => x.quest);
+  }
+  /** Quest-nya dimainkan di browser, jadi ini cuma catatan progres: tidak memberi poin atau hadiah */
+  passQuest(device: string, quest: string): string[] {
+    return this.all(() => {
+      const p = this.find(device);
+      if (!p || !this.nameOf(p.id))
+        throw new RuleError("Masuk dulu supaya progresnya tersimpan");
+      if (!/^[a-z]{2,12}-[a-z]{2,16}$/.test(quest))
+        throw new RuleError("Quest itu tidak ada");
+      if (this.quests(device).length < 200)
+        this.db
+          .prepare("INSERT OR IGNORE INTO quest (pemain, quest) VALUES (?, ?)")
+          .run(p.id, quest);
+      return this.quests(device);
     });
   }
 

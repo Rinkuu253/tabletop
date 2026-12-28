@@ -1,0 +1,175 @@
+/* Halaman quest tutorial dan kotak petunjuknya */
+.belajar {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 16px 48px;
+  display: grid;
+  gap: 12px;
+}
+.belajar header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.belajar h1,
+.belajar h2,
+.belajar p {
+  margin: 0;
+}
+.belajar section {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.belajar h2 {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 1.2rem;
+}
+.belajar h2 small {
+  opacity: 0.7;
+}
+.belajar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.belajar li button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  column-gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.belajar li button.next {
+  border-color: #e8a13a;
+}
+.belajar li i {
+  grid-row: 1 / 3;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+}
+.belajar li .done i {
+  background: #2f8f5b;
+  border-color: #2f8f5b;
+  color: #fff;
+}
+.belajar li small {
+  opacity: 0.75;
+}
+.belajar .sr {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.bl-jalan {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bl-jalan progress {
+  flex: 1;
+  accent-color: #2f8f5b;
+}
+.bl-tamu {
+  justify-items: start;
+}
+
+/* Kotak petunjuk melayang di atas papan, tidak menutupi tombol di bawah */
+.q-coach {
+  position: fixed;
+  z-index: 40;
+  left: 8px;
+  top: 118px;
+  width: min(340px, calc(100vw - 16px));
+  padding: 10px 14px 12px;
+  border-radius: 14px;
+  background: #fff7e6;
+  color: #2b1d0e;
+  border: 2px solid #e8a13a;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+  display: grid;
+  gap: 8px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+@media (max-width: 520px) {
+  .q-coach {
+    top: 112px;
+    padding: 8px 10px 10px;
+    gap: 6px;
+    font-size: 0.86rem;
+  }
+}
+.q-coach header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.q-coach header b {
+  flex: 1;
+}
+.q-coach header small {
+  opacity: 0.6;
+}
+.q-coach .link {
+  color: inherit;
+}
+.q-coach p {
+  margin: 0;
+}
+.q-coach.small {
+  width: auto;
+  max-width: calc(100vw - 16px);
+}
+.q-point {
+  outline: 3px solid #ff9f1c !important;
+  outline-offset: 2px;
+  animation: q-point 1.1s ease-in-out infinite;
+}
+@keyframes q-point {
+  50% {
+    outline-offset: 6px;
+  }
+}
+.q-end {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.5);
+}
+.q-end > div {
+  width: min(380px, 100%);
+  padding: 20px;
+  border-radius: 18px;
+  background: #fff7e6;
+  color: #2b1d0e;
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+.q-end h2,
+.q-end p {
+  margin: 0;
+}
+.q-end .link {
+  color: inherit;
+}

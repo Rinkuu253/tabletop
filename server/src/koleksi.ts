@@ -1,4 +1,4 @@
-// POST /koleksi: melihat koleksi, buka peti, tukar serpihan, ganti yang dipakai, pindah browser, dan akun.
+// POST /koleksi: progres quest tutorial, melihat koleksi, buka peti, tukar serpihan, ganti yang dipakai, pindah browser, dan akun.
 // Isinya JSON tapi dikirim sebagai text/plain, supaya client di domain lain tidak perlu izin CORS dulu.
 import type { Request, Response } from "express";
 import { Akun, type Isian } from "./akun.js";
@@ -46,6 +46,12 @@ export const koleksi = (dompet: Dompet | null) => {
       switch (m.do) {
         case "lihat":
           res.json({ koleksi: dompet.look(device) });
+          return;
+        case "belajar":
+          res.json({ selesai: dompet.quests(device) });
+          return;
+        case "lulus":
+          res.json({ selesai: dompet.passQuest(device, text(m.quest)) });
           return;
         case "buka":
           res.json(dompet.open(device));

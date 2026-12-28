@@ -66,3 +66,8 @@ export const changePass = (sandi: string, baru: string) =>
   ask<{ kode: string }>("ganti", { sandi, baru });
 export const rescue = (kode: string, baru: string, gabung: boolean) =>
   ask<{ kode: string }>("lupa", { kode, baru, gabung }).then(dress);
+
+// Quest tutorial: progresnya menempel di akun
+export const lessons = () => ask<{ selesai: string[] }>("belajar");
+export const passLesson = (quest: string) =>
+  ask<{ selesai: string[] }>("lulus", { quest });

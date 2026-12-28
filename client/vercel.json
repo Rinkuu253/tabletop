@@ -2,6 +2,8 @@
   "rewrites": [
     { "source": "/r/:code", "destination": "/index.html" },
     { "source": "/sendiri", "destination": "/index.html" },
-    { "source": "/sendiri/:id", "destination": "/index.html" }
+    { "source": "/sendiri/:id", "destination": "/index.html" },
+    { "source": "/belajar", "destination": "/index.html" },
+    { "source": "/belajar/:id", "destination": "/index.html" }
   ]
 }

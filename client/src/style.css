@@ -7954,3 +7954,15 @@ button.pl-bar:focus-visible {
   --s10: #5a6b85;
   --s11: #e0628a;
 }
+
+/* Pintu ke quest tutorial, cuma untuk yang sudah masuk */
+.quest-door {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  text-align: left;
+}
+.quest-door small {
+  opacity: 0.75;
+  font-weight: 500;
+}
