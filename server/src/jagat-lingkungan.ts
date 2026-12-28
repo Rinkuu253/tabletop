@@ -10,7 +10,7 @@ export const TERRAIN_NAMES = ["", "Kutub", "Gurun", "Gunung", "Rimba", "Oasis"];
 export const ICE = { all: 24, bare: 10 }, SAND = { all: 24, bare: 12, oases: 2 };
 /** Panjang tiap barisan gunung, dan luas tiap kelompok rimba */
 export const RANGES = [5, 5, 4], WOODS = [5, 5, 4];
-export const RIVERS = 2, RIVER_LENGTH = [5, 8];
+export const RIVERS = 3, RIVER_LENGTH = [5, 11];
 export const BARE = ICE.bare + SAND.bare + [...RANGES, ...WOODS].reduce((a, b) => a + b, 0);
 /** Tambang yang sengaja ditaruh di kutub */
 export const ICE_MINES = 6;
@@ -111,7 +111,8 @@ export function makeTerrain(grid: Grid, island: number[], rng: Rng): (Terrain & 
     }
     const fit = ways.filter((w) => w.length >= RIVER_LENGTH[0] && w.length <= RIVER_LENGTH[1]);
     if (!fit.length) continue;
-    const way = pick(fit);
+    // Yang lebih panjang didahulukan, supaya alirannya terasa di papan
+    const way = mix(fit.map((_, i) => i)).map((i) => fit[i]).sort((a, b) => b.length - a.length)[0];
     for (const e of way) for (const v of [edges[e].a, edges[e].b]) for (const w of [v, ...verts[v].near]) taken.add(w);
     river.push(way);
   }

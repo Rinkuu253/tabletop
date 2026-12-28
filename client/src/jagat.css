@@ -177,3 +177,16 @@
 .jg-misi.ringkas { margin: 0; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .jg-alam.armada svg { border-radius: 50%; background: #cbbfe4; padding: 2px; box-sizing: border-box; }
 .portrait .rp-pojok { flex-wrap: wrap; max-width: calc(100% - 64px); }
+/* Musim */
+.jg-arus { fill: none; stroke: #2f8fb0; stroke-width: .2; stroke-linecap: round; stroke-dasharray: .42 .34; opacity: .75; }
+.jg-ayun .turun .rp-good { opacity: .55; } .jg-ayun .naik b { color: #1f7a3a; } .jg-ayun .turun b { color: #b3261e; }
+.jg-ayunan { pointer-events: none; animation: jg-tumbuh .5s both; } .jg-ayunan circle { fill: #b3261e; stroke: #fff; stroke-width: .04; } .jg-ayunan.naik circle { fill: #1f7a3a; } .jg-ayunan path { fill: none; stroke: #fff; stroke-width: .07; stroke-linecap: round; stroke-linejoin: round; } @keyframes jg-tumbuh { from { opacity: 0; } }
+.jg-kabar.musim { --m: #e8709f; padding: 26px 20px 18px; border-radius: 6px; background: radial-gradient(circle at 12px 11px, #3a2412 0 4px, transparent 4.5px) 0 0 / 34px 22px repeat-x, linear-gradient(var(--m) 0 22px, #fffaf0 22px); color: #2a1c10; } .jg-kabar.musim.panas { --m: #f0a01e; } .jg-kabar.musim.gugur { --m: #d9601c; } .jg-kabar.musim.salju { --m: #58a9e0; } .jg-kabar.musim small { color: #7a4522; } .jg-kabar.musim > div { padding-top: 6px; }
+/* Panduan yang bisa dicoba */
+.jg-untukmu { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .jg-untukmu li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; border-radius: 14px; background: rgb(0 0 0 / .05); } .jg-untukmu li.hot { background: #fff1c9; color: #1b1512; box-shadow: inset 0 0 0 2px #e0a21a; } .jg-untukmu i svg { width: 56px; height: 56px; } .jg-untukmu p { margin: 2px 0 8px; }
+.jg-panen { display: flex; justify-content: center; align-items: center; gap: 14px; animation: rg-in .3s ease-out backwards; } .jg-panen svg { width: 72px; height: 72px; } .jg-panen .rp-pic { width: 46px; height: 46px; }
+.jg-coba .rg-hand .naik { outline: 2px solid #1f7a3a; } .jg-coba .rg-hand .turun { outline: 2px solid #b3261e; }
+.jg-harga { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-height: 40px; } .jg-harga > b { padding: 4px 10px; border-radius: 99px; background: #b3261e; color: #fff; }
+.jg-sini { fill: #ffd34d; stroke: #1b1512; stroke-width: .05; }
+.rg .g-body .jg-coba .rg-hand { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.rg .g-body :is(.jg-untukmu, .rp-tahun) { padding: 0; } .rg .g-body .jg-coba .rg-board { max-height: 210px; }

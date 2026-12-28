@@ -408,13 +408,15 @@ export class Rempah implements Game {
       const t = this.towns.get(v);
       if (!t || (only !== undefined && t.p !== only)) continue;
       const rain = this.now?.id === "hujan" && [2, 3, 11, 12].includes(this.map.num[tile]) ? 2 : 1;
-      const good = this.map.good[tile], k = (t.big && !this.cold(tile) ? (this.now?.id === "festival" ? 3 : 2) : 1) * this.crop(tile) * rain, p = this.players[t.p], same = got.find((g) => g.p === p.id && g.tile === tile);
+      const good = this.map.good[tile], k = (this.warm(tile) ? 2 : t.big && !this.cold(tile) ? (this.now?.id === "festival" ? 3 : 2) : 1) * this.crop(tile) * rain, p = this.players[t.p], same = got.find((g) => g.p === p.id && g.tile === tile);
       this.stock(t.p, good, k);
       if (same) same.n += k; else got.push({ p: p.id, good, n: k, tile });
     }
   }
   /** Di petak ini bandar cuma panen sebanyak kampung */
   protected cold(_tile: number) { return false; }
+  /** Di petak ini kampung panen sebanyak bandar */
+  protected warm(_tile: number) { return false; }
   /** Petak yang menempel ke kampung atau bandar p */
   farms(p: number) { return [...new Set([...this.towns].flatMap(([v, t]) => (t.p === p ? this.grid.verts[v].cells.filter((c) => this.map.good[c] >= 0 && this.crop(c)) : [])))]; }
   /** Musyawarah: tidak memilih petak */

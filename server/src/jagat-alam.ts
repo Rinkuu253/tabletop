@@ -3,7 +3,7 @@
 // Cuaca: hujan menggandakan panen sebagian petak, badai menggagalkannya dan menghancurkan jembatan tanpa besi.
 // Semua yang akan terjadi ditentukan dan ditunjukkan satu putaran sebelumnya; waktu tiba tidak ada undian lagi.
 import { shuffle, type Rng } from "./game.js";
-import { chance } from "./rempah-map.js";
+import { chance, type SeasonId } from "./rempah-map.js";
 
 export type Alam = "gempa" | "pancaroba";
 export type Langit = "hujan" | "badai";
@@ -31,8 +31,8 @@ export const ACTS: { from: number; name: string; opens: string }[] = [
 export const actAt = (points: number, goal: number) => ACTS.filter((a) => points >= Math.ceil(goal * a.from)).length;
 /** Kabar besar yang disimpan untuk dibaca lagi */
 export const NEWS_KEPT = 20;
-export type NewsKind = "inflasi" | "babak" | "tambang" | "bazaar" | "alam" | "berkah" | "badai" | "pulau" | "armada";
-export interface News { n: number; round: number; kind: NewsKind; title: string; about: string; /** Inflasi: tambahan sebelum dan sesudahnya */ prices?: [number, number] }
+export type NewsKind = "inflasi" | "babak" | "tambang" | "bazaar" | "alam" | "berkah" | "badai" | "pulau" | "armada" | "musim";
+export interface News { n: number; round: number; kind: NewsKind; title: string; about: string; /** Inflasi: tambahan sebelum dan sesudahnya */ prices?: [number, number]; /** Musim yang baru tiba */ season?: SeasonId }
 export const lateAt = (goal: number) => Math.ceil(goal * LATE);
 /** Berlaku sekian putaran, lalu jedanya sebelum pengumuman berikutnya */
 export const ALAM_LAST = 3, ALAM_GAP = [5, 6];

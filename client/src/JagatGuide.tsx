@@ -6,8 +6,13 @@ import { chartOf, FOUNDER } from "../../server/src/jagat-peta";
 import { ACTS, ALAM_LAST, lateAt, QUAKE_PAIRS, SKY_LAST, TITLES, WRECKS } from "../../server/src/jagat-alam";
 import { Cracks, WindArt, RainArt, StormArt } from "./JagatAlam";
 import { CityTile } from "./JagatDagang";
-import { LANDS, RIVER, WildTile } from "./JagatLahan";
-import { GUNUNG, GURUN, ICE, KUTUB, OASE, RANGES, RIVERS, SAND, STAMINA, STEP, WOODS } from "../../server/src/jagat-lingkungan";
+import { YEAR_PART } from "../../server/src/jagat-musim";
+import { MusimRules, Tahun } from "./JagatMusim";
+import { SeasonPic } from "./RempahMusim";
+import type { RempahView } from "../../server/src/protocol";
+import { Giliran, HargaCoba, MusimCoba, Untukmu, WilayahCoba } from "./JagatCoba";
+import { WildTile } from "./JagatLahan";
+import { GUNUNG, GURUN, ICE, KUTUB, OASE, RANGES, RIMBA, RIVERS, SAND, STAMINA, STEP, WOODS } from "../../server/src/jagat-lingkungan";
 import { BeastArt, HeroArt } from "./Jagat";
 import { Book, Box, Ic, More, Steps } from "./panduan";
 import { GoodIcon, Koin, Pile, Pirate, SapiArt, Tile, Town, Mist } from "./rempahart";
@@ -20,7 +25,7 @@ import { FISH_MAX } from "../../server/src/rempah-laut";
 
 const Pic = ({ children, box = "-.6 -.65 1.2 1.2" }: { children: React.ReactNode; box?: string }) => <svg viewBox={box} aria-hidden="true">{children}</svg>;
 
-export function JagatGuide({ size, goal, alert = "", onClose }: { size: SizeId; goal: number; alert?: string; onClose: () => void }) {
+export function JagatGuide({ size, goal, alert = "", live, onClose }: { size: SizeId; goal: number; alert?: string; /** Meja yang sedang jalan: panduannya ikut memberi saran */ live?: { game: RempahView; you: string }; onClose: () => void }) {
   const z = SIZES[size], fog = vast(size), wild = !!z.shapes[0].terrain, CHART = chartOf(size);
   const laut = hasSea(size) && <Box title="Laut" tint="clove"><ul><li><b>Arus:</b> jalur laut di tepi petak berpanah cuma 1 kayu.</li><li><b>Jembatan:</b> jalur lautmu adalah jembatan{!!z.shapes[0].terrain && ", kecuali di atas laut beku"}. Yang tidak diperkuat 1 besi bisa hancur kena <b>{TITLES.badai}</b>. Yang akan hancur dilingkari merah satu putaran sebelumnya.</li><li><b>Harta hanyut:</b> jalur laut pertama di tepinya atau kapal pertama di petaknya yang dapat, dan isinya terlihat dari petinya. Mutiara: 1 poin. Kotak: 3 barang yang paling sedikit kamu punya. Kartu: kartu kabar teratas.</li>{MONSTERS && <li><b>Gurita raksasa:</b> mengejar pemimpin. Tombak dengan 1 kayu kalau jalur, kampung, atau jagoanmu dekat.</li>}</ul></Box>;
   const kapal = hasSea(size) && <>
@@ -29,6 +34,13 @@ export function JagatGuide({ size, goal, alert = "", onClose }: { size: SizeId; 
   </>;
   return (
     <Book title="Jagat Rempah" color="#3b2f6b" alert={alert} onClose={onClose} chapters={[
+      ...(live && !live.game.winner ? [{ id: "untukmu", name: "Untukmu", line: "Yang bisa kamu lakukan sekarang", art: <Ic n="tips" />, body: (go: (id: string) => void) => <Untukmu {...live} go={go} /> }] : []),
+      { id: "mulai", name: "Mulai", line: "Coba giliran pertamamu", art: <Ic n="dice" />, body: <>
+        <p>Belum pernah main? Mainkan contoh kecil ini dulu. Cuma perlu menekan satu tombol tiap langkah.</p>
+        <Giliran />
+        <Box title="Pola mainnya" tint="sun"><Steps items={[["dice", "Lempar dadu", "Semua yang tinggal di petak berangka itu panen."], ["swap", "Tukar yang berlebih", "Di pasar, barter dengan pemain lain, atau kirim karavan ke kota."], ["grid", "Bangun", "Jalur untuk melebar, kampung dan bandar untuk poin dan panen."], ["flag", "Selesai", `Yang duluan ${goal} poin menang.`]]} /></Box>
+        <Box title="Lima putaran pertama" tint="leaf"><ul><li>Kejar kampung ketiga sebelum harga naik di putaran {INFLATION[1].from}.</li><li>Arahkan jalur ke kota dagang terdekat, supaya karavan bisa jalan.</li><li>Naikkan satu kampung di angka merah jadi bandar.</li></ul></Box>
+      </> },
       { id: "dasar", name: "Dasar", line: `Kumpulkan ${goal} poin`, body: <>
         <p>Dasarnya sama seperti Jalur Rempah: <b>lempar dadu, panen, dagang, bangun jalur dan kampung</b>. Bedanya, barangnya tujuh macam, dan perompak tidak mengambil barang di tanganmu.</p>
         <Box title="Yang baru" tint="clove"><Steps items={[[<Pic box="-1 -1 2 2"><Tile x={0} y={0} good={ORE} num={8} bare /></Pic>, "Tambang", `${mineCount(size as JagatSize)} petak di peta ini. Hasilnya besi, perunggu, perak, atau emas. Harus dibuka galiannya dulu.`], [<Pic><Town x={0} y={0} seat={0} job="bengkel" /></Pic>, "Jurusan kampung", "Kampung bisa jadi bandar, bengkel, atau benteng. Bandar bisa naik lagi jadi keraton."], ...(MONSTERS ? [[<Pic><HeroArt seat={1} /></Pic>, "Jagoan", "Satu bidak punyamu yang berkeliling, berburu, dan naik level."] as [React.ReactNode, string, string], [<Pic><BeastArt kind="gendruwo" /></Pic>, "Monster", "Petak yang ditempatinya tidak panen sampai dia ditumbangkan."] as [React.ReactNode, string, string]] : []), [<Pic box="-1 -1 2 2"><CityTile x={0} y={0} /></Pic>, "Kota dagang", `${CITY_NAMES.length} kota membeli barangmu, tiap kota harganya beda. Kirim lewat karavan.`]]} /></Box>
@@ -46,15 +58,21 @@ export function JagatGuide({ size, goal, alert = "", onClose }: { size: SizeId; 
       </> },
       ...(fog ? [{ id: "peta", name: "Peta dan kabut", art: <Pic box="-1 -1 2 2"><Mist x={0} y={0} /></Pic>, body: <>
         <p>Petanya {z.shapes[0].isles.reduce((a, n) => a + n, 0)} petak darat: <b>satu pulau besar dan {z.shapes[0].isles.length - 1} pulau kecil</b>. Sebagian besar tertutup kabut, bentuknya acak tiap ronde, dan kamu tidak tahu di baliknya darat atau laut.</p>
-        <Box title="Menyingkap kabut" tint="sea"><Steps items={[[<Pic box="-1 -1 2 2"><Mist x={0} y={0} /></Pic>, "Jalur atau kampungmu menyentuh kabut", "Semua petak di ujungnya terbuka untuk semua orang. Kalau ada daratnya, kamu dapat 1 barang dari situ."]]} /><ul><li>Tiap <b>{CHART} petak</b> yang kamu singkap memberi 1 poin.</li><li>Penemu pulau dapat {1 + FOUNDER} poin, yang menyusul 1.</li><li>Kota dagang dan sekelilingnya selalu terbuka dari awal.</li>{wild && <li>Kabut yang keputihan menutupi <b>kutub</b>, yang kekuningan menutupi <b>gurun</b>. Isi petaknya tetap rahasia.</li>}</ul></Box>
-        <Box title="Pulau kecil" tint="clove"><p>Tiap pulau kecil cuma menghasilkan <b>dua jenis barang</b>, ditambah tambang kalau ada. Tinggal di beberapa pulau, atau barter dengan yang punya.</p></Box>
+        <Box title="Menyingkap kabut" tint="sea"><Steps items={[[<Pic box="-1 -1 2 2"><Mist x={0} y={0} /></Pic>, "Jalur atau kampungmu menyentuh kabut", "Semua petak di ujungnya terbuka untuk semua orang. Kalau ada daratnya, kamu dapat 1 barang dari situ."]]} /><ul><li>Tiap <b>{CHART} petak</b> yang kamu singkap memberi 1 poin.</li><li>Penemu pulau dapat {1 + FOUNDER} poin, yang menyusul 1.</li><li>Kota dagang dan sekelilingnya selalu terbuka dari awal.</li>{wild && <li>Kabut yang keputihan menutupi <b>kutub</b>, yang kekuningan menutupi <b>gurun</b>, dan garis biru samar adalah <b>sungai</b>. Isi petaknya tetap rahasia.</li>}</ul></Box>
+        <Box title="Pulau kecil" tint="clove"><p>Tiap pulau kecil punya <b>3 sampai 5 jenis barang</b>, selalu ada bahan bangunan dan pangan, dan angka bagusnya dibagi rata. Tidak ada yang lengkap, jadi tinggal di beberapa pulau, atau barter dengan yang punya.</p><p>Petak sejenis paling banyak <b>dua yang menempel</b>, di pulau mana pun.</p></Box>
         <p>Petanya luas: geser untuk pindah, cubit atau gulir untuk memperbesar. Papan penjelajah ada di tombol <b>Kabar</b>.</p>
       </> }] : []),
       ...(wild ? [{ id: "lingkungan", name: "Wilayah", line: "Kutub, gurun, gunung, rimba, sungai", art: <Pic box="-1 -1 2 2"><WildTile x={0} y={0} kind={GUNUNG} /></Pic>, body: <>
         <p>Seperempat daratannya <b>tidak menghasilkan barang</b>, tapi mengubah cara main di sekitarnya. Tiap lingkungan punya satu untung dan satu rugi. Ukurannya selalu sama, letaknya acak tiap ronde.</p>
-        {LANDS.map((l, i) => <Box key={l.kind} title={l.name} tint={i % 2 ? "clove" : "sea"}><Steps items={[[<Pic box="-1 -1 2 2"><WildTile x={0} y={0} kind={l.kind} /></Pic>, l.kind === OASE ? "Tempat singgah di gurun" : l.kind === KUTUB ? `Ada ${ICE.all} petak, ${ICE.bare} di antaranya kosong` : l.kind === GURUN ? `Ada ${SAND.all} petak, ${SAND.bare} di antaranya kosong` : l.kind === GUNUNG ? `Ada ${RANGES.length} barisan di pulau besar` : `Ada ${WOODS.length} kelompok`, ""]]} /><ul><li><b>Untung:</b> {l.good}</li><li><b>Rugi:</b> {l.bad}</li></ul></Box>)}
-        <Box title={RIVER.name} tint="clove"><p>{RIVERS} aliran dari kaki gunung sampai ke laut, lewat sisi petak.</p><ul><li><b>Untung:</b> {RIVER.good}</li><li><b>Rugi:</b> {RIVER.bad}</li></ul></Box>
+        <WilayahCoba facts={{ [GUNUNG]: `Ada ${RANGES.length} barisan di pulau besar.`, [RIMBA]: `Ada ${WOODS.length} kelompok.`, [GURUN]: `Ada ${SAND.all} petak, ${SAND.bare} di antaranya kosong.`, [OASE]: `Ada ${SAND.oases} di tengah gurun.`, [KUTUB]: `Ada ${ICE.all} petak, ${ICE.bare} di antaranya kosong.`, [-1]: `Ada ${RIVERS} aliran di pulau besar, dari kaki gunung sampai ke laut, lewat sisi petak.` }} />
         <p>Petak barang di kutub pinggirnya bersalju, dan di gurun pinggirnya berpasir. Lupa gunanya? Ketuk petak lingkungannya di papan.</p>
+      </> }] : []),
+      ...(wild ? [{ id: "musim", name: "Musim", line: "Semi, panas, gugur, salju", art: <SeasonPic id="gugur" />, body: <>
+        <p>Musim berganti tiap <b>{YEAR_PART} putaran</b>. Tiap musim sebagian barang panennya naik atau turun sedikit, dan satu wilayah jadi lebih ramah. Lihat penandanya di pojok peta.</p>
+        <MusimCoba start={live?.game.jagat?.musim?.id} />
+        <Tahun />
+        <Box title="Cara membacanya" tint="sea"><MusimRules /></Box>
+        <p>Urutannya selalu sama, jadi bisa direncanakan: simpan barang yang sebentar lagi turun, dan bangun jalur di rimba atau sungai waktu musimnya tiba.</p>
       </> }] : []),
       { id: "bangun", name: "Bangun", art: <Pic><Town x={0} y={0} seat={0} big /></Pic>, body: <>
         <p>Kampung bisa diberi <b>satu</b> jurusan. Pilihannya permanen: bengkel dan benteng <b>tidak bisa lagi jadi bandar atau keraton</b>. Sisakan kampung biasa untuk dinaikkan.</p>
@@ -62,6 +80,7 @@ export function JagatGuide({ size, goal, alert = "", onClose }: { size: SizeId; 
         <Box title="Bandar" tint="sea"><Steps items={[[<Pic><Town x={0} y={0} seat={0} big /></Pic>, "2 poin, panen dua kali lipat", "Dibangun di atas kampung biasa."]]} /><Pile goods={COST.bandar} /></Box>
         <Box title="Keraton" tint="clove"><Steps items={[[<Pic><Town x={0} y={0} seat={0} big top /></Pic>, `${JAGAT_KERATON.points} poin, bangunan tertinggi`, "Panennya sama seperti bandar, dan perompak tidak bisa masuk ke petak di sekelilingnya."]]} /><Pile goods={[...JAGAT_KERATON.cost, ...JAGAT_KERATON.metal]} /><ul><li>Naikkan kampung biasa jadi bandar dulu, lalu bandarnya jadi keraton.</li><li>Butuh 1 besi dan 1 emas. Emas cuma dari tambang atau barter.</li><li>Paling banyak {PALACES[size as JagatSize]} tiap pemain.</li></ul></Box>
         <p>Tombol yang redup belum bisa dipakai. Alasannya tertulis di tombolnya, ketuk untuk penjelasan lengkap.</p>
+        <Box title="Hitung harganya" tint="sun"><HargaCoba round={live?.game.round} /></Box>
         <Box title="Harga naik tiap babak" tint="sea"><p>Makin lama barang makin gampang didapat, jadi bangunan juga makin mahal. Kampung, bandar, keraton, dan benteng minta tambahan:</p><ul>{INFLATION.map((x, i) => <li key={x.from}><b>Putaran {x.from}{INFLATION[i + 1] ? ` sampai ${INFLATION[i + 1].from - 1}` : " ke atas"}:</b> {x.add ? `+${x.add} barang` : "harga biasa"}</li>)}</ul><p>Bayarnya bebas pakai barang apa saja, logam juga boleh. Bengkel, jalur, jembatan, galian, dan bahan barang jadi tidak ikut naik.</p></Box>
         <Box title="Bangunan banyak, harga naik" tint="clove"><p>Harga juga bergeser menurut banyaknya bangunanmu dibanding rata-rata semua pemain:</p><ul><li>Tiap {EVEN.step} bangunan <b>di atas</b> rata-rata: bayar 1 barang lebih banyak.</li><li>Tiap {EVEN.step} bangunan <b>di bawah</b> rata-rata: tambahannya berkurang 1. Harga pokoknya tetap.</li><li>Paling banyak bergeser {EVEN.max}. Bandar dan keraton dihitung satu bangunan, jadi menaikkan yang ada bisa lebih hemat daripada menambah kampung.</li></ul></Box>
         <Box title="Logam" tint="clove"><p>{METALS.map((n, m) => <span key={n}><GoodIcon g={ORE + m} /> {n} </span>)}</p><ul><li>Besi untuk perkakas, {MONSTERS && "tombak, "}benteng, dan keraton. Perunggu untuk gong{MONSTERS ? ", zirah," : ""} dan benteng. Perak dan emas untuk perhiasan.</li><li>Dijual kapan saja di giliranmu: {METALS.map((n, m) => `${n.toLowerCase()} ${CASH[m]}`).join(", ")} koin.</li><li>Di pasar: 2 besi atau perunggu, atau 1 perak atau emas, jadi 1 barang.</li><li>Besi dan perunggu bisa dibeli, harganya dua kali barang. Perak dan emas cuma bisa digali atau dibarter.</li><li>Logam tidak dihitung waktu angka 7.</li></ul></Box>

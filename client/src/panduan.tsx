@@ -13,7 +13,8 @@ export interface Chapter {
   line?: string;
   /** Gambar tab; tanpa ini dipakai gambar menurut id */
   art?: ReactNode;
-  body: ReactNode;
+  /** Fungsi kalau isinya perlu membuka bab lain menurut id */
+  body: ReactNode | ((go: (id: string) => void) => ReactNode);
 }
 
 /** `alert`: meja sedang menunggu pemain, padahal panduan menutupi papannya */
@@ -27,7 +28,7 @@ export function Book({ title, chapters, onClose, alert = "", done = "Tutup", col
         <div><small>{title}</small><h2>{tab.line ?? tab.name}</h2></div>
         {chapters.length > 1 && <nav aria-label="Bab panduan" style={{ "--n": chapters.length, "--w": chapters.length > 7 ? "54px" : 0 } as CSSProperties}>{chapters.map((t, i) => <button key={t.id} ref={i === at ? (el) => el?.scrollIntoView({ block: "nearest", inline: "nearest" }) : undefined} aria-pressed={i === at} onClick={() => setAt(i)}>{t.art ?? <Ic n={TAB_ART[t.id] ?? "book"} />}<span>{t.name}</span></button>)}</nav>}
       </header>
-      <div className="g-body" key={tab.id} tabIndex={0}>{tab.body}</div>
+      <div className="g-body" key={tab.id} tabIndex={0}>{typeof tab.body === "function" ? tab.body((id) => { const i = chapters.findIndex((c) => c.id === id); if (i >= 0) setAt(i); }) : tab.body}</div>
       <footer>{alert ? <button className="btn primary" onClick={onClose}>{alert} Kembali ke meja</button> : <><button className={`btn${done === "Tutup" ? "" : " primary"}`} onClick={onClose}>{done}</button>{next && <button className={`btn${done === "Tutup" ? " primary" : ""}`} onClick={() => setAt(at + 1)}>Lanjut: {next.name}</button>}</>}</footer>
     </Modal>
   );

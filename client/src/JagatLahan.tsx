@@ -36,9 +36,9 @@ export function Rivers({ map }: { map: RempahMap }) {
   return <g className="jg-river">{(map.river ?? []).map((r, i) => r.length > 0 && <g key={i}><path className="bank" d={d(r)} /><path d={d(r)} /><path className="foam" d={d(r)} /></g>)}</g>;
 }
 /** Warna wilayah yang samar terlihat di atas kabut */
-export const Haze = ({ map, haze }: { map: RempahMap; haze: { c: number; kind: number }[] }) => {
-  const { cells } = gridOf(map.size);
-  return <>{[KUTUB, GURUN].map((k) => <g key={k} className={`jg-haze ${k === KUTUB ? "kutub" : "gurun"}`}>{haze.filter((h) => h.kind === k).map(({ c }) => <circle key={c} cx={cells[c].x} cy={cells[c].y} r="1.04" />)}</g>)}</>;
+export const Haze = ({ map, haze, streams }: { map: RempahMap; haze: { c: number; kind: number }[]; /** Sisi sungai yang tertutup */ streams: number[] }) => {
+  const { cells, edges, verts } = gridOf(map.size);
+  return <>{streams.length > 0 && <path className="jg-arus" d={streams.map((e) => `M${verts[edges[e].a].x} ${verts[edges[e].a].y}L${verts[edges[e].b].x} ${verts[edges[e].b].y}`).join("")} />}{[KUTUB, GURUN].map((k) => <g key={k} className={`jg-haze ${k === KUTUB ? "kutub" : "gurun"}`}>{haze.filter((h) => h.kind === k).map(({ c }) => <circle key={c} cx={cells[c].x} cy={cells[c].y} r="1.04" />)}</g>)}</>;
 };
 /** Jalur di sini digambar sebagai jembatan: di atas laut yang tidak beku */
 export const spans = (map: RempahMap, e: number) => gridOf(map.size).edges[e].cells.every((c) => map.island[c] < 0) && !frozen(map, e);
@@ -52,7 +52,7 @@ export const LANDS: { kind: number; name: string; good: string; bad: string }[] 
   { kind: OASE, name: "Oasis", good: `Di tepi oasis karavan maju ${hops(STEP.biasa)} ruas tiap putaran seperti biasa. Lewatkan jalurmu di sini.`, bad: "Tidak menghasilkan barang." },
   { kind: KUTUB, name: "Kutub", good: "Tambangnya banyak. Jalur di atas laut beku cuma 1 kayu dan tidak bisa hancur kena badai.", bad: "Bandar dan keraton di petak kutub cuma panen 1, sama seperti kampung." },
 ];
-export const RIVER = { name: "Sungai", good: `Di jalur sepanjang sungai karavan maju ${hops(STEP.sungai)} ruas tiap putaran, dua kali lebih cepat.`, bad: "Jalur di atas sungai butuh jembatan: 1 kayu lagi." };
+export const RIVER = { name: "Sungai", good: `Di jalur sepanjang sungai karavan maju ${hops(STEP.sungai)} ruas tiap putaran, dua kali lebih cepat. Padi di tepinya tahan musim panas.`, bad: "Jalur di atas sungai butuh jembatan: 1 kayu lagi." };
 
 export function LandSheet({ game, tile, onClose }: { game: RempahView; tile: number; onClose: () => void }) {
   const x = LANDS.find((l) => l.kind === game.map.terrain?.[tile]);

@@ -10,6 +10,7 @@ import { Modal } from "./Modal";
 import { act, send } from "./net";
 import { nameIn } from "./parts";
 import { AlamPieces } from "./JagatAlam";
+import { MusimMarks } from "./JagatMusim";
 import { dagangLine, DagangPieces } from "./JagatDagang";
 import { FleetPieces, missionsLeft } from "./JagatArmada";
 import { ShipButtons, Ships } from "./JagatKapal";
@@ -42,6 +43,7 @@ export function JagatPieces({ game, seatOf, onCity, onSail }: { /** Kapalku dike
   const hex = (x: number, y: number, r: number) => Array.from({ length: 6 }, (_, k) => `${x + r * Math.cos((Math.PI / 3) * k - Math.PI / 2)},${y + r * Math.sin((Math.PI / 3) * k - Math.PI / 2)}`).join(" ");
   return (
     <g className="jg-layer">
+      {game.jagat!.musim && <MusimMarks game={game} />}
       <AlamPieces game={game} />
       {j.lairs.map((c) => <g key={`l${c}`} className="jg-lair" transform={`translate(${cells[c].x + 0.5} ${cells[c].y - 0.28})`}><circle r=".2" /><path d="M-.13.08C-.13-.1-.07-.13 0-.13S.13-.1.13.08z" /></g>)}
       {j.areas.map((c) => <polygon key={`a${c}`} className="jg-area" points={hex(cells[c].x, cells[c].y, 0.86)} />)}

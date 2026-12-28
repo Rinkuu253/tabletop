@@ -21,6 +21,7 @@ import type { CardId, Extra, Goods, Hap, QuestId, RempahMap, Season } from "./re
 import type { Ocean } from "./rempah-laut.js";
 import type { Beast, Job } from "./jagat-data.js";
 import type { Mission } from "./jagat-armada.js";
+import type { Musim } from "./jagat-musim.js";
 import type { Alam, Langit, News, Swap } from "./jagat-alam.js";
 import type { City } from "./jagat-dagang.js";
 import type { Land } from "./rempah-darat.js";
@@ -751,6 +752,10 @@ export interface JagatView {
   /** Babak 1 sampai 3, yang belum menekan Lanjut waktu istirahat, dan kabar besar (yang terbaru paling akhir) */
   /** Petak berkabut yang wilayahnya samar terlihat: kutub atau gurun */
   haze: { c: number; kind: number }[];
+  /** Sisi sungai yang masih tertutup kabut: alirannya terlihat samar */
+  streams: number[];
+  /** Musim sekarang; null di ronde yang mulai sebelum ada musim */
+  musim: Musim | null;
   /** Kawanan sapi yang terlihat, yang bisa kujinakkan sekarang, dan muatan karavanku */
   herds: number[]; tame: number[]; load: number;
   /** Perompak sewaan (left = sisa giliran pemiliknya), dan petak yang bisa kututup dengan perompak sewaan */
