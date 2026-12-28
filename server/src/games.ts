@@ -20,6 +20,8 @@ import { GAMBAR_MODES } from "./gambar-data.js";
 import { Duel } from "./duel.js";
 import { Gaple } from "./gaple.js";
 import { Gundu, GUNDU_MODES } from "./gundu.js";
+import { Golf, GOLF_MODES } from "./golf.js";
+import { Boling, BOLING_MODES } from "./boling.js";
 import { Halma } from "./halma.js";
 import { Holdem } from "./holdem.js";
 import { LENGTHS, THEMES, type Length, type ThemeId } from "./juragan-data.js";
@@ -38,6 +40,7 @@ import { Pasar } from "./pasar.js";
 import { Padang } from "./padang.js";
 import { PADANG_MODES } from "./padang-cards.js";
 import { Permata } from "./permata.js";
+import { Petasan } from "./petasan.js";
 import { MATCH_MODES, readMode } from "./pitch.js";
 import { Pool } from "./pool.js";
 import { POOL_MODES, readPool } from "./pool-modes.js";
@@ -114,8 +117,11 @@ export const GAMES: Record<GameId, Entry> = {
   macanan: { modes: MACANAN_MODES, opener: (mode) => (readMacanan(mode).role === "acak" ? "jadi macan" : undefined), create: (ids, mode, first, rng) => new Macanan(ids, mode, first, rng) },
   surakarta: { modes: [], opener: "jalan duluan", create: (ids, _m, first, rng) => new Surakarta(ids, first, rng) },
   gundu: { modes: GUNDU_MODES, opener: "nyentil duluan", create: (ids, mode, first, rng) => new Gundu(ids, mode, first, rng) },
+  golf: { modes: GOLF_MODES, create: (ids, mode, first, rng) => new Golf(ids, mode, first, rng) },
+  boling: { modes: BOLING_MODES, opener: "lempar duluan", create: (ids, mode, first, rng) => new Boling(ids, mode, first, rng) },
   halma: { modes: ["6", "10"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Halma(ids, Number(mode) || 6, first, rng) },
   labirin: { modes: ["normal", "kilat"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Labirin(ids, mode, first, rng) },
+  petasan: { modes: ["2", "3", "1"], create: (ids, mode, first, rng) => new Petasan(ids, mode, first, rng) },
   balik: { modes: ["8", "6"], opener: "jalan duluan", create: (ids, mode, first, rng) => new Balik(ids, mode, first, rng) },
 };
 
@@ -295,4 +301,4 @@ class Capsa implements Game {
 }
 
 /** Semua class game, supaya ronde yang disimpan bisa dibaca lagi (snapshot.ts) */
-export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Jagat, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Kampung, Truf, EmpatSatu, Pasar, Bohong, Receh, Padang, Permata, Kereta, Front, Macanan, Surakarta, Gundu, Labirin, Balik, Duel, Nelayan];
+export const CLASSES = [Satu, Capsa, Blackjack, Juragan, Rempah, Jagat, Mahjong, Gaple, Remi, Cangkul, Bom, Holdem, Werewolf, Gambar, Ludo, Congklak, Xox, Ular, UlarKartu, Pool, Bola, Catur, Kapal, Halma, Kampung, Truf, EmpatSatu, Pasar, Bohong, Receh, Padang, Permata, Kereta, Front, Macanan, Surakarta, Gundu, Labirin, Balik, Duel, Nelayan, Golf, Boling, Petasan];

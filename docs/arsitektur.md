@@ -44,6 +44,7 @@ Catatan untuk yang mengubah kode.
 | `client/src/mjspots.ts` | Letak ubin di meja mahjong. `server/test/mjspots.test.ts` memastikan tidak ada ubin yang saling tembus di semua keadaan; jalankan lagi kalau mengubahnya |
 | `client/src/ularart.tsx`, `ularpath.ts` | Papan, ular, tangga, dan pion Ular Tangga (SVG, tanpa 3D) |
 | `client/src/pool3d.ts`, `pooltable.ts`, `SpinPad.tsx`, `poolsound.ts` | Panggung 3D billiard, cadangan datarnya, pemilih spin, dan bunyinya (dari `knocks` dan `pots` hasil `simulate()`) |
+| `server/src/golf.ts`, `golf-rules.ts`, `boling.ts`, `boling-rules.ts` | Mini Golf dan Bowling: aturan dan bot, lalu lapangan, fisika, dan hitungan skor (dipakai client juga; tanpa sin/cos di `simulate()`). Layarnya `client/src/Golf.tsx` dan `Boling.tsx`, gayanya `sasaran.css`, panduannya `SasaranGuides.tsx` |
 | `server/src/table8.ts` | Fisika billiard, dipakai server dan client. Larangan sin/cos di `simulate()` sama dengan mini soccer |
 | `server/src/pitch.ts` | Fisika mini soccer, dipakai server dan client. Jangan pakai sin/cos di sini: hasilnya harus sama persis di semua browser |
 | `server/src/werewolf.ts`, `werewolf-data.ts` | Moderator Werewolf dan botnya; peran dan susunannya. Gambarnya di `client/src/wolfart.tsx`, layarnya `Werewolf.tsx` |
@@ -56,6 +57,7 @@ Catatan untuk yang mengubah kode.
 | `server/src/combo.ts` | Kombinasi capsa, dipakai server dan client |
 | `server/src/games.ts` | Penghubung room dan engine; game baru didaftarkan di sini |
 | `server/src/labirin.ts`, `labirin-board.ts`, `balik.ts`, `balik-board.ts` | Pagar Labirin dan Balik Warna: aturan dan bot, dan hitungan papannya (dipakai client juga). Layarnya `client/src/Labirin.tsx` dan `Balik.tsx`, panduannya `DuaGuides.tsx` |
+| `server/src/petasan.ts`, `petasan-map.ts` | Perang Petasan: game serentak yang jalan terus. Room memanggil `pulse()` tiap `tickMs` dan menyiarkan `packets()` lewat jalur "live"; langkah dari client masuk lewat `quick()`. Arena dan angkanya dipakai client juga. Layarnya `client/src/Petasan.tsx`, panduannya `PetasanGuide.tsx`, gayanya `petasan.css` |
 | `server/src/bots.ts`, `ponder.ts` | Tingkat dan nama bot; cara bot Sulit mencoba-coba langkah. Lihat "Tingkat bot" |
 | `server/src/CardRoom.ts` | Room: kursi, giliran, timer, bot, reconnect |
 | `server/src/protocol.ts` | Tipe pesan yang dipakai server dan client |

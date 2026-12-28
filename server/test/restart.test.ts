@@ -57,7 +57,8 @@ async function table(port: number, game: GameId) {
 }
 /** Yang harus sama persis sebelum dan sesudah pindah */
 const core = (v: RoomView) => {
-  const { remainingMs: _r, ...game } = v.game as any;
+  // `s`: papan game yang jalan terus, perubahannya lewat jalur "live" dan bukan lewat view
+  const { remainingMs: _r, s: _s, ...game } = v.game as any;
   return { code: v.code, you: v.you, phase: v.phase, gameId: v.gameId, mode: v.mode, events: v.events, game, seats: v.seats.map(({ online: _o, ...s }) => s) };
 };
 
@@ -100,7 +101,8 @@ it("semua game: deploy di tengah ronde, pemain kembali ke kursi, kartu, dan gili
       expect(x, t.game).toEqual(y);
     });
     expect(back[1].first!.resuming).toBe(false);
-    expect(back[1].first!.game!.remainingMs).toBeGreaterThan(0);
+    // Game yang jalan terus tidak punya waktu giliran
+    if (t.game !== "petasan") expect(back[1].first!.game!.remainingMs).toBeGreaterThan(0);
     t.people = back;
   }));
   const alive = new Client("http://127.0.0.1:25702");

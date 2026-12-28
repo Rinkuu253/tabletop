@@ -32,6 +32,9 @@ export interface Game {
   /** Jeda sebelum bot bereaksi di luar giliran; bawaannya 3 detik */
   readonly reactMs?: number;
   step?(): GameEvent[];
+  /** Untuk game serentak yang jalan terus: room memanggil pulse() tiap tickMs, dan menyiarkan packets()-nya. actors-nya kosong */
+  readonly tickMs?: number;
+  pulse?(): GameEvent[];
   /** Untuk game beregu: semua yang ikut menang. `winner` diisi nama regunya */
   readonly winners?: string[];
   /** Dipanggil sebelum timer disusun: siapa yang bot, siapa yang sedang tidak tersambung, dan tingkat tiap bot */

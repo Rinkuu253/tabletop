@@ -8,6 +8,7 @@ import type { Role } from "./werewolf-data.js";
 import type { Terrain, Units } from "./front-map.js";
 import type { Ship } from "./kapal-map.js";
 import type { Fence } from "./labirin-board.js";
+import type { Board } from "./petasan-map.js";
 import type { BomEventId, BomKind } from "./bom-cards.js";
 import type { Man, Part } from "./kampung-tiles.js";
 import type { Bill, Dish, DishCard } from "./padang-cards.js";
@@ -33,7 +34,7 @@ export type GameId = "satu" | "capsa" | "blackjack" | "juragan" | "mahjong"
   | "truf" | "empatsatu"
   | "pasar" | "bohong" | "receh"
   | "padang" | "permata" | "kereta" | "front"
-  | "macanan" | "surakarta" | "gundu" | "labirin" | "balik" | "duel" | "nelayan" | "jagat";
+  | "macanan" | "surakarta" | "gundu" | "labirin" | "balik" | "duel" | "nelayan" | "jagat" | "golf" | "boling" | "petasan";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -79,6 +80,10 @@ export type GameEvent =
   | { t: "play"; p: string; card: Card; color: Color }
   | { t: "draw"; p: string; n: number; why: "ambil" | "hukuman" | "mesin" }
   | { t: "pass"; p: string }
+  /** Mini Golf: semua pukulan dilepas bersamaan di lubang `hole` (golf-rules.ts) */
+  | { t: "golf"; hole: number; shots: GolfShot[]; no: number }
+  /** Bowling: satu lemparan ke pin `from` yang masih berdiri (boling-rules.ts) */
+  | { t: "boling"; p: string; x: number; a: number; power: number; spin: number; from: number[]; no: number }
   /** Gundu: gaco disentil; `from` posisi semua gundu sebelumnya (lihat gundu-rules.ts) */
   | { t: "flick"; p: string; vx: number; vy: number; from: number[]; no: number }
   /** UNO: p menantang +4 dari q. ok = q memang masih punya warnanya */
@@ -480,6 +485,34 @@ export interface BolaView extends BaseView {
 export type MagicId = "bom" | "berat" | "licin" | "karet" | "hantu" | "emas";
 /** Bola nomor berapa punya efek apa */
 export type Magic = Record<number, MagicId>;
+export interface GolfShot { p: string; x: number; y: number; vx: number; vy: number }
+export interface GolfView extends BaseView {
+  kind: "golf";
+  /** Nomor lubang di HOLES (golf-rules.ts) */
+  hole: number;
+  /** Lubang ke berapa dari `holes` */
+  no: number;
+  holes: number;
+  volleys: number;
+  /** Yang masih membidik */
+  waiting: string[];
+  /** Bidikanmu yang belum dilepas */
+  shot: [number, number] | null;
+  players: { id: string; x: number; y: number; strokes: number; holed: boolean; total: number }[];
+}
+export interface BolingView extends BaseView {
+  kind: "boling";
+  ids: string[];
+  frames: number;
+  /** Mulai dari 0 */
+  frame: number;
+  /** Nomor pin yang masih berdiri */
+  standing: number[];
+  /** Jumlah pin tiap lemparan, urut sesuai ids */
+  rolls: number[][];
+  throws: number;
+}
+
 export interface GunduView extends BaseView {
   kind: "gundu";
   ids: string[];
@@ -1104,6 +1137,14 @@ export interface LabirinView extends BaseView {
 }
 
 /** Aturan jepitnya ada di balik-board.ts */
+/** Isi papannya ada di petasan-map.ts; perubahannya menyusul lewat jalur "live" */
+export interface PetasanView extends BaseView {
+  kind: "petasan";
+  ids: string[];
+  /** Ronde yang harus dimenangkan */
+  target: number;
+  s: Board;
+}
 export interface BalikView extends BaseView {
   kind: "balik";
   n: number;
@@ -1166,11 +1207,11 @@ export interface SurakartaView extends BaseView {
 
 export type GameView =
   | SatuView | CapsaView | BlackjackView | JuraganView | MahjongView
-  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | GunduView | CangkulView | RempahView
+  | GapleView | RemiView | PokerView | LudoView | CongklakView | XoxView | UlarView | BolaView | PoolView | GunduView | GolfView | BolingView | CangkulView | RempahView
   | CaturView | KapalView | HalmaView | KampungView | BomView | WerewolfView | GambarView
   | TrufView | EmpatSatuView | PasarView | BohongView | RecehView
   | PadangView | PermataView | KeretaView | FrontView
-  | MacananView | SurakartaView | LabirinView | BalikView | DuelView | NelayanView;
+  | MacananView | SurakartaView | LabirinView | BalikView | DuelView | NelayanView | PetasanView;
 
 /** Rekap ronde untuk halaman hasil; urutan pemain sudah dari juara pertama */
 export interface RecapView {

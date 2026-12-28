@@ -121,8 +121,14 @@ export const GAMES: (Option & { id: GameId; modes?: Option[]; modeLabel?: string
   { id: "surakarta", name: "Surakarta", about: "Permainan Jawa: makan bidak lawan cuma bisa dengan meluncur lewat lingkaran di sudut. Bisa lawan bot." },
   { id: "gundu", name: "Gundu", about: "Main kelereng. Sentil gacomu, gundu yang terpental keluar lingkaran jadi milikmu. Bisa sendirian lawan bot.", modeLabel: "Taruhan", modes: [
     { id: "13", name: "13 gundu", about: "Sekitar 5 menit." }, { id: "7", name: "7 gundu", about: "Cepat, sekitar 3 menit." }, { id: "21", name: "21 gundu", about: "Lebih ramai, sekitar 8 menit." }] },
+  { id: "golf", name: "Mini Golf", about: "Semua main di lubang yang sama dan memukul bersamaan. Pukulan paling sedikit menang. Bisa sendirian lawan bot.", modeLabel: "Lubang", modes: [
+    { id: "6", name: "6 lubang", about: "Sekitar 10 menit." }, { id: "3", name: "3 lubang", about: "Cepat, sekitar 5 menit." }, { id: "9", name: "9 lubang", about: "Lebih lengkap, sekitar 15 menit." }] },
+  { id: "boling", name: "Bowling", about: "Bergantian melempar, skornya seperti bowling sungguhan. Bisa sendirian lawan bot.", modeLabel: "Frame", modes: [
+    { id: "5", name: "5 frame", about: "Sekitar 10 menit." }, { id: "10", name: "10 frame", about: "Satu permainan penuh, sekitar 20 menit." }] },
   { id: "halma", name: "Halma", about: "Lompat beruntun sampai semua pionmu pindah ke sudut seberang.", modeLabel: "Pion", modes: [
     { id: "6", name: "6 pion", about: "Lebih singkat, kira-kira 25-35 putaran." }, { id: "10", name: "10 pion", about: "Papan penuh, kira-kira 30-45 putaran." }] },
+  { id: "petasan", name: "Perang Petasan", about: "Bom-boman di gang kampung: semua gerak serentak, pasang petasan, jebak lawan. 2 sampai 4 orang.", modeLabel: "Menang", modes: [
+    { id: "2", name: "2 ronde", about: "Duluan menang dua ronde. Sekitar 5 menit." }, { id: "3", name: "3 ronde", about: "Lebih panjang, sekitar 8 menit." }, { id: "1", name: "1 ronde", about: "Sekali main, sekitar 2 menit." }] },
   { id: "labirin", name: "Pagar Labirin", about: "Balapan ke seberang sambil memasang pagar supaya lawan tersesat memutar.", modeLabel: "Papan", modes: [
     { id: "normal", name: "Normal", about: "Papan 9×9, 10 pagar tiap orang. Kira-kira 10 menit." }, { id: "kilat", name: "Kilat", about: "Papan 7×7, 7 pagar tiap orang. Kira-kira 5 menit." }] },
   { id: "balik", name: "Balik Warna", about: "Jepit keping lawan supaya berubah jadi warnamu. Bisa berbalik di langkah terakhir.", modeLabel: "Papan", modes: [

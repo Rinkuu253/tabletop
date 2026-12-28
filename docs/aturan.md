@@ -2,7 +2,7 @@
 
 Aturan tiap game beserta catatan implementasinya. Panduan untuk pemain ada di dalam game.
 
-[UNO](#uno) · [Gundu](#gundu) · [Duel Pendekar](#duel-pendekar) · [Capsa](#capsa) · [Blackjack](#blackjack) · [Monopoly](#monopoly) · [Jalur Rempah](#jalur-rempah) · [Jagat Rempah](#jagat-rempah) · [Werewolf](#werewolf) · [Tebak Gambar](#tebak-gambar) · [Mahjong](#mahjong) · [Gaple](#gaple) · [Remi](#remi) · [Poker](#poker) · [Ludo](#ludo) · [Congklak](#congklak) · [XOX](#xox) · [Ular Tangga](#ular-tangga) · [Cangkulan](#cangkulan) · [Truf](#truf) · [Empat Satu](#empat-satu) · [Kartu Bom](#kartu-bom) · [Desa Nelayan](#desa-nelayan) · [Juragan Permata](#juragan-permata) · [Juragan Pasar](#juragan-pasar) · [Nasi Padang](#nasi-padang) · [Bohong Dong](#bohong-dong) · [Kartu Receh](#kartu-receh) · [Billiard](#billiard) · [Catur](#catur) · [Perang Kapal](#perang-kapal) · [Bangun Kampung](#bangun-kampung) · [Halma](#halma) · [Macanan](#macanan) · [Surakarta](#surakarta) · [Mini Soccer](#mini-soccer) · [Kereta Nusantara](#kereta-nusantara)
+[UNO](#uno) · [Gundu](#gundu) · [Mini Golf](#mini-golf) · [Bowling](#bowling) · [Duel Pendekar](#duel-pendekar) · [Capsa](#capsa) · [Blackjack](#blackjack) · [Monopoly](#monopoly) · [Jalur Rempah](#jalur-rempah) · [Jagat Rempah](#jagat-rempah) · [Werewolf](#werewolf) · [Tebak Gambar](#tebak-gambar) · [Mahjong](#mahjong) · [Gaple](#gaple) · [Remi](#remi) · [Poker](#poker) · [Ludo](#ludo) · [Congklak](#congklak) · [XOX](#xox) · [Ular Tangga](#ular-tangga) · [Cangkulan](#cangkulan) · [Truf](#truf) · [Empat Satu](#empat-satu) · [Kartu Bom](#kartu-bom) · [Desa Nelayan](#desa-nelayan) · [Juragan Permata](#juragan-permata) · [Juragan Pasar](#juragan-pasar) · [Nasi Padang](#nasi-padang) · [Bohong Dong](#bohong-dong) · [Kartu Receh](#kartu-receh) · [Billiard](#billiard) · [Catur](#catur) · [Perang Kapal](#perang-kapal) · [Bangun Kampung](#bangun-kampung) · [Halma](#halma) · [Macanan](#macanan) · [Surakarta](#surakarta) · [Mini Soccer](#mini-soccer) · [Kereta Nusantara](#kereta-nusantara)
 
 ## UNO
 
@@ -25,6 +25,21 @@ Aturan tiap game beserta catatan implementasinya. Panduan untuk pemain ada di da
 - Skor: pemenang ronde dapat nilai sisa kartu semua lawan. Duluan 200 atau 500 poin menang. Yang mulai bergeser satu kursi tiap ronde.
   - Angka senilai angkanya, kartu aksi 20, kartu bebas 50. Di Flip yang dihitung sisi yang sedang dimainkan: +1 10, Lewati semua 30, Bebas 40 (sisi gelap 50), Bebas +2 50, Berburu warna 60.
   - Lawan yang tersingkir bernilai 100. Kartu + yang dipakai menutup ronde tidak menambah kartu lawan.
+
+## Mini Golf
+
+- 2-6 orang di lubang yang sama. Semua membidik bersamaan, lalu semua bola jalan sekaligus. Bola tidak saling bertabrakan.
+- 3, 6, atau 9 lubang, diambil acak dari 10 dan dimainkan dari yang paling gampang. Total pukulan paling sedikit menang; seri diputus oleh jumlah hole in one.
+- Air: bola kembali ke tempat semula dan kena 1 pukulan tambahan. Pasir mengerem, turunan menarik bola.
+- Paling banyak 8 pukulan per lubang; yang belum masuk dicatat 10. Waktu habis (30 detik) tetap dihitung 1 pukulan.
+- Aturan dan bot di `server/src/golf.ts`, lapangan dan gerak bola di `golf-rules.ts` (dipakai server dan client, tanpa sin/cos di `simulate()`), layarnya `client/src/Golf.tsx`.
+
+## Bowling
+
+- 2-6 orang bergantian satu frame. 5 frame (bawaan) atau 10 frame.
+- Skornya seperti bowling sungguhan: strike 10 ditambah dua lemparan berikutnya, spare 10 ditambah satu. Frame terakhir boleh sampai tiga lemparan.
+- Posisi bola, arah, tenaga, dan lengkungan dipilih pemain. Server menambah goyangan sangat kecil ke arahnya.
+- Aturan dan bot di `server/src/boling.ts`, gerak bola dan pin serta hitungan skor di `boling-rules.ts`, layarnya `client/src/Boling.tsx`.
 
 ## Gundu
 
@@ -450,3 +465,15 @@ Game orisinal bertema kereta barang; peta, kota, muatan, rute, teks, dan gambarn
 - Rute rahasia yang tidak tersambung mengurangi poin. Yang cuma kurang satu jalur boleh numpang di jalur lawan dengan bayar 3 poin ke pemiliknya.
 - Bonus keliling wilayah untuk jaringan terluas. Rel tinggal 2 atau kurang membunyikan peluit: putaran itu selesai, lalu satu putaran penuh lagi.
 - Yang jalan ketiga sampai kelima mulai dengan 5 kartu, bukan 4. Di simulasi bot satu permainan 16-23 putaran (Kilat 11-15).
+
+## Perang Petasan
+
+Bom-boman untuk 2 sampai 4 orang di arena 13×11. Semua bergerak bersamaan, petak demi petak.
+
+- Petasan meledak setelah 2,4 detik, lurus ke empat arah (awalnya 2 petak). Tembok menahan api; peti hancur dan menahannya.
+- Di bawah peti ada bekal: petasan tambahan (sampai 5), mesiu (ledakan sampai 6 petak), sandal jepit (lebih cepat), sarung (menahan satu ledakan).
+- Yang terakhir selamat menang ronde. Yang duluan menang 1, 2, atau 3 ronde menang; paling banyak 12 ronde.
+- Lewat 75 detik, pagar menutup arena dari tepi. Kalau semua yang tersisa berdesakan di petak terakhir, yang sampai duluan bertahan. Kalau semua orang sudah kena dan tinggal bot, pagar langsung menutup.
+- Tiga arena bergantian tiap ronde: Gang Kampung, Pasar Pagi, Pematang Sawah.
+
+Catatan implementasi: server berdetak tiap 50 ms (`tickMs` dan `pulse()` di `game.ts`). Pionmu digerakkan langsung di HP supaya tidak terasa lambat, lalu server memeriksa tiap langkah; api baru melukai 150 ms setelah muncul.

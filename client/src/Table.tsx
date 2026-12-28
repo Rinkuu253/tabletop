@@ -31,11 +31,14 @@ import { Ludo } from "./Ludo";
 import { Mahjong, WinningHand } from "./Mahjong";
 import { calm, useNewEvents, useTurnSound } from "./parts";
 import { Permata } from "./Permata";
+import { Petasan } from "./Petasan";
 import { Nelayan } from "./Nelayan";
 import { Duel } from "./Duel";
 import { Poker } from "./Poker";
 import { Pool } from "./Pool";
 import { Gundu } from "./Gundu";
+import { Golf } from "./Golf";
+import { Boling } from "./Boling";
 import { Remi, Reveal } from "./Remi";
 import { Rempah } from "./Rempah";
 import { Uno } from "./Uno";
@@ -78,6 +81,8 @@ function Screen({ view }: { view: RoomView }) {
     case "ular": return <Ular view={view} game={game} />;
     case "pool": return <Pool view={view} game={game} />;
     case "gundu": return <Gundu view={view} game={game} />;
+    case "golf": return <Golf view={view} game={game} />;
+    case "boling": return <Boling view={view} game={game} />;
     case "bola": return <Bola view={view} game={game} />;
     case "catur": return <Catur view={view} game={game} />;
     case "kapal": return <Kapal view={view} game={game} />;
@@ -87,6 +92,7 @@ function Screen({ view }: { view: RoomView }) {
     case "surakarta": return <Surakarta view={view} game={game} />;
     case "labirin": return <Labirin view={view} game={game} />;
     case "balik": return <Balik view={view} game={game} />;
+    case "petasan": return <Petasan view={view} game={game} />;
   }
 }
 
@@ -96,7 +102,7 @@ export function Table({ view }: { view: RoomView }) {
   const round = useRef(0);
   round.current = view.events.findLast((x) => x.e.t === "start")?.n ?? round.current;
   // Game dengan antrean animasi (useQueue) berteriak sendiri tepat saat animasinya sampai
-  const queued = ["juragan", "ludo", "congklak", "ular", "bola", "pool", "rempah", "kapal", "gundu"].includes(game.kind);
+  const queued = ["juragan", "ludo", "congklak", "ular", "bola", "pool", "rempah", "kapal", "gundu", "golf", "boling"].includes(game.kind);
   useNewEvents(view, (e) => { if (!queued) announce(e, view); });
   useTurnSound(view, queued);
   // Langkah terakhir dan teriakannya sempat terlihat dulu, baru pindah ke halaman hasil

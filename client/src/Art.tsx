@@ -315,6 +315,27 @@ const GunduTile = () => <>
   <Mv to="translate(46px, -46px)"><Kelereng x={50} y={160} r={28} c={RED} /></Mv>
 </>;
 
+/* ---------- Mini Golf dan Bowling ---------- */
+const GolfTile = () => <>
+  <path d="M-10 150C40 120 90 170 210 130V210H-10z" fill="#2c7a3a" />
+  <ellipse cx="134" cy="126" rx="24" ry="9" fill="#12240f" />
+  <path d="M134 126V36" stroke={PAPER} strokeWidth="6" strokeLinecap="round" />
+  <path d="M137 38L184 54 137 72z" fill={RED} />
+  <path d="M58 156C78 140 96 132 116 128" stroke={PAPER} strokeWidth="5" strokeDasharray="8 10" strokeLinecap="round" fill="none" />
+  <Mv to="translate(70px, -28px) scale(.72)" o="46px 160px"><ellipse cx="50" cy="168" rx="22" ry="7" fill={SHADE} /><circle cx="46" cy="156" r="22" fill={PAPER} /><g fill="#cfc8b6"><circle cx="40" cy="148" r="3" /><circle cx="52" cy="152" r="3" /><circle cx="42" cy="162" r="3" /></g></Mv>
+</>;
+const Pin = ({ x, y }: { x: number; y: number }) => <g transform={`translate(${x} ${y})`}>
+  <ellipse cx="3" cy="42" rx="17" ry="6" fill={SHADE} /><path d="M-7-34C-7-46 7-46 7-34 7-24 3-22 6-12 12 2 17 12 15 24 13 36 8 42 0 42S-13 36-15 24C-17 12-12 2-6-12-3-22-7-24-7-34z" fill={PAPER} />
+  <path d="M-6-22h12M-6-15h12" stroke={RED} strokeWidth="4" />
+</g>;
+const BolingTile = () => <>
+  <path d="M60-10H140L210 210H-10z" fill="#d9a860" />
+  <Mv to="translate(-16px, -6px) rotate(-22deg)" o="66px 100px" d={120}><Pin x={66} y={66} /></Mv>
+  <Mv to="translate(2px, -18px) rotate(8deg)" o="100px 90px" d={150}><Pin x={100} y={54} /></Mv>
+  <Mv to="translate(18px, -4px) rotate(26deg)" o="134px 100px" d={130}><Pin x={134} y={66} /></Mv>
+  <Mv to="translate(2px, -30px)"><ellipse cx="108" cy="170" rx="38" ry="12" fill={SHADE} /><circle cx="100" cy="146" r="40" fill={BLUE} /><g fill="#10233f"><circle cx="92" cy="130" r="6" /><circle cx="111" cy="134" r="6" /><circle cx="97" cy="150" r="6" /></g><circle cx="78" cy="132" r="7" fill="#fff" opacity=".35" /></Mv>
+</>;
+
 /* ---------- Billiard ---------- */
 const Bola8 = ({ c, n, band }: { c: string; n: string; band?: boolean }) => <>
   <ellipse cx="6" cy="9" rx="29" ry="28" fill={SHADE} /><circle r="28" fill={band ? PAPER : c} />{band && <path d="M-25-13H25A28 28 0 0 1 25 13H-25A28 28 0 0 1-25-13z" fill={c} />}
@@ -467,6 +488,32 @@ const SkArt = () => (
   </g>
 );
 
+// Dua anak kampung di antara peti, dengan petasan yang sumbunya menyala
+const PetasanTile = () => (
+  <>
+    <path d="M0 150h200v50H0z" fill="#c98a4b" />
+    {[[18, 112], [146, 112], [146, 68]].map(([x, y]) => (
+      <g key={`${x}${y}`} stroke={INK} strokeWidth="3" strokeLinejoin="round">
+        <rect x={x} y={y} width="40" height="40" rx="4" fill="#b9793a" />
+        <path d={`M${x} ${y + 13}h40M${x} ${y + 27}h40M${x + 8} ${y}v40M${x + 32} ${y}v40`} fill="none" />
+      </g>
+    ))}
+    <g stroke={INK} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
+      <rect x="84" y="76" width="15" height="68" rx="4" fill="#d9381e" />
+      <rect x="101" y="68" width="15" height="76" rx="4" fill="#e5533a" />
+      <rect x="118" y="80" width="15" height="64" rx="4" fill="#d9381e" />
+      <path d="M80 108h57v12H80z" fill="#ffd34d" />
+      <path d="M108 68c0-18 16-12 16-26" fill="none" />
+      <path d="M124 22l5 12 13 1-10 8 4 13-12-8-11 8 3-13-10-8 13-1z" fill="#ffd34d" />
+      <circle cx="56" cy="78" r="22" fill="#f1c08f" />
+      <path d="M31 70l25-32 25 32z" fill="#e0b04a" />
+      <path d="M38 152v-34c0-22 36-22 36 0v34z" fill="#2f7fc4" />
+    </g>
+    <circle cx="49" cy="80" r="3" fill={INK} /><circle cx="64" cy="80" r="3" fill={INK} />
+    <path d="M50 90q7 6 14 0" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
+  </>
+);
+
 /** g: warna latar gambar, b: warna pita nama, t: warna tulisannya, room: warna ruangan lobby kalau bukan g */
 export const ART: Record<GameId, { g: string; room?: string; b: string; t: string; Draw: FC }> = {
   satu: { g: "#d9381e", b: "#8d1d0a", t: "#fff", Draw: Satu },
@@ -500,6 +547,8 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   ular: { g: "#c5da82", room: "#6c3483", b: "#6c3483", t: "#fff", Draw: Ular },
   pool: { g: "#1d6fa8", b: "#0f3f63", t: "#fff", Draw: Pool },
   gundu: { g: "#c58f55", b: "#6b3f1d", t: "#fff", Draw: GunduTile },
+  golf: { g: "#4caf5a", b: "#1f5c2b", t: "#fff", Draw: GolfTile },
+  boling: { g: "#3a2740", b: "#c42f17", t: "#fff", Draw: BolingTile },
   bola: { g: "#4b9b3e", b: "#fffdf7", t: INK, Draw: Bola },
   catur: { g: "#353d4d", b: "#efe3cb", t: INK, Draw: Catur },
   kapal: { g: "#f0896a", room: "#1b5f86", b: "#0f2f47", t: "#fff", Draw: Kapal },
@@ -507,6 +556,7 @@ export const ART: Record<GameId, { g: string; room?: string; b: string; t: strin
   macanan: { g: "#8a5a22", b: "#4a2c0a", t: "#fff", Draw: McArt },
   surakarta: { g: "#2e6a6e", b: "#123b3f", t: "#fff", Draw: SkArt },
   halma: { g: "#c8456b", b: "#66162f", t: "#fff", Draw: Halma },
+  petasan: { g: "#e9b96e", room: "#5b3a24", b: "#a3241a", t: "#fff", Draw: PetasanTile },
   labirin: { g: "#5f9a3f", b: "#2f5a1d", t: "#fff", Draw: LabirinTile },
   balik: { g: "#2f7f76", b: "#f6b51e", t: INK, Draw: BalikTile },
 };
