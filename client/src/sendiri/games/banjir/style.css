@@ -1,0 +1,8 @@
+.bj-fit { width: 100%; height: 100%; display: grid; place-items: center; }
+.bj-grid { display: grid; border-radius: 8px; overflow: hidden; }
+.bj-grid i { transition: background .15s; }
+.bj-tools { flex: 1; display: grid; gap: 10px; }
+.bj-colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.bj-colors button { aspect-ratio: 1; min-width: 0; padding: 0; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 2px 6px #0004; touch-action: manipulation; }
+.bj-colors button:disabled { opacity: .3; }
+.bj-sizes { display: flex; gap: 10px; } .bj-sizes .btn { flex: 1; }

@@ -1,0 +1,4 @@
+.lm-fit { width: 100%; height: 100%; display: grid; place-items: center; }
+.lm-grid { display: grid; gap: 8px; padding: 10px; border-radius: 18px; background: #141a33; touch-action: manipulation; }
+.lm-grid button { min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 12px; background: #2c3560; box-shadow: inset 0 -4px 0 #0005; transition: background .12s, box-shadow .12s; }
+.lm-grid button[aria-pressed="true"] { background: #ffd34d; box-shadow: 0 0 18px #ffd34d88, inset 0 -4px 0 #0002; }

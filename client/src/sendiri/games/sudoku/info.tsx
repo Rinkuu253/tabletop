@@ -14,6 +14,6 @@ const Draw = () => <g transform="rotate(5 100 100)">
 </g>;
 
 export default {
-  id: "sudoku", name: "Sudoku", about: "Empat tingkat", order: 60, g: "#5b86cf", b: "#1b2f5c", t: "#fff", Draw,
+  id: "sudoku", name: "Sudoku", about: "Empat tingkat", order: 60, kind: "teka", g: "#5b86cf", b: "#1b2f5c", t: "#fff", Draw,
   best: () => { const n = ["gampang", "sedang", "susah", "ahli"].reduce((a, l) => a + stats("sudoku", l).wins, 0); return n ? `${n} selesai` : null; },
 } satisfies SoloInfo;

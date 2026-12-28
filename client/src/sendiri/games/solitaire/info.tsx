@@ -14,6 +14,6 @@ const Draw = () => <>
 </>;
 
 export default {
-  id: "solitaire", name: "Solitaire", about: "Klondike klasik", order: 50, g: "#25997a", b: "#0b3b2d", t: "#fff", Draw,
+  id: "solitaire", name: "Solitaire", about: "Klondike klasik", order: 50, kind: "santai", g: "#25997a", b: "#0b3b2d", t: "#fff", Draw,
   best: () => { const n = stats("solitaire", "1").wins + stats("solitaire", "3").wins; return n ? `${n} kali menang` : null; },
 } satisfies SoloInfo;

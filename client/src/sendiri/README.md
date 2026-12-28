@@ -4,7 +4,7 @@ Tiap game satu folder di `games/<id>/`. Tidak ada daftar yang perlu diubah: fold
 
 | File | Isi |
 |---|---|
-| `info.tsx` | Kotak di halaman depan: `export default {...} satisfies SoloInfo` (lihat `list.ts`). Ikut diunduh semua pengunjung, jadi hanya impor `Art.tsx`, `save.ts`, `num.ts`; jangan `kit.tsx` atau data besar |
+| `info.tsx` | Kotak di halaman depan: `export default {...} satisfies SoloInfo` (lihat `list.ts`; `kind` menentukan kelompoknya di halaman depan). Ikut diunduh semua pengunjung, jadi hanya impor `Art.tsx`, `save.ts`, `num.ts`; jangan `kit.tsx` atau data besar |
 | `main.tsx` | Layar gamenya, `export default` sebuah komponen tanpa props. Baru diunduh saat dibuka |
 | `rules.ts` | Aturan murni tanpa DOM dan React, dites di `client/test/<id>.test.ts` (`npm test -w client`) |
 | `style.css` | Gaya, dengan awalan kelas sendiri supaya tidak bentrok. Ikuti variabel warna di `style.css` utama supaya tema gelap ikut jalan |
@@ -18,7 +18,7 @@ Tiap game satu folder di `games/<id>/`. Tidak ada daftar yang perlu diubah: fold
 - `useSwipe(ref, arah, { chain })`: geser jari dan tombol panah. `useClock(jalan, mulai)`: jam yang berhenti saat tab ditinggal. `rng(benih)`, `today()`: acak harian.
 - `fx((tone, noise) => ...)` dan `play("win")` untuk bunyi, `buzz(ms)` untuk getar, `shareText(teks)`, `Confirm`, `Modal`, `oops(pesan)`, `angka(n)`, `jam(ms)`, `calm()`.
 
-Alat kecil lain: `shuffle` di `acak.ts`, `useSize` (ukuran papan dalam piksel) di `ukuran.ts`.
+Game arkade di kanvas pakai `useField` di `kanvas.ts`. Alat kecil lain: `shuffle` di `acak.ts`, `useSize` (ukuran papan dalam piksel) di `ukuran.ts`.
 
 Lagu: taruh `client/src/musik/sendiri-<id>.mp3` lewat `tools/pasang-musik.ts`. Musik tidak ikut disimpan untuk dipakai tanpa internet.
 

@@ -1,0 +1,6 @@
+.cp-fit { width: 100%; height: 100%; display: grid; place-items: center; }
+.cp-grid { display: grid; gap: 8px; touch-action: manipulation; }
+.cp-grid button { padding: 0; border: 0; border-radius: 10px; background: #2f7d6b; color: #ffffff80; box-shadow: inset 0 0 0 4px #ffffff30, 0 3px 0 #0003; font-weight: 800; line-height: 1; }
+.cp-grid button.up { background: #fffdf6; animation: cp-flip .18s ease-out; }
+.cp-grid button.got { background: #d8f0c8; }
+@keyframes cp-flip { from { transform: scaleX(.1); } }

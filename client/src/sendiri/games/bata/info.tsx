@@ -11,6 +11,6 @@ const Draw = () => <>
   <rect x="80" y="156" width="70" height="16" rx="8" fill="#4ab2f0" stroke={INK} strokeWidth="3" />
 </>;
 export default {
-  id: "bata", name: "Pecah Bata", about: "Pantul bola", order: 25, g: "#4a4fa8", b: "#14173a", t: "#fff", Draw,
+  id: "bata", name: "Pecah Bata", about: "Pantul bola", order: 25, kind: "aksi", g: "#4a4fa8", b: "#14173a", t: "#fff", Draw,
   best: () => { const b = stats("bata").best; return b ? `Terbaik ${angka(b)}` : null; },
 } satisfies SoloInfo;
