@@ -98,7 +98,7 @@ export const landsOf = (size: keyof typeof MINES) => {
   return n.map((x) => Math.round((x * (all - mineCount(size))) / all));
 };
 
-/** Monster (termasuk gurita) dan jagoan, lengkap dengan sarang, perlengkapan, tombol, dan panduannya: cuma di peta Jagat Raya */
+/** Monster (termasuk gurita) dan jagoan, lengkap dengan sarang, perlengkapan, tombol, dan panduannya: cuma di peta lama Jagat Raya, yang sudah digabung ke Samudra */
 export const wildOn = (size: SizeId) => size === "raya";
 
 /** Poin paling banyak dari menumbangkan monster, supaya jagoan yang unggul duluan tidak menjauh terus */
@@ -315,6 +315,17 @@ export const ORDERS_OPEN = 3,
   ORDERS_MAX = 3,
   ORDERS_POINTS = 2,
   ORDERS_COINS = 8;
+/** Permintaan pasar: tiap WISH_EVERY putaran satu kota minta WISH_SIZE barang mentah sejenis. Yang karavannya duluan membawa semuanya dapat poin dan koin, paling banyak WISH_MAX kali tiap pemain */
+export const WISH_FIRST = 3,
+  WISH_EVERY = 6,
+  WISH_SIZE = 3,
+  WISH_MAX = 4,
+  WISH_POINTS = 1,
+  WISH_COINS = 6;
+/** Hama: ditandai satu putaran sebelum datang ke petak pemain teratas, lalu pindah tiap putaran sebanyak HAMA_STAY putaran */
+export const HAMA_FIRST = 5,
+  HAMA_EVERY = 10,
+  HAMA_STAY = 4;
 
 export type Beast = "babi" | "gendruwo" | "naga";
 /** area: petak yang dihantamnya tiap awal putaran. satu = 1 petak di sebelah, tiga = 3 petak berselang, garis = 2 petak lurus menyerong */
@@ -385,30 +396,35 @@ export const levelOf = (xp: number) =>
 /** Poin gelar: level 3 dan 4 masing-masing 1 */
 export const fameOf = (xp: number) => Math.max(0, levelOf(xp) - 2);
 
-/** `samudra` dan `jagat` peta lama: cuma untuk meja yang dibuat sebelum peta penggantinya ada */
+/** `raya`, `samudra`, dan `jagat` peta lama: cuma untuk meja yang dibuat sebelum peta penggantinya ada */
 export const JAGAT_SIZES = [
   ...WORLDS,
+  "raya",
   "samudra",
   "jagat",
 ] as const satisfies readonly SizeId[];
 export type JagatSize = (typeof JAGAT_SIZES)[number];
-/** Target poin tiap ukuran; yang pertama bawaan */
+/** Target poin semua peta yang bisa dipilih; yang pertama bawaan */
+const GOALS = [120, 100, 150];
 export const JAGAT_GOALS: Record<JagatSize, number[]> = {
-  segara: [80, 60, 100],
-  raya: [120, 100, 150],
-  beku: [80, 60, 100],
-  pulau: [80, 60, 100],
-  gersang: [80, 60, 100],
-  benua: [80, 60, 100],
-  bajak: [80, 60, 100],
+  segara: GOALS,
+  beku: GOALS,
+  pulau: GOALS,
+  gersang: GOALS,
+  benua: GOALS,
+  bajak: GOALS,
+  raya: GOALS,
   samudra: [80, 60, 100],
   jagat: [40, 30, 55],
 };
 export const jagatMode = (size: JagatSize, goal = JAGAT_GOALS[size][0]) =>
   `${size}-${goal}`;
-export const JAGAT_MODES = JAGAT_SIZES.flatMap((s) =>
-  JAGAT_GOALS[s].map((g) => jagatMode(s, g)),
-);
+/** Target sebelum disamakan: tidak bisa dipilih lagi, tapi meja yang sudah memakainya tetap jalan */
+const OLD_GOALS = [80, 60];
+export const JAGAT_MODES = [
+  ...JAGAT_SIZES.flatMap((s) => JAGAT_GOALS[s].map((g) => jagatMode(s, g))),
+  ...WORLDS.flatMap((s) => OLD_GOALS.map((g) => jagatMode(s, g))),
+];
 export function readJagat(mode: string): { size: JagatSize; goal: number } {
   const [size, goal] = (
     JAGAT_MODES.includes(mode) ? mode : JAGAT_MODES[0]

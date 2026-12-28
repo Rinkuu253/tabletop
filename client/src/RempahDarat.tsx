@@ -1,4 +1,5 @@
 // Aturan tambahan di darat dan pasar Jalur Rempah: gambarnya, dan gunung serta tikus yang bergerak di atas papan. Aturannya di server/src/rempah-darat.ts.
+import { HamaPic } from "./hama";
 import { type CSSProperties, type ReactNode } from "react";
 import type { RempahView } from "../../server/src/protocol";
 import { gridOf } from "../../server/src/rempah-map";
@@ -179,7 +180,11 @@ export function LandLife({
           land.rat,
           "rp-tikus",
           <i>
-            <svg viewBox="0 0 48 48">{LAND_ART.tikus}</svg>
+            {game.jagat ? (
+              <HamaPic />
+            ) : (
+              <svg viewBox="0 0 48 48">{LAND_ART.tikus}</svg>
+            )}
           </i>,
         )}
     </>

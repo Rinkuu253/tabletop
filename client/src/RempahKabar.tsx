@@ -938,7 +938,7 @@ export function KabarBar({
     hap = now ?? next;
   const { order } = game;
   const haps = game.extra.some(isHap),
-    orders = game.extra.includes("pesanan");
+    orders = !game.jagat && game.extra.includes("pesanan");
   const count =
     Number(haps) + Number(orders) + Number(!!quest) + Number(!!game.fair);
   if (!count) return null;
@@ -1057,7 +1057,7 @@ export function KabarSheet({
 }) {
   const { quest, extra } = game,
     events = extra.some(isHap),
-    orders = extra.includes("pesanan"),
+    orders = !game.jagat && extra.includes("pesanan"),
     haps: [string, Hap | null][] = [
       ["Berlaku putaran ini", game.now],
       ["Mulai putaran depan", game.next],
@@ -1298,7 +1298,7 @@ export function KabarSplash({
           },
         ]
       : []),
-    ...(game.land && game.land.rat >= 0
+    ...(!game.jagat && game.land && game.land.rat >= 0
       ? [
           {
             key: "tikus",

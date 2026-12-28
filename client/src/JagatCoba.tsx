@@ -1,4 +1,5 @@
 // Bagian panduan Jagat Rempah yang bisa dicoba: giliran pertama, musim, wilayah, dan harga. Juga bab "Untukmu", yang isinya mengikuti keadaan meja
+import { HamaPic } from "./hama";
 import { useRef, useState, type ReactNode } from "react";
 import {
   evenOut,
@@ -595,6 +596,31 @@ function tipsFor(game: RempahView, you: string): Tip[] {
       text: "Jalurmu sudah sampai ke kota dan karavanmu sedang menganggur. Kirim barang yang berlebih.",
       go: "dagang",
       more: "Tentang karavan",
+    });
+  const { wish } = j;
+  if (wish) {
+    const have = game.hand[wish.good],
+      trip = j.trips.find((t) => t.city === wish.city);
+    out.push({
+      art: (
+        <svg viewBox="-1 -1 2 2" aria-hidden="true">
+          <CityTile x={0} y={0} />
+        </svg>
+      ),
+      title: `${j.cities[wish.city].name} minta ${wish.n} ${low(wish.good)}`,
+      text: `Kamu punya ${have}. ${trip ? `Karavanmu butuh ${trip.rounds} putaran ke sana` : "Jalurmu belum sampai ke sana"}, permintaannya ditutup ${wish.left} putaran lagi.`,
+      go: "dagang",
+      more: "Tentang permintaan pasar",
+    });
+  }
+  if (game.land && game.land.rat >= 0 && cells.includes(game.land.rat))
+    out.push({
+      hot: true,
+      art: <HamaPic />,
+      title: "Ada hama di petakmu",
+      text: "Petaknya tidak panen. Usir ke petak sebelah dengan 1 padi, tombolnya ada di bagian Bangun.",
+      go: "alam",
+      more: "Tentang hama",
     });
   const soon = j.inflasi.next;
   if (soon && soon.from - game.round <= 3)

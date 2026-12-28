@@ -1,5 +1,6 @@
 // Panduan Jagat Rempah. Angkanya diambil dari server/src/jagat-data.ts supaya tidak beda dengan aturannya.
 import type { ComponentProps } from "react";
+import { HamaPic } from "./hama";
 import {
   CARD_BUYS,
   CARD_HOLD,
@@ -55,7 +56,16 @@ import {
   WARES,
   type Beast,
   type JagatSize,
+  HAMA_EVERY,
+  HAMA_FIRST,
+  HAMA_STAY,
+  WISH_COINS,
+  WISH_EVERY,
+  WISH_MAX,
+  WISH_POINTS,
+  WISH_SIZE,
 } from "../../server/src/jagat-data";
+import { SHOO } from "../../server/src/rempah-darat";
 import {
   GOODS,
   hasSea,
@@ -499,6 +509,10 @@ export function JagatGuide({
                     Pesanan kota: {ORDERS_POINTS} poin dan {ORDERS_COINS} koin,
                     paling banyak {ORDERS_MAX} kali.
                   </li>
+                  <li>
+                    Permintaan pasar: {WISH_POINTS} poin dan {WISH_COINS} koin,
+                    paling banyak {WISH_MAX} kali.
+                  </li>
                   {wild && (
                     <li>
                       Misi penjelajah: {MISSION_POINTS.join(" atau ")}.
@@ -623,6 +637,12 @@ export function JagatGuide({
                     dihitung. Kalau penuh, kartu gratis diganti {CARD_REFUND}{" "}
                     koin.
                   </li>
+                  {sea && (
+                    <li>
+                      Merintis pulau yang belum kamu tinggali memberi 1 kartu
+                      gratis.
+                    </li>
+                  )}
                   <li>Harganya ikut naik, separuh dari kenaikan bangunan.</li>
                   <li>
                     <b>Kapal Jaga</b> mengusir perompak. Kalau dia sedang
@@ -1328,6 +1348,28 @@ export function JagatGuide({
                   </li>
                 </ul>
               </Box>
+              <Box title="Permintaan pasar" tint="sun">
+                <Steps
+                  items={[
+                    [
+                      <Pic box="-1 -1 2 2">
+                        <CityTile x={0} y={0} />
+                      </Pic>,
+                      `Tiap ${WISH_EVERY} putaran satu kota minta ${WISH_SIZE} barang mentah`,
+                      "Barangnya tergambar di bawah kota itu di papan, dan kabarnya diumumkan ke semua orang.",
+                    ],
+                    [
+                      <Koin />,
+                      `Yang duluan sampai dapat ${WISH_POINTS} poin dan ${WISH_COINS} koin`,
+                      `Muat semuanya di satu karavan. Sisa muatannya tetap dijual seperti biasa. Paling banyak ${WISH_MAX} kali tiap pemain.`,
+                    ],
+                  ]}
+                />
+                <p>
+                  Hitung dulu lamanya jalan. Kalau karavan lawan sudah lebih
+                  dekat, barangmu lebih untung dibawa ke kota lain.
+                </p>
+              </Box>
               <Box title="Pesanan dan bazaar" tint="clove">
                 <ul>
                   <li>
@@ -1506,6 +1548,27 @@ export function JagatGuide({
                       </Pic>,
                       TITLES.pancaroba,
                       "Angka di seluruh peta teracak. Misalnya semua petak 12 jadi 5, dan semua petak 5 jadi 2.",
+                    ],
+                  ]}
+                />
+              </Box>
+              <Box title="Hama" tint="sun">
+                <Steps
+                  items={[
+                    [
+                      <HamaPic />,
+                      "Ditandai dulu, baru datang",
+                      `Mulai putaran ${HAMA_FIRST}, lalu tiap ${HAMA_EVERY} putaran, hama mengincar petak pemain teratas. Lingkaran merah menunjukkan petak yang didatanginya putaran depan.`,
+                    ],
+                    [
+                      <Ic n="move" />,
+                      "Petaknya tidak panen",
+                      `Tiap putaran pindah ke petak sebelah, ${HAMA_STAY} putaran lalu pergi. Yang tinggal di situ dan memegang lebih dari batas aman angka 7 kehilangan 1 barang.`,
+                    ],
+                    [
+                      <Pile goods={SHOO} />,
+                      "Usir ke petak sebelah",
+                      "Kalau kampungmu menempel, bayar 1 padi di giliranmu dan pilih petaknya, misalnya petak lawan. Petak yang dijaga benteng tidak didatangi.",
                     ],
                   ]}
                 />

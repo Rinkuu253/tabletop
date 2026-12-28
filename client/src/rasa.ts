@@ -60,12 +60,24 @@ export const KHAS_JADI: Partial<Record<SizeId, string[]>> = {
     "Topeng",
   ],
 };
+/** Hama tiap peta: aturannya sama, yang beda cuma nama dan gambarnya (hama.tsx). Di Samudra tikus */
+export const HAMA: Partial<Record<SizeId, string>> = {
+  segara: "Tikus",
+  beku: "Rubah Salju",
+  pulau: "Ketam Kenari",
+  gersang: "Belalang",
+  benua: "Burung Pipit",
+  bajak: "Monyet",
+};
 /** Peta yang sedang ditampilkan. Satu halaman cuma pernah menampilkan satu meja, jadi cukup satu nilai */
-let now: SizeId | null = null;
+let now: SizeId | null = null,
+  pest: string | null = null;
 /** Dipanggil di awal render layar meja, lobby, dan panduannya */
 export const pakai = (size: SizeId | null) => {
   now = size && KHAS[size] ? size : null;
+  pest = (size && HAMA[size]) ?? null;
 };
+export const hama = () => pest;
 export const khas = () => now;
 export const goodName = (g: number) =>
   (now && (KHAS[now]![g] ?? KHAS_JADI[now]?.[g - WARE])) || plain(g);
@@ -78,8 +90,13 @@ const NAMES = [
 ];
 const WORDS = new RegExp(`\\b(${NAMES.map((x) => x.name).join("|")})\\b`, "gi");
 /** Nama barang biasa di sebuah kalimat diganti nama di peta ini. Aman dipanggil dua kali */
-export const kata = (text: string) =>
-  !now
+export const kata = (whole: string) => {
+  const text = pest
+    ? whole.replace(/\b(hama|tikus)(nya)?\b/gi, (w, _, nya = "") =>
+        w[0] === w[0].toLowerCase() ? pest!.toLowerCase() + nya : pest + nya,
+      )
+    : whole;
+  return !now
     ? text
     : text
         .replace(/\bpetak rempah\b/g, "petak cengkih atau pala")
@@ -89,6 +106,7 @@ export const kata = (text: string) =>
           );
           return w[0] === w[0].toLowerCase() ? s.toLowerCase() : s;
         });
+};
 
 /** Bagian elemen yang isinya tulisan; sisanya, seperti nama kelas dan garis gambar, tidak disentuh */
 const TEXT = [
@@ -102,7 +120,7 @@ const TEXT = [
 ];
 /** Seperti `kata`, untuk potongan layar yang tulisannya sudah jadi elemen */
 export function rasa<T>(node: T): T {
-  if (!now) return node;
+  if (!now && !pest) return node;
   if (typeof node === "string") return kata(node) as T;
   if (Array.isArray(node)) return node.map(rasa) as T;
   if (isValidElement<Record<string, unknown>>(node)) {

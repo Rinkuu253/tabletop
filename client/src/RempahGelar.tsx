@@ -16,6 +16,8 @@ import {
   ORDERS_COINS,
   ORDERS_POINTS,
   SMITHY,
+  WISH_COINS,
+  WISH_POINTS,
 } from "../../server/src/jagat-data";
 import {
   HERO_POINTS,
@@ -405,6 +407,14 @@ export function gelarOf(
       "Pesanan terpenuhi",
       ORDERS_POINTS,
       `Karavan mengantar pesanan kota ${order[1]}. Tambah ${ORDERS_COINS} koin juga.`,
+    );
+  const wish = / memenuhi permintaan pasar (.+?): (.+?),/.exec(text);
+  if (wish)
+    return card(
+      "pesanan",
+      "Permintaan pasar terpenuhi",
+      WISH_POINTS,
+      `Karavannya duluan mengantar ${wish[2]} ke ${wish[1]}. Tambah ${WISH_COINS} koin juga.`,
     );
   const quest = / menyelesaikan misi (.+), (\d) poin/.exec(text);
   if (quest)

@@ -147,7 +147,14 @@ export const GAMES: Record<GameId, Entry> = {
     opener: "jalan duluan",
     create: (ids, mode, first, rng) => {
       const { size, goal } = readJagat(mode);
-      return new Jagat(ids, goal, first, rng, size);
+      // Jagat Raya sudah digabung: meja lamanya mulai ronde baru di Samudra
+      return new Jagat(
+        ids,
+        goal,
+        first,
+        rng,
+        size === "raya" ? "segara" : size,
+      );
     },
   },
   mahjong: {

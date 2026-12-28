@@ -1208,6 +1208,7 @@ export interface JagatView {
     /** Level bengkel (0 = belum punya) dan barang jadi keahliannya */ level: number;
     skills: number[];
     orders: number;
+    wishes: number;
     hunted: number;
     /** Petak kabut yang disingkap, dan pulau yang ditemukan pertama kali */ charted: number;
     found: number;
@@ -1238,6 +1239,10 @@ export interface JagatView {
   metals: number[];
   wares: number[];
   asks: { city: number; wares: number[] }[];
+  /** Permintaan pasar yang terbuka; left = sisa putaran */
+  wish: { city: number; good: number; n: number; left: number } | null;
+  /** Petak yang akan didatangi hama putaran depan, -1 = tidak ada */
+  hama: number;
   /** Kota dagang, dan kota tempat bazaar berikutnya */
   cities: City[];
   fairAt: number;

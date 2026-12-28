@@ -1091,9 +1091,7 @@ function JagatPicker({
           setMode(
             jagatMode(
               x,
-              JAGAT_GOALS[x].includes(goal) && x !== "raya" && size !== "raya"
-                ? goal
-                : JAGAT_GOALS[x][0],
+              JAGAT_GOALS[x].includes(goal) ? goal : JAGAT_GOALS[x][0],
             ),
           )
         }
@@ -1101,7 +1099,7 @@ function JagatPicker({
       <Choice
         legend="Target"
         name="jagat-goal"
-        options={[...JAGAT_GOALS[size]]
+        options={[...new Set([...JAGAT_GOALS[size], goal])]
           .sort((a, b) => a - b)
           .map((n) => ({
             id: `${n}`,

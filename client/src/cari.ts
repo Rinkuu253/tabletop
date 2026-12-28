@@ -30,7 +30,7 @@ const TAGS: Record<string, [Kind, string?]> = {
   rempah: ["papan", "catan pulau dagang"],
   jagat: [
     "papan",
-    "catan expanded world cold raya beku es salju seribu pulau gurun gersang benua lanun naga monster jagoan tambang besi perunggu perak emas perhiasan bazaar bengkel benteng keraton karavan kota dagang",
+    "catan expanded world cold beku es salju seribu pulau gurun gersang benua lanun hama tambang besi perunggu perak emas perhiasan bazaar bengkel benteng keraton karavan kota dagang",
   ],
   ludo: ["papan", "pion dadu"],
   congklak: ["papan", "dakon mancala"],

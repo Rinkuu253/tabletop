@@ -49,7 +49,6 @@ export const goodName = (g: number): string =>
 /** Peta yang bisa dipilih di Jagat Rempah; yang pertama bawaan */
 export const WORLDS = [
   "segara",
-  "raya",
   "beku",
   "pulau",
   "gersang",
@@ -62,7 +61,8 @@ export type SizeId =
   | "sedang"
   | "besar"
   | "kerajaan"
-  | /** Cuma Jagat Rempah: peta yang bisa dipilih, dan dua peta lama untuk ronde yang sudah jalan */ WorldId
+  | /** Cuma Jagat Rempah: peta yang bisa dipilih, dan tiga peta lama untuk ronde yang sudah jalan */ WorldId
+  | "raya"
   | "samudra"
   | "jagat";
 /** Peta Jagat Rempah */
@@ -240,9 +240,9 @@ export const SIZES: Record<SizeId, Size> = {
         terrain: PLAINLANDS,
       },
     ],
-    stock: { jalur: 110, kampung: 32, bandar: 16 },
-    decks: 5,
-    goals: [80, 60, 100],
+    stock: { jalur: 140, kampung: 40, bandar: 22 },
+    decks: 6,
+    goals: [120, 100, 150],
     long: [],
     last: 200,
   },
@@ -327,9 +327,9 @@ export const SIZES: Record<SizeId, Size> = {
         },
       },
     ],
-    stock: { jalur: 110, kampung: 32, bandar: 16 },
-    decks: 5,
-    goals: [80, 60, 100],
+    stock: { jalur: 140, kampung: 40, bandar: 22 },
+    decks: 6,
+    goals: [120, 100, 150],
     long: [],
     last: 200,
   },
@@ -373,9 +373,9 @@ export const SIZES: Record<SizeId, Size> = {
         },
       },
     ],
-    stock: { jalur: 120, kampung: 32, bandar: 16 },
-    decks: 5,
-    goals: [80, 60, 100],
+    stock: { jalur: 140, kampung: 40, bandar: 22 },
+    decks: 6,
+    goals: [120, 100, 150],
     long: [],
     last: 200,
   },
@@ -421,9 +421,9 @@ export const SIZES: Record<SizeId, Size> = {
         },
       },
     ],
-    stock: { jalur: 110, kampung: 32, bandar: 16 },
-    decks: 5,
-    goals: [80, 60, 100],
+    stock: { jalur: 140, kampung: 40, bandar: 22 },
+    decks: 6,
+    goals: [120, 100, 150],
     long: [],
     last: 200,
   },
@@ -464,9 +464,9 @@ export const SIZES: Record<SizeId, Size> = {
         },
       },
     ],
-    stock: { jalur: 110, kampung: 32, bandar: 16 },
-    decks: 5,
-    goals: [80, 60, 100],
+    stock: { jalur: 140, kampung: 40, bandar: 22 },
+    decks: 6,
+    goals: [120, 100, 150],
     long: [],
     last: 200,
   },
@@ -502,9 +502,9 @@ export const SIZES: Record<SizeId, Size> = {
         terrain: PLAINLANDS,
       },
     ],
-    stock: { jalur: 110, kampung: 32, bandar: 16 },
-    decks: 5,
-    goals: [80, 60, 100],
+    stock: { jalur: 140, kampung: 40, bandar: 22 },
+    decks: 6,
+    goals: [120, 100, 150],
     long: [],
     last: 200,
   },
@@ -582,12 +582,14 @@ export const SIZES: Record<SizeId, Size> = {
 };
 /** Peta 200 petak Jagat Rempah, yang lautnya ikut tertutup kabut */
 export const vast = (size: SizeId) =>
-  size === "samudra" || (WORLDS as readonly SizeId[]).includes(size);
+  size === "samudra" ||
+  size === "raya" ||
+  (WORLDS as readonly SizeId[]).includes(size);
 export const icy = (size: SizeId) => !!SIZES[size].shapes[0].terrain?.icy;
 /** Ukuran yang bisa dipilih di Jalur Rempah */
 export const SIZE_IDS = (Object.keys(SIZES) as SizeId[]).filter(
   (id) => id !== "jagat" && !vast(id),
-) as Exclude<SizeId, "jagat" | "samudra" | WorldId>[];
+) as Exclude<SizeId, "jagat" | "samudra" | "raya" | WorldId>[];
 /** Peta kepulauan, jadi ada laut yang bisa dilewati */
 export const hasSea = (size: SizeId) => SIZES[size].shapes[0].isles.length > 1;
 /** Aturan ukuran untuk target ini. Di atas target biasa, buah dan batas putarannya diperbanyak sebanding, supaya targetnya bisa dicapai. Kartunya dibatasi supaya poinnya tetap datang dari menjelajah */
@@ -1319,13 +1321,13 @@ export const GIFTS: Record<SizeId, Gift[]> = {
   kerajaan: ["bandar", "pulau", "pelabuhan"],
   jagat: ["bandar", "pulau", "pelabuhan"],
   samudra: ["bandar", "pulau", "pelabuhan"],
-  segara: ["bandar", "pulau", "pelabuhan"],
+  segara: ["pulau"],
   raya: ["pulau", "pelabuhan"],
-  beku: ["bandar", "pulau", "pelabuhan"],
-  pulau: ["bandar", "pulau", "pelabuhan"],
-  gersang: ["bandar", "pulau", "pelabuhan"],
-  benua: ["bandar", "pulau", "pelabuhan"],
-  bajak: ["bandar", "pulau", "pelabuhan"],
+  beku: ["pulau"],
+  pulau: ["pulau"],
+  gersang: ["pulau"],
+  benua: ["pulau"],
+  bajak: ["pulau"],
 };
 export const GIFT_TEXT: Record<Gift, string> = {
   kembar: "Melempar dadu 1 dan 1, atau 6 dan 6",

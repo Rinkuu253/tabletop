@@ -396,6 +396,10 @@ export class Rempah implements Game {
   protected get climate(): SeasonId | null {
     return this.season?.id ?? null;
   }
+  /** Ada pesanan raja; di Jagat Rempah gantinya permintaan pasar */
+  protected get kingly() {
+    return this.on("pesanan");
+  }
   /** Aturan tambahan ini menyala */
   protected on(id: RuleId) {
     return this.extra.includes(id);
@@ -1034,6 +1038,8 @@ export class Rempah implements Game {
       ? this.beside(at)
       : [];
   }
+  /** Tikusnya baru diusir */
+  protected scatter() {}
   /** Petak yang boleh dipilih di peristiwa Pupuk subsidi (punya sendiri) dan Sengketa lahan (punya lawan) */
   protected tends(p: number) {
     const id = this.now?.id;
@@ -1233,7 +1239,7 @@ export class Rempah implements Game {
   /** Awal putaran: peristiwa dimulai, selesai, atau diumumkan */
   protected dawn(ev: GameEvent[]) {
     if (
-      this.on("pesanan") &&
+      this.kingly &&
       (!this.royal || this.round - this.royal.since >= ORDER_LAST)
     ) {
       this.royal = {
@@ -1986,6 +1992,7 @@ export class Rempah implements Game {
         this.pay(me, SHOO);
         this.shooed = true;
         this.land.rat = m.tile;
+        this.scatter();
         ev.push(
           say(
             `{p} mengusir tikus ke petak ${goodName(this.map.good[m.tile]).toLowerCase()} ${this.map.num[m.tile]}`,
@@ -3368,7 +3375,7 @@ export class Rempah implements Game {
         { label: "Barang dihasilkan", v: at.map((p) => this.players[p].got) },
         { label: "Barang dirampas", v: at.map((p) => this.players[p].stolen) },
         { label: "Barter", v: at.map((p) => this.players[p].deals) },
-        ...(this.on("pesanan")
+        ...(this.kingly
           ? [
               {
                 label: "Pesanan raja",

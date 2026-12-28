@@ -7,8 +7,6 @@ import {
   missionsOf,
 } from "../src/jagat-armada.js";
 import {
-  evenMax,
-  evenOut,
   JAGAT_GOALS,
   jagatMode,
   landsOf,
@@ -17,8 +15,15 @@ import {
   payOf,
   readJagat,
   wildOn,
+  HAMA_FIRST,
+  HAMA_STAY,
+  WISH_COINS,
+  WISH_MAX,
+  WISH_POINTS,
+  WISH_SIZE,
   type JagatSize,
 } from "../src/jagat-data.js";
+import { emptyCargo } from "../src/jagat-dagang.js";
 import { sailOf } from "../src/jagat-kapal.js";
 import { GUNUNG, GURUN, KUTUB, OASE, PLAIN } from "../src/jagat-lingkungan.js";
 import { swing, watered } from "../src/jagat-musim.js";
@@ -90,6 +95,10 @@ describe("peta-peta Jagat Rempah", () => {
     expect(readJagat("raya-120")).toEqual({ size: "raya", goal: 120 });
     expect(GAMES.jagat.modes).toContain("bajak-100");
     expect(GAMES.jagat.modes).not.toContain("raya-80");
+    // Target lama tidak bisa dipilih lagi, tapi mejanya tetap jalan
+    expect(readJagat("segara-80")).toEqual({ size: "segara", goal: 80 });
+    for (const size of WORLDS)
+      expect(JAGAT_GOALS[size]).toEqual([120, 100, 150]);
   });
   it("beku: salju terus, tidak ada kapal, dan jalur di atas es lebih murah", () => {
     const g = ready("beku"),
@@ -163,18 +172,87 @@ describe("peta-peta Jagat Rempah", () => {
     expect(payOf("bajak")).toBeGreaterThan(payOf("segara"));
     expect(ready("segara").lanun).toEqual([]);
   });
-  it("raya: monster cuma di sini, dan penyeimbang harganya lebih kuat", () => {
-    expect(WORLDS.filter(wildOn)).toEqual(["raya"]);
-    const g = ready("raya"),
-      v = g.view(g.turn);
-    expect(v.jagat.heroes.length).toBe(4);
-    expect(ready("segara").view("p0").jagat.heroes.length).toBe(0);
-    expect(v.extra).toEqual(
-      expect.arrayContaining(["gurita", "tikus", "pesanan", "gratis"]),
-    );
-    expect(evenOut([30, 2, 2, 2], 0, evenMax("raya"))).toBeGreaterThan(
-      evenOut([30, 2, 2, 2], 0),
-    );
+  it("monster dan jagoan tidak ada di peta mana pun, dan meja Jagat Raya lama pindah ke Samudra", () => {
+    expect(WORLDS.filter(wildOn)).toEqual([]);
+    const g = GAMES.jagat.create(who(4), "raya-120", 0, seeded(2)) as any;
+    expect(g.map.size).toBe("segara");
+    expect(g.goal).toBe(120);
+    expect(g.view("p0").jagat.heroes).toEqual([]);
+    expect(g.view("p0").extra).not.toContain("gurita");
+  });
+  it("ronde Jagat Raya yang sudah jalan tetap bisa diteruskan, pesanan rajanya jadi permintaan pasar", () => {
+    const rng = seeded(6),
+      old = new Jagat(who(4), 120, 0, rng, "raya") as any;
+    for (let k = 0; k < 300; k++) old.bot(old.actors[0]);
+    old.royal = { want: [3, 3, 0, 0, 0, 0, 0], since: old.round };
+    delete old.hama;
+    delete old.wish;
+    for (const k of old.kits) delete k.wishes;
+    const g = decode<any>(encode(old, rng), rng);
+    expect(g.royal).toBeNull();
+    expect(g.kits[0].wishes).toBe(0);
+    for (let k = 0; k < 300; k++) g.bot(g.actors[0]);
+    expect(Number.isFinite(g.open(0))).toBe(true);
+  });
+  it("permintaan pasar: karavan pertama yang membawa semuanya dapat poin, dan yang lewat waktu ditutup", () => {
+    const g = ready("segara"),
+      p = g.cur,
+      me = g.players[p],
+      ev: unknown[] = [];
+    g.asks = [];
+    g.wish = { city: 1, good: PADI, n: WISH_SIZE, until: g.round + 5 };
+    const load = (n: number) => {
+      const cargo = emptyCargo();
+      cargo[PADI] = n;
+      return {
+        p,
+        city: 1,
+        cargo,
+        path: [0],
+        at: 0,
+        escort: false,
+        back: false,
+      };
+    };
+    const before = g.open(p);
+    g.arrive(load(WISH_SIZE - 1), ev);
+    expect(g.wish).not.toBeNull();
+    me.coins = 0;
+    g.arrive(load(WISH_SIZE), ev);
+    expect(g.wish).toBeNull();
+    expect(g.open(p)).toBe(before + WISH_POINTS);
+    // Yang diantar untuk permintaan tidak ikut dijual
+    expect(me.coins).toBe(WISH_COINS);
+    g.kits[p].wishes = WISH_MAX;
+    g.wish = { city: 1, good: PADI, n: WISH_SIZE, until: g.round };
+    g.arrive(load(WISH_SIZE), ev);
+    expect(g.wish).not.toBeNull();
+    g.crave(ev);
+    expect(g.wish?.until ?? Infinity).toBeGreaterThan(g.round);
+  });
+  it("hama: ditandai dulu di petak pemain teratas, lalu datang, pindah, dan pergi", () => {
+    const g = ready("segara"),
+      ev: unknown[] = [];
+    g.land.rat = -1;
+    g.hama = { next: -1, left: 0 };
+    g.round = HAMA_FIRST;
+    g.quake(ev);
+    const top = [0, 1, 2, 3].sort((a, b) => g.open(b) - g.open(a))[0],
+      at = g.hama.next;
+    expect(g.land.rat).toBe(-1);
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(g.lives(top, at)).toBe(true);
+    g.round++;
+    g.quake(ev);
+    expect(g.land.rat).toBe(at);
+    expect(g.ruined(at)).toBe(true);
+    for (let k = 1; k <= HAMA_STAY; k++) {
+      const next = g.hama.next;
+      g.round++;
+      g.quake(ev);
+      expect(g.land.rat).toBe(k < HAMA_STAY ? next : -1);
+    }
+    expect(g.hama.next).toBe(-1);
   });
   it("wilayah kosong tidak pernah punya angka, di peta mana pun", () => {
     for (const size of WORLDS) {

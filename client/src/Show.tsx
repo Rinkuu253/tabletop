@@ -110,6 +110,7 @@ const LOUD: [RegExp, string, string][] = [
   [/ raja demam /, "Raja demam!", "gold"],
   [/ menang lelang /, "Terjual!", "gold"],
   [/ memenuhi pesanan/, "Pesanan!", "gold"],
+  [/ memenuhi permintaan pasar/, "Terpenuhi!", "gold"],
   [/ memotong siasat /, "Potong!", "red"],
   [/ menahan serangan /, "Tahan!", "blue"],
   [/ menembus tangkisan /, "Tembus!", "violet"],

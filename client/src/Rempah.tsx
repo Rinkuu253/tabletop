@@ -2471,7 +2471,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
       if (mode === "tikus")
         return [
           "Usir ke petak mana?",
-          "Tikus pindah ke petak itu dan makan panennya",
+          kata("Tikus pindah ke petak itu dan makan panennya"),
         ];
       if (mode === "sebelah" && first !== null)
         return [
@@ -3023,6 +3023,10 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
             }}
             onDeep={() => {
               setChosen("dalam");
+              setSel(null);
+            }}
+            onShoo={() => {
+              setChosen("tikus");
               setSel(null);
             }}
             onTame={() => {

@@ -52,6 +52,15 @@ import {
   wildOn,
   MINES,
   ORDERS_COINS,
+  WISH_COINS,
+  WISH_EVERY,
+  WISH_FIRST,
+  WISH_MAX,
+  WISH_POINTS,
+  WISH_SIZE,
+  HAMA_EVERY,
+  HAMA_FIRST,
+  HAMA_STAY,
   ORDERS_MAX,
   ORDERS_OPEN,
   ORDERS_POINTS,
@@ -277,6 +286,7 @@ interface Kit {
   metals: Metals;
   wares: number[];
   orders: number;
+  /** Permintaan pasar yang sudah dipenuhi */ wishes: number;
   hunted: number;
   /** Poin dari monster besar, dan dari aturan yang sudah dihapus atau dimatikan di tengah ronde */ trophy: number;
   /** Karavan yang sampai, dan koin hasilnya */ trips: number;
@@ -295,7 +305,8 @@ const extraOf = (size: JagatSize): Extra => [
         ...(wildOn(size) ? ["gurita"] : []),
       ] as Extra)
     : []),
-  ...(size === "raya" ? (["tikus", "pesanan", "gratis"] as Extra) : []),
+  // tikus = hama, pesanan = permintaan pasar; gratis cuma di peta yang punya caranya (`GIFTS`)
+  ...(vast(size) ? (["tikus", "pesanan", "gratis"] as Extra) : []),
   "keraton",
 ];
 type Player = Rempah["players"][number];
@@ -426,6 +437,15 @@ export class Jagat extends Rempah {
   protected rents: Rent[] = [];
   /** Zaman Perompak: tempat tiap lanun, dan tujuannya yang sudah ditandai. -1 = tidak ada */
   protected lanun: { c: number; next: number }[] = [];
+  /** Hama: petak berikutnya yang sudah ditandai (-1 = tidak ada), dan sisa kepindahannya. Tempatnya sekarang di `land.rat` */
+  protected hama = { next: -1, left: 0 };
+  /** Permintaan pasar yang terbuka, sampai putaran `until` */
+  protected wish: {
+    city: number;
+    good: number;
+    n: number;
+    until: number;
+  } | null = null;
   protected calm = new Map<number, number>();
   /** Yang terakhir memindahkan perompak, -1 = belum ada */
   protected captain = -1;
@@ -463,6 +483,7 @@ export class Jagat extends Rempah {
       metals: METALS.map(() => 0),
       wares: WARES.map(() => 0),
       orders: 0,
+      wishes: 0,
       hunted: 0,
       trophy: 0,
       trips: 0,
@@ -524,6 +545,7 @@ export class Jagat extends Rempah {
       k.dug ??= [];
       k.deeds ??= 0;
       k.valor ??= 0;
+      k.wishes ??= 0;
       if (k.noble !== undefined) {
         k.trophy += k.noble;
         delete k.noble;
@@ -566,6 +588,9 @@ export class Jagat extends Rempah {
         );
     this.rents ??= [];
     this.lanun ??= [];
+    this.hama ??= { next: -1, left: 0 };
+    this.wish ??= null;
+    this.royal = null;
     this.calm ??= new Map();
     this.bought ??= 0;
     this.captain ??= -1;
@@ -1339,6 +1364,7 @@ export class Jagat extends Rempah {
       super.open(p) +
       (k
         ? k.orders * ORDERS_POINTS +
+          k.wishes * WISH_POINTS +
           k.deeds +
           k.valor +
           this.fame(p) +
@@ -2058,6 +2084,23 @@ export class Jagat extends Rempah {
         ),
       );
     }
+    const wish = this.wish;
+    if (
+      wish?.city === x.city &&
+      k.wishes < WISH_MAX &&
+      x.cargo[wish.good] >= wish.n
+    ) {
+      x.cargo[wish.good] -= wish.n;
+      k.wishes++;
+      this.wish = null;
+      me.coins = Math.min(this.purse, me.coins + WISH_COINS);
+      ev.push(
+        say(
+          `{p} memenuhi permintaan pasar ${city.name}: ${wish.n} ${goodName(wish.good).toLowerCase()}, ${WISH_POINTS} poin dan ${WISH_COINS} koin`,
+          id,
+        ),
+      );
+    }
     const sold = sell(city, x.cargo, this.bazaar && this.fairAt === x.city);
     let coins =
         Math.floor(sold.coins * payOf(this.map.size)) + this.haul(x.path),
@@ -2201,6 +2244,108 @@ export class Jagat extends Rempah {
     for (const x of this.lanun) x.next = -1;
     this.lanun.forEach((x, k) => {
       x.next = this.prey(k);
+    });
+  }
+
+  // ---------- permintaan pasar ----------
+
+  protected get kingly() {
+    return false;
+  }
+  /** Permintaan yang lewat waktunya ditutup, dan tiap WISH_EVERY putaran ada yang baru: bukan barang yang paling murah di kota itu, dan sebisanya bukan di kota yang sudah punya pesanan */
+  private crave(ev: GameEvent[]) {
+    if (!this.on("pesanan")) return;
+    if (this.wish && this.round >= this.wish.until) {
+      ev.push(
+        say(
+          `Permintaan pasar ${this.cities[this.wish.city].name} ditutup, tidak ada yang mengantar`,
+        ),
+      );
+      this.wish = null;
+    }
+    if (
+      this.wish ||
+      this.round < WISH_FIRST ||
+      (this.round - WISH_FIRST) % WISH_EVERY
+    )
+      return;
+    const any = (xs: number[]) => xs[Math.floor(this.rng() * xs.length)],
+      free = this.cities.flatMap((_, i) =>
+        this.asks.some((a) => a.city === i) ? [] : [i],
+      ),
+      city = any(free.length ? free : this.cities.map((_, i) => i)),
+      good = any(
+        this.kinds.flatMap((_, g) =>
+          g === this.cities[city].stuff ? [] : [g],
+        ),
+      );
+    this.wish = { city, good, n: WISH_SIZE, until: this.round + WISH_EVERY };
+    const text = `${WISH_SIZE} ${goodName(good).toLowerCase()}`;
+    this.tell(
+      "permintaan",
+      `${this.cities[city].name} minta ${text}`,
+      `Yang karavannya duluan sampai membawa semuanya dapat ${WISH_POINTS} poin dan ${WISH_COINS} koin. Berlaku ${WISH_EVERY} putaran.`,
+    );
+    ev.push(say(`Permintaan pasar: ${this.cities[city].name} butuh ${text}`));
+  }
+
+  // ---------- hama ----------
+
+  /** Petak sebelah yang bisa didatangi hama: yang dijaga benteng aman */
+  protected beside(tile: number) {
+    return super.beside(tile).filter((c) => !this.guarded(c));
+  }
+  /** Hama mengincar petak pemain teratas. Tiap petak yang akan didatanginya ditandai satu putaran sebelumnya */
+  protected quake(ev: GameEvent[]) {
+    const l = this.land,
+      x = this.hama;
+    if (!l || !this.on("tikus")) return;
+    if (x.next >= 0) {
+      const safe = this.guarded(x.next);
+      if (!safe) l.rat = x.next;
+      x.left--;
+      this.scatter();
+      if (l.rat >= 0) this.gnaw(l.rat, ev);
+    } else if (l.rat >= 0) {
+      l.rat = -1;
+      ev.push(say("Hama pergi, petaknya bisa panen lagi"));
+    } else if (
+      this.round >= HAMA_FIRST &&
+      (this.round - HAMA_FIRST) % HAMA_EVERY === 0
+    ) {
+      x.next = this.prey(0);
+      x.left = HAMA_STAY;
+      if (x.next < 0) return;
+      this.tell(
+        "hama",
+        "Hama mendekat",
+        "Petak yang ditandai kedatangan hama putaran depan dan tidak panen. Kosongkan gudangmu, atau usir hamanya nanti.",
+      );
+      ev.push(
+        say("Hama mendekat! Petak yang akan didatanginya sudah ditandai"),
+      );
+    }
+  }
+  /** Petak sebelah berikutnya ditandai, dihitung dari tempat hamanya sekarang */
+  protected scatter() {
+    const at = this.land!.rat,
+      near = at >= 0 && this.hama.left > 0 ? this.beside(at) : [];
+    this.hama.next = near.length
+      ? near[Math.floor(this.rng() * near.length)]
+      : -1;
+  }
+  /** Yang tinggal di petak hama dan menimbun lebih dari batas aman kehilangan 1 barang terbanyaknya */
+  private gnaw(c: number, ev: GameEvent[]) {
+    this.players.forEach((p, i) => {
+      if (total(p.goods) <= this.handMax || !this.lives(i, c)) return;
+      const g = p.goods.indexOf(Math.max(...p.goods));
+      p.goods[g]--;
+      ev.push(
+        say(
+          `Hama menggerogoti gudang {p}: hilang 1 ${goodName(g).toLowerCase()}`,
+          p.id,
+        ),
+      );
     });
   }
 
@@ -2974,6 +3119,7 @@ export class Jagat extends Rempah {
         ),
       );
     this.travel(ev);
+    this.crave(ev);
     // Kota bazaar berikutnya sudah diketahui jauh hari, supaya karavannya bisa diatur
     if (this.bazaar || this.round === 1) {
       this.fairAt =
@@ -4146,6 +4292,16 @@ export class Jagat extends Rempah {
       const over = me.goods.map((n, i) =>
         Math.max(0, n - keep[i] - Number(!rich)),
       );
+      const w = this.wish,
+        wish =
+          !!w &&
+          w.city === trip.city &&
+          k.wishes < WISH_MAX &&
+          when < w.until &&
+          me.goods[w.good] >= w.n &&
+          total(wrap(cargo)) + w.n <= this.load(p);
+      if (wish) cargo[w.good] += w.n;
+      const prize = (ask ? 40 : 0) + (wish ? 20 : 0);
       for (let n = total(wrap(cargo)); n < this.load(p); n++) {
         const now = sell(city, cargo, fair),
           gain = (i: number) => {
@@ -4178,8 +4334,8 @@ export class Jagat extends Rempah {
       const coins =
           Math.floor(sell(city, cargo, fair).coins * payOf(this.map.size)) +
           trip.bonus,
-        n = (coins + (ask ? 40 : 0)) / (trip.rounds + 0.5);
-      if (coins + (ask ? 40 : 0) < 12 || (best && best.n >= n)) continue;
+        n = (coins + prize) / (trip.rounds + 0.5);
+      if (coins + prize < 12 || (best && best.n >= n)) continue;
       const h = k.hero,
         busy = this.targets(p).length > 0;
       best = {
@@ -4192,12 +4348,11 @@ export class Jagat extends Rempah {
             !busy &&
             !!h &&
             h.hp > 1 &&
-            coins + (ask ? 40 : 0) >= 18 &&
+            coins + prize >= 18 &&
             this.canEscort(p, trip.path[0]),
           back: me.coins >= 12 && full < 5,
           guard:
-            me.coins >= GUARD_COINS &&
-            (trip.danger || coins + (ask ? 40 : 0) >= 20),
+            me.coins >= GUARD_COINS && (trip.danger || coins + prize >= 20),
         },
       };
     }
@@ -4327,6 +4482,7 @@ export class Jagat extends Rempah {
         level: this.level(i),
         skills: this.skills(i),
         orders: k.orders,
+        wishes: k.wishes,
         charted: k.charted,
         found: k.found,
         hunted: k.hunted,
@@ -4337,6 +4493,14 @@ export class Jagat extends Rempah {
       metals: [...(this.kits[p]?.metals ?? METALS.map(() => 0))],
       wares: [...(this.kits[p]?.wares ?? WARES.map(() => 0))],
       asks: this.asks.map((a) => ({ ...a })),
+      wish: this.wish && {
+        city: this.wish.city,
+        good: this.wish.good,
+        n: this.wish.n,
+        left: this.wish.until - this.round,
+      },
+      hama:
+        this.hama.next >= 0 && !this.dim(this.hama.next) ? this.hama.next : -1,
       haze: this.haze(),
       musim: this.musim,
       streams: this.fog.size
@@ -4578,6 +4742,7 @@ export class Jagat extends Rempah {
         { label: "Karavan sampai", v: at.map((p) => this.kits[p].trips) },
         { label: "Koin dari karavan", v: at.map((p) => this.kits[p].earned) },
         { label: "Pesanan kota", v: at.map((p) => this.kits[p].orders) },
+        { label: "Permintaan pasar", v: at.map((p) => this.kits[p].wishes) },
         { label: "Level bengkel", v: at.map((p) => this.level(p)) },
       ],
     };

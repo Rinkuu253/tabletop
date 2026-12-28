@@ -17,6 +17,7 @@ import { CityTile } from "./JagatDagang";
 import { Kata } from "./JagatKata";
 import { FleetArt } from "./JagatArmada";
 import { SeasonPic } from "./RempahMusim";
+import { HamaPic } from "./hama";
 import { Cracks, RainArt, StormArt } from "./JagatAlam";
 import { Tile } from "./rempahart";
 
@@ -61,6 +62,12 @@ const PICS: Record<NewsKind, ReactNode> = {
       <CityTile x={0} y={0} />
     </Tilt>
   ),
+  permintaan: (
+    <Tilt>
+      <CityTile x={0} y={0} />
+    </Tilt>
+  ),
+  hama: <HamaPic />,
   alam: (
     <Tilt>
       <Tile x={0} y={0} good={0} num={5} bare />
@@ -113,6 +120,8 @@ const TAGS: Record<NewsKind, string> = {
   babak: "Babak baru",
   tambang: "Tambang",
   bazaar: "Kota dagang",
+  permintaan: "Permintaan pasar",
+  hama: "Hama",
   alam: "Alam",
   berkah: "Berkah",
   badai: "Badai",
@@ -125,6 +134,8 @@ const picOf = (x: News) =>
 
 const HEADS: Partial<Record<NewsKind, string>> = {
   bazaar: "Surat dari pelabuhan",
+  permintaan: "Papan pasar",
+  hama: "Jejak di ladang",
   alam: "Maklumat",
   inflasi: "Papan harga",
   berkah: "Berkah dari langit",

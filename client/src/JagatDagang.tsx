@@ -7,6 +7,9 @@ import {
   ORDERS_COINS,
   ORDERS_MAX,
   ORDERS_POINTS,
+  WISH_COINS,
+  WISH_MAX,
+  WISH_POINTS,
 } from "../../server/src/jagat-data";
 import {
   BACK,
@@ -32,7 +35,7 @@ import { goodName } from "./rasa";
 import { Modal } from "./Modal";
 import { act } from "./net";
 import { nameIn } from "./parts";
-import { GoodIcon, hex, Koin } from "./rempahart";
+import { GoodIcon, hex, Ink, Koin } from "./rempahart";
 import { Baki, Rak } from "./RempahRak";
 
 /** Nomor muatan (barang lalu barang jadi) ke nomor di daftar gabungan */
@@ -121,6 +124,7 @@ export function DagangPieces({
       {j.cities.map((x, i) => {
         const { x: cx, y: cy } = cells[x.c],
           ask = j.asks.some((a) => a.city === i),
+          wish = j.wish?.city === i ? j.wish : null,
           fair = j.fairAt === i;
         return (
           <g
@@ -156,6 +160,20 @@ export function DagangPieces({
               <g transform={`translate(${cx - 0.62} ${cy - 0.34})`}>
                 <circle r=".17" fill="#46a35e" />
                 <text y=".08">!</text>
+              </g>
+            )}
+            {wish && (
+              <g
+                className="jg-minta"
+                transform={`translate(${cx} ${cy + 0.66})`}
+              >
+                <rect x="-.4" y="-.2" width=".8" height=".4" rx=".2" />
+                <text x="-.18" y=".09">
+                  {wish.n}
+                </text>
+                <g transform="translate(-.04 -.17) scale(.0142)">
+                  <Ink g={wish.good} />
+                </g>
               </g>
             )}
             {fair && (
@@ -208,6 +226,12 @@ export function dagangLine(view: RoomView, game: RempahView) {
 const nextFair = (game: RempahView) =>
   (Math.floor(game.round / BAZAAR_EVERY) + 1) * BAZAAR_EVERY;
 
+type Wish = NonNullable<JagatView["wish"]>;
+const textOf = (w: Wish) => `${w.n} ${goodName(w.good).toLowerCase()}`;
+/** Muatan ini cukup untuk permintaan pasar di kota itu */
+const grants = (w: Wish | null, city: number, cargo: number[], done: number) =>
+  w?.city === city && done < WISH_MAX && cargo[w.good] >= w.n;
+
 const askText = ({ wares }: JagatView["asks"][number]) => {
   const [a, b] = wares.map((w) => goodName(WARE + w));
   return b === undefined ? `1 ${a}` : a === b ? `2 ${a}` : `${a} + ${b}`;
@@ -241,10 +265,14 @@ export function DagangSheet({
   const orders = j.kits.find((k) => k.p === view.you)?.orders ?? 0,
     arrive = game.round + (trip?.rounds ?? 0),
     fair = !!trip && j.fairAt === city && arrive === nextFair(game);
+  const wish = j.wish?.city === city ? j.wish : null,
+    wishes = j.kits.find((k) => k.p === view.you)?.wishes ?? 0,
+    given = grants(j.wish, city, cargo, wishes);
   const filled =
       !!ask && orders < ORDERS_MAX && fills(ask.wares, cargo.slice(ORE)),
     rest = [...cargo];
   if (filled) for (const w of ask!.wares) rest[ORE + w]--;
+  if (given) rest[wish!.good] -= wish!.n;
   const wild = wildOn(game.map.size),
     pay = payOf(game.map.size),
     coins = Math.floor(sell(x, rest, fair).coins * pay) + (trip?.bonus ?? 0),
@@ -278,6 +306,8 @@ export function DagangSheet({
       left = [...cargo],
       done = !!a && orders < ORDERS_MAX && fills(a.wares, cargo.slice(ORE));
     if (done) for (const w of a!.wares) left[ORE + w]--;
+    const give = grants(j.wish, k, cargo, wishes);
+    if (give) left[j.wish!.good] -= j.wish!.n;
     return {
       coins:
         Math.floor(
@@ -288,8 +318,9 @@ export function DagangSheet({
           ).coins * pay,
         ) +
         (t?.bonus ?? 0) +
-        (done ? ORDERS_COINS : 0),
-      points: done ? ORDERS_POINTS : 0,
+        (done ? ORDERS_COINS : 0) +
+        (give ? WISH_COINS : 0),
+      points: (done ? ORDERS_POINTS : 0) + (give ? WISH_POINTS : 0),
     };
   };
   const top = n
@@ -345,6 +376,9 @@ export function DagangSheet({
                 <span className="tanda">
                   {j.asks.some((a) => a.city === i) && (
                     <em className="pesan">Pesanan</em>
+                  )}
+                  {j.wish?.city === i && (
+                    <em className="minta">Minta {textOf(j.wish)}</em>
                   )}
                   {j.fairAt === i && (
                     <em className="bazaar">Bazaar {nextFair(game)}</em>
@@ -469,6 +503,37 @@ export function DagangSheet({
                   Muat
                 </button>
               )}
+            </div>
+          )}
+          {wish && (
+            <div className={`jg-pesan minta${given ? " ok" : ""}`}>
+              <span>
+                <b>{given ? "Permintaan terisi" : "Permintaan pasar"}</b>
+                <small>
+                  Yang duluan sampai dapat {WISH_POINTS} poin dan {WISH_COINS}{" "}
+                  koin. Sisa {wish.left} putaran, kamu sudah {wishes}/{WISH_MAX}
+                </small>
+              </span>
+              <i>
+                <b>{wish.n}</b>
+                <GoodIcon g={wish.good} label />
+              </i>
+              {!given &&
+                wishes < WISH_MAX &&
+                game.hand[wish.good] >= wish.n && (
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={n - cargo[wish.good] + wish.n > j.load}
+                    onClick={() =>
+                      setCargo(
+                        cargo.map((k, i) => (i === wish.good ? wish.n : k)),
+                      )
+                    }
+                  >
+                    Muat
+                  </button>
+                )}
             </div>
           )}
           {j.fairAt === city && (

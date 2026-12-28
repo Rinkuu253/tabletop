@@ -85,6 +85,8 @@ export type NewsKind =
   | "babak"
   | "tambang"
   | "bazaar"
+  | "permintaan"
+  | "hama"
   | "alam"
   | "berkah"
   | "badai"

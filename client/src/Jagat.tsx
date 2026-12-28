@@ -41,7 +41,9 @@ import {
   WARE,
   type Goods,
 } from "../../server/src/rempah-map";
-import { goodName, kata } from "./rasa";
+import { SHOO } from "../../server/src/rempah-darat";
+import { HamaMark, HamaPic } from "./hama";
+import { goodName, hama, kata } from "./rasa";
 import { useEffect, useState, type ReactNode } from "react";
 import { Akun } from "./Akun";
 import { refresh, useKoleksi } from "./koleksi";
@@ -558,6 +560,20 @@ export const LanunPieces = ({ game }: { game: RempahView }) => {
   const { cells } = gridOf(game.map.size);
   return (
     <>
+      {game.jagat!.hama >= 0 && (
+        <g
+          className="jg-incar"
+          transform={`translate(${cells[game.jagat!.hama].x} ${cells[game.jagat!.hama].y})`}
+          role="img"
+          aria-label={kata("Hama akan datang ke petak ini")}
+        >
+          <circle r=".78" />
+          <g className="hama" transform="translate(.18 -.74) scale(.0115)">
+            <circle cx="24" cy="24" r="31" />
+            <HamaMark />
+          </g>
+        </g>
+      )}
       {game.jagat!.lanun.map((x, i) => (
         <g key={i}>
           {x.next >= 0 && (
@@ -699,9 +715,11 @@ export function JagatActions({
   onRent,
   onBuy,
   onSail,
+  onShoo,
 }: {
   onBuy: () => void;
   onSail: () => void;
+  onShoo: () => void;
   onTame: () => void;
   onRent: () => void;
   game: RempahView;
@@ -780,6 +798,15 @@ export function JagatActions({
         <Why game={game} what={id} />
       </button>
     )),
+    on("bangun") && game.spots.rat.length > 0 && (
+      <button key="hama" className="btn rp-order rat" onClick={onShoo}>
+        <i className="jg-hama">
+          <HamaPic />
+        </i>
+        <span>Usir {hama()?.toLowerCase() ?? "hama"}</span>
+        <Pile goods={SHOO} have={game.hand} />
+      </button>
+    ),
     on("bangun") && j.vault && covers(have, withOre(NOTHING, VAULT)) && (
       <button
         key="vault"

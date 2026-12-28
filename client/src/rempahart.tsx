@@ -210,7 +210,7 @@ const ART: ReactNode[] = [
     />
   </>,
 ];
-const Ink = ({ g }: { g: number }) => (
+export const Ink = ({ g }: { g: number }) => (
   <g
     stroke="#2a1c12"
     strokeWidth="1.300"

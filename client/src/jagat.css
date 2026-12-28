@@ -1356,6 +1356,23 @@
   background: #ffe39a;
   color: #3d2b00;
 }
+.jg-kota .minta {
+  background: #cfe0fb;
+  color: #12305f;
+}
+.jg-pesan.minta {
+  background: #e3ecfb;
+  color: #12305f;
+}
+.jg-pesan.minta.ok {
+  background: #a9e3b8;
+  color: #12351d;
+}
+.jg-hama svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+}
 .jg-kota .awas {
   background: #ffd9d2;
   color: #4a0f07;
@@ -2034,10 +2051,35 @@
   stroke-width: 0.07;
   stroke-dasharray: 0.16 0.1;
 }
-.jg-incar path {
+.jg-incar > path {
   fill: #d3301a;
   stroke: #fff;
   stroke-width: 0.03;
+}
+.jg-incar .hama > circle:first-child {
+  fill: #fff;
+  stroke: #d3301a;
+  stroke-width: 4;
+}
+.jg-kabar.permintaan {
+  padding: 20px;
+  border: 6px solid #7a4522;
+  border-radius: 8px;
+  background: #fff3d0;
+  color: #2a1c10;
+}
+.jg-kabar.permintaan small {
+  color: #2f5f8c;
+}
+.jg-kabar.hama {
+  padding: 20px;
+  border: 4px dashed #6b5a2c;
+  border-radius: 20px;
+  background: #e9dcae;
+  color: #2a2410;
+}
+.jg-kabar.hama small {
+  color: #8a3413;
 }
 
 /* Barang khas tiap peta, di pilihan peta di lobi */
@@ -2127,4 +2169,14 @@
 .jg-resep small {
   display: block;
   margin-top: 3px;
+}
+
+/* Permintaan pasar di papan */
+.jg-city .jg-minta rect {
+  fill: #fff;
+  stroke: #2f6fd0;
+  stroke-width: 0.045;
+}
+.jg-city .jg-minta text {
+  fill: #12305f;
 }

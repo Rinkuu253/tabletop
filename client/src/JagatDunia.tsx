@@ -1,6 +1,6 @@
 // Peta-peta Jagat Rempah: gambar kecilnya, pilihannya waktu membuat meja, dan bab "Peta ini" di panduan
 import { useState, type ReactNode } from "react";
-import { barang, goodName, kata, khas, pakai, rasa } from "./rasa";
+import { barang, goodName, hama, kata, khas, pakai, rasa } from "./rasa";
 import {
   BAJAK_GAP,
   BAJAK_PAY,
@@ -56,18 +56,6 @@ const PIC: Record<WorldId, [string, ReactNode]> = {
       {isle("M47 12l6-3 5 4-3 5-7-1z")}
       {isle("M48 32l7-2 4 5-6 5-6-3z")}
       <path d="M20 26l5-9 5 9z" fill="#77717e" {...o} />
-    </>,
-  ],
-  raya: [
-    "#4b3a86",
-    <>
-      {isle("M10 25c-2-10 8-17 20-15s18 10 13 18-13 11-21 9-11-6-12-12z")}
-      <path
-        d="M32 4l3.500 7 7.500 1-5.500 5.200 1.400 7.600L32 21l-6.900 3.800 1.400-7.600L21 12l7.500-1z"
-        fill="#ffd34d"
-        {...o}
-      />
-      {isle("M50 30l6-2 4 5-6 4-5-2z")}
     </>,
   ],
   beku: [
@@ -181,13 +169,12 @@ export const DuniaPic = ({ id }: { id: SizeId }) => {
 
 /** Lama main menurut ronde latihan bot berempat, dalam putaran */
 const ROUNDS: Record<WorldId, number> = {
-  segara: 57,
-  raya: 77,
-  beku: 54,
-  pulau: 58,
-  gersang: 55,
-  benua: 50,
-  bajak: 52,
+  segara: 70,
+  beku: 67,
+  pulau: 72,
+  gersang: 68,
+  benua: 85,
+  bajak: 62,
 };
 
 export function DuniaPicker({
@@ -217,11 +204,6 @@ export function DuniaPicker({
           </label>
         ))}
       </div>
-      <p className="muted">
-        {kata(SIZES[size].about)} {mineCount(size)} petaknya tambang.
-        {size in ROUNDS &&
-          ` Rata-rata ${ROUNDS[size as WorldId]} putaran di target ${JAGAT_GOALS[size][0]}.`}
-      </p>
       <p className="jg-barang" aria-label="Barang di peta ini">
         {barang().map((name, g) => (
           <span key={g}>
@@ -251,40 +233,6 @@ function traits(size: SizeId): { items: Item[]; tips: string[] } {
     base = landsOf("segara"),
     more = (g: number) => `sekitar ${n[g]} petak, di Samudra ${base[g]}`,
     mines = mineCount(size as JagatSize);
-  if (size === "raya")
-    return {
-      items: [
-        [
-          <Hex>
-            <BeastArt kind="naga" />
-          </Hex>,
-          "Monster dan jagoan ada lagi",
-          `Monster menutup petak dan menghantam. Jagoanmu memburunya. Poin dari berburu paling banyak ${TROPHY_MAX}.`,
-        ],
-        [
-          <Hex>
-            <HeroArt seat={0} />
-          </Hex>,
-          "Gurita, tikus, dan pesanan raja",
-          "Gurita mengejar pemimpin di laut. Petak yang didatangi tikus tidak panen sampai diusir. Pesanan raja: setor barang yang diminta, dapat poin.",
-        ],
-        [
-          <Ic n="cards" />,
-          "Kartu kabar gratis",
-          "Didapat waktu pertama kali tinggal di pulau baru atau di pelabuhan.",
-        ],
-        [
-          <Koin />,
-          "Penyeimbang lebih kuat",
-          `Yang bangunannya jauh di atas rata-rata membayar sampai ${evenMax(size)} barang lebih banyak, supaya yang tertinggal masih bisa mengejar.`,
-        ],
-      ],
-      tips: [
-        "Urus jagoanmu sejak awal: tempa tombak dulu, baru berburu.",
-        "Bangun benteng sebelum naga bangun.",
-        "Targetnya jauh, jadi keraton dan bengkel level 3 hampir pasti kepakai.",
-      ],
-    };
   if (size === "beku")
     return {
       items: [
@@ -507,10 +455,16 @@ export function PetaIni({ size }: { size: SizeId }) {
     ["Tambang", mineCount(seen as JagatSize)],
     ["Kutub", poles(KUTUB)],
     ["Gurun", poles(GURUN)],
+    ["Hama", hama()?.toLowerCase() ?? "tikus"],
     ["Pemain", `sampai ${z.seats}`],
     ["Target", JAGAT_GOALS[seen as JagatSize].join(" / ")],
     ...(seen in ROUNDS
-      ? [["Lama", `${ROUNDS[seen as WorldId]} putaran`] as [string, string]]
+      ? [
+          [
+            "Lama",
+            `rata-rata ${ROUNDS[seen as WorldId]} putaran di target ${JAGAT_GOALS[seen as JagatSize][0]}`,
+          ] as [string, string],
+        ]
       : []),
   ];
   return (

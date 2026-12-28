@@ -8,9 +8,26 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 
 | Versi | Garis besar |
 |---|---|
-| **v3** | Tujuh pilihan peta, barang mentah dan barang jadi khas tiap peta |
+| **v3** | Pilihan peta (sekarang enam), barang mentah, barang jadi, dan hama khas tiap peta, permintaan pasar |
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
+
+## v3.3.0 · Permintaan pasar, hama tiap peta, dan pilihan peta yang lebih rapi
+
+_28 Desember 2026_
+
+**Baru**
+- **Permintaan pasar**, pengganti pesanan raja: tiap 6 putaran satu kota minta 3 barang mentah sejenis. Karavan pertama yang sampai membawa ketiganya dapat 1 poin dan 6 koin, paling banyak 4 kali tiap pemain.
+- **Hama** di semua peta, pengganti tikus, dengan nama dan gambar sendiri: Tikus di Samudra, Rubah Salju di Jagat Beku, Ketam Kenari di Seribu Pulau, Belalang di Jagat Gersang, Burung Pipit di Benua Tunggal, dan Monyet di Zaman Perompak. Datangnya ditandai satu putaran sebelumnya, dan bisa diusir dengan 1 padi atau dicegah dengan benteng.
+- Merintis pulau baru dapat satu kartu gratis di semua peta.
+
+**Diubah**
+- Jagat Raya digabung ke Samudra, jadi pilihannya enam peta. Meja lama dan ronde yang sedang jalan tetap bisa diteruskan.
+- Target poin sama di semua peta: 100, 120 (bawaan), atau 150. Jatah jalur, kampung, bandar, dan tumpukan kartu diperbesar supaya cukup.
+- Deskripsi peta tidak lagi tampil di layar pilih peta. Isinya ada di bab "Peta ini" di panduan.
+
+**Dihapus**
+- Monster, jagoan, dan gurita tidak ada lagi di peta mana pun.
 
 ## v3.2.2 · Kartu tidak dibayar dulu kalau pilihannya tidak sah
 

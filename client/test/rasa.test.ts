@@ -2,14 +2,23 @@ import { afterEach, describe, expect, test } from "vitest";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { GOODS, WARE, WARE_NAMES, WORLDS } from "../../server/src/rempah-map";
+import { HamaPic } from "../src/hama";
 import { khasOf } from "../src/petakkhas";
-import { goodName, kata, KHAS, KHAS_JADI, pakai, rasa } from "../src/rasa";
+import {
+  goodName,
+  kata,
+  HAMA,
+  KHAS,
+  KHAS_JADI,
+  pakai,
+  rasa,
+} from "../src/rasa";
 
 afterEach(() => pakai(null));
 
 describe("barang khas tiap peta", () => {
   test("tiap peta khas punya tujuh nama yang tidak kembar, lengkap dengan gambarnya", () => {
-    expect(WORLDS.filter((w) => !KHAS[w])).toEqual(["segara", "raya"]);
+    expect(WORLDS.filter((w) => !KHAS[w])).toEqual(["segara"]);
     for (const [size, names] of Object.entries(KHAS)) {
       expect(names).toHaveLength(GOODS.length);
       expect(new Set(names).size).toBe(GOODS.length);
@@ -41,12 +50,25 @@ describe("barang khas tiap peta", () => {
     );
   });
   test("tanpa peta khas semuanya tetap nama biasa", () => {
-    for (const size of [null, "segara", "raya", "kecil"] as const) {
+    for (const size of [null, "segara", "kecil"] as const) {
       pakai(size);
       expect(goodName(0)).toBe("Kayu");
       expect(kata("Kurang 1 batu")).toBe("Kurang 1 batu");
       expect(khasOf(0)).toBeUndefined();
     }
+  });
+  test("hama punya nama dan gambar sendiri di tiap peta", () => {
+    expect(Object.keys(HAMA).sort()).toEqual([...WORLDS].sort());
+    const pics = WORLDS.map((w) => {
+      pakai(w);
+      expect(kata("Hama mendekat! Usir tikusnya")).toBe(
+        `${HAMA[w]} mendekat! Usir ${HAMA[w]!.toLowerCase()}nya`,
+      );
+      return renderToStaticMarkup(h(HamaPic));
+    });
+    expect(new Set(pics).size).toBe(WORLDS.length);
+    pakai(null);
+    expect(kata("Tikus datang")).toBe("Tikus datang");
   });
   test("tulisan diterjemahkan sekali jalan, huruf besarnya ikut", () => {
     pakai("beku");
