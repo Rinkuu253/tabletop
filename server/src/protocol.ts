@@ -1718,6 +1718,7 @@ export interface Peek {
   gameId: GameId;
   mode: string;
   paused: boolean;
+  /** Istirahat antar babak: yang keluar tetap memegang kursinya */ rests: boolean;
   phase: RoomView["phase"];
   maxSeats: number;
   host: string | null;
@@ -1732,6 +1733,8 @@ export interface RoomView {
   mode: string;
   /** Tingkat kesulitan semua bot di meja ini */
   level: BotLevel;
+  /** Istirahat antar babak: yang keluar tetap memegang kursinya */
+  rests?: boolean;
   you: string;
   host: string | null;
   minSeats: number;

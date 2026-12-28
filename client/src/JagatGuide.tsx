@@ -497,7 +497,8 @@ export function JagatGuide({
                 <p>
                   Boleh ditinggal: mejanya disimpan{" "}
                   <b>7 hari sejak orang terakhir keluar</b>. Begitu ada yang
-                  masuk lagi, hitungannya mulai dari awal.
+                  masuk lagi, hitungannya mulai dari awal. Untuk kembali, buka
+                  halaman depan dan tekan mejamu di <b>Meja aktif</b>.
                 </p>
               </Box>
               <Box title="Poin dari mana" tint="sea">

@@ -11,6 +11,7 @@ import { KoleksiDoor } from "./Koleksi";
 import { Modal } from "./Modal";
 import {
   activeCodes,
+  heldCodes,
   codeFromUrl,
   create,
   join,
@@ -185,15 +186,23 @@ function Home({ gone }: { gone: string }) {
   const [mine, setMine] = useState<{ code: string; table: Peek }[]>([]);
   useEffect(() => {
     let on = true;
-    void Promise.all(
-      activeCodes().map(async (c) => {
+    const found = heldCodes().map(async (c) => {
+      const table = await peek(c).catch(() => null);
+      if (table?.phase !== "playing" || !(table.paused || table.rests))
+        return null;
+      setActive(c, true);
+      return { code: c, table };
+    });
+    void Promise.all([
+      ...activeCodes().map(async (c) => {
         // Server tidak terjangkau: biarkan di daftar, dicoba lagi nanti
         const table = await peek(c).catch(() => undefined);
         if (table === null || (table && table.phase !== "playing"))
           setActive(c, false);
         return table?.phase === "playing" ? { code: c, table } : null;
       }),
-    ).then((xs) => {
+      ...found,
+    ]).then((xs) => {
       if (on) setMine(xs.filter((x) => x !== null));
     });
     void lastTable().then((c) => {
@@ -310,7 +319,13 @@ function Home({ gone }: { gone: string }) {
                 onClick={() => enter(c)}
               >
                 {GAMES.find((g) => g.id === table.gameId)?.name} · {c}
-                <small>{table.paused ? "dijeda" : "sedang jalan"}</small>
+                <small>
+                  {table.paused
+                    ? "dijeda"
+                    : table.rests
+                      ? "istirahat"
+                      : "sedang jalan"}
+                </small>
               </button>
             ))}
           </section>

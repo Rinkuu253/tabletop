@@ -312,8 +312,8 @@ export function RestSheet({
             .filter((id) => id !== view.you)
             .map((id) => nameIn(view, id))
             .join(", ")}. `}
-        Tidak ada batas waktu. Boleh ditinggal: mejanya disimpan 7 hari sejak
-        orang terakhir keluar.
+        Tidak ada batas waktu. Boleh ditinggal: mejanya disimpan 7 hari, dan
+        kamu bisa kembali lewat <b>Meja aktif</b> di halaman depan.
       </p>
       <div className="rp-row">
         <button className="btn" onClick={leave}>
