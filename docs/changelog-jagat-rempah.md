@@ -12,6 +12,13 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.2.2 · Kartu tidak dibayar dulu kalau pilihannya tidak sah
+
+_28 Desember 2026_
+
+**Diperbaiki**
+- Waktu membeli kartu, pilihan kartunya diperiksa sebelum barangnya dibayar. Tadinya pesan yang diutak-atik ditolak, tapi barang pengirimnya sudah terlanjur berkurang.
+
 ## v3.2.1 · Celah koin gratis ditutup
 
 _28 Desember 2026_

@@ -65,9 +65,10 @@ export class Ludo implements Game {
   act(id: string, m: any): GameEvent[] {
     need(!this.winner, "Ronde sudah selesai");
     need(id === this.turn, "Belum giliran kamu");
-    this.seq++;
+    // seq baru naik setelah pesannya sah: kalau tidak, pesan yang ditolak mengulang waktu giliran
     if (this.phase === "roll") {
       need(m?.t === "roll", "Lempar dadu dulu");
+      this.seq++;
       this.die = 1 + Math.floor(this.rng() * 6);
       this.lagMs = 450;
       const ev: GameEvent[] = [{ t: "die", p: id, n: this.die }];
@@ -92,6 +93,7 @@ export class Ludo implements Game {
       m?.t === "move" && this.movable().includes(m.pawn),
       "Pion itu tidak bisa jalan",
     );
+    this.seq++;
     this.lagMs = 0;
     return this.go(m.pawn);
   }

@@ -839,6 +839,8 @@ export class Rempah implements Game {
       got[Math.floor(this.rng() * this.kinds.length)]++;
     return got;
   }
+  /** Diperiksa sebelum kartunya dibayar */
+  protected mayPick(_pick: unknown) {}
   /** Kartu yang diambil waktu membeli; Jagat Rempah memilih satu dari dua */
   protected topCard(_pick: unknown): CardId {
     return this.deck.pop()!;
@@ -1861,6 +1863,7 @@ export class Rempah implements Game {
         break;
       case "buy":
         need(this.deck.length, "Kartunya sudah habis");
+        this.mayPick(m.pick);
         this.buy(me, "kartu");
         me.cards.push({ id: this.topCard(m.pick), turn: this.turnNo });
         me.bought++;

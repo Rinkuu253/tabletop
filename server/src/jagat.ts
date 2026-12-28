@@ -1844,14 +1844,17 @@ export class Jagat extends Rempah {
   private get offer() {
     return this.offered.map((at) => this.deck[at]);
   }
+  protected mayPick(pick: unknown) {
+    const i = pick ?? 0;
+    need(
+      i === 0 || (i === 1 && this.offered.length > 1),
+      "Pilih salah satu kartu yang ditawarkan",
+    );
+  }
   /** Yang tidak dipilih pindah ke dasar tumpukan */
   protected topCard(pick: unknown) {
     const at = this.offered,
       i = pick ?? 0;
-    need(
-      i === 0 || (i === 1 && at.length > 1),
-      "Pilih salah satu kartu yang ditawarkan",
-    );
     const got = at.map((k) => this.deck[k]);
     this.deck = this.deck.filter((_, k) => !at.includes(k));
     if (got.length > 1) this.deck.unshift(got[1 - (i as number)]);
