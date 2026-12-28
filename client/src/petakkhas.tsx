@@ -696,7 +696,7 @@ const Kemenyan = ({ v }: V) => (
         fill="none"
         stroke="#fff"
         strokeWidth=".035"
-        opacity=".85"
+        strokeOpacity=".85"
       />
       <path d="M-.12-.12H.12Q.1 0 0 0T-.12-.12z" fill="#c58a2e" />
       <path d="M-.06 .04H.06L.03 0H-.03z" fill="#8f5f1d" />
@@ -945,7 +945,7 @@ const Koral = ({ v }: V) => (
       fill="none"
       stroke="#fff"
       strokeWidth=".025"
-      opacity=".8"
+      strokeOpacity=".8"
     />
     {rows(33 + v * 5, -0.34, 0.86, 0.23, 0.27, 0.11, 0.26).map((ps, i) =>
       i % 2 ? (
@@ -997,7 +997,7 @@ const Bata = ({ v }: V) => (
         fill="none"
         stroke="#f3e5d6"
         strokeWidth=".05"
-        opacity=".75"
+        strokeOpacity=".75"
       />
       <path d="M-.26 .04V-.12Q-.24-.36 0-.36T.26-.12V.04z" fill="#a34727" />
       <path d="M.1-.3V-.44H.2V-.24z" fill="#8a3a20" />

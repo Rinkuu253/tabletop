@@ -117,7 +117,7 @@ const Garam = ({ v }: { v: number }) => {
         fill="none"
         stroke="#fff"
         strokeWidth=".03"
-        opacity=".9"
+        strokeOpacity=".9"
       />
       {shade(heaps, 0.14)}
       <path d={all(heaps, heap)} fill="#fff" stroke="#7f9aa6" />
@@ -506,7 +506,7 @@ const Tambang = ({
         d={slope("-.02Q-.4-.14 0 .02T.823-.02")}
         fill={dark}
         stroke="none"
-        opacity=".55"
+        fillOpacity=".55"
       />
       {/* Mulut terowongan, rel, dan lorinya */}
       <g transform={v ? "translate(-.52 .2)" : "translate(.52 .2)"}>
@@ -563,7 +563,7 @@ const Tambang = ({
           ),
         )}
         fill="#fff"
-        opacity=".7"
+        fillOpacity=".7"
         stroke="none"
       />
     </>

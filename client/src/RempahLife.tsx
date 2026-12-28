@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type RefObject,
 } from "react";
 import type { RempahView } from "../../server/src/protocol";
 import { gridOf, type RempahMap } from "../../server/src/rempah-map";
@@ -468,6 +469,42 @@ export const Dice = ({ roll }: { roll: Throw }) => (
   </div>
 );
 
+/** Menandai hiasan yang di luar layar dengan data-jauh, supaya CSS tidak menggambarnya. Letaknya tetap dihitung, jadi muncul lagi sebelum terlihat */
+function useFar(root: RefObject<HTMLDivElement | null>) {
+  const io = useRef<IntersectionObserver | null>(null),
+    known = useRef(new Set<Element>());
+  useEffect(() => {
+    const life = root.current!;
+    io.current ??= new IntersectionObserver(
+      (list) =>
+        list.forEach((x) =>
+          x.target.toggleAttribute("data-jauh", !x.isIntersecting),
+        ),
+      { root: life.closest(".rp-stage"), rootMargin: "120px" },
+    );
+    for (const el of known.current)
+      if (!el.isConnected) {
+        io.current.unobserve(el);
+        known.current.delete(el);
+      }
+    life
+      .querySelectorAll(".rp-home, .rp-arus, .rp-peti, .rp-tikus")
+      .forEach((el) => {
+        if (known.current.has(el)) return;
+        known.current.add(el);
+        io.current!.observe(el);
+      });
+  });
+  useEffect(
+    () => () => {
+      io.current?.disconnect();
+      io.current = null;
+      known.current.clear();
+    },
+    [],
+  );
+}
+
 export function Life({
   game,
   u,
@@ -497,8 +534,10 @@ export function Life({
         : [],
     );
   }, [routes, game.round > 0]);
+  const root = useRef<HTMLDivElement>(null);
+  useFar(root);
   return (
-    <div className="rp-life" aria-hidden="true">
+    <div className="rp-life" ref={root} aria-hidden="true">
       <Critters view={view} map={game.map} u={u} asleep={asleep} />
       <Homes view={view} game={game} u={u} seatOf={seatOf} />
       {paths.map(

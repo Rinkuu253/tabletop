@@ -504,24 +504,29 @@
 .h3 .night {
   opacity: 1;
 }
+/* Tiap suasana satu bidang yang cuma memudar. Jangan menganimasikan fill: seluruh peta ikut digambar ulang tiap langkah */
 .rp-shade {
   opacity: 0;
-  transition:
-    opacity 7s,
-    fill 7s;
+  transition: opacity 7s;
   pointer-events: none;
 }
-.h0 .rp-shade {
-  opacity: 0.1;
+.rp-shade.pagi {
   fill: #ffd08a;
 }
-.h2 .rp-shade {
-  opacity: 0.2;
+.rp-shade.senja {
   fill: #ff6a30;
 }
-.h3 .rp-shade {
-  opacity: 0.34;
+.rp-shade.malam {
   fill: #0a1238;
+}
+.h0 .rp-shade.pagi {
+  opacity: 0.1;
+}
+.h2 .rp-shade.senja {
+  opacity: 0.2;
+}
+.h3 .rp-shade.malam {
+  opacity: 0.34;
 }
 .cloud {
   position: absolute;
@@ -615,10 +620,12 @@
   stroke-width: 0.08;
   stroke-linejoin: round;
 }
+.rp-cliff.deep {
+  opacity: 0.5;
+}
 .rp-cliff.deep polygon {
   fill: #0c4a57;
   stroke: #0c4a57;
-  opacity: 0.5;
 }
 .rp-scene {
   stroke: #2a1c12;
@@ -671,7 +678,7 @@
   transform-origin: 50% 100%;
 }
 .rp-town.fresh .body {
-  animation: rp-build 0.75s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  animation: rp-build 0.75s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 @keyframes rp-build {
   0% {
@@ -1544,6 +1551,10 @@
   stroke-linejoin: round;
   pointer-events: none;
   animation: rp-in 0.9s;
+}
+/* Hiasan di luar layar tidak digambar: tiap asap dan ombak jadi satu lembar GPU sendiri. Ditandai watch() di RempahLife.tsx */
+.rp-life [data-jauh] > * {
+  display: none;
 }
 .rp-home {
   position: absolute;

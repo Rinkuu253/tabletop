@@ -444,14 +444,19 @@ const Land = memo(
           </g>
         )}
         {season && <Ground map={map} id={season} />}
-        <g className="rp-shade">
-          {land.map(({ c, i }) => (
-            <g key={i}>
-              <polygon points={hex(c.x, c.y, 1.23)} />
-              <polygon points={hex(c.x, c.y + 0.15, 1.06)} />
-            </g>
-          ))}
-        </g>
+        {["pagi", "senja", "malam"].map((x) => (
+          <path
+            key={x}
+            className={`rp-shade ${x}`}
+            d={land
+              .flatMap(({ c }) => [
+                hex(c.x, c.y, 1.23),
+                hex(c.x, c.y + 0.15, 1.06),
+              ])
+              .map((points) => `M${points}z`)
+              .join("")}
+          />
+        ))}
       </svg>
     );
   },

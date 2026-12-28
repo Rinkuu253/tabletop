@@ -49,7 +49,9 @@ export interface Zoom {
 }
 const HEX: Zoom = { touch: 29, tap: 14, near: 46, max: 68 },
   DRAG_PX = 8,
-  MOVE_MS = 480;
+  MOVE_MS = 480,
+  /** Roda dianggap selesai setelah diam selama ini, lalu papannya digambar tajam lagi */
+  ROLL_MS = 220;
 /** Ketukan yang meleset sedikit tetap dihitung ke titik terdekat, dan perbesaran saat papan mulai dari satu tempat, dalam piksel */
 const MISS_PX = 26,
   FOCUS_U = 35;
@@ -397,22 +399,31 @@ export function Camera({
       cy: cam.cy + (p.y - size.h / 2) / cam.u,
     });
   };
+  const rolling = useRef(0);
   const wheel = useRef((_: WheelEvent) => {});
   wheel.current = (e) => {
     e.preventDefault();
-    if (live.current) {
-      byHand();
-      go(
-        shift(
-          live.current,
-          at(e),
-          at(e),
-          Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)),
-        ),
-        false,
-      );
-    }
+    if (!live.current || !cam || !el.current) return;
+    byHand();
+    glide.current?.cancel();
+    live.current = shift(
+      live.current,
+      at(e),
+      at(e),
+      Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)),
+    );
+    // Selama roda berputar papannya cuma ditarik GPU. Menggambar ulang ratusan petak tiap langkah bikin tersendat, jadi sekali saja di akhir
+    el.current.style.transform = css(live.current, cam.u);
+    window.clearTimeout(rolling.current);
+    rolling.current = window.setTimeout(settle, ROLL_MS);
   };
+  const rest = useRef(() => {});
+  rest.current = () => {
+    from.current = null;
+    if (live.current && !fingers.current.size) setCam({ ...live.current });
+  };
+  const settle = () => rest.current();
+  useEffect(() => () => window.clearTimeout(rolling.current), []);
   useEffect(() => {
     const s = stage.current!,
       on = (e: WheelEvent) => wheel.current(e);

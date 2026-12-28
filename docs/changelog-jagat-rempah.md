@@ -12,6 +12,15 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.3.3 · Papan lebih ringan
+
+_28 Desember 2026_
+
+**Diperbaiki**
+- Pergantian pagi, siang, senja, dan malam tidak lagi menggambar ulang seluruh peta selama 7 detik. Tampilannya sama.
+- Zoom pakai roda mouse lebih lancar: papannya digambar ulang sekali di akhir, bukan tiap putaran roda.
+- Asap, arus, dan peti di luar layar tidak ikut digambar.
+
 ## v3.3.2 · Semua bab panduan terlihat
 
 _28 Desember 2026_

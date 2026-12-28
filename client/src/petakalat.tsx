@@ -58,7 +58,7 @@ export const shade = (ps: P[], w: number) => (
   <path
     d={all(ps, (x, y, s) => dot(x + 0.03, y, w * s, w * s * 0.32))}
     fill="#10141c"
-    opacity=".22"
+    fillOpacity=".22"
     stroke="none"
   />
 );

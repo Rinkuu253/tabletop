@@ -33,7 +33,7 @@ const ART: ReactNode[] = [
   // Garam: gundukan kristal
   <>
     <path d="M2 20L9 8l4 5 3-4 6 11z" fill="#fff" />
-    <path d="M9 8l-1 12M16 9l1 11" fill="none" opacity=".45" />
+    <path d="M9 8l-1 12M16 9l1 11" fill="none" strokeOpacity=".45" />
     <path
       d="M5 5l1.500 1.500L5 8 3.500 6.500zM15 2l1.500 1.500L15 5l-1.500-1.500z"
       fill="#fff"
@@ -116,7 +116,7 @@ const ART: ReactNode[] = [
     <path
       d="M8 10q1.500 1.500 3 0M8.500 14q1.500 1.500 3 0"
       fill="none"
-      opacity=".45"
+      strokeOpacity=".45"
     />
   </>,
   // Logam: batang tempa, beda warna (cuma di Jagat Rempah)
@@ -449,7 +449,7 @@ export function Tile({
       <path
         d={`M${x - 0.823} ${y + 0.3}V${y + 0.475}L${x} ${y + 0.95}L${x + 0.823} ${y + 0.475}V${y + 0.3}L${x} ${y + 0.775}z`}
         fill="#10141c"
-        opacity=".13"
+        fillOpacity=".13"
       />
       <path
         d={`M${x - 0.79} ${y - 0.43}L${x} ${y - 0.885}L${x + 0.79} ${y - 0.43}`}
