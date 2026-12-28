@@ -558,6 +558,12 @@ export class Jagat extends Rempah {
     this.levy ??= null;
     this.widen();
     this.restock();
+    // Celah tukar logam yang lama bisa membuat daftar logamnya kurang satu
+    for (const k of this.kits)
+      if (k.metals)
+        k.metals = METALS.map((_, i) =>
+          Number.isInteger(k.metals[i]) ? k.metals[i] : 0,
+        );
     this.rents ??= [];
     this.lanun ??= [];
     this.calm ??= new Map();
@@ -3631,7 +3637,7 @@ export class Jagat extends Rempah {
       }
       case "craft": {
         const w = WARES[m.ware];
-        need(w, "Pilih barang jualannya");
+        need(Number.isInteger(m.ware) && w, "Pilih barang jualannya");
         need(
           this.canForge(),
           this.level(p)
@@ -3720,7 +3726,11 @@ export class Jagat extends Rempah {
         break;
       }
       case "cash": {
-        need(CASH[m.metal] && k.metals[m.metal] > 0, "Logamnya tidak ada");
+        // Harus nomor logam: kata seperti "length" juga ada isinya kalau dipakai membaca daftar
+        need(
+          Number.isInteger(m.metal) && CASH[m.metal] && k.metals[m.metal] > 0,
+          "Logamnya tidak ada",
+        );
         need(me.coins < this.purse, "Dompetmu penuh");
         this.mine(p, m.metal, -1);
         me.coins = Math.min(this.purse, me.coins + CASH[m.metal]);
