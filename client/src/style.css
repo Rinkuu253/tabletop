@@ -7082,7 +7082,7 @@ button.pl-bar:focus-visible {
   line-height: 1;
 }
 .rp-pile .lack b {
-  color: #b3261e;
+  color: var(--bad);
 }
 .rp-pile .lack .rp-good {
   opacity: 0.45;
