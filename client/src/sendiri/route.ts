@@ -33,6 +33,8 @@ export function questOf(path: string): string | null | undefined {
 }
 /** Latihan Jagat Rempah sendirian, tanpa bot */
 export const isLatihan = (path: string) => /^\/latihan\/?$/.test(path);
+/** Kolam mancing */
+export const isMancing = (path: string) => /^\/mancing\/?$/.test(path);
 export type Side = "bareng" | "sendiri" | "berdua";
 
 const TAB = "meja.halaman";
@@ -72,6 +74,8 @@ export function openQuest(key: string) {
 }
 export const openLatihan = () => open("/latihan");
 export const closeLatihan = () => close("/");
+export const openFishing = () => open("/mancing");
+export const closeFishing = () => close("/");
 export const closeQuest = () => close("/belajar");
 export const closeQuests = () => close("/");
 export const closeSolo = () => close("/sendiri");
