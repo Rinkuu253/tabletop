@@ -404,7 +404,7 @@ export const CapsaGuide = ({ mode: _, ...p }: GuideProps) => (
               art={<Ic n="cards" />}
               top="13 kartu di tangan,"
               big="habiskan duluan"
-              bottom="untuk menang"
+              bottom="untuk jadi juara 1"
             />
             <Box title="Satu giliran" tint="sea">
               <Steps
@@ -424,8 +424,11 @@ export const CapsaGuide = ({ mode: _, ...p }: GuideProps) => (
               />
             </Box>
             <p>
-              Pemegang kartu terkecil jalan duluan, dan langkah pertamanya harus
-              memakai kartu itu.
+              Pemegang <b>3 sekop</b> (angka 3 tertinggi) jalan duluan, dan
+              langkah pertamanya harus memakai kartu itu. Kalau 3 sekop tidak
+              terbagi, pakai 3 tertinggi yang ada. Setelah juara 1 habis, yang
+              lain terus main sampai tinggal satu orang, jadi ketahuan juara 2,
+              3, dan 4.
             </p>
           </>
         ),

@@ -68,7 +68,7 @@ export const GAMES: (Option & {
   {
     id: "capsa",
     name: "Capsa Banting",
-    about: "Capsa banting, 3 wajik jalan duluan.",
+    about: "Capsa banting, pemegang 3 sekop jalan duluan.",
   },
   {
     id: "blackjack",

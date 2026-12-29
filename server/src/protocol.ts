@@ -422,6 +422,8 @@ interface BaseView {
 }
 
 export interface CapsaView extends BaseView {
+  /** Yang sudah habis kartunya, dari juara 1 */
+  done: string[];
   kind: "capsa";
   hand: PCard[];
   /** Kombinasi terakhir di meja; tetap ditampilkan walau meja sudah bebas */

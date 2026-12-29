@@ -17,7 +17,10 @@ export interface CapsaState {
   /** Sudah lewat, tidak bisa main lagi sampai meja bebas */
   passed: number[];
   must: string | null;
+  /** Terisi (dengan juara 1) begitu rondenya selesai */
   winner: number | null;
+  /** Kursi menurut urutan habis; yang terakhir ikut masuk saat ronde selesai */
+  done: number[];
   /** Kartu yang sudah keluar; semua orang melihatnya */
   seen: PCard[];
   seq: number;
@@ -38,19 +41,23 @@ export function newCapsa(ids: string[], rng: Rng): CapsaState {
     id,
     hand: deck.splice(0, HAND).sort((a, b) => power(a) - power(b)),
   }));
-  // Pemegang kartu terendah yang terbagi (3 wajik kalau berempat) membuka
-  const turn = players.reduce(
-    (m, p, i) => (power(p.hand[0]) < power(players[m].hand[0]) ? i : m),
-    0,
-  );
+  // Pemegang 3 tertinggi (3 sekop kalau terbagi) membuka. Berdua atau bertiga bisa saja tidak ada angka 3
+  // yang terbagi; kalau begitu angka terendah berikutnya, tetap lambang tertingginya
+  const dealt = players.flatMap((p) => p.hand),
+    low = Math.min(...dealt.map((c) => c.rank)),
+    opener = dealt
+      .filter((c) => c.rank === low)
+      .reduce((a, b) => (b.suit > a.suit ? b : a)).id,
+    turn = players.findIndex((p) => p.hand.some((c) => c.id === opener));
   return {
     players,
     turn,
     current: null,
     last: null,
     passed: [],
-    must: players[turn].hand[0].id,
+    must: opener,
     winner: null,
+    done: [],
     seen: [],
     seq: 0,
   };
@@ -58,15 +65,24 @@ export function newCapsa(ids: string[], rng: Rng): CapsaState {
 
 function advance(s: CapsaState, events: GameEvent[]) {
   const n = s.players.length;
-  const owner = s.last!.by;
-  if (s.passed.length >= n - 1) {
+  const owner = s.last!.by,
+    holds = (i: number) => s.players[i].hand.length > 0;
+  const next = (i: number) => {
+    do i = (i + 1) % n;
+    while (!holds(i));
+    return i;
+  };
+  if (
+    s.players.every((_, i) => i === owner || !holds(i) || s.passed.includes(i))
+  ) {
     s.passed = [];
     s.current = null;
-    s.turn = owner;
-    events.push({ t: "lead", p: s.players[owner].id });
+    // Pemilik meja sudah habis: yang di sebelahnya membuka
+    s.turn = holds(owner) ? owner : next(owner);
+    events.push({ t: "lead", p: s.players[s.turn].id });
     return;
   }
-  do s.turn = (s.turn + 1) % n;
+  do s.turn = next(s.turn);
   while (s.passed.includes(s.turn));
 }
 
@@ -81,6 +97,7 @@ export function applyCapsa(
     ...prev,
     players: prev.players.map((x) => ({ ...x })),
     passed: [...prev.passed],
+    done: [...(prev.done ?? [])],
   };
   const me = s.players[p];
   const events: GameEvent[] = [];
@@ -97,7 +114,7 @@ export function applyCapsa(
     const combo = evaluate(cards);
     if (!combo) throw new RuleError("Itu bukan kombinasi capsa");
     if (s.must && !ids.has(s.must))
-      throw new RuleError("Langkah pertama harus pakai kartu terendahmu");
+      throw new RuleError("Langkah pertama harus pakai angka 3 tertinggimu");
     if (s.current && combo.cards.length !== s.current.cards.length)
       throw new RuleError(`Harus ${s.current.cards.length} kartu`);
     if (s.current && !beats(combo, s.current))
@@ -109,10 +126,22 @@ export function applyCapsa(
     s.must = null;
     events.push({ t: "combo", p: me.id, cards: combo.cards, type: combo.type });
     if (!me.hand.length) {
-      s.winner = p;
-      s.seq++;
-      events.push({ t: "win", p: me.id });
-      return { state: s, events };
+      s.done.push(p);
+      events.push({
+        t: "log",
+        text: `{p} habis, juara ${s.done.length}`,
+        p: me.id,
+        q: "",
+      });
+      const left = s.players.flatMap((x, i) => (x.hand.length ? [i] : []));
+      // Tinggal satu yang masih pegang kartu: urutannya sudah lengkap
+      if (left.length < 2) {
+        s.done.push(...left);
+        s.winner = s.done[0];
+        s.seq++;
+        events.push({ t: "win", p: s.players[s.winner].id });
+        return { state: s, events };
+      }
     }
   }
   s.seq++;
@@ -120,11 +149,11 @@ export function applyCapsa(
   return { state: s, events };
 }
 
-/** Kehabisan waktu: lewat kalau boleh, kalau tidak buka dengan kartu terendah. */
+/** Kehabisan waktu: lewat kalau boleh, kalau tidak buka dengan kartu pembuka atau yang terendah. */
 export const capsaTimeout = (s: CapsaState): CapsaAction =>
   s.current
     ? { t: "pass" }
-    : { t: "play", cards: [s.players[s.turn].hand[0].id] };
+    : { t: "play", cards: [s.must ?? s.players[s.turn].hand[0].id] };
 
 /** Bot: pilih langkah yang membuat sisa tangannya paling cepat habis. Tidak mengintip tangan lawan. */
 export function capsaBot(
@@ -158,7 +187,7 @@ export function capsaBot(
 
   const now = turnsLeft(hand);
   const others = s.players
-    .filter((_, i) => i !== p && !s.passed.includes(i))
+    .filter((x, i) => i !== p && x.hand.length && !s.passed.includes(i))
     .map((x) => x.hand.length);
   const danger = Math.min(...others) <= 3;
   const oneLeft = others.includes(1);

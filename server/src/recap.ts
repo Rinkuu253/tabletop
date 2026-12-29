@@ -241,9 +241,11 @@ export class Recap {
       const n = this.number(id);
       return n === null ? (sign > 0 ? Math.abs(worst) : -Math.abs(worst)) : n;
     };
-    const seat = this.ids;
+    const seat = this.ids,
+      rank = (id: string) => this.game.finishOrder?.indexOf(id) ?? 0;
     this.ids = [...this.ids].sort(
       (a, b) =>
+        rank(a) - rank(b) ||
         Number(winners.includes(b)) - Number(winners.includes(a)) ||
         (key(a) === key(b) ? 0 : sign * (key(a) - key(b))),
     );

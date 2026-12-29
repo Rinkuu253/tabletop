@@ -53,6 +53,8 @@ function say(e: GameEvent, seats: SeatView[], you: string): string {
       return `Semua lewat, ${who === "Kamu" ? "kamu" : who} bebas main`;
     case "win":
       return `${who} menang`;
+    case "log":
+      return e.text.replace("{p}", who);
     default:
       return "";
   }
@@ -142,21 +144,24 @@ export function Capsa({ view, game }: { view: RoomView; game: CapsaView }) {
   const turnName = view.seats.find((s) => s.id === game.turn)?.name ?? "";
   const picks = game.hand.filter((c) => picked.has(c.id));
   const combo = picks.length ? evaluate(picks) : null;
+  const place = game.done.indexOf(view.you) + 1;
   const status = game.winner
     ? "Ronde selesai"
-    : !myTurn
-      ? `Giliran ${turnName}`
-      : combo && !check(picked)
-        ? combo.type === "single"
-          ? "Giliran kamu"
-          : COMBO[combo.type]
-        : game.must
-          ? "Kamu jalan duluan"
-          : !current
-            ? "Bebas, main apa saja"
-            : plays.length
-              ? "Giliran kamu"
-              : "Tidak ada yang lebih tinggi";
+    : place
+      ? `Kamu juara ${place}! Tunggu yang lain`
+      : !myTurn
+        ? `Giliran ${turnName}`
+        : combo && !check(picked)
+          ? combo.type === "single"
+            ? "Giliran kamu"
+            : COMBO[combo.type]
+          : game.must
+            ? "Kamu jalan duluan"
+            : !current
+              ? "Bebas, main apa saja"
+              : plays.length
+                ? "Giliran kamu"
+                : "Tidak ada yang lebih tinggi";
 
   const shared: Shared = {
     view,
@@ -197,7 +202,13 @@ export function Capsa({ view, game }: { view: RoomView; game: CapsaView }) {
 }
 
 const note = (g: CapsaView, s: SeatView) =>
-  g.passed.includes(s.id) ? "lewat" : s.cards === 1 ? "sisa 1!" : "";
+  g.done.includes(s.id)
+    ? `juara ${g.done.indexOf(s.id) + 1}`
+    : g.passed.includes(s.id)
+      ? "lewat"
+      : s.cards === 1
+        ? "sisa 1!"
+        : "";
 
 function Landscape(p: Shared) {
   return (

@@ -37,6 +37,8 @@ export interface Game {
   pulse?(): GameEvent[];
   /** Untuk game beregu: semua yang ikut menang. `winner` diisi nama regunya */
   readonly winners?: string[];
+  /** Untuk game yang dimainkan sampai semua peringkat ketahuan: id dari juara 1 ke bawah */
+  readonly finishOrder?: string[];
   /** Dipanggil sebelum timer disusun: siapa yang bot, siapa yang sedang tidak tersambung, dan tingkat tiap bot */
   crew?(bots: string[], away: string[], levels?: Levels): void;
   /** Pesan cepat yang tidak mengubah tampilan meja, misalnya goresan gambar. Hasilnya dibalas ke pengirimnya saja */

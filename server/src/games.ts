@@ -116,7 +116,7 @@ export const GAMES: Record<GameId, Entry> = {
   },
   capsa: {
     modes: [],
-    why: "Pemegang kartu terkecil jalan duluan",
+    why: "Pemegang 3 tertinggi jalan duluan",
     create: (ids, _m, _r, rng) => new Capsa(newCapsa(ids, rng), rng),
   },
   blackjack: {
@@ -651,9 +651,16 @@ class Capsa implements Game {
   get seq() {
     return this.s.seq;
   }
+  /** Yang sudah punya peringkat, dari juara 1 */
+  get finishOrder() {
+    return (this.s.done ?? []).map((i) => this.s.players[i].id);
+  }
   seat(id: string) {
-    const cards = this.s.players.find((x) => x.id === id)?.hand.length ?? 0;
-    return { cards, called: false, score: `sisa ${cards}` };
+    const cards = this.s.players.find((x) => x.id === id)?.hand.length ?? 0,
+      place = this.finishOrder.indexOf(id) + 1;
+    // Angka pertama dipakai halaman hasil sebagai sisa kartu
+    const score = `sisa ${cards}${place && !cards ? ` · juara ${place}` : ""}`;
+    return { cards, called: false, score };
   }
 
   private do(p: number, a: Parameters<typeof applyCapsa>[2]) {
@@ -695,6 +702,7 @@ class Capsa implements Game {
       },
       open: !g.current,
       passed: g.passed.map((i) => g.players[i].id),
+      done: this.finishOrder,
       must: me && this.turn === id ? g.must : null,
     };
   }

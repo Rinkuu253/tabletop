@@ -35,6 +35,7 @@ const table = (hands: string[], x: Partial<CapsaState> = {}): CapsaState => ({
   passed: [],
   must: null,
   winner: null,
+  done: [],
   seen: [],
   seq: 0,
   ...x,
@@ -76,16 +77,18 @@ describe("kombinasi", () => {
 });
 
 describe("jalannya ronde", () => {
-  it("pemegang 3 wajik membuka dan wajib memakainya", () => {
+  it("pemegang 3 sekop membuka dan wajib memakainya", () => {
     const s = newCapsa(["a", "b", "c", "d"], seeded(5));
-    expect(s.players[s.turn].hand[0].id).toBe("3-0");
-    const other = s.players[s.turn].hand[3].id;
+    expect(s.must).toBe("3-3");
+    const hand = s.players[s.turn].hand;
+    expect(hand.map((c) => c.id)).toContain("3-3");
+    const other = hand.find((c) => c.id !== "3-3")!.id;
     expect(() => applyCapsa(s, s.turn, { t: "play", cards: [other] })).toThrow(
-      "kartu terendah",
+      "angka 3 tertinggi",
     );
     expect(() => applyCapsa(s, s.turn, { t: "pass" })).toThrow("harus main");
     expect(
-      applyCapsa(s, s.turn, { t: "play", cards: ["3-0"] }).state.must,
+      applyCapsa(s, s.turn, { t: "play", cards: ["3-3"] }).state.must,
     ).toBeNull();
   });
   it("yang sudah lewat dilompati, dan semua lewat membebaskan meja", () => {
@@ -157,3 +160,36 @@ it("400 ronde bot selesai, dan bot jauh lebih baik dari main asal", () => {
   expect(botWins / 400).toBeGreaterThan(0.5);
   expect(new Set(deck52().map((c) => c.id)).size).toBe(52);
 }, 60_000);
+
+describe("sampai semua peringkat ketahuan", () => {
+  it("yang habis dilewati, dan meja milik juara dibuka orang sebelahnya", () => {
+    let s = table(["5d", "4d 9d", "3d 6d"]);
+    s = applyCapsa(s, 0, { t: "play", cards: ids("5d") }).state;
+    expect(s.winner).toBeNull();
+    expect(s.done).toEqual([0]);
+    expect(s.turn).toBe(1);
+    s = applyCapsa(s, 1, { t: "pass" }).state;
+    s = applyCapsa(s, 2, { t: "pass" }).state;
+    expect(s.current).toBeNull();
+    expect(s.turn).toBe(1);
+    s = applyCapsa(s, 1, { t: "play", cards: ids("4d") }).state;
+    expect(s.turn).toBe(2);
+    s = applyCapsa(s, 2, { t: "play", cards: ids("6d") }).state;
+    expect(s.turn).toBe(1);
+    s = applyCapsa(s, 1, { t: "play", cards: ids("9d") }).state;
+    expect(s.winner).toBe(0);
+    expect(s.done).toEqual([0, 1, 2]);
+  });
+  it("bot selalu menamatkan ronde dengan urutan lengkap", () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const rng = seeded(seed);
+      let s = newCapsa(["a", "b", "c", "d"].slice(0, 2 + (seed % 3)), rng);
+      for (let n = 0; s.winner === null; n++) {
+        expect(n).toBeLessThan(500);
+        s = applyCapsa(s, s.turn, capsaBot(s, s.turn, "sedang", rng)).state;
+      }
+      expect([...s.done].sort()).toEqual(s.players.map((_, i) => i));
+      expect(s.players.filter((p) => p.hand.length)).toHaveLength(1);
+    }
+  });
+});
