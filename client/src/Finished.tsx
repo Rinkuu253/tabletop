@@ -23,6 +23,8 @@ const WHY: Partial<Record<GameView["kind"], string>> = {
   ular: "Sampai di petak 100 duluan.",
   congklak: "Biji di lumbungnya paling banyak.",
   gaple: "Batunya habis duluan.",
+  qiuqiu: "Chipnya paling banyak di akhir.",
+  ceme: "Chipnya paling banyak setelah semua giliran bandar.",
   macanan: "Menguasai papan.",
   surakarta: "Bidak lawannya habis.",
   gundu: "Dapat gundu paling banyak.",

@@ -183,6 +183,8 @@ const MINUTES: Partial<Record<GameId, number | Record<string, number>>> = {
   surakarta: 10,
   capsa: 10,
   gaple: 10,
+  qiuqiu: 20,
+  ceme: 10,
   remi: 10,
   cangkul: 10,
   congklak: 10,

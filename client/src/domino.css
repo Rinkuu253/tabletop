@@ -1,0 +1,88 @@
+/* Meja domino pos ronda: malam, satu lampu bohlam di atas tikar */
+.room.ronda {
+  --f1: #8a5a2b;
+  --f2: #2b1a10;
+  --room: radial-gradient(
+    ellipse at 50% -10%,
+    #4a3a1e 0,
+    #1c1a2e 45%,
+    #0c0b16 100%
+  );
+}
+.dom-row {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--cw) * 0.07);
+  min-height: calc(var(--cw) * 1.2);
+}
+.dom-row.pairs .dom:nth-child(3) {
+  margin-left: calc(var(--cw) * 0.18);
+}
+.dom {
+  display: block;
+  flex: none;
+  width: calc(var(--cw) * 0.6);
+  height: calc(var(--cw) * 1.2);
+  animation: dom-in 0.35s calc(var(--i) * 0.09s) backwards;
+}
+.dom .stone rect {
+  stroke: #8f8468;
+}
+.dom.closed {
+  border: 2px solid #e8c878;
+  border-radius: calc(var(--cw) * 0.1);
+  background: repeating-linear-gradient(45deg, #5a1f16 0 4px, #43150f 4px 8px);
+}
+.mini-cards .dom-row {
+  --cw: 34px;
+}
+.dm .bj-player {
+  min-width: 0;
+}
+.dm .won .dom .stone rect {
+  stroke: var(--kunyit);
+  stroke-width: 3;
+}
+.dm .bj-actions .coins {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.dom-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  opacity: 0.85;
+}
+@keyframes dom-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) rotateY(90deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dom {
+    animation: none;
+  }
+}
+
+/* Contoh batu di panduan */
+.dg-row {
+  display: inline-flex;
+  justify-content: center;
+  gap: 3px;
+}
+.dg-row.pairs .dg-stone:nth-child(3) {
+  margin-left: 12px;
+}
+.dg-stone {
+  display: block;
+  width: 26px;
+  height: 52px;
+}
+.dg-stone .stone rect {
+  stroke: #8f8468;
+}
+.rg-goal .dg-stone {
+  width: 34px;
+  height: 68px;
+}

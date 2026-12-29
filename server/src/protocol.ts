@@ -76,7 +76,9 @@ export type GameId =
   | "duel"
   | "jagat"
   | "golf"
-  | "boling";
+  | "boling"
+  | "qiuqiu"
+  | "ceme";
 /** Varian aturan game "satu" */
 /** Gabungan aturan rumah UNO, lihat uno-rules.ts */
 export type Mode = string;
@@ -689,6 +691,51 @@ export interface PokerView extends BaseView {
   mine: string | null;
   call: number;
   raise: { min: number; max: number } | null;
+}
+
+export interface QiuqiuView extends BaseView {
+  kind: "qiuqiu";
+  phase: "bet" | "run" | "show";
+  handNo: number;
+  hands: number;
+  ante: number;
+  pot: number;
+  high: number;
+  players: {
+    id: string;
+    chips: number;
+    bet: number;
+    folded: boolean;
+    dealer: boolean;
+    inHand: boolean;
+    won: number;
+    /** Banyak batunya */
+    count: number;
+    /** Kosong kalau tertutup; sudah disusun jadi dua pasang */
+    tiles: Domino[];
+    name: string | null;
+  }[];
+  call: number;
+  raise: { min: number; max: number } | null;
+}
+
+export interface CemeView extends BaseView {
+  kind: "ceme";
+  phase: "bet" | "show";
+  handNo: number;
+  hands: number;
+  players: {
+    id: string;
+    chips: number;
+    bet: number;
+    delta: number;
+    dealer: boolean;
+    inHand: boolean;
+    tiles: Domino[];
+    name: string | null;
+  }[];
+  /** Taruhan terbesar yang boleh kamu pasang sekarang; 0 = tidak sedang pasang */
+  limit: number;
 }
 
 export interface LudoView extends BaseView {
@@ -1652,6 +1699,8 @@ export type GameView =
   | JuraganView
   | MahjongView
   | GapleView
+  | QiuqiuView
+  | CemeView
   | RemiView
   | PokerView
   | LudoView

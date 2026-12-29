@@ -29,6 +29,8 @@ const LOUD: [RegExp, string, string][] = [
   [/ KAN\b/, "Kan!", "gold"],
   [/ TUTUP/, "Tutup!", "red"],
   [/ all-in/, "All-in!", "red"],
+  [/QiuQiu!/, "QiuQiu!", "gold"],
+  [/Balak kembar/, "Balak kembar!", "violet"],
   [/ double$/, "Double!", "gold"],
   [/ split$/, "Split!", "blue"],
   [/ bangkrut/, "Bangkrut!", "red"],

@@ -761,6 +761,53 @@ const Gaple = () => (
   </>
 );
 
+/* ---------- QiuQiu dan Ceme: domino di pos ronda ---------- */
+const Lampu = () => (
+  <>
+    <circle cx="100" cy="30" r="120" fill="#f6c65a" opacity=".12" />
+    <circle cx="100" cy="18" r="62" fill="#f6c65a" opacity=".18" />
+    <path d="M100 0v14" stroke={INK} strokeWidth="3" />
+    <circle cx="100" cy="24" r="13" fill="#ffe3a0" />
+    <path d="M0 150Q100 118 200 150V200H0z" fill="#7a4a22" />
+    <path
+      d="M0 168Q100 138 200 168M0 186Q100 160 200 186"
+      stroke="#94602f"
+      strokeWidth="3"
+      fill="none"
+    />
+  </>
+);
+const Qiuqiu = () => (
+  <>
+    <Lampu />
+    {(
+      [
+        [4, 5, 40, -18],
+        [3, 6, 82, -6],
+        [2, 2, 126, 6],
+        [6, 3, 166, 18],
+      ] as const
+    ).map(([a, b, x, r]) => (
+      <At key={x} x={x} y={112 + Math.abs(r)} r={r} s={0.78}>
+        <Domino a={a} b={b} />
+      </At>
+    ))}
+  </>
+);
+const Ceme = () => (
+  <>
+    <Lampu />
+    <At x={70} y={116} r={-12}>
+      <Domino a={6} b={6} />
+    </At>
+    <Mv to="translate(8px, -6px) rotate(8deg)" o="132px 116px">
+      <At x={132} y={116} r={10}>
+        <Domino a={4} b={4} />
+      </At>
+    </Mv>
+  </>
+);
+
 /* ---------- Remi: kartu yang kurang masuk ke serinya ---------- */
 const Remi = () => (
   <>
@@ -2114,6 +2161,8 @@ export const ART: Record<
     t: "#fff",
     Draw: Gaple,
   },
+  qiuqiu: { g: "#1f2347", b: "#5a3a1e", t: "#fff", Draw: Qiuqiu },
+  ceme: { g: "#35264d", b: "#1d1630", t: "#fff", Draw: Ceme },
   remi: { g: "#6c3483", b: "#3f1b50", t: "#fff", Draw: Remi },
   cangkul: {
     g: "#f0a05a",

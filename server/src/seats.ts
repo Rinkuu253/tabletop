@@ -12,6 +12,8 @@ export const SEATS: Record<GameId, [number, number]> = {
   jagat: [4, 6],
   mahjong: [4, 4],
   gaple: [2, 4],
+  qiuqiu: [2, 6],
+  ceme: [2, 6],
   remi: [2, 4],
   cangkul: [2, 5],
   poker: [2, 6],
