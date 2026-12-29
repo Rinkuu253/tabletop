@@ -35,19 +35,16 @@ const rules = (game: RempahView): [string, string][] => {
   const safe = safeOf(game.map.size);
   return game.jagat
     ? [
-        ["🏆", `Duluan ${game.goal} poin menang.`],
-        [
-          "🎲",
-          `Dadu = panen. Angka 7: lebih dari ${safe} barang, buang separuh.`,
-        ],
-        ["🐫", "Singkap kabut, dagang pakai karavan."],
-        ["🌦️", "Musim dan harga berubah."],
+        ["🎲", "Dadu = panen"],
+        ["🗑️", `Angka 7: lebih dari ${safe}, buang separuh`],
+        ["🐫", "Singkap kabut, kirim karavan"],
+        ["🌦️", "Musim terus berganti"],
       ]
     : [
-        ["🏆", `Duluan ${game.goal} poin menang.`],
-        ["🎲", "Dadu menentukan petak yang panen."],
-        ["🏴‍☠️", `Angka 7: lebih dari ${safe} barang, buang separuh.`],
-        ["🏠", "Awal: 2 kampung dan 2 jalur gratis."],
+        ["🏠", "Kampung 1 poin, bandar 2"],
+        ["🎲", "Dadu = panen"],
+        ["🏴‍☠️", `Angka 7: lebih dari ${safe}, buang separuh`],
+        ["🛤️", "Awal: 2 kampung, 2 jalur"],
       ];
 };
 
@@ -94,11 +91,22 @@ export function RempahIntro({ view, o }: { view: RoomView; o: OpeningView }) {
       <div className="ri-isi">
         {shown === "judul" && (
           <div className="ri-judul">
+            <small>Meja · Permainan dimulai</small>
             <strong>{name}</strong>
             <i />
+            <span>
+              {[
+                game.jagat && size.name,
+                `Target ${game.goal} poin`,
+                `${view.seats.length} pemain`,
+                season && `Musim ${musimOf(game.map.size, season.id).name}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
             <ol>
-              {rules(game).map(([icon, text]) => (
-                <li key={text}>
+              {rules(game).map(([icon, text], i) => (
+                <li key={text} style={{ "--i": i } as CSSProperties}>
                   <b aria-hidden="true">{icon}</b>
                   <span>{text}</span>
                 </li>
