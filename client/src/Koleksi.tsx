@@ -640,17 +640,22 @@ export function KoleksiDoor() {
   const cases = Math.floor(k.points / CASE_PRICE);
   return (
     <KoleksiButton>
-      <span className={`peti${cases ? " ready" : ""}`}>
+      <span
+        className="peti"
+        title={
+          cases ? `Buka ${cases} peti` : `${CASE_PRICE - k.points} poin lagi`
+        }
+      >
+        <span className="peti-ikon">
+          <Case />
+          {cases > 0 && (
+            <i>
+              {cases}
+              <span className="sr"> peti siap dibuka</span>
+            </i>
+          )}
+        </span>
         <b>Koleksi</b>
-        <Case />
-        <small>
-          {cases ? `Buka ${cases} peti` : `${CASE_PRICE - k.points} poin lagi`}
-        </small>
-        <i aria-hidden="true">
-          <i
-            style={{ width: `${cases ? 100 : (k.points / CASE_PRICE) * 100}%` }}
-          />
-        </i>
       </span>
     </KoleksiButton>
   );

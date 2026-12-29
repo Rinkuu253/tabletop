@@ -355,7 +355,9 @@ function Home({ gone }: { gone: string }) {
               <span className="me-face" aria-hidden="true">
                 {name.trim() ? [...name.trim()][0].toUpperCase() : "?"}
               </span>
-              <label htmlFor="name">Nama kamu</label>
+              <label htmlFor="name" className="sr">
+                Nama kamu
+              </label>
               <input
                 id="name"
                 value={name}
@@ -372,14 +374,16 @@ function Home({ gone }: { gone: string }) {
                 if (joining) enter(code);
               }}
             >
-              <label htmlFor="code">Punya kode meja?</label>
+              <label htmlFor="code" className="sr">
+                Punya kode meja?
+              </label>
               <div className="code-row">
                 <input
                   id="code"
                   className="code-input"
                   value={code}
                   maxLength={4}
-                  placeholder="Kode"
+                  placeholder="Kode meja"
                   autoCapitalize="characters"
                   autoComplete="off"
                   spellCheck={false}
@@ -416,9 +420,9 @@ function Home({ gone }: { gone: string }) {
             </form>
             <div className="doors">
               <KoleksiDoor />
-              <QuestDoor />
-              <LatihanDoor />
-              <MancingDoor />
+              <QuestDoor short />
+              <LatihanDoor short />
+              <MancingDoor short />
             </div>
           </div>
         )}

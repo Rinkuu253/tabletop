@@ -1009,28 +1009,16 @@ svg [role="button"]:focus:not(:focus-visible) {
     font-size: 12px;
     color: var(--muted);
   }
-  /* Dua kartu: masuk ke meja teman, dan peti */
   .gate {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 10px;
-  }
-  .gate:not(:has(.peti)) {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
   .home .gate > form {
-    align-content: space-between;
-    gap: 8px;
-    min-height: 112px;
-    padding: 12px;
+    padding: 8px;
     border-radius: 16px;
     background: linear-gradient(150deg, #3569b0, #234c86);
     color: #fff;
-  }
-  .home .gate label {
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.2;
   }
   .gate .code-row {
     grid-template-columns: minmax(0, 1fr) 48px;
@@ -1078,9 +1066,6 @@ svg [role="button"]:focus:not(:focus-visible) {
   }
   .me {
     padding: 4px;
-  }
-  .peti .ks-case {
-    width: 58px;
   }
   .gate .code-row {
     grid-template-columns: minmax(0, 1fr) 40px;
@@ -7889,62 +7874,78 @@ button.pl-bar:focus-visible {
 }
 
 /* ---------- kartu di halaman depan ---------- */
-.gate .doors > .btn {
-  position: relative;
-  min-height: 112px;
+/* Empat ikon sebaris: koleksi, belajar, latihan, mancing */
+.gate .doors {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.gate .doors > :is(.btn, .quest-door) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 16px;
-  overflow: hidden;
-  background: linear-gradient(150deg, #7c3f98, #4a2160);
-  color: #fff;
+  border-radius: 18px;
+  background: none;
+  color: var(--ink);
+  text-align: center;
+  transition: translate 0.2s;
 }
-.peti {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  justify-items: start;
-  align-items: end;
+.gate .doors .peti {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 6px;
-  padding: 12px;
-  text-align: left;
 }
-.peti > b {
-  font-size: 16px;
-  line-height: 1.2;
+.gate .doors :is(.quest-door > svg, .peti-ikon) {
+  width: 66px;
+  height: 66px;
+  border-radius: 18px;
 }
-.peti > small {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.2;
+.peti-ikon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(150deg, #7c3f98, #4a2160);
 }
-.peti .ks-case {
+.peti-ikon .ks-case {
+  width: 52px;
+}
+.peti-ikon > i {
   position: absolute;
-  right: 6px;
-  top: 28px;
-  width: 74px;
-}
-.peti > i {
-  display: block;
-  width: 100%;
-  height: 8px;
-  border-radius: 9px;
-  overflow: hidden;
-  background: rgb(255 255 255 / 0.22);
-}
-.peti > i > i {
-  display: block;
-  height: 100%;
-  border-radius: 9px;
-  background: #f2b01e;
-}
-.peti.ready > small {
-  padding: 3px 9px;
+  top: -5px;
+  right: -5px;
+  min-width: 22px;
+  padding: 0 5px;
   border-radius: 99px;
   background: #f2b01e;
   color: #2a1d00;
+  font-style: normal;
+  font-size: 13px;
   font-weight: 800;
+  line-height: 22px;
+}
+.gate .doors :is(.peti > b, .quest-door b) {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.gate .doors .quest-door span {
+  padding: 0;
+}
+.gate .doors .quest-door :is(small, i) {
+  display: none;
+}
+@media (hover: hover) {
+  .gate .doors > :hover {
+    translate: 0 -3px;
+  }
 }
 /* Pintu ke quest tutorial, cuma untuk yang sudah masuk */
 .quest-door {
@@ -7984,18 +7985,6 @@ button.pl-bar:focus-visible {
   font-style: normal;
   font-size: 30px;
   line-height: 1;
-}
-
-/* HP: spanduk belajar selebar layar, di bawah kode meja dan koleksi */
-@media (max-width: 899px) {
-  .gate .doors {
-    display: contents;
-  }
-  .gate .doors > .quest-door {
-    grid-column: 1 / -1;
-    order: 2;
-    box-shadow: 0 0 0 2px #f2b01e;
-  }
 }
 
 .akun-door {
@@ -8106,7 +8095,7 @@ h1:hover .bidak svg:nth-child(3) {
     display: none;
   }
   .home .door {
-    gap: 12px;
+    gap: 14px;
   }
   .home h1 {
     font-size: 88px;
@@ -8119,53 +8108,41 @@ h1:hover .bidak svg:nth-child(3) {
   }
   .gate {
     display: grid;
-    gap: 12px;
+    gap: 14px;
   }
   .pemain {
     display: grid;
-    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-columns: 40px minmax(0, 1fr) auto;
     align-items: center;
-    column-gap: 12px;
-    padding: 12px 12px 2px;
+    column-gap: 10px;
+    padding: 8px 12px;
     border: 1.5px solid var(--edge);
     border-radius: 16px;
     background: var(--paper);
   }
   .pemain .me-face {
-    grid-row: 1 / 3;
     display: grid;
     place-items: center;
-    width: 52px;
-    height: 52px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     background: linear-gradient(135deg, #2b5c9e, #6c3483);
     color: #fff;
-    font-size: 24px;
+    font-size: 18px;
     font-weight: 800;
   }
-  .pemain > label {
-    font-size: 12px;
-    color: var(--muted);
-  }
   .home .pemain > input {
-    min-height: 34px;
+    min-height: 40px;
     padding: 0;
     border: 0;
-    border-bottom: 1.5px dashed var(--edge);
     border-radius: 0;
     font-weight: 800;
   }
-  .pemain .akun-door {
-    grid-column: 1 / -1;
-  }
   .home .gate > form {
-    padding: 14px;
+    padding: 8px;
     border-radius: 16px;
     background: linear-gradient(150deg, #3569b0, #234c86);
     color: #fff;
-  }
-  .home .gate label[for="code"] {
-    margin: 0;
   }
   .home .gate .code-input {
     border: 0;
@@ -8184,54 +8161,6 @@ h1:hover .bidak svg:nth-child(3) {
     background: rgb(255 255 255 / 0.18);
     color: #fff;
     opacity: 1;
-  }
-  .gate .doors {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .gate .doors > .btn,
-  .gate .doors > .quest-door {
-    min-height: 128px;
-    transition: translate 0.2s;
-  }
-  /* Dengan Koleksi jadi empat: dua baris, supaya tulisannya muat */
-  .gate .doors:has(> .btn) {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .gate .doors > :hover {
-    translate: 0 -3px;
-  }
-  .gate .doors .peti .ks-case {
-    width: 66px;
-  }
-  .gate .doors > .quest-door {
-    position: relative;
-    display: block;
-    padding: 0;
-  }
-  .gate .doors .quest-door svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-  .gate .doors .quest-door span {
-    position: absolute;
-    inset: auto 0 0;
-    padding: 6px 10px 8px;
-    background: rgb(8 40 56 / 0.92);
-  }
-  .gate .doors .quest-door b {
-    font-size: 15px;
-  }
-  .gate .doors .quest-door :is(small) {
-    display: none;
-  }
-  .gate .doors .quest-door i {
-    display: none;
   }
 }
 @media (min-width: 900px) and (max-height: 760px) {

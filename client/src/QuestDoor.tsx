@@ -1,13 +1,14 @@
-// Spanduk bergambar menuju quest tutorial dan latihan Jagat Rempah. Tamu juga melihatnya; di dalamnya diminta masuk.
+// Pintu bergambar menuju quest tutorial, latihan Jagat Rempah, dan mancing: ikon di halaman depan (short), spanduk di tab sendiri. Tamu juga melihatnya; di dalamnya diminta masuk.
 import { ART } from "./Art";
 import { openFishing, openLatihan, openQuests } from "./sendiri/route";
 
-export function QuestDoor({ className = "" }: { className?: string }) {
+export function QuestDoor({ short }: { short?: boolean }) {
   const { g, Draw } = ART.rempah;
   return (
     <button
       type="button"
-      className={`quest-door ${className}`}
+      className="quest-door"
+      aria-label={short ? "Belajar main di sini" : undefined}
       onClick={openQuests}
     >
       <svg
@@ -19,7 +20,7 @@ export function QuestDoor({ className = "" }: { className?: string }) {
         <Draw />
       </svg>
       <span>
-        <b>Belajar main di sini</b>
+        <b>{short ? "Belajar" : "Belajar main di sini"}</b>
         <small>Dituntun untuk Mahjong, UNO, Rempah, dan lainnya</small>
       </span>
       <i aria-hidden="true">›</i>
@@ -28,12 +29,13 @@ export function QuestDoor({ className = "" }: { className?: string }) {
 }
 
 /** Latihan Jagat Rempah sendirian, tanpa bot dan tanpa akun */
-export function LatihanDoor() {
+export function LatihanDoor({ short }: { short?: boolean }) {
   const { g, Draw } = ART.jagat;
   return (
     <button
       type="button"
       className="quest-door latihan-door"
+      aria-label={short ? "Latihan Jagat Rempah" : undefined}
       onClick={openLatihan}
     >
       <svg
@@ -45,7 +47,7 @@ export function LatihanDoor() {
         <Draw />
       </svg>
       <span>
-        <b>Latihan Jagat Rempah</b>
+        <b>{short ? "Latihan" : "Latihan Jagat Rempah"}</b>
         <small>Main sendirian tanpa bot, ada cheat-nya</small>
       </span>
       <i aria-hidden="true">›</i>
@@ -53,11 +55,12 @@ export function LatihanDoor() {
   );
 }
 
-export function MancingDoor() {
+export function MancingDoor({ short }: { short?: boolean }) {
   return (
     <button
       type="button"
       className="quest-door mancing-door"
+      aria-label={short ? "Mancing santai" : undefined}
       onClick={openFishing}
     >
       <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -80,7 +83,7 @@ export function MancingDoor() {
         <circle cx="76" cy="160" r="5" fill="#14213a" />
       </svg>
       <span>
-        <b>Mancing santai</b>
+        <b>{short ? "Mancing" : "Mancing santai"}</b>
         <small>Gacha joran, AFK, dan papan peringkat</small>
       </span>
       <i aria-hidden="true">›</i>
