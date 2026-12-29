@@ -59,32 +59,75 @@
   width: 1.15em;
   height: 1.15em;
 }
-.ks h3 {
-  margin: 22px 0 8px;
-  font-size: 20px;
-  font-weight: 800;
-}
-.ks h3 small {
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-}
 .ks-hero {
   display: grid;
-  grid-template-columns: 190px 1fr;
-  align-items: center;
-  gap: 20px;
-  padding: 16px 20px;
-  border: 1px solid var(--edge);
-  border-radius: 18px;
-  background: var(--room);
+  justify-items: center;
+  gap: 12px;
+  padding: 4px 0 18px;
 }
 .ks-hero .btn {
+  min-width: 220px;
   font-size: 18px;
 }
-.ks-hero p {
-  margin-top: 10px;
-  max-width: 52ch;
+.ks-hero .ks-case {
+  width: min(240px, 60vw);
+}
+.ks-peluang {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.ks-peluang li::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--t);
+}
+.ks-jenis {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+  padding: 3px;
+}
+.ks-jenis button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--edge);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+}
+.ks-jenis button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--floor);
+}
+.ks-jenis small {
+  opacity: 0.65;
+}
+.ks > header .ks-tanya {
+  width: 48px;
+  padding: 0;
+  border-radius: 50%;
+}
+.sheet.ks-info {
+  width: min(520px, calc(100vw - 20px));
+}
+.ks-info > ul:not(.ks-odds) {
+  padding-left: 20px;
 }
 .ks-case {
   width: 100%;
@@ -351,16 +394,6 @@
     padding: 0 12px;
     min-height: 44px;
   }
-  .ks-hero {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    text-align: center;
-    gap: 8px;
-    padding: 14px;
-  }
-  .ks-case {
-    width: 150px;
-  }
   .ks-hero .btn {
     width: 100%;
   }
@@ -490,4 +523,11 @@
 }
 .ks-odds li {
   gap: 8px;
+}
+.ks-info > .ks-odds {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+.ks-info > .btn {
+  width: 100%;
+  margin-top: 14px;
 }
