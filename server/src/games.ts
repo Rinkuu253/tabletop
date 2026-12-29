@@ -94,8 +94,14 @@ interface Entry {
   why?: string;
   /** Naikkan kalau ronde yang sedang jalan tidak boleh diteruskan dengan aturan atau data yang baru; rondenya dibatalkan, mejanya tetap ada */
   rev?: number;
-  /** first = kursi yang ditunjuk dadu */
-  create(ids: string[], mode: string, first: number, rng: Rng): Game;
+  /** first = kursi yang ditunjuk dadu. `stacks` = chip tiap kursi, cuma terisi di mode hardcore; tanpa itu pakai chip gratis */
+  create(
+    ids: string[],
+    mode: string,
+    first: number,
+    rng: Rng,
+    stacks?: number[],
+  ): Game;
 }
 export const GAMES: Record<GameId, Entry> = {
   satu: {
@@ -110,7 +116,7 @@ export const GAMES: Record<GameId, Entry> = {
   },
   blackjack: {
     modes: [],
-    create: (ids, _m, _r, rng) => new Blackjack(ids, rng),
+    create: (ids, _m, _r, rng, stacks) => new Blackjack(ids, rng, stacks),
   },
   juragan: {
     modes: Object.keys(THEMES).flatMap((t) => LENGTHS.map((l) => `${t}-${l}`)),
@@ -203,7 +209,8 @@ export const GAMES: Record<GameId, Entry> = {
   poker: {
     modes: [],
     opener: "jadi dealer",
-    create: (ids, _m, first, rng) => new Holdem(ids, first + 1, rng),
+    create: (ids, _m, first, rng, stacks) =>
+      new Holdem(ids, first + 1, rng, stacks),
   },
   werewolf: {
     modes: WEREWOLF_MODES,

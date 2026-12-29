@@ -151,6 +151,8 @@ const viewOf = (m: Meja): RoomView => ({
   recap: null,
   again: [],
   prize: null,
+  stake: null,
+  payout: null,
 });
 
 function Main({

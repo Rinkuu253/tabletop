@@ -28,10 +28,12 @@ import { Recap } from "./recap.js";
 import { maxFor, minFor } from "./seats.js";
 import { decode, encode, stale, type Round } from "./snapshot.js";
 import type { Saved, Store } from "./store.js";
+import { TARUHAN } from "./taruhan-data.js";
 import type {
   GameEvent,
   GameId,
   OpeningView,
+  Payout,
   Peek,
   RoomView,
 } from "./protocol.js";
@@ -98,6 +100,9 @@ interface Shell {
   rev: number;
   left: number;
   paused?: boolean;
+  /** Mode hardcore, dan siapa yang sudah setuju */
+  hard?: boolean;
+  agreed?: string[];
   /** Nomor ronde untuk pembagian poin, dan siapa saja yang jalan sendiri atau kehabisan waktu */
   roundId?: string;
   played?: [string, Turns][];
@@ -151,6 +156,11 @@ export class CardRoom extends Room {
     device: string | null;
   }[] = [];
   private phase: RoomView["phase"] = "lobby";
+  /** Mode hardcore: tanpa bot, chipnya dari poin (taruhan-data.ts) */
+  private hard = false;
+  private agreed = new Set<string>();
+  /** Hasil taruhan ronde yang baru selesai, tiap kursi */
+  private payouts = new Map<string, Payout>();
   /** Game panjang yang dijeda: tidak ada waktu yang jalan, dan yang pergi tetap memegang kursinya */
   private paused = false;
   private seats: Seat[] = [];
@@ -372,6 +382,24 @@ export class CardRoom extends Room {
         this.changed();
       }),
     );
+    this.onMessage("hardcore", (c, on) =>
+      this.asHost(c, () => {
+        if (this.phase === "playing" || this.hard === !!on) return;
+        if (on && (!TARUHAN[this.gameId] || !dompet))
+          throw new RuleError("Game ini tidak punya mode hardcore");
+        this.hard = !!on;
+        this.agreed.clear();
+        if (this.hard) this.seats = this.seats.filter((s) => !s.bot);
+      }),
+    );
+    // Setiap orang harus setuju sendiri sebelum poinnya dipertaruhkan
+    this.onMessage("agree", (c) =>
+      this.guard(c, (seat) => {
+        if (this.phase === "playing" || !this.hard) return;
+        if (!this.agreed.delete(seat.id)) this.agreed.add(seat.id);
+        this.changed();
+      }),
+    );
     this.onMessage("mode", (c, m) =>
       this.asHost(c, () => {
         if (this.phase === "playing" || !hasMode(this.gameId, m)) return;
@@ -407,6 +435,10 @@ export class CardRoom extends Room {
             : (GAMES[id].modes.find((x) => maxFor(id, x) >= people) ?? usual);
         this.fit(maxFor(id, mode));
         if (mode !== usual) this.modes[id] = mode;
+        if (id !== this.gameId) {
+          this.hard = false;
+          this.agreed.clear();
+        }
         this.gameId = id;
       }),
     );
@@ -447,6 +479,7 @@ export class CardRoom extends Room {
     this.onMessage("addBot", (c) =>
       this.asHost(c, () => {
         if (this.phase === "playing") return;
+        if (this.hard) throw new RuleError("Mode hardcore tidak pakai bot");
         if (this.seats.length >= this.maxSeats)
           throw new RuleError("Meja sudah penuh");
         this.addBot();
@@ -636,6 +669,8 @@ export class CardRoom extends Room {
   onDispose() {
     tables.delete(this);
     this.stopTimers();
+    // Ditinggal semua orang di tengah ronde: chip yang tersisa dibayarkan, yang sudah di tengah hangus
+    if (!this.frozen && this.phase === "playing" && this.hard) this.cashOut();
     clearTimeout(this.openTimer);
     clearTimeout(this.emptyTimer);
     for (const t of [this.holdTimer, this.lateTimer, this.okTimer])
@@ -654,6 +689,8 @@ export class CardRoom extends Room {
       modes,
       level: this.botLevel,
       paused: this.paused,
+      hard: this.hard,
+      agreed: [...this.agreed],
       phase,
       eventNo,
       kicked,
@@ -705,6 +742,8 @@ export class CardRoom extends Room {
     this.botLevel =
       s.level && Object.hasOwn(LEVEL_NAME, s.level) ? s.level : "sedang";
     this.phase = s.phase;
+    this.hard = !!s.hard && !!TARUHAN[s.gameId];
+    this.agreed = new Set(s.agreed);
     this.eventNo = s.eventNo;
     this.kicked = s.kicked;
     this.events = s.events;
@@ -733,6 +772,8 @@ export class CardRoom extends Room {
           this.sorry = new Set(
             this.seats.filter((x) => !x.bot).map((x) => x.id),
           );
+        if (this.phase === "playing" && this.hard)
+          dompet?.settle(this.roundId, null);
         this.phase = "lobby";
         this.events = [];
         this.seats = this.seats.filter((x) => x.bot || !x.gone);
@@ -945,7 +986,19 @@ export class CardRoom extends Room {
     this.seats = this.seats.filter((s) => s.bot || !s.gone);
     for (const s of this.seats) s.auto = false;
     const min = minFor(this.gameId);
-    if (min === this.maxSeats) while (this.seats.length < min) this.addBot(); // mahjong: kursi kosong diisi bot
+    const stake = this.hard ? TARUHAN[this.gameId] : undefined;
+    if (stake) {
+      if (this.seats.some((s) => s.bot || !s.device))
+        throw new RuleError("Mode hardcore cuma untuk orang, tanpa bot");
+      const waiting = this.seats.filter(
+        (s) => s !== this.host && !this.agreed.has(s.id),
+      );
+      if (waiting.length)
+        throw new RuleError(
+          `${waiting.map((s) => s.name).join(", ")} belum setuju ikut taruhan`,
+        );
+    } else if (min === this.maxSeats)
+      while (this.seats.length < min) this.addBot(); // mahjong: kursi kosong diisi bot
     if (this.seats.length < min)
       throw new RuleError(
         `Butuh minimal ${min} pemain. Ajak teman atau tambah bot.`,
@@ -959,19 +1012,40 @@ export class CardRoom extends Room {
     const first = dice
       ? (dice[0] + dice[1] - 1) % this.seats.length
       : randomInt(2);
-    this.game = create(
-      this.seats.map((s) => s.id),
-      this.mode,
-      first,
-      rng,
-    );
+    const roundId = randomUUID(),
+      stacks = stake
+        ? dompet!.hold(
+            roundId,
+            this.roomId,
+            this.seats.map((s) => ({
+              seat: s.id,
+              name: s.name,
+              device: s.device!,
+            })),
+            stake,
+          )
+        : undefined;
+    try {
+      this.game = create(
+        this.seats.map((s) => s.id),
+        this.mode,
+        first,
+        rng,
+        stacks,
+      );
+    } catch (e) {
+      if (stacks) dompet!.settle(roundId, null);
+      throw e;
+    }
+    this.agreed.clear();
+    this.payouts.clear();
     this.recap = new Recap(
       this.gameId,
       this.game,
       this.seats.map((s) => s.id),
     );
     this.phase = "playing";
-    this.roundId = randomUUID();
+    this.roundId = roundId;
     this.played.clear();
     this.prizes.clear();
     this.again.clear();
@@ -1030,7 +1104,9 @@ export class CardRoom extends Room {
       this.phase = "over";
       for (const s of this.seats)
         if (this.game!.winners?.includes(s.id) ?? s.id === winner) s.wins++;
-      this.reward(winner);
+      // Hardcore dibayar dari chipnya, tidak ditambah poin main
+      if (this.hard) this.cashOut();
+      else this.reward(winner);
     }
     this.relay();
     this.changed();
@@ -1040,6 +1116,17 @@ export class CardRoom extends Room {
     const t = this.played.get(id) ?? { did: 0, missed: 0 };
     t[k]++;
     this.played.set(id, t);
+  }
+
+  /** Sisa chip kembali jadi poin */
+  private cashOut() {
+    if (!dompet || !this.roundId) return;
+    try {
+      this.payouts = dompet.settle(this.roundId, this.game?.chips?.() ?? null);
+    } catch (e) {
+      // Titipannya masih ada, jadi kembali utuh setelah meja ini bubar (Dompet.orphans)
+      console.error("Taruhan tidak terbayar:", e);
+    }
   }
 
   /** Bagikan poin kosmetik. Cuma orang yang ikut sampai selesai yang dihitung, dan bot dilewati di peringkat */
@@ -1264,7 +1351,8 @@ export class CardRoom extends Room {
             return;
           if (!seat.bot) this.count(id, "missed");
           this.safely(() =>
-            auto
+            // Chip sungguhan tidak pernah dimainkan bot: yang pergi dianggap kehabisan waktu
+            auto && !this.hard
               ? g.bot(
                   id,
                   seat.bot
@@ -1347,6 +1435,24 @@ export class CardRoom extends Room {
   }
 
   /** Untuk halaman undangan: cukup nama dan gamenya, tanpa id atau isi permainan */
+  private stakeFor(seat: Seat): RoomView["stake"] {
+    const limit = TARUHAN[this.gameId];
+    if (!limit || !dompet) return null;
+    let mine = { n: 0, why: null as string | null };
+    if (this.hard && this.phase !== "playing" && seat.device)
+      try {
+        mine = dompet.bring(seat.device, limit);
+      } catch (e) {
+        console.error("Poin tidak terbaca:", e);
+      }
+    return {
+      on: this.hard,
+      bring: mine.n,
+      why: mine.why,
+      agreed: [...this.agreed],
+    };
+  }
+
   peek(): Peek {
     return {
       gameId: this.gameId,
@@ -1415,6 +1521,9 @@ export class CardRoom extends Room {
           ? this.seats.filter((s) => this.again.has(s.id)).map((s) => s.id)
           : [],
       prize: this.phase === "over" ? (this.prizes.get(seat.id) ?? null) : null,
+      payout:
+        this.phase === "over" ? (this.payouts.get(seat.id) ?? null) : null,
+      stake: this.stakeFor(seat),
     };
   }
 }

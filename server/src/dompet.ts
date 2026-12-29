@@ -19,6 +19,7 @@ import {
   type Slot,
   type Tier,
 } from "./kosmetik-data.js";
+import { KURS, RUGI_HARIAN, UNTUNG_HARIAN } from "./taruhan-data.js";
 
 /** Gerbong Kereta ikut dihapus bersama Kereta Nusantara */
 const REMOVED: Record<string, Tier> = {
@@ -69,6 +70,8 @@ export class Dompet {
       CREATE TABLE IF NOT EXISTS mancing_pancing (pemain TEXT NOT NULL, pancing TEXT NOT NULL, tingkat INTEGER NOT NULL, PRIMARY KEY (pemain, pancing));
       CREATE TABLE IF NOT EXISTS mancing_ikan (pemain TEXT NOT NULL, ikan TEXT NOT NULL, jumlah INTEGER NOT NULL, terberat INTEGER NOT NULL, PRIMARY KEY (pemain, ikan));
       CREATE TABLE IF NOT EXISTS mancing_papan (periode TEXT NOT NULL, pemain TEXT NOT NULL, jumlah INTEGER NOT NULL, terberat INTEGER NOT NULL, ikan TEXT NOT NULL, PRIMARY KEY (periode, pemain));
+      CREATE TABLE IF NOT EXISTS titipan (ronde TEXT NOT NULL, kursi TEXT NOT NULL, meja TEXT NOT NULL, pemain TEXT NOT NULL, poin INTEGER NOT NULL, dibuat INTEGER NOT NULL, PRIMARY KEY (ronde, kursi));
+      CREATE TABLE IF NOT EXISTS taruhan_hari (pemain TEXT NOT NULL, hari TEXT NOT NULL, bersih INTEGER NOT NULL, PRIMARY KEY (pemain, hari));
       CREATE TABLE IF NOT EXISTS akun (kunci TEXT PRIMARY KEY, nama TEXT NOT NULL, pemain TEXT NOT NULL UNIQUE, sandi TEXT NOT NULL, dibuat INTEGER NOT NULL);`);
     // Koleksi tamu yang disisihkan selama browser ini masuk ke akun. Ditambah belakangan, jadi file lama perlu disusulkan
     if (
@@ -339,6 +342,15 @@ export class Dompet {
       .run(to.id, from.id);
     this.db.prepare("DELETE FROM quest WHERE pemain = ?").run(from.id);
     this.mergeFishing(from.id, to.id);
+    this.db
+      .prepare("UPDATE titipan SET pemain = ? WHERE pemain = ?")
+      .run(to.id, from.id);
+    this.db
+      .prepare(
+        "INSERT INTO taruhan_hari (pemain, hari, bersih) SELECT ?, hari, bersih FROM taruhan_hari WHERE pemain = ? ON CONFLICT (pemain, hari) DO UPDATE SET bersih = bersih + excluded.bersih",
+      )
+      .run(to.id, from.id);
+    this.db.prepare("DELETE FROM taruhan_hari WHERE pemain = ?").run(from.id);
     this.db.prepare("DELETE FROM pemain WHERE id = ?").run(from.id);
   }
 
@@ -510,6 +522,132 @@ export class Dompet {
           .prepare("INSERT OR IGNORE INTO quest (pemain, quest) VALUES (?, ?)")
           .run(p.id, quest);
       return this.quests(device);
+    });
+  }
+
+  // ---------- taruhan (mode hardcore) ----------
+  // Poin yang dibawa ke meja dititipkan dulu di `titipan`, lalu dikembalikan sesuai sisa chip.
+  // Baris titipan dihapus saat dibayar, jadi ronde yang sama tidak bisa dibayar dua kali
+
+  /** Untung bersih hari ini, dalam poin; negatif = rugi */
+  private net(id: string) {
+    return (
+      (
+        this.db
+          .prepare(
+            "SELECT bersih FROM taruhan_hari WHERE pemain = ? AND hari = ?",
+          )
+          .get(id, dayOf(this.now())) as { bersih: number } | undefined
+      )?.bersih ?? 0
+    );
+  }
+  /** Poin yang akan dibawa ke meja dengan batas `bawa`, atau alasan kenapa belum boleh duduk */
+  bring(
+    device: string,
+    limit: { bawa: number; paling: number },
+  ): { n: number; why: string | null } {
+    const p = this.find(device),
+      points = p?.poin ?? 0,
+      net = p ? this.net(p.id) : 0,
+      held = p
+        ? (
+            this.db
+              .prepare(
+                "SELECT coalesce(sum(poin), 0) AS n FROM titipan WHERE pemain = ?",
+              )
+              .get(p.id) as { n: number }
+          ).n
+        : 0,
+      room = RUGI_HARIAN + net - held,
+      n = Math.max(0, Math.min(limit.bawa, points, room));
+    const why =
+      net >= UNTUNG_HARIAN
+        ? "Untung hari ini sudah penuh. Lanjut lagi besok."
+        : room < limit.paling
+          ? "Sudah kena batas kalah hari ini. Lanjut lagi besok."
+          : points < limit.paling
+            ? `Butuh minimal ${limit.paling} poin untuk hardcore.`
+            : null;
+    return { n: why ? 0 : n, why };
+  }
+  /** Menitipkan poin semua kursi sekaligus; satu gagal, semuanya batal. Hasilnya chip tiap kursi */
+  hold(
+    round: string,
+    table: string,
+    seats: { seat: string; name: string; device: string }[],
+    limit: { bawa: number; paling: number },
+  ): number[] {
+    return this.all(() => {
+      const seen = new Set<string>();
+      return seats.map((x) => {
+        const p = this.mine(x.device);
+        if (seen.has(p.id))
+          throw new RuleError(`${x.name} memakai koleksi yang sama dua kali`);
+        seen.add(p.id);
+        const { n, why } = this.bring(x.device, limit);
+        if (why) throw new RuleError(`${x.name}: ${why}`);
+        this.db
+          .prepare("UPDATE pemain SET poin = poin - ? WHERE id = ?")
+          .run(n, p.id);
+        this.db
+          .prepare(
+            "INSERT INTO titipan (ronde, kursi, meja, pemain, poin, dibuat) VALUES (?, ?, ?, ?, ?, ?)",
+          )
+          .run(round, x.seat, table, p.id, n, this.now());
+        return n * KURS;
+      });
+    });
+  }
+  /** Ronde selesai: sisa chip kembali jadi poin. `chips` null = rondenya batal, titipannya utuh kembali */
+  settle(
+    round: string,
+    chips: Record<string, number> | null,
+  ): Map<string, { in: number; out: number; total: number; capped: boolean }> {
+    return this.all(() => this.payBack(round, chips));
+  }
+  private payBack(round: string, chips: Record<string, number> | null) {
+    const out = new Map<
+      string,
+      { in: number; out: number; total: number; capped: boolean }
+    >();
+    const rows = this.db
+      .prepare("SELECT kursi, pemain, poin FROM titipan WHERE ronde = ?")
+      .all(round) as { kursi: string; pemain: string; poin: number }[];
+    for (const x of rows) {
+      const left = chips?.[x.kursi],
+        raw = left === undefined ? x.poin : Math.floor(left / KURS),
+        net = this.net(x.pemain),
+        // Untung di atas batas harian tidak dibayarkan
+        back = Math.min(raw, x.poin + Math.max(0, UNTUNG_HARIAN - net));
+      this.db
+        .prepare("UPDATE pemain SET poin = poin + ? WHERE id = ?")
+        .run(back, x.pemain);
+      this.db
+        .prepare(
+          "INSERT INTO taruhan_hari (pemain, hari, bersih) VALUES (?, ?, ?) ON CONFLICT (pemain, hari) DO UPDATE SET bersih = bersih + excluded.bersih",
+        )
+        .run(x.pemain, dayOf(this.now()), back - x.poin);
+      out.set(x.kursi, {
+        in: x.poin,
+        out: back,
+        total: this.byId(x.pemain)?.poin ?? 0,
+        capped: back < raw,
+      });
+    }
+    this.db.prepare("DELETE FROM titipan WHERE ronde = ?").run(round);
+    return out;
+  }
+  /** Titipan dari meja yang sudah tidak ada (server mati tanpa sempat menyimpannya) dikembalikan utuh */
+  orphans(olderMs = 60_000) {
+    const find = () =>
+      this.db
+        .prepare(
+          "SELECT DISTINCT ronde FROM titipan WHERE dibuat < ? AND meja NOT IN (SELECT code FROM meja)",
+        )
+        .all(this.now() - olderMs) as { ronde: string }[];
+    if (!find().length) return;
+    this.all(() => {
+      for (const { ronde } of find()) this.payBack(ronde, null);
     });
   }
 

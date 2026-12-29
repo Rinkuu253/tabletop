@@ -64,6 +64,8 @@ export function useMeja(
         recap: null,
         again: [],
         prize: null,
+        stake: null,
+        payout: null,
       });
     };
     // Di server, langkah otomatis (babak baru, kickoff) menunggu animasinya selesai; di sini sama
