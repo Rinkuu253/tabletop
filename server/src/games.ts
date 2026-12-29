@@ -97,6 +97,8 @@ interface Entry {
   opener?: string | ((mode: string) => string | undefined);
   /** Untuk game yang kartunya sendiri menunjuk siapa yang mulai: alasannya */
   why?: string;
+  /** Kalau juara ronde lalu yang membuka ronde berikutnya: alasannya */
+  champ?: string;
   /** Naikkan kalau ronde yang sedang jalan tidak boleh diteruskan dengan aturan atau data yang baru; rondenya dibatalkan, mejanya tetap ada */
   rev?: number;
   /** first = kursi yang ditunjuk dadu. `stacks` = chip tiap kursi, cuma terisi di mode hardcore; tanpa itu pakai chip gratis */
@@ -106,6 +108,8 @@ interface Entry {
     first: number,
     rng: Rng,
     stacks?: number[],
+    /** Kursi juara ronde lalu di game yang sama; -1 = belum ada */
+    champ?: number,
   ): Game;
 }
 export const GAMES: Record<GameId, Entry> = {
@@ -117,7 +121,9 @@ export const GAMES: Record<GameId, Entry> = {
   capsa: {
     modes: [],
     why: "Pemegang 3 tertinggi jalan duluan",
-    create: (ids, _m, _r, rng) => new Capsa(newCapsa(ids, rng), rng),
+    champ: "Juara ronde lalu jalan duluan",
+    create: (ids, _m, _r, rng, _s, champ) =>
+      new Capsa(newCapsa(ids, rng, champ), rng),
   },
   blackjack: {
     modes: [],

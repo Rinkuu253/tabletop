@@ -193,3 +193,9 @@ describe("sampai semua peringkat ketahuan", () => {
     }
   });
 });
+
+it("juara ronde lalu membuka dengan bebas", () => {
+  const s = newCapsa(["a", "b", "c", "d"], seeded(5), 2);
+  expect(s.turn).toBe(2);
+  expect(s.must).toBeNull();
+});

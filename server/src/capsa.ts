@@ -33,7 +33,8 @@ export const deck52 = (): PCard[] =>
     return { id: `${rank}-${suit}`, rank, suit };
   });
 
-export function newCapsa(ids: string[], rng: Rng): CapsaState {
+/** `champ`: kursi juara ronde lalu, yang membuka dengan bebas; tanpa itu pemegang 3 tertinggi */
+export function newCapsa(ids: string[], rng: Rng, champ = -1): CapsaState {
   if (ids.length < 2) throw new RuleError("Minimal 2 pemain");
   if (ids.length > 4) throw new RuleError("Capsa maksimal 4 pemain");
   const deck = shuffle(deck52(), rng);
@@ -48,14 +49,17 @@ export function newCapsa(ids: string[], rng: Rng): CapsaState {
     opener = dealt
       .filter((c) => c.rank === low)
       .reduce((a, b) => (b.suit > a.suit ? b : a)).id,
-    turn = players.findIndex((p) => p.hand.some((c) => c.id === opener));
+    turn =
+      champ >= 0
+        ? champ
+        : players.findIndex((p) => p.hand.some((c) => c.id === opener));
   return {
     players,
     turn,
     current: null,
     last: null,
     passed: [],
-    must: opener,
+    must: champ >= 0 ? null : opener,
     winner: null,
     done: [],
     seen: [],
