@@ -171,12 +171,13 @@ export const GAMES: Record<GameId, Entry> = {
   qiuqiu: {
     modes: [],
     opener: "bicara duluan",
-    create: (ids, _m, first, rng) => new Qiuqiu(ids, first, rng),
+    create: (ids, _m, first, rng, stacks) =>
+      new Qiuqiu(ids, first, rng, stacks),
   },
   ceme: {
     modes: [],
     opener: "jadi bandar pertama",
-    create: (ids, _m, first, rng) => new Ceme(ids, first, rng),
+    create: (ids, _m, first, rng, stacks) => new Ceme(ids, first, rng, stacks),
   },
   remi: {
     modes: [],

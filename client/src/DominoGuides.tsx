@@ -1,5 +1,6 @@
 // Panduan QiuQiu dan Ceme.
-import { HANDS, STACK } from "../../server/src/qiuqiu";
+import { HANDS } from "../../server/src/qiuqiu";
+import { KURS } from "../../server/src/taruhan-data";
 import { point, qiuHand } from "../../server/src/qiuqiu-rules";
 import { cemeName } from "../../server/src/ceme";
 import { Stone } from "./domino";
@@ -61,7 +62,7 @@ export const QiuqiuGuide = ({ mode: _, ...p }: GuideProps) => (
           <>
             <Goal
               art={<Row tiles={[[4, 5]]} />}
-              top={`${HANDS} tangan, mulai ${STACK} chip.`}
+              top={`${HANDS} tangan taruhan.`}
               big="Kumpulkan chip terbanyak"
             />
             <Box title="Cara menghitung" tint="sun">
@@ -228,10 +229,10 @@ export const QiuqiuGuide = ({ mode: _, ...p }: GuideProps) => (
                   art: (
                     <Row
                       tiles={[
-                        [4, 5],
-                        [3, 6],
-                        [2, 2],
-                        [2, 3],
+                        [1, 2],
+                        [0, 6],
+                        [3, 5],
+                        [0, 1],
                       ]}
                     />
                   ),
@@ -250,7 +251,12 @@ export const QiuqiuGuide = ({ mode: _, ...p }: GuideProps) => (
                 Waktu habis: cek kalau gratis, kalau harus bayar dianggap tutup.
               </li>
               <li>
-                Chip ini cuma chip meja. Poin koleksimu tidak pernah berkurang.
+                Casual: chip gratis, poin koleksimu tidak pernah berkurang.
+              </li>
+              <li>
+                Hardcore (dipilih host di lobby, tanpa bot): chipnya ditukar
+                dari poinmu, 1 poin = {KURS} chip, dan sisanya kembali jadi
+                poin.
               </li>
             </More>
           </>
@@ -378,7 +384,7 @@ export const CemeGuide = ({ mode: _, ...p }: GuideProps) => (
                   "Batas taruhan",
                   "Dibatasi supaya chip bandar pasti cukup membayar semua orang.",
                 ],
-                ["clock", "Waktu habis", "Dipasangkan taruhan kecil."],
+                ["clock", "Waktu habis", "Dipasangkan taruhan paling kecil."],
                 [
                   "people",
                   "Giliran bandar",
@@ -392,7 +398,15 @@ export const CemeGuide = ({ mode: _, ...p }: GuideProps) => (
               ]}
             />
             <More>
-              <li>Chip meja mulai 1000 dan tidak menyentuh poin koleksimu.</li>
+              <li>
+                Casual: chip meja mulai 1000 dan poin koleksimu tidak pernah
+                berkurang.
+              </li>
+              <li>
+                Hardcore (dipilih host di lobby, tanpa bot): chipnya ditukar
+                dari poinmu, 1 poin = {KURS} chip, dan sisanya kembali jadi
+                poin.
+              </li>
               <li>Yang chipnya habis menonton sampai ronde selesai.</li>
               <li>Kalau chip bandar tidak cukup, gilirannya dilewati.</li>
             </More>

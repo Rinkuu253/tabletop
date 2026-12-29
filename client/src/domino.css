@@ -86,3 +86,8 @@
   width: 34px;
   height: 68px;
 }
+/* Aturan gambar umum di panduan tidak boleh membesarkan batunya */
+.rg .dg-stone svg.stone {
+  width: 100%;
+  height: 100%;
+}

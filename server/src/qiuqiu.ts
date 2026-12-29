@@ -40,11 +40,12 @@ export class Qiuqiu implements Game {
     ids: string[],
     first: number,
     private rng: Rng,
+    stacks?: number[],
   ) {
     need(ids.length >= 2 && ids.length <= 6, "QiuQiu untuk 2-6 pemain");
-    this.players = ids.map((id) => ({
+    this.players = ids.map((id, i) => ({
       id,
-      chips: STACK,
+      chips: stacks?.[i] ?? STACK,
       cards: [],
       bet: 0,
       put: 0,
@@ -226,7 +227,7 @@ export class Qiuqiu implements Game {
         m?.t === "raise" &&
           Number.isInteger(m.to) &&
           // Kelipatan 5 supaya chip selalu bisa ditukar pas; habis-habisan boleh berapa pun
-          (m.to % 5 === 0 || m.to === l.max) &&
+          (m.to % 5 === 0 || m.to === l.min || m.to === l.max) &&
           l.raise &&
           m.to >= l.min &&
           m.to <= l.max,
@@ -323,6 +324,9 @@ export class Qiuqiu implements Game {
     return this.act(id, { t: "fold" });
   }
 
+  chips() {
+    return Object.fromEntries(this.players.map((p) => [p.id, p.chips]));
+  }
   seat(id: string) {
     const p = this.players.find((x) => x.id === id);
     return { cards: 0, called: false, score: `${p?.chips ?? 0} chip` };

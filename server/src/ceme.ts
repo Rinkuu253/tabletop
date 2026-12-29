@@ -46,11 +46,12 @@ export class Ceme implements Game {
     ids: string[],
     first: number,
     private rng: Rng,
+    stacks?: number[],
   ) {
     need(ids.length >= 2 && ids.length <= 6, "Ceme untuk 2-6 pemain");
-    this.players = ids.map((id) => ({
+    this.players = ids.map((id, i) => ({
       id,
-      chips: STACK,
+      chips: stacks?.[i] ?? STACK,
       cards: [],
       bet: 0,
       delta: 0,
@@ -154,11 +155,9 @@ export class Ceme implements Game {
     return ev;
   }
 
-  private smallest(id: string) {
-    return Math.min(20, this.limit(this.players.find((p) => p.id === id)!));
-  }
+  /** Waktu habis, atau orangnya pergi di meja hardcore: taruhan sekecil mungkin */
   timeout(id: string) {
-    return this.act(id, { t: "bet", amount: this.smallest(id) });
+    return this.act(id, { t: "bet", amount: MIN_BET });
   }
   bot(id: string) {
     const p = this.players.find((x) => x.id === id)!,
@@ -166,6 +165,15 @@ export class Ceme implements Game {
     return this.act(id, { t: "bet", amount });
   }
 
+  /** Taruhan yang sudah dipasang tapi belum dibuka tidak ikut dihitung */
+  chips() {
+    return Object.fromEntries(
+      this.players.map((p) => [
+        p.id,
+        p.chips - (this.phase === "bet" ? p.bet : 0),
+      ]),
+    );
+  }
   seat(id: string) {
     const p = this.players.find((x) => x.id === id);
     return { cards: 0, called: false, score: `${p?.chips ?? 0} chip` };
