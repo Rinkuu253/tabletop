@@ -185,6 +185,7 @@ const MINUTES: Partial<Record<GameId, number | Record<string, number>>> = {
   gaple: 10,
   remi: 10,
   cangkul: 10,
+  sevens: 10,
   congklak: 10,
   ular: 10,
   kapal: 10,

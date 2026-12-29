@@ -1,0 +1,63 @@
+/* ---------- sevens: empat baris lambang, As sampai K ---------- */
+.sv-center {
+  width: 100%;
+  min-width: 0;
+}
+.sv-board {
+  list-style: none;
+  padding: 0;
+  margin: 0 auto;
+  padding: 8px 6px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.38);
+  display: grid;
+  gap: 5px;
+  width: min(100% - 12px, 620px, 92dvh);
+}
+.sv-board li {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 2px;
+  color: #16181d;
+}
+.sv-board li.red {
+  color: #c42f17;
+}
+.sv-board span {
+  aspect-ratio: 5 / 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.22);
+  font-weight: 800;
+  font-size: clamp(10px, 2.9vmin, 19px);
+  line-height: 1.05;
+}
+.sv-board span i {
+  font-style: normal;
+}
+.sv-board span.on {
+  background: #fdfbf5;
+  box-shadow: 0 2px 0 #cfd6e0;
+}
+.sv-board span.next {
+  border: 1px dashed rgb(255 255 255 / 0.55);
+  color: rgb(255 255 255 / 0.75);
+}
+.sv-pot,
+.sv-mine {
+  color: #ffd34d;
+}
+.sv-mine {
+  display: block;
+  text-align: center;
+}
+.short .sv-board {
+  width: min(100% - 12px, 420px);
+  gap: 2px;
+}
+.short .sv-board span {
+  aspect-ratio: 1;
+}

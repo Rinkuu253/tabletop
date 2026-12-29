@@ -8,6 +8,7 @@ const TAGS: Record<string, [Kind, string?]> = {
   blackjack: ["kartu", "21 dua satu bandar black jack"],
   remi: ["kartu", "rummy joker"],
   cangkul: ["kartu", "cangkul minuman"],
+  sevens: ["kartu", "tujuh seven fan tan remi urut"],
   bom: ["kartu", "bomb exploding kittens kucing"],
   poker: ["kartu", "texas holdem"],
   truf: ["kartu", "trump bridge spades tarneeb"],

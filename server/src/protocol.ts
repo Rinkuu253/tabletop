@@ -56,6 +56,7 @@ export type GameId =
   | "bola"
   | "pool"
   | "cangkul"
+  | "sevens"
   | "rempah"
   | "catur"
   | "kapal"
@@ -903,6 +904,18 @@ export interface BomView extends BaseView {
   } | null;
 }
 
+export interface SevensView extends BaseView {
+  kind: "sevens";
+  /** Ujung bawah-atas tiap lambang di meja (urutan As = 1); null = belum dibuka */
+  rows: ([number, number] | null)[];
+  /** Meja hardcore: lewat membayar chip ke `pot` */
+  stakes: boolean;
+  pot: number;
+  players: { id: string; chips: number; passes: number; passed: boolean }[];
+  hand: PCard[];
+  playable: string[];
+}
+
 export interface CangkulView extends BaseView {
   kind: "cangkul";
   deck: number;
@@ -1709,6 +1722,7 @@ export type GameView =
   | GolfView
   | BolingView
   | CangkulView
+  | SevensView
   | RempahView
   | CaturView
   | KapalView
