@@ -17,7 +17,7 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 _29 Desember 2026_
 
 **Baru**
-- Sebelum mulai ada pembuka: nama game, cara main singkat, pengenalan peta, lalu kompas astrolab yang menunjuk siapa jalan duluan. Bisa dilewati. Jalur Rempah juga memakainya.
+- Sebelum mulai ada pembuka: nama game, cara main singkat, pengenalan peta, lalu kompas astrolab yang menunjuk siapa jalan duluan. Sekitar 10 detik dan bisa dilewati. Jalur Rempah juga memakainya.
 
 ## v3.7.2 · Kabar jadi kartu
 
