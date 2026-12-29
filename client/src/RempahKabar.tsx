@@ -41,7 +41,7 @@ import { JAGAT_CARDS } from "../../server/src/jagat-data";
 import { Modal } from "./Modal";
 import { act } from "./net";
 import { FogTile, GoodIcon, Pile, Town } from "./rempahart";
-import { nameIn, useNewEvents } from "./parts";
+import { nameIn, sayLog, useNewEvents } from "./parts";
 import { LAND_ART, LandPic } from "./RempahDarat";
 import { FEVER_MIN, HOARD } from "../../server/src/rempah-darat";
 import { SEA_ART, SeaPic } from "./RempahLaut";
@@ -1180,6 +1180,30 @@ export function KabarSheet({
   );
 }
 
+/** Kejadian di catatan ronde yang diumumkan sebagai kartu. `others` = cukup untuk yang tidak terlibat */
+const momen = (re: RegExp, title: string, pic: ReactNode, others = false) => ({
+  re,
+  title,
+  pic,
+  others,
+});
+const MOMENTS = [
+  momen(/, perompak datang/, "Perompak datang!", <CardPic id="jaga" />),
+  momen(/ sepakat barter/, "Barter jadi", <Royal />, true),
+  momen(/ menyingkap kabut/, "Kabut tersingkap", <CardPic id="harta" />),
+  momen(/ harta hanyut/, "Harta hanyut!", <CardPic id="harta" />),
+  momen(
+    / dapat kartu kabar dari /,
+    "Kartu gratis",
+    <CardPic id="harta" />,
+    true,
+  ),
+  momen(/ menang lelang /, "Terjual!", <Royal />),
+  momen(/ raja demam /, "Raja demam!", <Royal />),
+  momen(/ memenuhi pesanan raja/, "Pesanan raja terpenuhi", <Royal />),
+  momen(/ menumbangkan gurita/, "Gurita tumbang!", <SeaPic id="gurita" />),
+];
+
 /** Pengumuman singkat di tengah papan: peristiwa baru, atau misi yang tuntas. Tidak menahan permainan */
 export function KabarSplash({
   view,
@@ -1416,6 +1440,23 @@ export function KabarSplash({
   useEffect(() => {
     titles.current = holders(game);
   }, [view.events]);
+  // Kejadian lain yang pantas diumumkan. Kartu yang dimainkan dan gelar sudah punya kartunya sendiri
+  useNewEvents(view, (e) => {
+    if (e.t !== "log" || gelarOf(view, game, e, titles.current)) return;
+    const hit = MOMENTS.find((m) => m.re.test(e.text));
+    if (!hit || (hit.others && (e.p === view.you || e.q === view.you))) return;
+    if (game.jagat && hit.title === "Kabut tersingkap") return;
+    setList((x) => [
+      ...x,
+      {
+        key: `momen${++seq.current}`,
+        pic: hit.pic,
+        tag: e.p ? nameIn(view, e.p) : "Kabar",
+        title: hit.title,
+        about: sayLog(e, view),
+      },
+    ]);
+  });
   // Kartu yang dimainkan orang lain dijelaskan satu kalimat, supaya tidak perlu buka Panduan
   useNewEvents(view, (e) => {
     if (e.t !== "log" || e.p === view.you) return;
@@ -1441,27 +1482,22 @@ export function KabarSplash({
     if (!top) return;
     if (top.key.startsWith("near")) play("turn");
     if (top.key.startsWith("gelar")) play("build");
-    const t = setTimeout(
-      () => setList((x) => x.slice(1)),
-      top.node || !game.jagat ? 5000 : 4000,
-    );
+    const t = setTimeout(() => setList((x) => x.slice(1)), 5000);
     return () => clearTimeout(t);
   }, [top]);
   if (!top) return null;
   const title = top.key.startsWith("gelar"),
-    // Jalur Rempah memakai bentuk kabar Jagat: surat, peta, atau maklumat
-    shape = game.jagat
-      ? null
-      : top.key.startsWith("used")
-        ? "bazaar"
-        : top.key.startsWith("card")
-          ? "pulau"
-          : "alam",
+    // Bentuk kartunya menurut jenis kabar: surat, peta, atau maklumat
+    shape = top.key.startsWith("used")
+      ? "bazaar"
+      : top.key.startsWith("card")
+        ? "pulau"
+        : "alam",
     card = top.node ? (
       <div key={top.key} className={`jg-kabar-at${title ? " gelar" : ""}`}>
         {top.node}
       </div>
-    ) : shape ? (
+    ) : (
       <div key={top.key} className="jg-kabar-at">
         <div className={`jg-kabar ${shape}`} role="status">
           {top.pic}
@@ -1472,24 +1508,6 @@ export function KabarSplash({
               <Kata text={top.about} />
             </p>
           </div>
-        </div>
-      </div>
-    ) : (
-      <div
-        key={top.key}
-        className={`rp-splash${top.rare ? ` card ${top.rare}` : ""}`}
-        role="status"
-        style={
-          top.seat === undefined
-            ? undefined
-            : ({ "--pc": `var(--s${top.seat})` } as CSSProperties)
-        }
-      >
-        {top.pic}
-        <div>
-          <small>{top.tag}</small>
-          <b>{top.title}</b>
-          <p>{kata(top.about)}</p>
         </div>
       </div>
     );

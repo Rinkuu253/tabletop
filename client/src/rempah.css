@@ -1283,69 +1283,6 @@
   background: #f3ead2;
   box-sizing: border-box;
 }
-.rp-splash {
-  position: absolute;
-  z-index: 5;
-  left: 50%;
-  top: 12%;
-  width: min(330px, 88%);
-  height: max-content;
-  align-self: start;
-  translate: -50% 0;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 16px;
-  border-radius: 16px;
-  border: 3px solid var(--pc, #ffd34d);
-  background: var(--tile);
-  color: var(--ink);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 0.4);
-  pointer-events: none;
-  animation: rp-splash 3s both;
-}
-.rp-splash div {
-  display: grid;
-  line-height: 1.25;
-}
-.rp-splash small {
-  font-size: 13px;
-  font-weight: 700;
-  color: #6b5a38;
-}
-.rp-splash b {
-  font-size: 21px;
-  font-weight: 800;
-  line-height: 1.1;
-}
-.rp-splash p {
-  margin: 2px 0 0;
-  font-size: 15px;
-}
-.rp-splash .rp-pic {
-  width: 58px;
-  height: 58px;
-}
-@keyframes rp-splash {
-  0% {
-    transform: translateY(-22px) scale(0.85);
-    opacity: 0;
-  }
-  9% {
-    transform: scale(1.04);
-    opacity: 1;
-  }
-  14%,
-  90% {
-    transform: none;
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-12px);
-    opacity: 0;
-  }
-}
-
 /* ---------- 5 dan 6 pemain ---------- */
 .portrait .rp-players.many {
   grid-auto-flow: row;
@@ -1398,19 +1335,6 @@
 .rp-rare.langka {
   background: #ffd34d;
 }
-.rp-splash.card.sering {
-  border-color: #3b8fe0;
-}
-.rp-splash.card.jarang {
-  border-color: #7a5cc9;
-}
-.rp-splash.card.langka {
-  border-color: #e0a400;
-  box-shadow:
-    0 0 0 4px rgb(255 211 77 / 0.45),
-    0 12px 30px rgb(0 0 0 / 0.4);
-}
-
 /* ---------- cuaca kejadian. Hanya transform dan opacity yang bergerak ---------- */
 .rp-weather {
   position: absolute;
@@ -3517,7 +3441,7 @@
 }
 
 /* Kabar di atas panel samping, bukan di atas peta */
-.rp-panel > :is(.rp-splash, .jg-kabar-at:not(.gelar)) {
+.rp-panel > .jg-kabar-at:not(.gelar) {
   top: 52px;
   left: 0;
   right: 14px;

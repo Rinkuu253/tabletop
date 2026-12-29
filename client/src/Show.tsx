@@ -275,14 +275,8 @@ export function announce(e: GameEvent, view: RoomView) {
     e.q !== view.you
   )
     return;
-  // Di Jagat Rempah kabut tersingkap hampir tiap giliran, cukup di papan dan catatannya
-  if (
-    e.t === "log" &&
-    view.game?.kind === "rempah" &&
-    view.game.jagat &&
-    / menyingkap kabut/.test(e.text)
-  )
-    return;
+  // Jalur Rempah dan Jagat Rempah tidak memakai pita: kejadiannya jadi kartu kabar (RempahKabar.tsx)
+  if (view.game?.kind === "rempah") return;
   const s = shoutOf(e);
   if (s)
     show?.({ word: s[0], tone: s[1], who: nameIn(view, s[2]), n: ++count });
