@@ -789,6 +789,28 @@ const Remi = () => (
   </>
 );
 
+/* ---------- Sevens: angka 7 di tengah, urutannya menjalar ke dua arah ---------- */
+const SevensTile = () => (
+  <>
+    <circle cx="100" cy="96" r="70" fill="#2b8a73" />
+    <Mv to="translate(-12px, -4px) rotate(-6deg)" d={200}>
+      <At x={46} y={112} r={-16}>
+        <Play rank="6" k="s" w={58} />
+      </At>
+    </Mv>
+    <Mv to="translate(12px, -4px) rotate(6deg)" d={200}>
+      <At x={154} y={112} r={16}>
+        <Play rank="8" k="s" w={58} />
+      </At>
+    </Mv>
+    <Mv to="translate(0, -12px)" d={120}>
+      <At x={100} y={98}>
+        <Play rank="7" k="s" w={84} />
+      </At>
+    </Mv>
+  </>
+);
+
 /* ---------- Cangkulan: cangkul sungguhan menggali kartu ---------- */
 const Cangkul = () => (
   <>
@@ -2115,6 +2137,12 @@ export const ART: Record<
     Draw: Gaple,
   },
   remi: { g: "#6c3483", b: "#3f1b50", t: "#fff", Draw: Remi },
+  sevens: {
+    g: "#1f6f5c",
+    b: "#0f3d33",
+    t: "#fff",
+    Draw: SevensTile,
+  },
   cangkul: {
     g: "#f0a05a",
     room: "#a4541c",

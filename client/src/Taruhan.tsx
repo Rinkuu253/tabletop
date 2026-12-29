@@ -47,8 +47,8 @@ export function StakePicker({ view }: { view: RoomView }) {
           <p>
             Poinmu dipertaruhkan: 1 poin = {KURS} chip, dan sisa chip kembali
             jadi poin. Bawaan paling banyak {limit.bawa} poin, paling sedikit{" "}
-            {limit.paling}. Kalah atau untung dibatasi {RUGI_HARIAN} dan{" "}
-            {UNTUNG_HARIAN} poin sehari. Tanpa bot, dan tidak ada poin main
+            {limit.paling}. Sehari paling banyak kalah {RUGI_HARIAN} poin dan
+            untung {UNTUNG_HARIAN} poin. Tanpa bot, dan tidak ada poin main
             tambahan.
           </p>
           <p>

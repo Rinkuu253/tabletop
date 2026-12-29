@@ -16,6 +16,7 @@ const KartuBom = part(
   () => import("./KartuBom").then((m) => m.KartuBom),
   "page",
 );
+const Sevens = part(() => import("./Sevens").then((m) => m.Sevens), "page");
 const Cangkul = part(() => import("./Cangkul").then((m) => m.Cangkul), "page");
 const Padang = part(() => import("./Padang").then((m) => m.Padang), "page");
 const Capsa = part(() => import("./Capsa").then((m) => m.Capsa), "page");
@@ -76,6 +77,7 @@ const SCREENS: Record<GameView["kind"], { preload: () => void }> = {
   gaple: Gaple,
   remi: Remi,
   cangkul: Cangkul,
+  sevens: Sevens,
   bom: KartuBom,
   truf: Truf,
   empatsatu: EmpatSatu,
@@ -127,6 +129,8 @@ function Screen({ view }: { view: RoomView }) {
       return <Gaple view={view} game={game} />;
     case "remi":
       return <Remi view={view} game={game} />;
+    case "sevens":
+      return <Sevens view={view} game={game} />;
     case "cangkul":
       return <Cangkul view={view} game={game} />;
     case "bom":

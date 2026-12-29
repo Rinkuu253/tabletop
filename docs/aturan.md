@@ -441,3 +441,13 @@ Permainan tradisional Jawa; gambarnya bikinan sendiri. 2 pemain, bisa lawan bot.
 - 5 pion per tim. Bergantian menyentil satu pion sendiri: tarik ke belakang, lepas. 25 detik per giliran. Tenaganya melengkung: setengah tarikan baru sekitar 19%.
 - Sebelum pertandingan, kedua pemain menyusun formasi bersamaan (45 detik). Habis gol semua kembali ke susunan itu. Hanya di wilayah sendiri, lingkaran tengah kosong, paling banyak 2 pion di kotak penalti. Susunan lawan baru terlihat setelah keduanya siap.
 - Host memilih **Best of** 1-9 babak dan **First to** 1-10 gol per babak. Pertandingan berhenti begitu ada yang menang mayoritas babak; babak baru mulai dari 0-0 dan yang menendang duluan bergantian. Yang kebobolan mulai dari tengah. Satu babak dibatasi 20 + 20 x target gol tendangan; setelah itu gol terbanyak menang.
+
+## Aturan Sevens
+
+3 sampai 6 pemain. Semua kartu dibagi. Pemegang 7 sekop membuka. Tiap giliran keluarkan satu kartu: 7 untuk membuka lambang baru, atau sambungan satu angka di bawah atau di atas baris lambang itu (A paling kecil, K paling besar). Kalau ada yang bisa keluar, wajib keluar; kalau tidak, lewat. Kartu habis duluan menang.
+
+Di casual dan lawan bot lewat gratis. Di hardcore tiap lewat membayar 25 chip ke tengah, dan pemenang mengambil semuanya.
+
+## Mode hardcore
+
+Ada di Poker, Blackjack, dan Sevens. Poin koleksi dipertaruhkan: 1 poin = 5 chip, sisa chip kembali jadi poin. Tanpa bot, tiap orang menyetujui sendiri. Sehari paling banyak kalah 400 poin dan untung 400 poin. Poin tidak bisa dibeli atau diuangkan.

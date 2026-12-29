@@ -54,6 +54,7 @@ const ROWS: Record<GameId, [string, Count][]> = {
     ["Kartu hasil cangkul", log(/ cangkul (\d+)/)],
     ["Kartu meja diangkut", log(/ ambil (\d+) kartu di meja/)],
   ],
+  sevens: [["Lewat", log(/ lewat(?:, bayar \d+)?$/)]],
   bom: [
     [
       "Kartu dimainkan",
@@ -128,6 +129,7 @@ const SCORE: Partial<Record<GameId, { label: string; low?: boolean }>> = {
   satu: { label: "Sisa kartu", low: true },
   capsa: { label: "Sisa kartu", low: true },
   cangkul: { label: "Sisa kartu", low: true },
+  sevens: { label: "Sisa kartu", low: true },
   gaple: { label: "Titik di tangan", low: true },
   remi: { label: "Kartu mati", low: true },
   blackjack: { label: "Chip" },
