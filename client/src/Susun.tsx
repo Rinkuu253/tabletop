@@ -31,11 +31,16 @@ export function Susun({ view, game }: { view: RoomView; game: SusunView }) {
     { me, others } = around(view),
     of = (id: string) => game.players.find((p) => p.id === id)!,
     mine = of(view.you);
-  // Urutan 13 kartu: 3 pertama di depan, 5 di tengah, sisanya di belakang
-  const [order, setOrder] = useState<string[]>(() =>
-      game.hand.map((c) => c.id),
-    ),
-    [picked, setPicked] = useState<string | null>(null);
+  // Urutan 13 kartu: 3 pertama di depan, 5 di tengah, sisanya di belakang.
+  // Layarnya tetap sama antar ronde, jadi urutan dan pilihan dari kartu ronde lalu harus dibuang.
+  const [saved, setOrder] = useState<string[]>([]),
+    [tapped, setPicked] = useState<string | null>(null),
+    held = new Set(game.hand.map((c) => c.id)),
+    order =
+      saved.length === held.size && saved.every((id) => held.has(id))
+        ? saved
+        : [...held],
+    picked = tapped && held.has(tapped) ? tapped : null;
   const cards = order.map((id) => game.hand.find((c) => c.id === id)!),
     rows = game.mine ?? cut(cards),
     open = game.phase === "set" && !game.mine && !mine.out,
