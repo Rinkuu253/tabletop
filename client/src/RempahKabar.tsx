@@ -9,6 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { kata, rasa } from "./rasa";
+import { Kata } from "./JagatKata";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import {
   CARDS,
@@ -1442,15 +1443,36 @@ export function KabarSplash({
     if (top.key.startsWith("gelar")) play("build");
     const t = setTimeout(
       () => setList((x) => x.slice(1)),
-      top.node ? 5000 : 4000,
+      top.node || !game.jagat ? 5000 : 4000,
     );
     return () => clearTimeout(t);
   }, [top]);
   if (!top) return null;
   const title = top.key.startsWith("gelar"),
+    // Jalur Rempah memakai bentuk kabar Jagat: surat, peta, atau maklumat
+    shape = game.jagat
+      ? null
+      : top.key.startsWith("used")
+        ? "bazaar"
+        : top.key.startsWith("card")
+          ? "pulau"
+          : "alam",
     card = top.node ? (
       <div key={top.key} className={`jg-kabar-at${title ? " gelar" : ""}`}>
         {top.node}
+      </div>
+    ) : shape ? (
+      <div key={top.key} className="jg-kabar-at">
+        <div className={`jg-kabar ${shape}`} role="status">
+          {top.pic}
+          <div>
+            <small>{kata(top.tag)}</small>
+            <b>{kata(top.title)}</b>
+            <p>
+              <Kata text={top.about} />
+            </p>
+          </div>
+        </div>
       </div>
     ) : (
       <div

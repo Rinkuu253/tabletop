@@ -59,7 +59,6 @@ import {
   Frame,
   nameIn,
   presence,
-  sayLog,
   Timer,
   TopBar,
   useQueue,
@@ -2478,9 +2477,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     return `${goodName(map.good[c])} ${map.num[c]} berhenti panen${list.length ? `, dan karavan ${list.map((x) => nameIn(view, x.p)).join(" dan ")} kecurian 1 muatan` : ""}`;
   };
   const last: ReactNode[] = view.events
-    .map((x) =>
-      game.jagat ? logLine(x.e, view, seatOf) : kata(sayLog(x.e, view)),
-    )
+    .map((x) => logLine(x.e, view, seatOf))
     .filter(Boolean);
   const deal = (t: { give: Goods; get: Goods }) =>
     game.jagat ? (

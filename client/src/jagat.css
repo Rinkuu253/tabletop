@@ -622,56 +622,6 @@
 :root .jg-news p svg {
   border-radius: 22%;
 }
-.jg-kabar-at {
-  position: absolute;
-  z-index: 5;
-  left: 50%;
-  top: 11%;
-  width: min(370px, 90%);
-  translate: -50% 0;
-  pointer-events: none;
-  animation: jg-pudar 5s both;
-}
-@keyframes jg-pudar {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  7%,
-  92% {
-    opacity: 1;
-  }
-}
-.jg-kabar {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  line-height: 1.25;
-  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.45));
-}
-.jg-kabar > div {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-.jg-kabar > svg {
-  flex: none;
-  width: 66px;
-  height: 66px;
-}
-.jg-kabar small {
-  font-size: 12.5px;
-  font-weight: 700;
-}
-.jg-kabar b {
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1.1;
-}
-.jg-kabar p {
-  margin: 4px 0 0;
-  font-size: 14.5px;
-}
 .jg-kabar.inflasi {
   padding: 14px 18px;
   border: 9px solid #8a5a2b;
@@ -712,30 +662,6 @@
   font-style: normal;
   font-weight: 700;
 }
-.jg-kabar.bazaar {
-  padding: 20px 20px 20px 18px;
-  border: 8px solid;
-  border-image: repeating-linear-gradient(
-      135deg,
-      #c8452f 0 12px,
-      #fff7e3 12px 20px,
-      #2f6fa8 20px 32px,
-      #fff7e3 32px 40px
-    )
-    8;
-  background: color-mix(in oklab, #fff7e3 20%, var(--tile));
-  color: var(--ink);
-}
-.jg-kabar.bazaar small {
-  color: #2f5f8c;
-}
-.jg-kabar.bazaar > svg {
-  order: 2;
-  padding: 4px;
-  outline: 3px dotted #c9a77a;
-  outline-offset: -1px;
-  background: #cfe6ea;
-}
 .jg-kabar.tambang {
   padding: 20px 26px 20px 22px;
   background: linear-gradient(#8f8b9b, #6b6778);
@@ -762,32 +688,6 @@
 }
 .jg-kabar.tambang b {
   text-shadow: 0 2px 0 rgb(0 0 0 / 0.4);
-}
-.jg-kabar.alam {
-  padding: 18px 18px 30px;
-  background: color-mix(in oklab, #f6e2b8 20%, var(--tile));
-  color: var(--ink);
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% 92%,
-    94% 97%,
-    87% 91%,
-    79% 98%,
-    70% 92%,
-    61% 99%,
-    52% 93%,
-    43% 99%,
-    34% 92%,
-    25% 98%,
-    16% 92%,
-    8% 98%,
-    0 91%
-  );
-}
-.jg-kabar.alam small {
-  color: #a5231a;
-  font-size: 14px;
 }
 .jg-kabar:is(.berkah, .badai, .cerah) {
   flex-direction: column;
@@ -877,24 +777,6 @@
 }
 .jagat .rp-badai > i {
   animation: none;
-}
-.jg-kabar.pulau {
-  padding: 18px 20px;
-  background: color-mix(in oklab, #d9b878 20%, var(--tile));
-  color: var(--ink);
-  clip-path: polygon(
-    0 6%,
-    34% 0,
-    67% 6%,
-    100% 0,
-    100% 94%,
-    67% 100%,
-    34% 94%,
-    0 100%
-  );
-}
-.jg-kabar.pulau small {
-  color: #a5231a;
 }
 .jagat.h2 .rp-tirai {
   opacity: 0.82;
@@ -1236,28 +1118,6 @@
 }
 
 /* Ikon di dalam kalimat: catatan ronde dan kabar */
-.jg-kata {
-  display: inline-block;
-  margin: 0 1px;
-  line-height: 0;
-  vertical-align: -0.32em;
-}
-.jg-kata .rp-good {
-  display: block;
-  width: 1.4em;
-  height: 1.4em;
-}
-.jg-siapa {
-  white-space: nowrap;
-}
-.jg-siapa i {
-  display: inline-block;
-  width: 0.6em;
-  height: 0.6em;
-  margin-right: 0.3em;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.55);
-}
 .jg-herd ellipse {
   fill: #10141c;
   opacity: 0.22;
