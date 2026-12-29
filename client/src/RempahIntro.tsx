@@ -1,4 +1,4 @@
-// Pembuka ronde Jalur dan Jagat Rempah: nama game, aturan singkat, peta, lalu kompas yang menunjuk siapa jalan duluan.
+// Pembuka ronde Jalur dan Jagat Rempah: nama game dengan aturan singkat, peta, lalu kompas yang menunjuk siapa jalan duluan.
 // Lamanya diatur server (INTRO_MS); di sini cuma dipotong jadi adegan, jadi yang baru masuk melanjutkan di adegan yang sama.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
@@ -15,10 +15,9 @@ import { play } from "./sound";
 import { still } from "./still";
 import "./intro.css";
 
-type Scene = "judul" | "aturan" | "peta" | "putar" | "hasil";
+type Scene = "judul" | "peta" | "putar" | "hasil";
 const SCENES: [Scene, number][] = [
   ["judul", INTRO_MS.title],
-  ["aturan", INTRO_MS.rules],
   ["peta", INTRO_MS.map],
   ["putar", INTRO_MS.spin],
 ];
@@ -95,17 +94,11 @@ export function RempahIntro({ view, o }: { view: RoomView; o: OpeningView }) {
       <div className="ri-isi">
         {shown === "judul" && (
           <div className="ri-judul">
-            <small>Selamat datang di</small>
             <strong>{name}</strong>
             <i />
-          </div>
-        )}
-        {shown === "aturan" && (
-          <div className="ri-aturan">
-            <h2>Cara mainnya</h2>
             <ol>
-              {rules(game).map(([icon, text], i) => (
-                <li key={i} style={{ "--i": i } as CSSProperties}>
+              {rules(game).map(([icon, text]) => (
+                <li key={text}>
                   <b aria-hidden="true">{icon}</b>
                   <span>{text}</span>
                 </li>
