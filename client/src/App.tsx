@@ -7,6 +7,7 @@ import { Dress } from "./Dress";
 import { Kick, Kicked } from "./Kick";
 import { AkunDoor, ProfilDoor } from "./Akun";
 import { useKoleksi } from "./koleksi";
+import { StakePicker, stakeWait } from "./Taruhan";
 import { KoleksiDoor } from "./Koleksi";
 import { Modal } from "./Modal";
 import {
@@ -600,11 +601,14 @@ function Lobby({ view }: { view: RoomView }) {
                 <Kick seat={s} />
               ),
           }))}
-          onEmpty={host && !full ? () => send("addBot") : undefined}
+          onEmpty={
+            host && !full && !view.stake?.on ? () => send("addBot") : undefined
+          }
         />
       </Stage>
       <div className="desk">
         <div className="desk-body">
+          <StakePicker view={view} />
           <GamePicker view={view} art={false} />
           {host && <Kicked view={view} />}
           {host && (
@@ -625,14 +629,16 @@ function Lobby({ view }: { view: RoomView }) {
           {host ? (
             <button
               className="btn primary"
-              disabled={short}
+              disabled={short || !!stakeWait(view)}
               onClick={() => send("start")}
             >
-              {short
-                ? `Butuh ${view.minSeats - view.seats.length} pemain lagi`
-                : view.seats.length < view.minSeats
-                  ? "Mulai, sisanya diisi bot"
-                  : "Mulai main"}
+              {!short && stakeWait(view)
+                ? stakeWait(view)
+                : short
+                  ? `Butuh ${view.minSeats - view.seats.length} pemain lagi`
+                  : view.seats.length < view.minSeats
+                    ? "Mulai, sisanya diisi bot"
+                    : "Mulai main"}
             </button>
           ) : (
             <p>Menunggu {hostName ?? "host"} memulai.</p>

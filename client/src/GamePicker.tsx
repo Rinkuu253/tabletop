@@ -183,7 +183,8 @@ function Choice({
 function BotPicker({ view, disabled }: { view: RoomView; disabled: boolean }) {
   const all = levelsOf(view.gameId, view.mode);
   // Yang bukan host cukup melihat tingkatnya kalau memang ada botnya
-  if (disabled && !view.seats.some((s) => s.bot)) return null;
+  if (view.stake?.on || (disabled && !view.seats.some((s) => s.bot)))
+    return null;
   if (!all.length)
     return <p className="muted bot-note">{NO_LEVEL[view.gameId]}</p>;
   const about = (l: BotLevel) =>

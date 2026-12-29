@@ -33,6 +33,8 @@ interface Player {
   chips: number;
   bet: number;
   hands: BjHand[];
+  /** Chip awalnya */
+  start: number;
 }
 
 export class Blackjack implements Game {
@@ -48,10 +50,12 @@ export class Blackjack implements Game {
   constructor(
     ids: string[],
     private rng: Rng,
+    stacks?: number[],
   ) {
-    this.players = ids.map((id) => ({
+    this.players = ids.map((id, i) => ({
       id,
-      chips: START_CHIPS,
+      chips: stacks?.[i] ?? START_CHIPS,
+      start: stacks?.[i] ?? START_CHIPS,
       bet: 0,
       hands: [],
     }));
@@ -220,7 +224,7 @@ export class Blackjack implements Game {
       const best = this.players.reduce((a, b) => (b.chips > a.chips ? b : a));
       const lost =
         best.chips < MIN_BET ||
-        (this.players.length === 1 && best.chips < START_CHIPS);
+        (this.players.length === 1 && best.chips < best.start);
       this.winner = lost ? "house" : best.id;
       if (!lost) ev.push({ t: "win", p: best.id });
     }
@@ -368,6 +372,9 @@ export class Blackjack implements Game {
     return this.act(id, { t: stand ? "stand" : "hit" });
   }
 
+  chips() {
+    return Object.fromEntries(this.players.map((p) => [p.id, p.chips]));
+  }
   seat(id: string) {
     const p = this.players.find((x) => x.id === id);
     return { cards: 0, called: false, score: `${p ? p.chips : 0} chip` };

@@ -286,6 +286,8 @@ function viewOf(run: Run): RoomView {
     recap: null,
     again: [],
     prize: null,
+    stake: null,
+    payout: null,
   };
 }
 

@@ -117,6 +117,8 @@ export class Store {
         });
     };
     every(BEAT_MS, () => this.beat());
+    // Taruhan dari meja yang hilang dikembalikan
+    every(30_000, () => this.dompet.orphans());
     every(1000, () => {
       this.flush();
       take();

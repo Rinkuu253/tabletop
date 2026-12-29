@@ -87,6 +87,18 @@ Menambah game: terima tingkatnya di `bot(id, level)` (juga `react` dan `crew` ka
 - Alas Permata juga terpasang lewat `Dress.tsx`. Nasi Padang, Permata, dan Kampung tidak punya `.plate`, jadi bingkai namanya jadi garis tepi di panel pemain (juga di `Dress.tsx`).
 - Punggung kartu, corak UNO, dan bingkai nama terpasang sendiri di layar yang memakai `data-seat`, `.back`, dan `.plate`. Semua bunyi peti dan koleksi ada di `client/src/casesound.ts`. Rumah, pion, dan dadu 3D ada di `client/src/skins3d.ts`; layarnya memakai `wornBy()` dan `dieOf()` dari `worn.ts`. Pion di Ular Tangga memakai gambar yang sama. Papan datar Monopoly dan Ludo (perangkat tanpa 3D) tetap memakai rumah dan pion biasa.
 
+## Taruhan (mode hardcore)
+
+Host memilih Casual atau Hardcore di lobby. Casual tidak berubah. Hardcore: tanpa bot, tiap orang menyetujui sendiri, poinnya dititipkan saat ronde mulai (`Dompet.hold`) dan dibayar dari sisa chip saat selesai (`Dompet.settle`). Ronde hardcore tidak memberi poin main. Titipan dari meja yang hilang dikembalikan (`Dompet.orphans`). Kurs, batas harian, dan bawaan tiap game ada di `server/src/taruhan-data.ts`.
+
+Memasang hardcore di game baru:
+
+1. Tambah barisnya di `TARUHAN` (`bawa` dan `paling`, dalam poin; 1 poin = 5 chip).
+2. Di `games.ts`, teruskan argumen ke-5 `create` (`stacks`, chip tiap kursi sejajar dengan `ids`) ke class-nya. `undefined` = casual, pakai chip gratis. Chipnya bisa beda-beda dan bukan kelipatan tetap.
+3. Di class-nya, isi `chips()`: chip tiap pemain (kunci = id kursi), tanpa yang sudah ditaruh di tangan yang belum selesai.
+
+Tidak perlu mode baru atau apa pun di layar game. Kursi yang ditinggal di meja hardcore tidak dimainkan bot: room memanggil `timeout()`, jadi itu harus langkah yang paling aman.
+
 ## Quest tutorial
 
 - `client/src/quest/`: `run.ts` menjalankan class game server di browser (kamu melawan bot, dadu bisa diatur) dan mengecek langkah. Isinya satu file per bab (`dasar.ts`, `mod.ts`, `jagat.ts`, `peta.ts`, `mahjong.ts`, `uno.ts`, `truf.ts`, `catur.ts`, `monopoly.ts`); alat menyiapkan meja Rempah di `alat.ts`; layarnya `Belajar.tsx`, memakai layar game yang sama dengan meja biasa. Menambah game: satu file bab, gambarnya di `art.tsx`, dan layarnya di `SCREENS`.

@@ -44,6 +44,9 @@ export interface Game {
   /** Paket cepat yang menunggu disiarkan ke semua orang di meja; dikosongkan begitu diambil */
   packets?(): unknown[];
 
+  /** Game bertaruh (taruhan-data.ts): chip milik tiap pemain saat ini, tidak termasuk yang sudah ditaruh di tangan yang belum selesai. Dipakai untuk mengembalikan poin */
+  chips?(): Record<string, number>;
+
   seat(id: string): { cards: number; called: boolean; score: string };
   view(id: string): BareView;
   /** Pesan mentah dari client. Melempar RuleError kalau tidak sah. */
