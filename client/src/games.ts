@@ -116,6 +116,11 @@ export const GAMES: (Option & {
     about: "Susun 7 kartu jadi seri atau kembar, lalu tutup.",
   },
   {
+    id: "sevens",
+    name: "Sevens",
+    about: "Susun urutan dari 7. Macet berarti lewat, habis duluan menang.",
+  },
+  {
     id: "cangkul",
     name: "Cangkulan",
     about:

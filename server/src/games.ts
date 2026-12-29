@@ -6,6 +6,7 @@ import { Bola } from "./bola.js";
 import { Blackjack } from "./blackjack.js";
 import { Bom } from "./bom.js";
 import { Cangkul } from "./cangkul.js";
+import { Sevens } from "./sevens.js";
 import {
   applyCapsa,
   capsaBot,
@@ -188,6 +189,11 @@ export const GAMES: Record<GameId, Entry> = {
     modes: [],
     opener: "jalan duluan",
     create: (ids, _m, first, rng) => new Cangkul(ids, first, rng),
+  },
+  sevens: {
+    modes: [],
+    why: "Pemegang 7 sekop jalan duluan",
+    create: (ids, _m, _r, rng, stacks) => new Sevens(ids, rng, stacks),
   },
   bom: {
     modes: ["normal", "kilat", "normal-polos", "kilat-polos"],
@@ -693,6 +699,7 @@ export const CLASSES = [
   Gaple,
   Remi,
   Cangkul,
+  Sevens,
   Bom,
   Holdem,
   Werewolf,
