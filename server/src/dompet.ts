@@ -80,6 +80,20 @@ export class Dompet {
       ).some((x) => x.name === "tamu")
     )
       db.exec("ALTER TABLE perangkat ADD COLUMN tamu TEXT");
+    // Serpihan, jaminan legenda, dan jatah AFK harian
+    const fishing = new Set(
+      (
+        db.prepare("PRAGMA table_info(mancing)").all() as { name: string }[]
+      ).map((x) => x.name),
+    );
+    for (const [name, type] of [
+      ["serpihan", "INTEGER NOT NULL DEFAULT 0"],
+      ["sejak_legenda", "INTEGER NOT NULL DEFAULT 0"],
+      ["afk_hari", "TEXT NOT NULL DEFAULT ''"],
+      ["afk_jumlah", "INTEGER NOT NULL DEFAULT 0"],
+    ])
+      if (!fishing.has(name))
+        db.exec(`ALTER TABLE mancing ADD COLUMN ${name} ${type}`);
     try {
       this.refund();
     } catch (e) {
@@ -365,6 +379,20 @@ export class Dompet {
     run(
       "UPDATE mancing SET koin = koin + coalesce((SELECT koin FROM mancing WHERE pemain = ?), 0), sejak_epik = max(sejak_epik, coalesce((SELECT sejak_epik FROM mancing WHERE pemain = ?), 0)) WHERE pemain = ?",
       from,
+      from,
+      to,
+    );
+    const other = (column: string) =>
+      `coalesce((SELECT ${column} FROM mancing WHERE pemain = ?), 0)`;
+    run(
+      `UPDATE mancing SET serpihan = serpihan + ${other("serpihan")}, sejak_legenda = max(sejak_legenda, ${other("sejak_legenda")}) WHERE pemain = ?`,
+      from,
+      from,
+      to,
+    );
+    // Jatah AFK hari yang sama dijumlah, supaya masuk akun tidak menambah jatah
+    run(
+      "UPDATE mancing SET afk_hari = o.afk_hari, afk_jumlah = CASE WHEN o.afk_hari = mancing.afk_hari THEN mancing.afk_jumlah + o.afk_jumlah ELSE o.afk_jumlah END FROM (SELECT afk_hari, afk_jumlah FROM mancing WHERE pemain = ?) AS o WHERE mancing.pemain = ? AND o.afk_hari >= mancing.afk_hari",
       from,
       to,
     );

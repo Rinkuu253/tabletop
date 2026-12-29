@@ -38,7 +38,9 @@ export const reel = (won: boolean) =>
 export const startAfk = (spot: string) =>
   ask<{ kolam: Kolam }>("afk", { spot });
 export const stopAfk = () => ask<{ kolam: Kolam; haul: AfkHaul }>("selesai");
-export const gacha = () => ask<{ kolam: Kolam; pull: Pull }>("gacha");
+export const gacha = (ten: boolean) =>
+  ask<{ kolam: Kolam; pulls: Pull[] }>("gacha", { ten });
+export const upgrade = (rod: string) => ask<{ kolam: Kolam }>("naik", { rod });
 export const wear = (rod: string) => ask<{ kolam: Kolam }>("pakai", { rod });
 export const ranks = (week: boolean) =>
   ask<{ board: Board }>("peringkat", { week });

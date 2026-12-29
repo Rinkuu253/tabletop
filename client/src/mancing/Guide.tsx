@@ -1,4 +1,12 @@
-import { AFK_CAP, GACHA_PRICE, PITY } from "../../../server/src/mancing-data";
+import {
+  AFK_CAP,
+  AFK_DAY,
+  AFK_MS,
+  GACHA_PRICE,
+  PITY,
+  PITY_LEGEND,
+  TEN_PRICE,
+} from "../../../server/src/mancing-data";
 import { Book, Box, Goal, More, Steps, Tips } from "../panduan";
 
 export function Guide({ onClose }: { onClose: () => void }) {
@@ -47,17 +55,17 @@ export function Guide({ onClose }: { onClose: () => void }) {
                     [
                       "gift",
                       `${GACHA_PRICE} koin sekali tarik`,
-                      "Koin cuma dari ikan hasil mancing.",
+                      `Sepuluh sekaligus ${TEN_PRICE} koin. Koin cuma dari ikan hasil mancing.`,
                     ],
                     [
                       "star",
-                      `Pasti epik dalam ${PITY} tarikan`,
+                      `Pasti epik dalam ${PITY}, legenda dalam ${PITY_LEGEND}`,
                       "Joran bagus: ikan langka lebih sering, senar lebih awet, gigitan lebih cepat.",
                     ],
                     [
                       "cards",
                       "Dapat yang sama",
-                      "Jorannya naik tingkat, sampai tingkat 5.",
+                      "Jadi serpihan. Serpihan dipakai menaikkan joran pilihanmu, sampai tingkat 5.",
                     ],
                   ]}
                 />
@@ -78,7 +86,17 @@ export function Guide({ onClose }: { onClose: () => void }) {
                 </p>
               </Box>
               <More>
-                <li>Paling banyak {AFK_CAP} ikan sekali tinggal.</li>
+                <li>
+                  Satu ikan tiap {AFK_MS / 60_000} menit, lebih cepat dengan
+                  joran bagus.
+                </li>
+                <li>
+                  Ember muat {AFK_CAP} ikan. Kalau penuh, berhenti sampai
+                  diangkat.
+                </li>
+                <li>
+                  Jatah AFK {AFK_DAY} ikan sehari, mulai lagi tengah malam WIB.
+                </li>
                 <li>
                   Ikan epik dan legenda jauh lebih jarang daripada mancing
                   sendiri.

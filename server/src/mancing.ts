@@ -52,7 +52,10 @@ export const mancing =
           res.json(after({ haul: kolam.afkStop(device) }));
           return;
         case "gacha":
-          res.json(after({ pull: kolam.gacha(device) }));
+          res.json(after({ pulls: kolam.gacha(device, m.ten === true) }));
+          return;
+        case "naik":
+          res.json({ kolam: kolam.upgrade(device, text(m.rod)) });
           return;
         case "pakai":
           res.json({ kolam: kolam.wear(device, text(m.rod)) });
