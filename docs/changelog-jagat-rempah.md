@@ -24,7 +24,7 @@ _29 Desember 2026_
 _29 Desember 2026_
 
 **Baru**
-- Sebelum mulai ada pembuka: nama game, cara main singkat, pengenalan peta, lalu kompas astrolab yang menunjuk siapa jalan duluan. Sekitar 10 detik dan bisa dilewati. Jalur Rempah juga memakainya.
+- Sebelum mulai ada pembuka: nama game dengan aturan singkat, pengenalan peta, lalu kompas astrolab yang menunjuk siapa jalan duluan. Sekitar 9 detik dan bisa dilewati. Jalur Rempah juga memakainya.
 
 ## v3.7.2 · Kabar jadi kartu
 
