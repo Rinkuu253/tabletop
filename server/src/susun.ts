@@ -32,17 +32,18 @@ export class Susun implements Game {
     ids: string[],
     private rounds: number,
     private rng: Rng,
+    stacks?: number[],
   ) {
     need(
       ids.length >= 2 && ids.length <= 4,
       "Capsa Susun untuk 2 sampai 4 pemain",
     );
-    this.players = ids.map((id) => ({
+    this.players = ids.map((id, i) => ({
       id,
       hand: [],
       rows: null,
       tip: null,
-      chips: MODAL,
+      chips: stacks?.[i] ?? MODAL,
       net: 0,
       won: 0,
       sweeps: 0,
@@ -160,6 +161,9 @@ export class Susun implements Game {
     });
   }
 
+  chips() {
+    return Object.fromEntries(this.players.map((p) => [p.id, p.chips]));
+  }
   seat(id: string) {
     const p = this.players.find((x) => x.id === id);
     return {
@@ -200,7 +204,9 @@ export class Susun implements Game {
       mine: me?.rows ?? null,
       tip:
         me?.hand.length && !show && !me.rows
-          ? (me.tip ??= arrange(me.hand, "sulit").map((r) => r.map((c) => c.id)))
+          ? (me.tip ??= arrange(me.hand, "sulit").map((r) =>
+              r.map((c) => c.id),
+            ))
           : null,
       pauseMs: this.pauseMs,
     };

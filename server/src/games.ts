@@ -198,12 +198,13 @@ export const GAMES: Record<GameId, Entry> = {
   samgong: {
     modes: ["2", "1", "3"],
     opener: "jadi bandar",
-    create: (ids, mode, first, rng) =>
-      new Samgong(ids, Number(mode) || 2, first, rng),
+    create: (ids, mode, first, rng, stacks) =>
+      new Samgong(ids, Number(mode) || 2, first, rng, stacks),
   },
   susun: {
     modes: ["5", "3", "8"],
-    create: (ids, mode, _f, rng) => new Susun(ids, Number(mode) || 5, rng),
+    create: (ids, mode, _f, rng, stacks) =>
+      new Susun(ids, Number(mode) || 5, rng, stacks),
   },
   permata: {
     modes: ["normal", "kilat"],

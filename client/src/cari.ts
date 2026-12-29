@@ -12,6 +12,8 @@ const TAGS: Record<string, [Kind, string?]> = {
   poker: ["kartu", "texas holdem"],
   truf: ["kartu", "trump bridge spades tarneeb"],
   empatsatu: ["kartu", "41 forty one"],
+  samgong: ["kartu", "sam gong tiga kartu 30 bandar pos ronda"],
+  susun: ["kartu", "capsa susun chinese poker pusoy 13 kartu"],
   padang: ["kartu", "sushi go draft makan rendang warung restoran"],
   duel: [
     "kartu",

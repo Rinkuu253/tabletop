@@ -31,6 +31,8 @@ const EmpatSatu = part(
   () => import("./EmpatSatu").then((m) => m.EmpatSatu),
   "page",
 );
+const Samgong = part(() => import("./Samgong").then((m) => m.Samgong), "page");
+const Susun = part(() => import("./Susun").then((m) => m.Susun), "page");
 const Hands = part(() => import("./EmpatSatu").then((m) => m.Hands));
 const Halma = part(() => import("./Halma").then((m) => m.Halma), "page");
 const Macanan = part(() => import("./Macanan").then((m) => m.Macanan), "page");
@@ -79,6 +81,8 @@ const SCREENS: Record<GameView["kind"], { preload: () => void }> = {
   bom: KartuBom,
   truf: Truf,
   empatsatu: EmpatSatu,
+  samgong: Samgong,
+  susun: Susun,
   padang: Padang,
   duel: Duel,
   permata: Permata,
@@ -135,6 +139,10 @@ function Screen({ view }: { view: RoomView }) {
       return <Truf view={view} game={game} />;
     case "empatsatu":
       return <EmpatSatu view={view} game={game} />;
+    case "samgong":
+      return <Samgong view={view} game={game} />;
+    case "susun":
+      return <Susun view={view} game={game} />;
     case "padang":
       return <Padang view={view} game={game} />;
     case "duel":
@@ -221,7 +229,9 @@ export function Table({ view }: { view: RoomView }) {
         ? 0
         : ["mahjong", "remi", "kapal", "bom"].includes(game.kind)
           ? 2200
-          : ["truf", "empatsatu", "kampung"].includes(game.kind)
+          : ["truf", "empatsatu", "kampung", "samgong", "susun"].includes(
+                game.kind,
+              )
             ? 4500
             : game.kind === "padang"
               ? 300

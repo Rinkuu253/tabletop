@@ -15,4 +15,6 @@ export const TARUHAN: Partial<
 > = {
   poker: { bawa: 200, paling: 40 },
   blackjack: { bawa: 200, paling: 20 },
+  samgong: { bawa: 40, paling: 10 },
+  susun: { bawa: 40, paling: 20 },
 };

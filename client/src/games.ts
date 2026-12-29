@@ -65,7 +65,11 @@ export const GAMES: (Option & {
     name: "UNO",
     about: "Cocokkan warna atau angka, habiskan kartu.",
   },
-  { id: "capsa", name: "Capsa", about: "Capsa banting, 3 wajik jalan duluan." },
+  {
+    id: "capsa",
+    name: "Capsa Banting",
+    about: "Capsa banting, 3 wajik jalan duluan.",
+  },
   {
     id: "blackjack",
     name: "Blackjack",
@@ -180,6 +184,38 @@ export const GAMES: (Option & {
         id: "10",
         name: "10 ronde",
         about: "Nilai tangan tiap ronde dijumlahkan. Untuk yang mau main lama.",
+      },
+    ],
+  },
+  {
+    id: "susun",
+    name: "Capsa Susun",
+    about:
+      "Susun 13 kartu jadi tiga baris, lalu adu tiap baris. Bisa lawan bot.",
+    modeLabel: "Lama main",
+    modes: [
+      { id: "5", name: "5 ronde", about: "Kira-kira 10 menit." },
+      { id: "3", name: "3 ronde", about: "Singkat, kira-kira 5 menit." },
+      { id: "8", name: "8 ronde", about: "Kira-kira 15 menit." },
+    ],
+  },
+  {
+    id: "samgong",
+    name: "Samgong",
+    about:
+      "Tiga kartu, paling dekat ke 30. Bandarnya bergiliran. Bisa lawan bot.",
+    modeLabel: "Lama main",
+    modes: [
+      {
+        id: "2",
+        name: "2 putaran",
+        about: "Tiap orang jadi bandar dua kali.",
+      },
+      { id: "1", name: "1 putaran", about: "Tiap orang jadi bandar sekali." },
+      {
+        id: "3",
+        name: "3 putaran",
+        about: "Tiap orang jadi bandar tiga kali.",
       },
     ],
   },

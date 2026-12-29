@@ -19,6 +19,8 @@ const time = (ms: number) => {
 const WHY: Partial<Record<GameView["kind"], string>> = {
   satu: "Kartunya habis duluan.",
   capsa: "Kartunya habis duluan.",
+  samgong: "Chipnya paling banyak di akhir.",
+  susun: "Chipnya paling banyak setelah semua ronde.",
   cangkul: "Kartunya habis duluan.",
   ludo: "Semua pionnya sampai duluan.",
   ular: "Sampai di petak 100 duluan.",

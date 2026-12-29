@@ -85,6 +85,12 @@ const PadangGuide = part(() =>
 const WerewolfGuide = part(() =>
   import("./WerewolfGuide").then((m) => m.WerewolfGuide),
 );
+const SamgongGuide = part(() =>
+  import("./RondaGuides").then((m) => m.SamgongGuide),
+);
+const SusunGuide = part(() =>
+  import("./RondaGuides").then((m) => m.SusunGuide),
+);
 const EmpatSatuGuide = part(() =>
   import("./KartuGuides").then((m) => m.EmpatSatuGuide),
 );
@@ -851,6 +857,17 @@ export function GamePicker({
         <button className="link guide-link" onClick={() => setGuide(true)}>
           Baru pertama main? Buka panduannya
         </button>
+      )}
+      {(g.id === "samgong" || g.id === "susun") && (
+        <button className="link guide-link" onClick={() => setGuide(true)}>
+          Baru pertama main? Buka panduannya
+        </button>
+      )}
+      {guide && g.id === "samgong" && (
+        <SamgongGuide onClose={() => setGuide(false)} />
+      )}
+      {guide && g.id === "susun" && (
+        <SusunGuide onClose={() => setGuide(false)} />
       )}
       {(g.id === "truf" || g.id === "empatsatu") && (
         <button className="link guide-link" onClick={() => setGuide(true)}>

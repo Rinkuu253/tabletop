@@ -47,12 +47,13 @@ export class Samgong implements Game {
     laps: number,
     first: number,
     private rng: Rng,
+    stacks?: number[],
   ) {
     need(ids.length >= 2 && ids.length <= 6, "Samgong untuk 2 sampai 6 pemain");
-    this.players = ids.map((id) => ({
+    this.players = ids.map((id, i) => ({
       id,
       hand: [],
-      chips: MODAL,
+      chips: stacks?.[i] ?? MODAL,
       bet: 0,
       net: 0,
       won: 0,
@@ -189,6 +190,15 @@ export class Samgong implements Game {
     });
   }
 
+  /** Taruhan yang sudah dipasang di tangan yang belum dibuka tidak dihitung */
+  chips() {
+    return Object.fromEntries(
+      this.players.map((p) => [
+        p.id,
+        p.chips - (this.phase === "bet" ? p.bet : 0),
+      ]),
+    );
+  }
   seat(id: string) {
     const p = this.players.find((x) => x.id === id);
     return {

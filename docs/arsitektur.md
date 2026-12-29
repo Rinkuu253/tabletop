@@ -29,6 +29,7 @@ Catatan untuk yang mengubah kode.
 | `server/src/truf.ts`, `truf-rules.ts`, `truf-bot.ts` | Truf: aturan, hitungan poin (dipakai client juga), dan botnya. Layarnya `client/src/Truf.tsx` |
 | `server/src/empatsatu.ts`, `empatsatu-rules.ts` | Empat Satu: aturan dan bot, dan hitungan nilai tangan (dipakai client juga). Layarnya `client/src/EmpatSatu.tsx` |
 | `client/src/KartuMeja.tsx`, `KartuGuides.tsx`, `kartumeja.css` | Kerangka layar, panduan, dan gaya Truf dan Empat Satu |
+| `server/src/samgong.ts`, `samgong-rules.ts`, `susun.ts`, `susun-rules.ts`, `susun-bot.ts` | Samgong dan Capsa Susun: aturan, hitungan (dipakai client juga), dan bot. Layarnya `client/src/Samgong.tsx` dan `Susun.tsx`, panduannya `RondaGuides.tsx`, gayanya `ronda.css` |
 | `server/src/permata.ts`, `permata-cards.ts` | Aturan dan bot Juragan Permata, dan isi dek serta hitungan harganya (dipakai server dan client). Layarnya `client/src/Permata.tsx`, gambarnya `permataart.tsx`, panduannya `PermataGuide.tsx` |
 | `server/src/padang.ts`, `padang-cards.ts` | Aturan, bot, dan hitungan piring Nasi Padang (dipakai client juga). Layarnya `client/src/Padang.tsx`, gambarnya `padangart.tsx`, panduannya `PadangGuide.tsx`, gayanya `padang.css` |
 | `server/src/tiles.ts` | Hitungan tangan mahjong |

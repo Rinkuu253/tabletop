@@ -1,0 +1,298 @@
+/* ---------- Samgong dan Capsa Susun: suasana pos ronda malam ---------- */
+.km.rd {
+  background:
+    radial-gradient(
+      ellipse 75% 55% at 50% 0%,
+      rgb(255 183 77 / 0.38),
+      transparent 70%
+    ),
+    linear-gradient(#1a2244, #0d1128);
+}
+.rd .km-dock {
+  background: linear-gradient(#4a2c16, #33200f);
+  border-top: 3px solid #7a4a22;
+}
+.rd .km-table {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.rd-round {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.rd-say {
+  margin: auto;
+  text-align: center;
+  font-weight: 800;
+  font-size: 18px;
+  color: #ffd565;
+}
+.portrait .rd .km-bar {
+  display: grid;
+  justify-content: stretch;
+}
+.portrait .rd .km-me {
+  justify-self: start;
+  max-width: 100%;
+}
+.portrait .rd .km-bar .actions {
+  justify-content: center;
+}
+.rd-wait {
+  align-self: center;
+  font-weight: 700;
+}
+
+/* ---------- Samgong ---------- */
+.sg-table {
+  gap: 8px;
+  padding: 6px 8px;
+}
+.sg-seats {
+  --cw: 30px;
+  list-style: none;
+  padding: 0;
+  margin: auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.sg-seats li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 118px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.36);
+  border: 2px solid transparent;
+}
+.sg-seats li.boss {
+  border-color: #ffc93c;
+}
+.sg-seats header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sg-seats header b {
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sg-seats .km-dot {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+}
+.sg-seats em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+}
+.sg-tag {
+  position: absolute;
+  top: -8px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: #ffc93c;
+  color: #241503;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+}
+.sg-cards {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  min-height: calc(var(--cw) * 1.45);
+}
+.sg-hand {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.sg-hand strong {
+  font-size: 24px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sg-hand strong :is(i, small) {
+  font-style: normal;
+  font-size: 0.55em;
+  opacity: 0.8;
+}
+.short .sg-seats {
+  --cw: 22px;
+}
+.short .sg-seats li {
+  min-width: 96px;
+  padding: 4px 6px;
+}
+.short .sg-cards.mine {
+  --cw: 34px;
+}
+.short .sg-hand {
+  grid-auto-flow: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ---------- Capsa Susun ---------- */
+.cs-seats {
+  list-style: none;
+  margin: 0;
+  padding: 4px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.cs-seats li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: rgb(0 0 0 / 0.36);
+  line-height: 1.15;
+}
+.cs-seats li b {
+  display: block;
+  font-size: 13px;
+}
+.cs-seats li small {
+  font-size: 12px;
+}
+.cs-seats .km-dot {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+}
+.cs-seats .cs-round {
+  font-size: 13px;
+  font-weight: 700;
+}
+.cs-board {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-content: center;
+}
+.cs-rows {
+  --cw: max(30px, min(84px, 17cqw, calc((100cqh - 78px) / 4.4)));
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.cs-slot {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 3px 8px 5px;
+  border-radius: 12px;
+  border: 2px dashed rgb(255 255 255 / 0.22);
+}
+.cs-slot > small {
+  font-size: 12px;
+}
+.cs-slot.bad {
+  border-color: #ff6b52;
+  background: rgb(255 80 50 / 0.16);
+}
+.cs-cards {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.cs-cards button {
+  cursor: pointer;
+  transition: translate 0.12s;
+}
+.cs-cards .up {
+  translate: 0 -6px;
+}
+.cs-cards .up .face {
+  box-shadow: 0 0 0 3px #ffc93c;
+}
+.cs-show {
+  margin: auto 0;
+  display: grid;
+  gap: 8px;
+  padding: 4px;
+}
+.cs-show ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.cs-show li {
+  --cw: clamp(24px, 6.4vw, 40px);
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.36);
+  display: grid;
+  gap: 4px;
+}
+.cs-show header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cs-show em {
+  font-style: normal;
+  font-weight: 800;
+}
+.cs-show .up {
+  color: #7ee2a0;
+}
+.cs-show .down {
+  color: #ff9d88;
+}
+.cs-line {
+  display: grid;
+  justify-items: center;
+  animation: cs-in 0.35s both;
+}
+.cs-line small {
+  font-size: 11px;
+  display: flex;
+  gap: 6px;
+}
+.cs-show footer {
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+@keyframes cs-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+.short .cs-seats {
+  padding: 1px 8px;
+}
+.short .cs-rows {
+  --cw: max(24px, min(44px, 8cqw, calc((100cqh - 30px) / 2.9)));
+  grid-template-columns: auto auto;
+  justify-content: center;
+}
+.short .cs-slot.s3 {
+  grid-column: 1 / -1;
+}
+.short .cs-show li {
+  --cw: 24px;
+}

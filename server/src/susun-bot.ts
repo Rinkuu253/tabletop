@@ -71,8 +71,7 @@ export function arrange(
     // Asal ambil yang paling kuat untuk belakang, lalu yang paling kuat dari sisanya untuk tengah
     const best = (taken: number) =>
       FIVES.reduce(
-        (a, m) =>
-          !(m & taken) && (!a || compare(of(m), of(a)) > 0) ? m : a,
+        (a, m) => (!(m & taken) && (!a || compare(of(m), of(a)) > 0) ? m : a),
         0,
       );
     const back = best(0),

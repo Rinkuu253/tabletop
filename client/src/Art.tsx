@@ -347,6 +347,65 @@ const Capsa = () => (
   </>
 );
 
+/* ---------- Samgong: tiga gambar di bawah lampu pos ronda ---------- */
+const SamgongTile = () => (
+  <>
+    <circle cx="100" cy="8" r="86" fill="#ffb84d" opacity=".28" />
+    <path d="M0 136Q100 108 200 136V200H0z" fill="#5a3617" />
+    {(
+      [
+        ["J", "s", -22, 46, 108],
+        ["Q", "h", 0, 100, 96],
+        ["K", "d", 22, 154, 108],
+      ] as const
+    ).map(([r, k, a, x, y], i) => (
+      <Mv key={r} to={`translate(${(i - 1) * 6}px, -8px)`} d={i * 40}>
+        <At x={x} y={y} r={a}>
+          <Play rank={r} k={k} w={66} />
+        </At>
+      </Mv>
+    ))}
+    <At x={100} y={164}>
+      <circle r="27" fill={SHADE} cx="3" cy="4" />
+      <circle r="27" fill={RED} />
+      <T size={30} fill={PAPER} y={2}>
+        30
+      </T>
+    </At>
+  </>
+);
+
+/* ---------- Capsa Susun: tiga baris kartu ---------- */
+const SusunTile = () => (
+  <>
+    <circle cx="100" cy="4" r="90" fill="#ffb84d" opacity=".22" />
+    {(
+      [
+        [3, 44, 0],
+        [5, 100, 1],
+        [5, 156, 2],
+      ] as const
+    ).map(([n, y, row]) => (
+      <Mv key={row} to={`translate(${(row - 1) * 10}px, 0px)`} d={row * 50}>
+        {Array.from({ length: n }, (_, i) => (
+          <At
+            key={i}
+            x={100 + (i - (n - 1) / 2) * 31}
+            y={y}
+            r={(i - (n - 1) / 2) * 3}
+          >
+            <Play
+              rank={["A", "K", "Q", "J", "10"][i]}
+              k={(["s", "h", "c", "d", "s"] as const)[(i + row) % 4]}
+              w={38}
+            />
+          </At>
+        ))}
+      </Mv>
+    ))}
+  </>
+);
+
 /* ---------- Blackjack ---------- */
 const Jack = () => (
   <g>
@@ -2090,6 +2149,8 @@ export const ART: Record<
 > = {
   satu: { g: "#d9381e", b: "#8d1d0a", t: "#fff", Draw: Satu },
   capsa: { g: "#14503a", b: "#0c3425", t: "#fff", Draw: Capsa },
+  samgong: { g: "#1a2244", b: "#8a4b12", t: "#fff", Draw: SamgongTile },
+  susun: { g: "#24346b", b: "#121a3d", t: "#fff", Draw: SusunTile },
   blackjack: { g: "#16213f", b: "#f2b01e", t: INK, Draw: Blackjack },
   juragan: { g: "#8ecfe0", b: "#154a5a", t: "#fff", Draw: Juragan },
   jagat: {

@@ -108,3 +108,14 @@ describe("capsa susun", () => {
     }
   });
 });
+
+it("hardcore: chip bawaan tiap kursi dipakai, dan taruhan yang belum dibuka tidak dihitung", () => {
+  const g = new Samgong(["a", "b", "c"], 1, 0, seeded(2), [200, 60, 55]);
+  g.act("b", { t: "bet", n: 30 });
+  expect(g.chips()).toEqual({ a: 200, b: 30, c: 55 });
+  g.timeout("c");
+  const after = Object.values(g.chips()).reduce((n, x) => n + x, 0);
+  expect(after).toBe(315);
+  const s = new Susun(["a", "b"], 3, seeded(2), [100, 130]);
+  expect(s.chips()).toEqual({ a: 100, b: 130 });
+});
