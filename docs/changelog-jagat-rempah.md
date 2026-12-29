@@ -12,6 +12,13 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.8.0 · Pembuka ronde
+
+_29 Desember 2026_
+
+**Baru**
+- Sebelum mulai ada pembuka: nama game, cara main singkat, pengenalan peta, lalu kompas astrolab yang menunjuk siapa jalan duluan. Bisa dilewati. Jalur Rempah juga memakainya.
+
 ## v3.7.2 · Kabar jadi kartu
 
 _29 Desember 2026_

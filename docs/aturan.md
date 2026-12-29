@@ -154,6 +154,8 @@ Game orisinal bergaya dagang dan membangun di papan segi enam; nama, tema, peta,
 
 ## Jagat Rempah
 
+**Pembuka ronde** (`RempahIntro.tsx`, juga di Jalur Rempah): nama game, cara main singkat, peta, lalu kompas yang berhenti di yang jalan duluan. Lama adegannya di `INTRO_MS` (`protocol.ts`); ronde mulai begitu semua orang menekan Siap main atau waktunya habis. Kalimat cara mainnya ditulis di `rules` di file itu, jadi ikut diubah kalau aturannya berubah. Yang berputar cuma jarum kompas, dan diam kalau **Gerakan latar** dimatikan.
+
 Jalur Rempah versi petualangan, game terpisah supaya Jalur Rempah tetap sederhana. 4-6 pemain (bot ikut dihitung), satu peta saja (Samudra): 200 petak darat, satu pulau besar dan 12 pulau kecil yang sebagian besar tertutup kabut. Target 120 poin (atau 100, 150), meja bisa dijeda, disimpan 7 hari sejak orang terakhir keluar. Aturan dasarnya sama, ditambah ini (angkanya di `jagat-data.ts`):
 
 - **Tombol Auto** (di pojok peta), khusus yang punya akun: giliranmu dimainkan bot, tiap langkah diundi antara tingkat Mudah dan Sedang, sampai tombolnya dimatikan atau kamu bermain sendiri. Tamu diajak masuk atau daftar dulu. Giliran otomatis dihitung seperti giliran terlewat, jadi kalau lebih dari separuh, ronde itu tidak dapat poin koleksi.

@@ -37,6 +37,7 @@ import type {
   Peek,
   RoomView,
 } from "./protocol.js";
+import { INTRO_MS } from "./protocol.js";
 
 /** Lama layar pembuka: animasi penentuannya, lalu waktu membaca urutan main. Lebih cepat kalau semua menekan siap. */
 const SHOW_MS = { dice: 3_400, coin: 1_600, cards: 1_200 },
@@ -1071,7 +1072,11 @@ export class CardRoom extends Room {
     // Yang jalan pertama ditanyakan ke gamenya: di poker itu bukan dealernya
     const ids = this.seats.map((s) => s.id),
       lead = Math.max(0, ids.indexOf(this.game.turn));
-    const totalMs = SHOW_MS[why ? "cards" : dice ? "dice" : "coin"] + READ_MS;
+    const show =
+      this.gameId === "rempah" || this.gameId === "jagat"
+        ? Object.values(INTRO_MS).reduce((a, b) => a + b)
+        : SHOW_MS[why ? "cards" : dice ? "dice" : "coin"];
+    const totalMs = show + READ_MS;
     this.openMs = totalMs;
     this.opening = {
       n: this.eventNo,

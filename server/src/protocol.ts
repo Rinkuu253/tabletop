@@ -1807,6 +1807,9 @@ export interface RecapView {
   facts: { label: string; text: string; p: string; q: string }[];
 }
 
+/** Pembuka Jalur dan Jagat Rempah: lama tiap adegan sebelum hasil kompasnya keluar */
+export const INTRO_MS = { title: 2_600, rules: 9_000, map: 3_000, spin: 3_500 };
+
 export interface OpeningView {
   /** Nomor ronde, supaya "main lagi" dikenali sebagai pembuka baru */
   n: number;

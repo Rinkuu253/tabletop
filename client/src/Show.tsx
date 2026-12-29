@@ -7,6 +7,7 @@ import type {
 } from "../../server/src/protocol";
 import { Die } from "./Die";
 import { send } from "./net";
+import { part } from "./part";
 import { calm, nameIn } from "./parts";
 import { play, type SoundId } from "./sound";
 
@@ -339,10 +340,15 @@ const SPIN_MS = 1000,
  * Permainannya sendiri baru jalan setelah waktunya habis atau semua orang menekan siap; itu diatur server.
  */
 export function Opening({ view }: { view: RoomView }) {
+  // Jalur dan Jagat Rempah punya pembuka sendiri
+  const Screen = view.game?.kind === "rempah" ? RempahIntro : Intro;
   return (
-    view.opening && <Intro key={view.opening.n} view={view} o={view.opening} />
+    view.opening && <Screen key={view.opening.n} view={view} o={view.opening} />
   );
 }
+const RempahIntro = part(() =>
+  import("./RempahIntro").then((m) => m.RempahIntro),
+);
 
 function Intro({ view, o }: { view: RoomView; o: OpeningView }) {
   const ids = view.seats.map((s) => s.id),
