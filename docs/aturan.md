@@ -462,4 +462,4 @@ Di casual dan lawan bot lewat gratis. Di hardcore tiap lewat membayar 25 chip ke
 
 ## Mode hardcore
 
-Ada di Poker, Blackjack, dan Sevens. Poin koleksi dipertaruhkan: 1 poin = 5 chip, sisa chip kembali jadi poin. Tanpa bot, tiap orang menyetujui sendiri. Sehari paling banyak kalah 400 poin dan untung 400 poin. Poin tidak bisa dibeli atau diuangkan.
+Ada di Poker, Blackjack, Sevens, QiuQiu, Ceme, Samgong, dan Capsa Susun. Poin koleksi dipertaruhkan: 1 poin = 5 chip, sisa chip kembali jadi poin. Tanpa bot, tiap orang menyetujui sendiri. Sehari paling banyak kalah 400 poin dan untung 400 poin. Poin tidak bisa dibeli atau diuangkan.

@@ -115,7 +115,7 @@ export function DominoTable({
   const { w, h } = useViewport();
   const portrait = h > w;
   const cardW = portrait
-    ? clamp(48, Math.min(w * 0.16, h * 0.09), 90)
+    ? clamp(36, Math.min(w * 0.16, h * 0.09, (h - 430) * 0.22), 90)
     : clamp(40, Math.min(h * 0.12, w * 0.075), 100);
   const { me, others } = around(view);
   const half = Math.ceil(others.length / 2);
