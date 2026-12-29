@@ -8,7 +8,7 @@ import { Kick, Kicked } from "./Kick";
 import { AkunDoor, ProfilDoor } from "./Akun";
 import { useKoleksi } from "./koleksi";
 import { StakePicker, stakeWait } from "./Taruhan";
-import { KoleksiDoor } from "./Koleksi";
+import { KoleksiDoor, PoinMeja } from "./Koleksi";
 import { Modal } from "./Modal";
 import {
   activeCodes,
@@ -630,6 +630,7 @@ function Lobby({ view }: { view: RoomView }) {
           )}
         </div>
         <footer>
+          <PoinMeja view={view} />
           {host ? (
             <button
               className="btn primary"

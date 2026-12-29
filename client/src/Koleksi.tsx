@@ -1,17 +1,14 @@
 // Halaman koleksi: buka peti, lihat dan pakai item, tukar serpihan, dan pindah browser.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { LEVEL_NAME, levelsOf } from "../../server/src/bots";
-import type { GameId } from "../../server/src/protocol";
+import { levelsOf } from "../../server/src/bots";
+import type { RoomView } from "../../server/src/protocol";
 import {
-  BOT_RATE,
-  lengthsOf,
-  pointsFor,
   CASE_PRICE,
-  DAY_CAP,
-  EPIC_BY,
   ITEMS,
+  minutesOf,
+  pointsFor,
+  DAY_CAP,
   itemOf,
-  LEGENDARY_BY,
   SLOTS,
   TIER,
   TIERS,
@@ -42,7 +39,6 @@ import {
   wear,
 } from "./koleksi";
 import { ART, uri } from "./kosmetikart";
-import { GAMES } from "./games";
 import { Modal } from "./Modal";
 import { calm } from "./parts";
 import "./koleksi.css";
@@ -118,14 +114,6 @@ const Case = () => (
     />
   </svg>
 );
-
-/** Poin kalau menang satu lawan satu, dari mode terpendek sampai terpanjang */
-const span = (id: GameId, people: number, level: keyof typeof BOT_RATE) =>
-  [...new Set([lengthsOf(id)[0], lengthsOf(id).at(-1)!])]
-    .map((m) =>
-      pointsFor(m, Infinity, people, 1, { n: people < 2 ? 1 : 0, level }),
-    )
-    .join("–");
 
 /** Banyaknya kotak di pita, dan kotak yang berhenti di tengah */
 const REEL = 42,
@@ -428,88 +416,6 @@ function Pindah({
   );
 }
 
-/** Isi tombol "?": poin, peluang, dan pindah HP. Sengaja tidak di halaman utama */
-function Info({
-  k,
-  busy,
-  run,
-  error,
-  onClose,
-}: {
-  k: Data;
-  busy: boolean;
-  run: (f: () => Promise<unknown>) => void;
-  error: string;
-  onClose: () => void;
-}) {
-  return (
-    <Modal label="Info peti dan poin" className="ks-info" onClose={onClose}>
-      <h2>Info</h2>
-      <ul>
-        <li>
-          Poin dari ronde yang selesai. Hari ini <b>{num(k.today)}</b> dari{" "}
-          {num(DAY_CAP)}.
-        </li>
-        <li>Menang ×1,5. Lawan orang lebih besar daripada bot.</li>
-        <li>
-          Pasti Epic ke atas dalam <b>{EPIC_BY - k.pity.epic}</b> peti,
-          Legendary dalam <b>{LEGENDARY_BY - k.pity.legendary}</b>.
-        </li>
-        <li>Item dobel jadi serpihan, untuk ditukar item pilihanmu.</li>
-      </ul>
-      <ul className="ks-odds">
-        {TIERS.map((t) => (
-          <li key={t} className={`t-${t}`}>
-            <b>{TIER[t].name}</b>
-            <span>{pct(TIER[t].odds)}</span>
-          </li>
-        ))}
-      </ul>
-      <details className="ks-more">
-        <summary>Poin per game</summary>
-        <p>
-          Bot {LEVEL_NAME.mudah} {pct(BOT_RATE.mudah)}, {LEVEL_NAME.sedang}{" "}
-          {pct(BOT_RATE.sedang)}, {LEVEL_NAME.sulit} {pct(BOT_RATE.sulit)} dari
-          poin lawan orang.
-        </p>
-        <table className="ks-tabel">
-          <caption>Menang satu lawan satu, bot Sedang</caption>
-          <thead>
-            <tr>
-              <th>Game</th>
-              <th>Bot</th>
-              <th>Orang</th>
-            </tr>
-          </thead>
-          <tbody>
-            {GAMES.map((g) => {
-              const l = levelsOf(g.id).length
-                ? ("sedang" as const)
-                : ("sama" as const);
-              return (
-                <tr key={g.id}>
-                  <th>{g.name}</th>
-                  <td>{span(g.id, 1, l)}</td>
-                  <td>{span(g.id, 2, l)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </details>
-      {!k.akun && <Pindah busy={busy} run={run} />}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <button className="btn primary" autoFocus onClick={onClose}>
-        Oke
-      </button>
-    </Modal>
-  );
-}
-
 export function Koleksi({ onClose }: { onClose: () => void }) {
   const k = useKoleksi();
   const [error, setError] = useState(""),
@@ -520,8 +426,7 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
     n: number;
   } | null>(null);
   const [look, setLook] = useState<Item | null>(null);
-  const [slot, setSlot] = useState<Slot>(() => Object.keys(SLOTS)[0] as Slot),
-    [info, setInfo] = useState(false);
+  const [slot, setSlot] = useState<Slot>(() => Object.keys(SLOTS)[0] as Slot);
   const run = (f: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(true);
@@ -553,15 +458,6 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
             <Poin n={k.points} />
             <Dust n={k.dust} />
           </span>
-        )}
-        {k && (
-          <button
-            className="btn ks-tanya"
-            aria-label="Cara dapat poin dan peluang peti"
-            onClick={() => setInfo(true)}
-          >
-            ?
-          </button>
         )}
         <button className="btn" onClick={onClose}>
           Tutup
@@ -632,15 +528,11 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
               );
             })}
           </div>
-          {!k.akun && <AkunNudge />}
-          {info && (
-            <Info
-              k={k}
-              busy={busy}
-              run={run}
-              error={error}
-              onClose={() => setInfo(false)}
-            />
+          {!k.akun && (
+            <>
+              <AkunNudge />
+              <Pindah busy={busy} run={run} />
+            </>
           )}
           {look && (
             <Detail
@@ -661,6 +553,28 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
         </>
       )}
     </Modal>
+  );
+}
+
+/** Di meja: poin yang didapat kalau menang dengan pemain dan bot yang duduk sekarang */
+export function PoinMeja({ view }: { view: RoomView }) {
+  const k = useKoleksi();
+  // Meja hardcore tidak memberi poin main
+  if (!k || view.stake?.on) return null;
+  if (k.today >= DAY_CAP)
+    return <p className="poin-meja">Poin hari ini sudah penuh</p>;
+  const people = view.seats.filter((s) => !s.bot).length,
+    // Kursi kurang diisi bot waktu mulai
+    n = Math.max(view.seats.length, view.minSeats) - people,
+    level = n && levelsOf(view.gameId, view.mode).length ? view.level : "sama",
+    win = pointsFor(minutesOf(view.gameId, view.mode), Infinity, people, 1, {
+      n,
+      level,
+    });
+  return (
+    <p className="poin-meja">
+      Menang di meja ini <Poin n={Math.min(win, DAY_CAP - k.today)} />
+    </p>
   );
 }
 
