@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import express from "express";
-import { matchMaker, Server } from "@colyseus/core";
+import { matchMaker, Server, ServerError } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
+import { guardMatchmaking, ipFrom, Misses, newcomers } from "./batas.js";
 import { CardRoom, useDompet, useStore } from "./CardRoom.js";
 import { koleksi } from "./koleksi.js";
 import { mancing } from "./mancing.js";
@@ -19,6 +20,13 @@ const dompet =
     ? store.dompet
     : null;
 useDompet(dompet);
+const admit = dompet ? newcomers(dompet) : undefined;
+const misses = new Misses();
+guardMatchmaking(
+  matchMaker.controller,
+  misses,
+  (message) => new ServerError(429, message),
+);
 /** Nama file utama halaman; browser yang kembali setelah deploy membandingkannya dengan miliknya */
 const web = existsSync(clientDir)
   ? (/\/assets\/index-[\w-]+\.js/.exec(
@@ -41,26 +49,31 @@ const server = new Server({
     });
     // Dipakai halaman undangan dan tombol "Kembali ke meja"; client bisa ada di domain lain
     app.get("/meja/:code", (req, res) => {
+      res.set({
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "no-store",
+      });
+      const ip = ipFrom((name) => req.get(name), req.socket.remoteAddress);
+      if (misses.full(ip)) {
+        res.status(429).json({ error: "Terlalu banyak percobaan" });
+        return;
+      }
       const room = matchMaker.getLocalRoomById(req.params.code) as
         CardRoom | undefined;
-      res
-        .set({
-          "Access-Control-Allow-Origin": "*",
-          "Cache-Control": "no-store",
-        })
-        .json({
-          ok: !!room,
-          table: room?.peek() ?? null,
-          web,
-          // Ada simpanannya tapi belum di server ini: sedang pindah, coba lagi sebentar
-          wait: !room && !!store?.has(req.params.code),
-        });
+      // Ada simpanannya tapi belum di server ini: sedang pindah, coba lagi sebentar
+      const wait = !room && !!store?.has(req.params.code);
+      if (!room && !wait) misses.add(ip, req.params.code);
+      res.json({ ok: !!room, table: room?.peek() ?? null, web, wait });
     });
-    app.post("/koleksi", express.text({ limit: "1kb" }), koleksi(dompet));
+    app.post(
+      "/koleksi",
+      express.text({ limit: "1kb" }),
+      koleksi(dompet, admit),
+    );
     app.post(
       "/mancing",
       express.text({ limit: "1kb" }),
-      mancing(dompet && store!.kolam),
+      mancing(dompet && store!.kolam, admit),
     );
     if (!existsSync(clientDir)) return;
     app.use(

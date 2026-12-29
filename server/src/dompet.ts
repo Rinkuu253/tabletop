@@ -424,7 +424,12 @@ export class Dompet {
         )
       )
         throw new RuleError("Nama akun itu sudah dipakai");
-      return { koleksi: this.show(device), kode: p.kode };
+      // Kode tamu yang mungkin sudah dibagikan tidak boleh bisa mereset sandi akun ini
+      const kode = newCode();
+      this.db
+        .prepare("UPDATE pemain SET kode = ? WHERE id = ?")
+        .run(kode, p.id);
+      return { koleksi: this.show(device), kode };
     });
   }
   enter(device: string, id: string, merge: boolean): Koleksi {

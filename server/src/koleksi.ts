@@ -2,18 +2,17 @@
 // Isinya JSON tapi dikirim sebagai text/plain, supaya client di domain lain tidak perlu izin CORS dulu.
 import type { Request, Response } from "express";
 import { Akun, type Isian } from "./akun.js";
+import { ipFrom, type Admit } from "./batas.js";
 import type { Dompet } from "./dompet.js";
 import { RuleError } from "./game.js";
 
 const text = (x: unknown) => (typeof x === "string" ? x.slice(0, 80) : "");
-/** Alamat pengunjung di balik Cloudflare dan proxy Coolify; cuma dipakai untuk membatasi percobaan */
 const ipOf = (req: Request) =>
-  text(req.get("cf-connecting-ip")) ||
-  text(req.get("x-forwarded-for")?.split(",")[0].trim()) ||
-  req.socket.remoteAddress ||
-  "?";
+  ipFrom((name) => req.get(name), req.socket.remoteAddress);
+/** Aksi yang bisa membuat baris pemain baru di database */
+const CREATES = ["buka", "tukar", "pakai", "kode"];
 
-export const koleksi = (dompet: Dompet | null) => {
+export const koleksi = (dompet: Dompet | null, admit?: Admit) => {
   const akun = dompet && new Akun(dompet);
   return async (req: Request, res: Response) => {
     res.set({
@@ -43,6 +42,7 @@ export const koleksi = (dompet: Dompet | null) => {
       gabung: m.gabung !== false,
     };
     try {
+      if (CREATES.includes(m.do)) admit?.(ipOf(req), device);
       switch (m.do) {
         case "lihat":
           res.json({ koleksi: dompet.look(device) });
@@ -69,6 +69,12 @@ export const koleksi = (dompet: Dompet | null) => {
           });
           return;
         case "kode":
+          // Kode ini juga bisa mereset sandi. Akun cuma melihatnya saat daftar atau ganti sandi,
+          // supaya browser yang masih masuk tidak bisa dipakai mengambil alih akunnya
+          if (dompet.look(device).akun)
+            throw new RuleError(
+              "Kode pemulihan akun cuma muncul saat daftar atau ganti sandi",
+            );
           res.json({ kode: dompet.code(device) });
           return;
         case "sambung":

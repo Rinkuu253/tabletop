@@ -1,12 +1,13 @@
 // POST /mancing: semua aksi di kolam. Isinya JSON tapi dikirim sebagai text/plain, seperti /koleksi.
 import type { Request, Response } from "express";
+import { ipFrom, type Admit } from "./batas.js";
 import { RuleError } from "./game.js";
 import type { Kolam } from "./kolam.js";
 
 const text = (x: unknown) => (typeof x === "string" ? x.slice(0, 64) : "");
 
 export const mancing =
-  (kolam: Kolam | null) => (req: Request, res: Response) => {
+  (kolam: Kolam | null, admit?: Admit) => (req: Request, res: Response) => {
     res.set({
       "Access-Control-Allow-Origin": "*",
       "Cache-Control": "no-store",
@@ -28,6 +29,12 @@ export const mancing =
     }
     const after = <T>(x: T) => ({ ...x, kolam: kolam.look(device) });
     try {
+      // Selain melihat, semua aksi bisa membuat baris pemain baru di database
+      if (m.do !== "lihat" && m.do !== "peringkat")
+        admit?.(
+          ipFrom((name) => req.get(name), req.socket.remoteAddress),
+          device,
+        );
       switch (m.do) {
         case "lihat":
           res.json({ kolam: kolam.look(device) });
