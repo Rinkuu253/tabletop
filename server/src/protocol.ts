@@ -1772,6 +1772,21 @@ export interface Peek {
   seats: { name: string; bot: boolean }[];
 }
 
+export interface Payout {
+  in: number;
+  out: number;
+  total: number;
+  capped: boolean;
+}
+export interface StakeView {
+  on: boolean;
+  /** Poin yang kamu bawa kalau mulai sekarang (selama lobby), dan alasannya kalau belum boleh */
+  bring: number;
+  why: string | null;
+  /** Kursi yang sudah setuju ikut taruhan; host tidak perlu */
+  agreed: string[];
+}
+
 export interface RoomView {
   code: string;
   phase: "lobby" | "playing" | "over";
@@ -1780,6 +1795,8 @@ export interface RoomView {
   mode: string;
   /** Tingkat kesulitan semua bot di meja ini */
   level: BotLevel;
+  /** Mode hardcore; null = game ini tidak punya, atau server tidak menyimpan poin */
+  stake: StakeView | null;
   /** Istirahat antar babak: yang keluar tetap memegang kursinya */
   rests?: boolean;
   you: string;
@@ -1803,4 +1820,6 @@ export interface RoomView {
   again: string[];
   /** Poin kosmetik dari ronde ini; null = tidak ikut, atau server tidak menyimpan apa-apa */
   prize: Prize | null;
+  /** Hasil taruhan ronde ini, dalam poin; `capped` = untungnya terpotong batas harian */
+  payout: Payout | null;
 }

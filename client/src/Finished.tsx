@@ -6,6 +6,7 @@ import { GamePicker } from "./GamePicker";
 import { gameTitle } from "./games";
 import { Kick, Kicked } from "./Kick";
 import { PrizeCard } from "./Koleksi";
+import { PayoutCard } from "./Taruhan";
 import { leave, send } from "./net";
 import { calm, nameIn, TopBar } from "./parts";
 
@@ -212,6 +213,7 @@ export function Finished({
           </small>
         </header>
         {view.prize && <PrizeCard prize={view.prize} />}
+        {view.payout && <PayoutCard payout={view.payout} />}
         {children && (
           <section className="fin-card fin-show">{children}</section>
         )}

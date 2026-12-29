@@ -95,11 +95,12 @@ export class Holdem implements Game {
     ids: string[],
     first: number,
     private rng: Rng,
+    stacks?: number[],
   ) {
     need(ids.length >= 2 && ids.length <= 6, "Poker untuk 2-6 pemain");
-    this.players = ids.map((id) => ({
+    this.players = ids.map((id, i) => ({
       id,
-      chips: STACK,
+      chips: stacks?.[i] ?? STACK,
       cards: [],
       bet: 0,
       put: 0,
@@ -449,6 +450,9 @@ export class Holdem implements Game {
     }
     if (!l.call || eq > odds + 0.03) return this.act(id, { t: "call" });
     return this.act(id, { t: "fold" });
+  }
+  chips() {
+    return Object.fromEntries(this.players.map((p) => [p.id, p.chips]));
   }
   seat(id: string) {
     const p = this.players.find((x) => x.id === id);
