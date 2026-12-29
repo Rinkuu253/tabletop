@@ -65,6 +65,10 @@ export class Dompet {
       CREATE TABLE IF NOT EXISTS koleksi (pemain TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY (pemain, item));
       CREATE TABLE IF NOT EXISTS ronde (id TEXT PRIMARY KEY, selesai INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS quest (pemain TEXT NOT NULL, quest TEXT NOT NULL, PRIMARY KEY (pemain, quest));
+      CREATE TABLE IF NOT EXISTS mancing (pemain TEXT PRIMARY KEY, koin INTEGER NOT NULL DEFAULT 0, dipakai TEXT NOT NULL DEFAULT 'bambu', sejak_epik INTEGER NOT NULL DEFAULT 0, afk_sejak INTEGER, afk_lokasi TEXT NOT NULL DEFAULT '', kail TEXT);
+      CREATE TABLE IF NOT EXISTS mancing_pancing (pemain TEXT NOT NULL, pancing TEXT NOT NULL, tingkat INTEGER NOT NULL, PRIMARY KEY (pemain, pancing));
+      CREATE TABLE IF NOT EXISTS mancing_ikan (pemain TEXT NOT NULL, ikan TEXT NOT NULL, jumlah INTEGER NOT NULL, terberat INTEGER NOT NULL, PRIMARY KEY (pemain, ikan));
+      CREATE TABLE IF NOT EXISTS mancing_papan (periode TEXT NOT NULL, pemain TEXT NOT NULL, jumlah INTEGER NOT NULL, terberat INTEGER NOT NULL, ikan TEXT NOT NULL, PRIMARY KEY (periode, pemain));
       CREATE TABLE IF NOT EXISTS akun (kunci TEXT PRIMARY KEY, nama TEXT NOT NULL, pemain TEXT NOT NULL UNIQUE, sandi TEXT NOT NULL, dibuat INTEGER NOT NULL);`);
     // Koleksi tamu yang disisihkan selama browser ini masuk ke akun. Ditambah belakangan, jadi file lama perlu disusulkan
     if (
@@ -182,6 +186,15 @@ export class Dompet {
   /** Dua browser dengan koleksi yang sama adalah orang yang sama */
   who(device: string) {
     return this.find(device)?.id ?? hash(device);
+  }
+
+  /** Id pemain di browser ini, kalau sudah ada */
+  playerOf(device: string): string | null {
+    return this.find(device)?.id ?? null;
+  }
+  /** Id pemain di browser ini; dibuatkan kalau belum ada */
+  player(device: string): string {
+    return this.all(() => this.mine(device).id);
   }
 
   open(device: string): { item: string; dust: number; koleksi: Koleksi } {
@@ -325,7 +338,46 @@ export class Dompet {
       .prepare("UPDATE OR IGNORE quest SET pemain = ? WHERE pemain = ?")
       .run(to.id, from.id);
     this.db.prepare("DELETE FROM quest WHERE pemain = ?").run(from.id);
+    this.mergeFishing(from.id, to.id);
     this.db.prepare("DELETE FROM pemain WHERE id = ?").run(from.id);
+  }
+
+  /** Isi kolam Mancing tamu masuk ke akunnya: koin dan tangkapan dijumlah, joran diambil tingkat tertinggi. Kail AFK tujuan yang dipakai */
+  private mergeFishing(from: string, to: string) {
+    const run = (sql: string, ...x: string[]) => this.db.prepare(sql).run(...x);
+    run(
+      "INSERT OR IGNORE INTO mancing (pemain) SELECT ? FROM mancing WHERE pemain = ?",
+      to,
+      from,
+    );
+    run(
+      "UPDATE mancing SET koin = koin + coalesce((SELECT koin FROM mancing WHERE pemain = ?), 0), sejak_epik = max(sejak_epik, coalesce((SELECT sejak_epik FROM mancing WHERE pemain = ?), 0)) WHERE pemain = ?",
+      from,
+      from,
+      to,
+    );
+    run(
+      "INSERT INTO mancing_pancing (pemain, pancing, tingkat) SELECT ?, pancing, tingkat FROM mancing_pancing WHERE pemain = ? ON CONFLICT (pemain, pancing) DO UPDATE SET tingkat = max(tingkat, excluded.tingkat)",
+      to,
+      from,
+    );
+    run(
+      "INSERT INTO mancing_ikan (pemain, ikan, jumlah, terberat) SELECT ?, ikan, jumlah, terberat FROM mancing_ikan WHERE pemain = ? ON CONFLICT (pemain, ikan) DO UPDATE SET jumlah = jumlah + excluded.jumlah, terberat = max(terberat, excluded.terberat)",
+      to,
+      from,
+    );
+    run(
+      "INSERT INTO mancing_papan (periode, pemain, jumlah, terberat, ikan) SELECT periode, ?, jumlah, terberat, ikan FROM mancing_papan WHERE pemain = ? ON CONFLICT (periode, pemain) DO UPDATE SET jumlah = jumlah + excluded.jumlah, ikan = CASE WHEN excluded.terberat > terberat THEN excluded.ikan ELSE ikan END, terberat = max(terberat, excluded.terberat)",
+      to,
+      from,
+    );
+    for (const t of [
+      "mancing",
+      "mancing_pancing",
+      "mancing_ikan",
+      "mancing_papan",
+    ])
+      run(`DELETE FROM ${t} WHERE pemain = ?`, from);
   }
 
   // Akun. Sandinya sudah disegel di akun.ts sebelum sampai ke sini

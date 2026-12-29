@@ -41,6 +41,7 @@ import { Tiles } from "./Tiles";
 import {
   duoOf,
   isLatihan,
+  isMancing,
   questOf,
   showTab,
   soloOf,
@@ -48,7 +49,7 @@ import {
   type Side,
 } from "./sendiri/route";
 import { Duo, DuoTiles } from "./berdua/Berdua";
-import { LatihanDoor, QuestDoor } from "./QuestDoor";
+import { LatihanDoor, MancingDoor, QuestDoor } from "./QuestDoor";
 import { Bidak, IkonBareng, IkonSendiri } from "./Hiasan";
 import { kata, pakai } from "./rasa";
 import { Solo } from "./sendiri/Sendiri";
@@ -61,6 +62,10 @@ const Latihan = part(
   () => import("./latihan/Latihan").then((m) => m.Latihan),
   "page",
 );
+const Mancing = part(
+  () => import("./mancing/Mancing").then((m) => m.Mancing),
+  "page",
+);
 const Table = part(() => import("./Table").then((m) => m.Table), "page");
 const GamePicker = part(() => import("./GamePicker").then((m) => m.GamePicker));
 
@@ -71,8 +76,9 @@ export function App() {
     solo = soloOf(path),
     duo = duoOf(path),
     quest = questOf(path),
-    latihan = isLatihan(path);
-  useAwake(!!net.view || !!duo || !!quest || latihan);
+    latihan = isLatihan(path),
+    mancing = isMancing(path);
+  useAwake(!!net.view || !!duo || !!quest || latihan || mancing);
   useTitle(net.view);
   if (!net.view) pakai(null);
   const song = songOf(net.view);
@@ -107,6 +113,8 @@ export function App() {
           <Belajar id={quest} />
         ) : latihan ? (
           <Latihan />
+        ) : mancing ? (
+          <Mancing />
         ) : (
           <Front />
         )
@@ -339,6 +347,7 @@ function Home({ gone }: { gone: string }) {
             Kembali ke meja {back}
           </button>
         )}
+        {solo && <MancingDoor />}
         {!solo && (
           <div className="gate">
             <div className="pemain wide-only">
@@ -408,6 +417,7 @@ function Home({ gone }: { gone: string }) {
               <KoleksiDoor />
               <QuestDoor />
               <LatihanDoor />
+              <MancingDoor />
             </div>
           </div>
         )}

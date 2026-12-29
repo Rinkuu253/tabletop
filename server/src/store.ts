@@ -6,6 +6,7 @@ import { chmodSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { Dompet } from "./dompet.js";
+import { Kolam } from "./kolam.js";
 
 const BEAT_MS = 2_000;
 /** Server yang diam selama ini dianggap mati, dan mejanya boleh diambil */
@@ -49,6 +50,7 @@ export class Store {
   private closed = false;
   /** Poin dan kosmetik pemain, di file yang sama */
   readonly dompet: Dompet;
+  readonly kolam: Kolam;
 
   private constructor(
     private db: DatabaseSync,
@@ -58,6 +60,7 @@ export class Store {
       CREATE TABLE IF NOT EXISTS meja (code TEXT PRIMARY KEY, owner TEXT NOT NULL, state TEXT NOT NULL, saved_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS server (id TEXT PRIMARY KEY, seen_at INTEGER NOT NULL);`);
     this.dompet = new Dompet(db);
+    this.kolam = new Kolam(db, this.dompet);
     this.beat();
   }
 

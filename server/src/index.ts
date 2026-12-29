@@ -5,6 +5,7 @@ import { matchMaker, Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { CardRoom, useDompet, useStore } from "./CardRoom.js";
 import { koleksi } from "./koleksi.js";
+import { mancing } from "./mancing.js";
 import { Store } from "./store.js";
 
 const port = Number(process.env.PORT ?? 2567);
@@ -56,6 +57,11 @@ const server = new Server({
         });
     });
     app.post("/koleksi", express.text({ limit: "1kb" }), koleksi(dompet));
+    app.post(
+      "/mancing",
+      express.text({ limit: "1kb" }),
+      mancing(dompet && store!.kolam),
+    );
     if (!existsSync(clientDir)) return;
     app.use(
       "/assets",
@@ -85,6 +91,7 @@ const server = new Server({
         "/belajar",
         "/belajar/:id",
         "/latihan",
+        "/mancing",
       ],
       (_req, res) => {
         res.sendFile(path.join(clientDir, "index.html"));

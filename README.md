@@ -15,6 +15,7 @@ Game meja dan kartu multiplayer di browser. Buat meja, bagikan link atau kode QR
 - Layout untuk HP dan laptop, tampilan gelap
 - Obrolan meja, stiker, efek suara, dan musik latar
 - Akun opsional (tanpa email) dan koleksi kosmetik
+- Mancing santai (`/mancing`): gacha joran, mancing AFK, dan papan peringkat
 
 Rincian lengkapnya di [docs/fitur.md](docs/fitur.md).
 

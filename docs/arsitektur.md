@@ -48,6 +48,7 @@ Catatan untuk yang mengubah kode.
 | `server/src/dompet.ts`, `koleksi.ts` | Poin dan koleksi tiap pemain di SQLite, dan alamat `POST /koleksi` |
 | `client/src/Koleksi.tsx`, `koleksi.ts`, `koleksi.css` | Halaman koleksi, buka peti, dan kartu poin di halaman hasil |
 | `client/src/kosmetikart.ts`, `Dress.tsx` | Gambar semua item (SVG), dan pemasangannya di meja lewat CSS |
+| `server/src/mancing-data.ts`, `kolam.ts`, `mancing.ts` | Mancing (`/mancing`): ikan, joran, dan hitungan tarik-ulur (dipakai client juga); undian, AFK, dan peringkat di SQLite; alamat `POST /mancing`. Layarnya di `client/src/mancing/`. Seperti koleksi, hanya menyala kalau `/data` volume. Id ikan dan joran jangan diganti karena tersimpan di database |
 | `server/src/combo.ts` | Kombinasi capsa, dipakai server dan client |
 | `server/src/games.ts` | Penghubung room dan engine; game baru didaftarkan di sini |
 | `server/src/labirin.ts`, `labirin-board.ts`, `balik.ts`, `balik-board.ts` | Pagar Labirin dan Balik Warna: aturan dan bot, dan hitungan papannya (dipakai client juga). Layarnya `client/src/Labirin.tsx` dan `Balik.tsx`, panduannya `DuaGuides.tsx` |

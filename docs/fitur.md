@@ -28,6 +28,10 @@ Untuk game yang aturannya banyak; game lain cukup panduan interaktifnya. Ada 37 
 
 Main Jagat Rempah sendirian, tanpa bot, akun, atau batas waktu. Sakelar **Cheat** di dalamnya membuka alat coba-coba: tambah barang, pilih hasil dadu, munculkan cuaca dan kejadian, buka kabut, dan urungkan langkah. Satu latihan tersimpan di perangkat. Tidak memberi poin koleksi.
 
+## Mancing santai (`/mancing`)
+
+Lempar kail, tunggu disambar, lalu tahan untuk menarik dan lepas saat ikan berontak. Ada 32 ikan di 4 lokasi (terbuka setelah 25, 100, dan 300 ikan), buku ikan, dan 11 joran dari gacha berbayar koin hasil mancing (joran yang sama naik sampai tingkat 5). **AFK** menambah satu ikan tiap 2 menit (lebih cepat dengan joran bagus), paling banyak 240, dihitung di server saat diangkat, jadi browser boleh ditutup. Papan peringkat ikan terberat dan terbanyak, mingguan dan selamanya, hanya untuk akun; hasil AFK tidak ikut. Koin mancing terpisah dari poin koleksi. Ikan dan beratnya diundi server, tapi tarik-ulurnya di browser, jadi script yang memancing otomatis tidak dicegah.
+
 ## Game panjang
 
 Jagat Rempah bisa makan berjam-jam, jadi beberapa hal berbeda dari game lain (`keepMs` di kontrak `Game`): mejanya disimpan 7 hari sejak orang terakhir keluar, dan bisa dijeda. Meja yang dijeda tidak menjalankan waktu, dan yang pergi tetap memegang kursinya. Satu orang paling banyak memegang 3 meja yang rondenya belum selesai. Di halaman depan, ronde Jagat Rempah yang masih kamu pegang muncul di daftar **Meja aktif**.
