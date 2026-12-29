@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  AFK_CAP,
+  AFK_DAY,
   type AfkHaul,
   type Board,
   type Catch,
@@ -11,6 +11,7 @@ import {
   type Kolam,
   LEVEL_MAX,
   PITY,
+  PITY_LEGEND,
   type Pull,
   type Reel,
   reelEnd,
@@ -21,8 +22,10 @@ import {
   RODS,
   SPOTS,
   statsOf,
+  TEN_PRICE,
   TIER,
   TIERS,
+  upgradeCost,
 } from "../../../server/src/mancing-data";
 import { AkunDoor } from "../Akun";
 import { useKoleksi } from "../koleksi";
@@ -58,6 +61,10 @@ const save = (key: string, value: string) => {
   } catch {
     /* mode privat */
   }
+};
+const wait = (ms: number) => {
+  const s = Math.ceil(ms / 1000);
+  return s < 60 ? `${s} detik` : `${Math.floor(s / 60)} mnt ${s % 60} dtk`;
 };
 const message = (e: unknown) => (e instanceof Error ? e.message : "Gagal");
 
@@ -213,7 +220,8 @@ function Pond({
     return () => clearInterval(t);
   }, [afk]);
   const passed = afk ? Math.max(0, now + skew.current - afk.since) : 0,
-    waiting = afk ? Math.min(AFK_CAP, Math.floor(passed / afk.every)) : 0;
+    waiting = afk ? Math.min(afk.max, Math.floor(passed / afk.every)) : 0,
+    full = !!afk && waiting >= afk.max;
   useEffect(() => {
     document.title = afk ? `(${waiting} ikan) Mancing` : "Mancing";
   }, [afk, waiting]);
@@ -423,13 +431,13 @@ function Pond({
           <>
             <p role="status">
               <b>
-                {waiting} ikan{waiting >= AFK_CAP && " (penuh)"}
+                {waiting} ikan{full && " (penuh)"}
               </b>{" "}
               sudah nyangkut
               <small>
-                {waiting >= AFK_CAP
-                  ? "Angkat dulu supaya lanjut."
-                  : `Ikan berikutnya ${Math.ceil((afk.every - (passed % afk.every)) / 1000)} detik lagi. Boleh ditinggal atau ditutup.`}
+                {full
+                  ? "Ember penuh, tidak ada yang nyangkut lagi."
+                  : `Ikan berikutnya ${wait(afk.every - (passed % afk.every))} lagi. Ember muat ${afk.max} ikan.`}
               </small>
             </p>
             <button
@@ -486,10 +494,15 @@ function Pond({
             <button
               type="button"
               className="mc-afk"
-              disabled={busy || phase.at !== "idle"}
+              disabled={busy || phase.at !== "idle" || !kolam.afkLeft}
               onClick={() => run(api.startAfk(here.id))}
             >
-              Mancing AFK <small>ditinggal pun tetap dapat ikan</small>
+              Mancing AFK{" "}
+              <small>
+                {kolam.afkLeft
+                  ? `jatah hari ini ${kolam.afkLeft} dari ${AFK_DAY} ikan`
+                  : "jatah hari ini habis, besok lagi"}
+              </small>
             </button>
           </>
         )}
@@ -565,45 +578,67 @@ function Haul({ haul, onClose }: { haul: AfkHaul; onClose: () => void }) {
 const percent = (x: number) => `+${Math.round(x * 100)}%`;
 
 function Rods({ kolam, take, fail }: Props) {
-  const [pull, setPull] = useState<Pull | null>(null);
+  const [pull, setPull] = useState<Pull[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const run = (job: Promise<{ kolam: Kolam; pull?: Pull }>) => {
+  const run = (job: Promise<{ kolam: Kolam; pulls?: Pull[] }>) => {
     setBusy(true);
     job
       .then(
         (x) => {
           take(x.kolam);
-          if (x.pull) {
-            setPull(x.pull);
-            play(TIERS.indexOf(rodOf(x.pull.rod)!.tier) >= 2 ? "win" : "coin");
+          if (x.pulls) {
+            setPull(x.pulls);
+            const best = Math.max(
+              ...x.pulls.map((p) => TIERS.indexOf(rodOf(p.rod)!.tier)),
+            );
+            play(best >= 2 ? "win" : "coin");
           }
         },
         (e) => fail(message(e)),
       )
       .finally(() => setBusy(false));
   };
-  const won = pull && rodOf(pull.rod)!;
+  // Satu tarikan ditampilkan besar, sepuluh jadi daftar
+  const one = pull?.length === 1 ? pull[0] : null,
+    won = one && rodOf(one.rod)!;
   return (
     <section className="mc-list">
       <div className="mc-gacha">
         <div>
           <b>Gacha joran</b>
-          <small>Pasti epik dalam {PITY - kolam.pity} tarikan lagi</small>
+          <small>
+            Pasti epik dalam {PITY - kolam.pity}, pasti legenda dalam{" "}
+            {PITY_LEGEND - kolam.legendPity} tarikan
+          </small>
           <small>
             {TIERS.map(
               (t) => `${TIER[t].name} ${TIER[t].rod.toLocaleString("id-ID")}%`,
             ).join(" · ")}
           </small>
         </div>
-        <button
-          type="button"
-          className="btn"
-          disabled={busy || kolam.coins < GACHA_PRICE}
-          onClick={() => run(api.gacha())}
-        >
-          Tarik {GACHA_PRICE} koin
-        </button>
+        <div className="mc-pulls">
+          <button
+            type="button"
+            className="btn"
+            disabled={busy || kolam.coins < GACHA_PRICE}
+            onClick={() => run(api.gacha(false))}
+          >
+            Tarik {GACHA_PRICE} koin
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={busy || kolam.coins < TEN_PRICE}
+            onClick={() => run(api.gacha(true))}
+          >
+            Tarik 10× {TEN_PRICE.toLocaleString("id-ID")}
+          </button>
+        </div>
       </div>
+      <p className="mc-shards">
+        <b>{kolam.shards.toLocaleString("id-ID")} serpihan</b> dari joran
+        kembar, untuk menaikkan joran pilihanmu.
+      </p>
       <ul className="mc-rods">
         {RODS.map((r) => {
           const level = kolam.rods[r.id] ?? 0,
@@ -630,20 +665,32 @@ function Rods({ kolam, take, fail }: Props) {
                 </small>
               </div>
               {level > 0 && (
-                <button
-                  type="button"
-                  className={used ? "btn primary" : "btn"}
-                  disabled={busy || used}
-                  onClick={() => run(api.wear(r.id))}
-                >
-                  {used ? "Dipakai" : "Pakai"}
-                </button>
+                <div className="mc-acts">
+                  <button
+                    type="button"
+                    className={used ? "btn primary" : "btn"}
+                    disabled={busy || used}
+                    onClick={() => run(api.wear(r.id))}
+                  >
+                    {used ? "Dipakai" : "Pakai"}
+                  </button>
+                  {level < LEVEL_MAX && (
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busy || kolam.shards < upgradeCost(r, level)}
+                      onClick={() => run(api.upgrade(r.id))}
+                    >
+                      Naik <small>{upgradeCost(r, level)} serpihan</small>
+                    </button>
+                  )}
+                </div>
               )}
             </li>
           );
         })}
       </ul>
-      {pull && won && (
+      {one && won && (
         <Modal
           label="Hasil gacha"
           className="ask mc-got"
@@ -658,11 +705,9 @@ function Rods({ kolam, take, fail }: Props) {
           <RodArt color={won.color} />
           <h2>{won.name}</h2>
           <p>
-            {pull.refund
-              ? `Sudah tingkat maksimal, koin kembali ${pull.refund}.`
-              : pull.level > 1
-                ? `Naik ke tingkat ${pull.level}!`
-                : "Joran baru!"}
+            {one.shards
+              ? `Sudah punya, jadi ${one.shards} serpihan.`
+              : "Joran baru!"}
           </p>
           <div className="choices">
             <button className="btn" onClick={() => setPull(null)}>
@@ -679,6 +724,40 @@ function Rods({ kolam, take, fail }: Props) {
               Pakai
             </button>
           </div>
+        </Modal>
+      )}
+      {pull && !one && (
+        <Modal
+          label="Hasil gacha"
+          className="ask mc-haul"
+          onClose={() => setPull(null)}
+        >
+          <h2>10 tarikan</h2>
+          <ul>
+            {pull.map((p, i) => {
+              const r = rodOf(p.rod)!;
+              return (
+                <li key={i}>
+                  <RodArt color={r.color} />
+                  <span>
+                    <b>{r.name}</b>
+                    <small>
+                      {TIER[r.tier].name} ·{" "}
+                      {p.shards ? `+${p.shards} serpihan` : "baru!"}
+                    </small>
+                  </span>
+                  <i style={{ background: TIER[r.tier].color }} />
+                </li>
+              );
+            })}
+          </ul>
+          <button
+            className="btn primary"
+            autoFocus
+            onClick={() => setPull(null)}
+          >
+            Oke
+          </button>
         </Modal>
       )}
     </section>

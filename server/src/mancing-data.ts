@@ -373,11 +373,34 @@ export function statsOf(rod: Rod, level: number) {
 export const GACHA_PRICE = 150;
 /** Paling lambat tarikan ke sekian pasti epik ke atas */
 export const PITY = 25;
-/** Kembalian kalau dapat joran yang sudah tingkat maksimal */
-export const REFUND = 100;
+/** Paling lambat tarikan ke sekian pasti legenda */
+export const PITY_LEGEND = 80;
+/** Sekali tarik sepuluh lebih murah */
+export const TEN_PRICE = GACHA_PRICE * 9;
+/** Serpihan dari joran yang sudah dipunya */
+export const SHARDS: Record<Tier, number> = {
+  biasa: 5,
+  lumayan: 10,
+  langka: 25,
+  epik: 60,
+  legenda: 150,
+};
+const UPGRADE: Record<Tier, number> = {
+  biasa: 10,
+  lumayan: 15,
+  langka: 30,
+  epik: 60,
+  legenda: 120,
+};
+/** Serpihan untuk naik dari tingkat ini ke berikutnya */
+export const upgradeCost = (rod: Rod, level: number) =>
+  UPGRADE[rod.tier] * level;
 
-export const AFK_MS = 120_000;
-export const AFK_CAP = 240;
+export const AFK_MS = 5 * 60_000;
+/** Ember AFK: kalau penuh, ikannya berhenti nyangkut sampai diangkat */
+export const AFK_CAP = 24;
+/** Jatah ikan AFK sehari (WIB), berapa kali pun diangkat */
+export const AFK_DAY = 48;
 export const afkEvery = (speed: number) => Math.round(AFK_MS * (1 - speed));
 /** Waktu AFK ikan epik dan legenda jauh lebih jarang */
 export const AFK_RARE = 0.3;
@@ -449,8 +472,14 @@ export interface Kolam {
   rods: Record<string, number>;
   /** id ikan -> [jumlah, gram terberat] */
   book: Record<string, [number, number]>;
+  /** Tarikan sejak epik terakhir, dan sejak legenda terakhir */
   pity: number;
-  afk: { since: number; spot: string; every: number } | null;
+  legendPity: number;
+  shards: number;
+  /** Sisa jatah ikan AFK hari ini */
+  afkLeft: number;
+  /** max = isi ember kali ini */
+  afk: { since: number; spot: string; every: number; max: number } | null;
   /** Jam server, supaya hitungan AFK tidak bergantung jam HP */
   now: number;
   akun: string | null;
@@ -471,8 +500,8 @@ export interface AfkHaul {
 }
 export interface Pull {
   rod: string;
-  level: number;
-  refund: number;
+  /** 0 kalau joran baru; selain itu serpihan yang didapat */
+  shards: number;
 }
 export interface Rank {
   nama: string;

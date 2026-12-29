@@ -30,7 +30,7 @@ Main Jagat Rempah sendirian, tanpa bot, akun, atau batas waktu. Sakelar **Cheat*
 
 ## Mancing santai (`/mancing`)
 
-Lempar kail, tunggu disambar, lalu tahan untuk menarik dan lepas saat ikan berontak. Ada 32 ikan di 4 lokasi (terbuka setelah 25, 100, dan 300 ikan), buku ikan, dan 11 joran dari gacha berbayar koin hasil mancing (joran yang sama naik sampai tingkat 5). **AFK** menambah satu ikan tiap 2 menit (lebih cepat dengan joran bagus), paling banyak 240, dihitung di server saat diangkat, jadi browser boleh ditutup. Papan peringkat ikan terberat dan terbanyak, mingguan dan selamanya, hanya untuk akun; hasil AFK tidak ikut. Koin mancing terpisah dari poin koleksi. Ikan dan beratnya diundi server, tapi tarik-ulurnya di browser, jadi script yang memancing otomatis tidak dicegah.
+Lempar kail, tunggu disambar, lalu tahan untuk menarik dan lepas saat ikan berontak. Ada 32 ikan di 4 lokasi (terbuka setelah 25, 100, dan 300 ikan), buku ikan, dan 11 joran dari gacha berbayar koin hasil mancing (150 sekali, 1.350 sepuluh; pasti epik dalam 25 dan legenda dalam 80 tarikan). Joran kembar jadi serpihan untuk menaikkan joran pilihan sampai tingkat 5. **AFK** menambah satu ikan tiap 5 menit (lebih cepat dengan joran bagus). Ember AFK muat 24 ikan lalu berhenti, dan jatahnya 48 ikan sehari (WIB). Dihitung di server saat diangkat, jadi browser boleh ditutup. Papan peringkat ikan terberat dan terbanyak, mingguan dan selamanya, hanya untuk akun; hasil AFK tidak ikut. Koin mancing terpisah dari poin koleksi. Ikan dan beratnya diundi server, tapi tarik-ulurnya di browser, jadi script yang memancing otomatis tidak dicegah.
 
 ## Game panjang
 

@@ -6,6 +6,7 @@ import type { Dompet } from "./dompet.js";
 import { RuleError } from "./game.js";
 import {
   AFK_CAP,
+  AFK_DAY,
   AFK_RARE,
   afkEvery,
   type AfkHaul,
@@ -19,23 +20,29 @@ import {
   type Kolam as Isi,
   LEVEL_MAX,
   PITY,
+  PITY_LEGEND,
   type Pull,
   REEL_MIN_MS,
-  REFUND,
   type Rod,
   rodOf,
   RODS,
   type Spot,
+  SHARDS,
   spotOf,
   STARTER,
   statsOf,
   TIER,
+  TEN_PRICE,
   TIERS,
+  upgradeCost,
 } from "./mancing-data.js";
 
 const random = () => randomInt(0, 2 ** 32) / 2 ** 32;
 /** Kail yang tidak diangkat selama ini dianggap hilang */
 const STALE_MS = 5 * 60_000;
+/** Tanggal hari itu menurut WIB */
+const dayOf = (at: number) =>
+  new Date(at + 7 * 3_600_000).toISOString().slice(0, 10);
 /** Tanggal Senin minggu itu menurut WIB */
 export function weekOf(at: number) {
   const d = new Date(at + 7 * 3_600_000);
@@ -52,6 +59,10 @@ interface Row {
   afk_sejak: number | null;
   afk_lokasi: string;
   kail: string | null;
+  serpihan: number;
+  sejak_legenda: number;
+  afk_hari: string;
+  afk_jumlah: number;
 }
 interface Hook {
   fish: string;
@@ -114,6 +125,12 @@ export class Kolam {
     return statsOf(rod, have[rod.id]);
   }
 
+  /** Sisa jatah ikan AFK hari ini */
+  private left(p?: Row) {
+    const used = p?.afk_hari === dayOf(this.now()) ? p.afk_jumlah : 0;
+    return Math.max(0, AFK_DAY - used);
+  }
+
   look(device: string): Isi {
     const id = this.dompet.playerOf(device),
       p = id ? this.find(id) : undefined,
@@ -135,12 +152,16 @@ export class Kolam {
         book.map((x) => [x.ikan, [x.jumlah, x.terberat]]),
       ),
       pity: p?.sejak_epik ?? 0,
+      legendPity: p?.sejak_legenda ?? 0,
+      shards: p?.serpihan ?? 0,
+      afkLeft: this.left(p),
       afk:
         p?.afk_sejak != null
           ? {
               since: p.afk_sejak,
               spot: p.afk_lokasi,
               every: afkEvery(this.stats(p).speed),
+              max: Math.min(AFK_CAP, this.left(p)),
             }
           : null,
       now: this.now(),
@@ -264,6 +285,8 @@ export class Kolam {
       const p = this.mine(id);
       if (p.afk_sejak != null) return;
       this.open(id, spot);
+      if (!this.left(p))
+        throw new RuleError("Jatah AFK hari ini sudah habis. Besok lagi.");
       this.db
         .prepare(
           "UPDATE mancing SET afk_sejak = ?, afk_lokasi = ?, kail = NULL WHERE pemain = ?",
@@ -284,6 +307,7 @@ export class Kolam {
           0,
           Math.min(
             AFK_CAP,
+            this.left(p),
             Math.floor((this.now() - p.afk_sejak) / afkEvery(speed)),
           ),
         );
@@ -310,47 +334,81 @@ export class Kolam {
         }));
       this.db
         .prepare(
-          "UPDATE mancing SET koin = koin + ?, afk_sejak = NULL WHERE pemain = ?",
+          "UPDATE mancing SET koin = koin + ?, afk_sejak = NULL, afk_hari = ?, afk_jumlah = ? WHERE pemain = ?",
         )
-        .run(coins, id);
+        .run(coins, dayOf(this.now()), AFK_DAY - this.left(p) + n, id);
       return { n, coins, fish };
     });
   }
 
-  gacha(device: string): Pull {
-    const id = this.dompet.player(device);
+  /** Satu atau sepuluh tarikan. Joran kembar jadi serpihan */
+  gacha(device: string, ten = false): Pull[] {
+    const id = this.dompet.player(device),
+      price = ten ? TEN_PRICE : GACHA_PRICE;
     return this.all(() => {
       const p = this.mine(id);
-      if (p.koin < GACHA_PRICE)
-        throw new RuleError(`Koinmu kurang ${GACHA_PRICE - p.koin} lagi`);
+      if (p.koin < price)
+        throw new RuleError(`Koinmu kurang ${price - p.koin} lagi`);
       // Joran bambu bawaan tidak ikut diundi
-      const pool = RODS.filter((x) => x.id !== STARTER);
-      const sure = p.sejak_epik + 1 >= PITY;
-      const tiers = TIERS.filter((t) => !sure || TIERS.indexOf(t) >= 3);
-      let x = this.rng() * tiers.reduce((n, t) => n + TIER[t].rod, 0);
-      const tier = tiers.find((t) => (x -= TIER[t].rod) < 0) ?? tiers[0];
-      const some = pool.filter((r) => r.tier === tier),
-        rod: Rod = some[Math.floor(this.rng() * some.length)];
-      const had = this.rods(id)[rod.id] ?? 0,
-        level = Math.min(LEVEL_MAX, had + 1),
-        refund = had >= LEVEL_MAX ? REFUND : 0;
+      const pool = RODS.filter((x) => x.id !== STARTER),
+        have = this.rods(id);
+      let { sejak_epik: epic, sejak_legenda: legend } = p,
+        shards = 0;
+      const pulls = Array.from({ length: ten ? 10 : 1 }, (): Pull => {
+        const least = legend + 1 >= PITY_LEGEND ? 4 : epic + 1 >= PITY ? 3 : 0;
+        const tiers = TIERS.slice(least);
+        let x = this.rng() * tiers.reduce((n, t) => n + TIER[t].rod, 0);
+        const tier = tiers.find((t) => (x -= TIER[t].rod) < 0) ?? tiers[0];
+        const some = pool.filter((r) => r.tier === tier),
+          rod: Rod = some[Math.floor(this.rng() * some.length)];
+        const rank = TIERS.indexOf(rod.tier);
+        epic = rank >= 3 ? 0 : epic + 1;
+        legend = rank >= 4 ? 0 : legend + 1;
+        if (have[rod.id]) {
+          shards += SHARDS[rod.tier];
+          return { rod: rod.id, shards: SHARDS[rod.tier] };
+        }
+        have[rod.id] = 1;
+        this.db
+          .prepare(
+            "INSERT INTO mancing_pancing (pemain, pancing, tingkat) VALUES (?, ?, 1)",
+          )
+          .run(id, rod.id);
+        return { rod: rod.id, shards: 0 };
+      });
+      this.db
+        .prepare(
+          "UPDATE mancing SET koin = koin - ?, serpihan = serpihan + ?, sejak_epik = ?, sejak_legenda = ? WHERE pemain = ?",
+        )
+        .run(price, shards, epic, legend, id);
+      return pulls;
+    });
+  }
+
+  /** Naik tingkat joran pilihan sendiri dengan serpihan */
+  upgrade(device: string, rod: string): Isi {
+    const id = this.dompet.player(device);
+    this.all(() => {
+      const p = this.mine(id),
+        level = this.rods(id)[rod],
+        r = rodOf(rod);
+      if (!r || !level) throw new RuleError("Joran itu belum kamu punya");
+      if (level >= LEVEL_MAX) throw new RuleError("Sudah tingkat maksimal");
+      if (p.afk_sejak != null && p.dipakai === rod)
+        throw new RuleError("Angkat kail AFK dulu sebelum menaikkan joran ini");
+      const cost = upgradeCost(r, level);
+      if (p.serpihan < cost)
+        throw new RuleError(`Serpihanmu kurang ${cost - p.serpihan} lagi`);
       this.db
         .prepare(
           "INSERT INTO mancing_pancing (pemain, pancing, tingkat) VALUES (?, ?, ?) ON CONFLICT (pemain, pancing) DO UPDATE SET tingkat = excluded.tingkat",
         )
-        .run(id, rod.id, level);
+        .run(id, rod, level + 1);
       this.db
-        .prepare(
-          "UPDATE mancing SET koin = koin - ? + ?, sejak_epik = ? WHERE pemain = ?",
-        )
-        .run(
-          GACHA_PRICE,
-          refund,
-          TIERS.indexOf(rod.tier) >= 3 ? 0 : p.sejak_epik + 1,
-          id,
-        );
-      return { rod: rod.id, level, refund };
+        .prepare("UPDATE mancing SET serpihan = serpihan - ? WHERE pemain = ?")
+        .run(cost, id);
     });
+    return this.look(device);
   }
 
   wear(device: string, rod: string): Isi {
