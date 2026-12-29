@@ -31,6 +31,8 @@ import {
   WARE,
   type Goods,
 } from "../../server/src/rempah-map";
+import { cartOf, paint } from "./kosmetikgame";
+import { useSkin } from "./petakskin";
 import { deret, goodName } from "./rasa";
 import { Modal } from "./Modal";
 import { act } from "./net";
@@ -89,24 +91,31 @@ export const CityTile = ({
   </g>
 );
 
-const Cart = ({ seat, sea }: { seat: number; sea: boolean }) => (
-  <g stroke="#1b1512" strokeWidth=".035" strokeLinejoin="round">
-    <circle r=".33" fill="#fff" />
-    {sea ? (
-      <>
-        <path d="M-.24.06H.24L.14.2H-.14z" fill="#8a5427" />
-        <path d="M0 .04V-.24L.2 0z" fill={`var(--s${seat})`} />
-      </>
-    ) : (
-      <>
-        <path d="M-.22.08V-.02H.22V.08z" fill="#8a5427" />
-        <path d="M-.2-.02C-.2-.26.2-.26.2-.02z" fill={`var(--s${seat})`} />
-        <circle cx="-.12" cy=".12" r=".075" fill="#f2c99a" />
-        <circle cx=".12" cy=".12" r=".075" fill="#f2c99a" />
-      </>
-    )}
-  </g>
-);
+function Cart({ seat, sea }: { seat: number; sea: boolean }) {
+  const skin = cartOf(useSkin(seat)?.karavan);
+  return (
+    <g stroke="#1b1512" strokeWidth=".035" strokeLinejoin="round">
+      <circle r=".33" fill="#fff" />
+      {!sea && skin ? (
+        <g
+          dangerouslySetInnerHTML={{ __html: paint(skin, `var(--s${seat})`) }}
+        />
+      ) : sea ? (
+        <>
+          <path d="M-.24.06H.24L.14.2H-.14z" fill="#8a5427" />
+          <path d="M0 .04V-.24L.2 0z" fill={`var(--s${seat})`} />
+        </>
+      ) : (
+        <>
+          <path d="M-.22.08V-.02H.22V.08z" fill="#8a5427" />
+          <path d="M-.2-.02C-.2-.26.2-.26.2-.02z" fill={`var(--s${seat})`} />
+          <circle cx="-.12" cy=".12" r=".075" fill="#f2c99a" />
+          <circle cx=".12" cy=".12" r=".075" fill="#f2c99a" />
+        </>
+      )}
+    </g>
+  );
+}
 
 /** Nama kota, tanda pesanan dan bazaar, serta karavan yang sedang jalan */
 export function DagangPieces({

@@ -9,6 +9,10 @@ import {
   MEN,
   PLATES,
   type CueLook,
+  VILLAGES,
+  SHIPS,
+  CARTS,
+  paint,
 } from "./kosmetikgame";
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -421,6 +425,14 @@ const DICE: Record<string, string> = {
         .join("")}</g>`,
       "#efe5ff",
     ),
+  "emas-murni": cube(
+    "#ffe58a",
+    "#f2b01e",
+    "#c98a0a",
+    `<path d="M22 30l28-13M20 38l20 9v30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`,
+    pips("#5a3a00"),
+    "#fff3c4",
+  ),
 };
 
 /** Warna dadu datar (tanpa 3D): sisi, titik, dan tepinya */
@@ -431,11 +443,17 @@ export const DIE_FLAT: Record<string, [string, string, string]> = {
   "es-batu": ["#b5e8f8", "#145d82", "#ffffff"],
   neon: ["#160c38", "#3ff0ff", "#ff7fd0"],
   "kristal-petir": ["#7c4fe0", "#ffffff", "#fff36b"],
+  "emas-murni": ["#f2b01e", "#5a3a00", "#fff3c4"],
 };
 
 // ---------- bingkai nama ----------
 /** Corak garis tepi papan nama, dipakai sebagai latar border */
 export const RIM: Record<string, string> = {
+  "ombak-samudra": svg(
+    20,
+    20,
+    `<path d="M0 0h20v20H0z" fill="#0d3b66"/><path d="M-5 8q5-7 10 0t10 0 10 0M-5 18q5-7 10 0t10 0 10 0" fill="none" stroke="#7fe3ff" stroke-width="3"/>`,
+  ),
   "garis-putus": svg(
     16,
     16,
@@ -549,6 +567,12 @@ const MAT_ART: Record<string, string> = {
   ),
 };
 const matPreview = (k: string) => MAT_ART[k];
+const village = (k: string) =>
+  `<g transform="translate(50 72) scale(62)" fill="#d9381e" stroke="#fff" stroke-width=".05" stroke-linejoin="round" style="paint-order:stroke">${VILLAGES[k].big}</g>`;
+const ship = (k: string) =>
+  `<g transform="translate(50 62) scale(64)" stroke="#1b1512" stroke-width=".045" stroke-linejoin="round" stroke-linecap="round">${paint(SHIPS[k], "#d9381e")}</g>`;
+const cart = (k: string) =>
+  `<g transform="translate(50 50) scale(125)" stroke="#1b1512" stroke-width=".035" stroke-linejoin="round"><circle r=".33" fill="#fff"/>${paint(CARTS[k], "#d9381e")}</g>`;
 const all = (
   slot: string,
   xs: Record<string, unknown>,
@@ -567,4 +591,7 @@ export const ART: Record<string, string> = Object.fromEntries([
   ...all("alas", MATS, (k) => matPreview(k)),
   ...all("catur", MEN, (k) => scene(man(k, 6, 6, 0) + man(k, 40, 2, 1))),
   ...all("stik", CUES, (k) => scene(cue(CUES[k]))),
+  ...all("kampung", VILLAGES, (k) => scene(village(k))),
+  ...all("kapal", SHIPS, (k) => scene(ship(k))),
+  ...all("karavan", CARTS, (k) => svg(100, 100, cart(k))),
 ]);

@@ -1,4 +1,6 @@
 // Kapal di Jagat Rempah: gambarnya di papan, tombolnya, dan penjelasan jenis ikan. Aturannya di server/src/jagat-kapal.ts.
+import { paint, shipOf } from "./kosmetikgame";
+import { useSkin } from "./petakskin";
 import { kata } from "./rasa";
 import {
   alive,
@@ -15,21 +17,32 @@ import { Koin, Pile } from "./rempahart";
 import { Fish, FISH_ART } from "./RempahLaut";
 import "./rempah.css";
 
-export const ShipArt = ({ seat }: { seat: number }) => (
-  <g
-    stroke="#1b1512"
-    strokeWidth=".045"
-    strokeLinejoin="round"
-    strokeLinecap="round"
-  >
-    <path d="M0 .16V-.6" stroke="#6f4a22" strokeWidth=".07" />
-    <path d="M.05-.56Q.5-.28.42.06H.05z" fill={`var(--s${seat})`} />
-    <path d="M-.05-.46Q-.4-.2-.36.06H-.05z" fill="#fff6e0" />
-    <path d="M0-.6L.2-.68 0-.76z" fill={`var(--s${seat})`} />
-    <path d="M-.52.12H.56Q.46.42.24.42H-.26Q-.46.4-.52.12z" fill="#a4632f" />
-    <path d="M-.46.24H.5" stroke="#f2c069" strokeWidth=".05" fill="none" />
-  </g>
-);
+const pen = {
+  stroke: "#1b1512",
+  strokeWidth: ".045",
+  strokeLinejoin: "round",
+  strokeLinecap: "round",
+} as const;
+export function ShipArt({ seat }: { seat: number }) {
+  const skin = shipOf(useSkin(seat)?.kapal);
+  if (skin)
+    return (
+      <g
+        {...pen}
+        dangerouslySetInnerHTML={{ __html: paint(skin, `var(--s${seat})`) }}
+      />
+    );
+  return (
+    <g {...pen}>
+      <path d="M0 .16V-.6" stroke="#6f4a22" strokeWidth=".07" />
+      <path d="M.05-.56Q.5-.28.42.06H.05z" fill={`var(--s${seat})`} />
+      <path d="M-.05-.46Q-.4-.2-.36.06H-.05z" fill="#fff6e0" />
+      <path d="M0-.6L.2-.68 0-.76z" fill={`var(--s${seat})`} />
+      <path d="M-.52.12H.56Q.46.42.24.42H-.26Q-.46.4-.52.12z" fill="#a4632f" />
+      <path d="M-.46.24H.5" stroke="#f2c069" strokeWidth=".05" fill="none" />
+    </g>
+  );
+}
 
 /** Semua kapal di papan. Kapalku bisa diketuk waktu boleh berlayar */
 export function Ships({

@@ -101,6 +101,7 @@ import {
   Water,
   type Throw,
 } from "./RempahLife";
+import { Skins, type Skin } from "./petakskin";
 import { RollButton } from "./RollButton";
 import { setPace } from "./music";
 import { fx } from "./sound";
@@ -2050,6 +2051,16 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
       0,
       game.players.findIndex((p) => p.id === id),
     );
+  // Kampung, kapal, dan karavan digambar sesuai koleksi pemiliknya
+  const skins = game.players.map((p): Skin => {
+    const worn = view.seats.find((s) => s.id === p.id)?.worn,
+      of = (slot: keyof Skin) => worn?.[slot]?.slice(slot.length + 1);
+    return {
+      kampung: of("kampung"),
+      kapal: of("kapal"),
+      karavan: of("karavan"),
+    };
+  });
   const lastTrade = useRef(game.trade);
   if (game.trade) lastTrade.current = game.trade;
   /** Dadu yang sudah kutekan: langsung bergulir selagi menunggu jawaban server */
@@ -3515,184 +3526,192 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         ? "Giliranmu."
         : "";
   return (
-    <Frame portrait={portrait} short={h < 480} cardW={80} room="rp-room">
-      {portrait ? (
-        <div className={`${root}${slim ? " slim" : ""}`}>
-          {scene}
-          {top}
-          {players}
-          {kabar}
-          {board}
-          <div className="rp-dock">
-            {status}
-            {hand}
-            <div className="rp-actions">{buttons}</div>
-          </div>
-        </div>
-      ) : (
-        <div className={`${root}${slim ? " slim" : ""}`}>
-          {scene}
-          {board}
-          <aside className="rp-panel">
+    <Skins.Provider value={skins}>
+      <Frame portrait={portrait} short={h < 480} cardW={80} room="rp-room">
+        {portrait ? (
+          <div className={`${root}${slim ? " slim" : ""}`}>
+            {scene}
             {top}
             {players}
             {kabar}
-            {!slim && (
-              <ul className="log" aria-hidden="true">
-                {last.slice(game.jagat ? -16 : -5).map((s, i) => (
-                  <li key={i}>{s}</li>
-                ))}
-              </ul>
-            )}
-            {status}
-            {!phone ? (
-              <div className={game.jagat ? "jg-gudang" : "rp-gudang"}>
-                <h3>
-                  Barangmu
-                  <small
-                    className={
-                      stok > safeOf(game.map.size) ? "penuh" : undefined
-                    }
-                  >
-                    {stok} barang, batas aman {safeOf(game.map.size)}
-                  </small>
-                </h3>
-                {hand}
-                {!parts && game.round > 0 && !game.winner && !auto && bangun}
-                {!game.jagat &&
-                  !game.winner &&
-                  builds(mine && settled && game.phase === "main" && !auto)}
-              </div>
-            ) : (
-              hand
-            )}
-            <div className="rp-actions">{buttons}</div>
-          </aside>
-        </div>
-      )}
-      {sheet === "tukar" && settled && game.phase === "main" && (
-        <TradeSheet view={view} game={game} onClose={() => setSheet(null)} />
-      )}
-      {sheet === "kartu" && settled && (
-        <CardSheet
-          game={game}
-          onClose={() => setSheet(null)}
-          onFarm={() => {
-            setChosen("panen");
-            setSel(null);
-          }}
-          onScope={() => {
-            setChosen("teropong");
-            setSel(null);
-          }}
-          onSail={() => {
-            setChosen("ekspedisi");
-            setSel(null);
-          }}
-        />
-      )}
-      {sheet === "pilih" && settled && game.can.pick && (
-        <PickSheet game={game} onClose={() => setSheet(null)} />
-      )}
-      {sheet === "ikan" && !asked && !owes && (
-        <FishSheet
-          view={view}
-          game={game}
-          onUse={() => {
-            setChosen("ikan");
-            setSel(null);
-          }}
-          onClose={() => setSheet(null)}
-        />
-      )}
-      {sheet === "musim" && game.season && !asked && !owes && (
-        <SeasonSheet game={game} onClose={() => setSheet(null)} />
-      )}
-      {intip && !asked && !owes && (
-        <PoinSheet
-          view={view}
-          game={game}
-          id={intip}
-          onClose={() => setIntip(null)}
-        />
-      )}
-      {sheet === "tim" && !asked && !owes && (
-        <TeamSheet view={view} game={game} onClose={() => setSheet(null)} />
-      )}
-      {sheet === "kabar" && !asked && !owes && (
-        <KabarSheet view={view} game={game} onClose={() => setSheet(null)} />
-      )}
-      {sheet !== "panduan" && asked && <OfferAnswer view={view} game={game} />}
-      {sheet !== "panduan" && owes > 0 && (
-        <DiscardSheet view={view} game={game} owes={owes} />
-      )}
-      {sheet === "jagat" && !asked && !owes && (
-        <JagatSheet
-          view={view}
-          game={game}
-          onBuild={() => {
-            setChosen("bengkel");
-            setSel(null);
-          }}
-          onClose={() => setSheet(null)}
-        />
-      )}
-      {sheet === "berita" &&
-        game.jagat &&
-        !asked &&
-        !owes &&
-        game.phase !== "rest" && (
-          <NewsSheet view={view} game={game} onClose={() => setSheet(null)} />
-        )}
-      {game.phase === "rest" &&
-        !busy &&
-        !game.winner &&
-        sheet !== "panduan" && (
-          <RestSheet key={game.jagat!.act} view={view} game={game} />
-        )}
-      {sheet === "musim" && game.jagat?.musim && !asked && !owes && (
-        <MusimSheet game={game} onClose={() => setSheet(null)} />
-      )}
-      {sheet === "langit" && game.jagat?.langit && !asked && !owes && (
-        <SkySheet view={view} game={game} onClose={() => setSheet(null)} />
-      )}
-      {sheet === "armada" && game.jagat?.fleet && !asked && !owes && (
-        <FleetSheet view={view} game={game} onClose={() => setSheet(null)} />
-      )}
-      {sheet === "misi" && game.jagat && !asked && !owes && (
-        <MissionSheet view={view} game={game} onClose={() => setSheet(null)} />
-      )}
-      {sheet === "alam" && game.jagat?.alam && !asked && !owes && (
-        <AlamSheet view={view} game={game} onClose={() => setSheet(null)} />
-      )}
-      {sheet === "lahan" && !asked && !owes && (
-        <LandSheet game={game} tile={land} onClose={() => setSheet(null)} />
-      )}
-      {sheet === "dagang" && game.jagat && !asked && !owes && (
-        <DagangSheet
-          view={view}
-          game={game}
-          first={town}
-          onClose={() => setSheet(null)}
-        />
-      )}
-      {sheet === "panduan" &&
-        (game.jagat ? (
-          <JagatGuide
-            size={game.map.size}
-            goal={game.goal}
-            alert={alert}
-            live={{ game, you: view.you }}
-            onClose={() => setSheet(null)}
-          />
+            {board}
+            <div className="rp-dock">
+              {status}
+              {hand}
+              <div className="rp-actions">{buttons}</div>
+            </div>
+          </div>
         ) : (
-          <RempahGuide
-            size={game.map.size}
-            goal={game.goal}
-            alert={alert}
+          <div className={`${root}${slim ? " slim" : ""}`}>
+            {scene}
+            {board}
+            <aside className="rp-panel">
+              {top}
+              {players}
+              {kabar}
+              {!slim && (
+                <ul className="log" aria-hidden="true">
+                  {last.slice(game.jagat ? -16 : -5).map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              )}
+              {status}
+              {!phone ? (
+                <div className={game.jagat ? "jg-gudang" : "rp-gudang"}>
+                  <h3>
+                    Barangmu
+                    <small
+                      className={
+                        stok > safeOf(game.map.size) ? "penuh" : undefined
+                      }
+                    >
+                      {stok} barang, batas aman {safeOf(game.map.size)}
+                    </small>
+                  </h3>
+                  {hand}
+                  {!parts && game.round > 0 && !game.winner && !auto && bangun}
+                  {!game.jagat &&
+                    !game.winner &&
+                    builds(mine && settled && game.phase === "main" && !auto)}
+                </div>
+              ) : (
+                hand
+              )}
+              <div className="rp-actions">{buttons}</div>
+            </aside>
+          </div>
+        )}
+        {sheet === "tukar" && settled && game.phase === "main" && (
+          <TradeSheet view={view} game={game} onClose={() => setSheet(null)} />
+        )}
+        {sheet === "kartu" && settled && (
+          <CardSheet
+            game={game}
+            onClose={() => setSheet(null)}
+            onFarm={() => {
+              setChosen("panen");
+              setSel(null);
+            }}
+            onScope={() => {
+              setChosen("teropong");
+              setSel(null);
+            }}
+            onSail={() => {
+              setChosen("ekspedisi");
+              setSel(null);
+            }}
+          />
+        )}
+        {sheet === "pilih" && settled && game.can.pick && (
+          <PickSheet game={game} onClose={() => setSheet(null)} />
+        )}
+        {sheet === "ikan" && !asked && !owes && (
+          <FishSheet
+            view={view}
+            game={game}
+            onUse={() => {
+              setChosen("ikan");
+              setSel(null);
+            }}
             onClose={() => setSheet(null)}
           />
-        ))}
-    </Frame>
+        )}
+        {sheet === "musim" && game.season && !asked && !owes && (
+          <SeasonSheet game={game} onClose={() => setSheet(null)} />
+        )}
+        {intip && !asked && !owes && (
+          <PoinSheet
+            view={view}
+            game={game}
+            id={intip}
+            onClose={() => setIntip(null)}
+          />
+        )}
+        {sheet === "tim" && !asked && !owes && (
+          <TeamSheet view={view} game={game} onClose={() => setSheet(null)} />
+        )}
+        {sheet === "kabar" && !asked && !owes && (
+          <KabarSheet view={view} game={game} onClose={() => setSheet(null)} />
+        )}
+        {sheet !== "panduan" && asked && (
+          <OfferAnswer view={view} game={game} />
+        )}
+        {sheet !== "panduan" && owes > 0 && (
+          <DiscardSheet view={view} game={game} owes={owes} />
+        )}
+        {sheet === "jagat" && !asked && !owes && (
+          <JagatSheet
+            view={view}
+            game={game}
+            onBuild={() => {
+              setChosen("bengkel");
+              setSel(null);
+            }}
+            onClose={() => setSheet(null)}
+          />
+        )}
+        {sheet === "berita" &&
+          game.jagat &&
+          !asked &&
+          !owes &&
+          game.phase !== "rest" && (
+            <NewsSheet view={view} game={game} onClose={() => setSheet(null)} />
+          )}
+        {game.phase === "rest" &&
+          !busy &&
+          !game.winner &&
+          sheet !== "panduan" && (
+            <RestSheet key={game.jagat!.act} view={view} game={game} />
+          )}
+        {sheet === "musim" && game.jagat?.musim && !asked && !owes && (
+          <MusimSheet game={game} onClose={() => setSheet(null)} />
+        )}
+        {sheet === "langit" && game.jagat?.langit && !asked && !owes && (
+          <SkySheet view={view} game={game} onClose={() => setSheet(null)} />
+        )}
+        {sheet === "armada" && game.jagat?.fleet && !asked && !owes && (
+          <FleetSheet view={view} game={game} onClose={() => setSheet(null)} />
+        )}
+        {sheet === "misi" && game.jagat && !asked && !owes && (
+          <MissionSheet
+            view={view}
+            game={game}
+            onClose={() => setSheet(null)}
+          />
+        )}
+        {sheet === "alam" && game.jagat?.alam && !asked && !owes && (
+          <AlamSheet view={view} game={game} onClose={() => setSheet(null)} />
+        )}
+        {sheet === "lahan" && !asked && !owes && (
+          <LandSheet game={game} tile={land} onClose={() => setSheet(null)} />
+        )}
+        {sheet === "dagang" && game.jagat && !asked && !owes && (
+          <DagangSheet
+            view={view}
+            game={game}
+            first={town}
+            onClose={() => setSheet(null)}
+          />
+        )}
+        {sheet === "panduan" &&
+          (game.jagat ? (
+            <JagatGuide
+              size={game.map.size}
+              goal={game.goal}
+              alert={alert}
+              live={{ game, you: view.you }}
+              onClose={() => setSheet(null)}
+            />
+          ) : (
+            <RempahGuide
+              size={game.map.size}
+              goal={game.goal}
+              alert={alert}
+              onClose={() => setSheet(null)}
+            />
+          ))}
+      </Frame>
+    </Skins.Provider>
   );
 }

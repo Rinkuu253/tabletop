@@ -1,4 +1,6 @@
 // Gambar Jalur Rempah: ikon barang, petak, kampung, dan kapal. Semua digambar sendiri dalam satuan sisi segi enam = 1.
+import { villageOf } from "./kosmetikgame";
+import { useSkin } from "./petakskin";
 import type { CSSProperties, ReactNode } from "react";
 import { chance, type Goods } from "../../server/src/rempah-map";
 import { deret, goodName, rupa } from "./rasa";
@@ -522,6 +524,7 @@ export function Town({
   ghost?: boolean;
   fresh?: boolean;
 }) {
+  const skin = villageOf(useSkin(seat)?.kampung);
   return (
     <g
       className={`rp-town${ghost ? " ghost" : ""}${fresh ? " fresh" : ""}`}
@@ -572,6 +575,10 @@ export function Town({
             <path className="mast" d="M0-.84V-1.04" />
             <circle className="gold" cy="-1.06" r=".07" />
           </>
+        ) : skin ? (
+          <g
+            dangerouslySetInnerHTML={{ __html: big ? skin.big : skin.small }}
+          />
         ) : big ? (
           <>
             <path d="M-.36.3V-.02L-.46-.02C-.3-.1-.22-.2-.2-.32H.2C.22-.2.3-.1.46-.02L.36-.02V.3z" />

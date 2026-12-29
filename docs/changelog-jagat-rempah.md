@@ -12,6 +12,13 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.9.0 · Kampung, kapal, dan karavan koleksi
+
+_29 Desember 2026_
+
+**Baru**
+- Dari peti Koleksi sekarang bisa keluar 7 bentuk kampung (juga dipakai di Jalur Rempah), 6 kapal, dan 6 karavan. Warnanya tetap warna pemain. Bengkel, benteng, dan keraton tidak berubah, dan karavan di laut tetap perahu.
+
 ## v3.8.0 · Pembuka ronde
 
 _29 Desember 2026_
