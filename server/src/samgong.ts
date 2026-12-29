@@ -32,9 +32,12 @@ interface Player {
 
 export class Samgong implements Game {
   readonly clockMs = 25_000;
-  readonly pauseMs = 7000;
+  readonly pauseMs = 14_000;
   lagMs = 0;
   seq = 0;
+  /** Yang sudah menekan Lanjut di layar hasil, dan kursi yang tidak perlu ditunggu */
+  private ready: string[] = [];
+  private idle: string[] = [];
   winner: string | null = null;
   private phase: "bet" | "show" = "bet";
   private round = 1;
@@ -84,7 +87,12 @@ export class Samgong implements Game {
       : this.waiting.map((p) => p.id);
   }
 
+  crew(bots: string[], away: string[]) {
+    this.idle = [...bots, ...away];
+  }
+
   act(id: string, m: any): GameEvent[] {
+    if (m?.t === "next") return this.next(id);
     need(this.actors.includes(id), "Sekarang bukan waktunya pasang");
     need(m?.t === "bet" && BETS.includes(m.n), "Taruhan itu tidak ada");
     const me = this.players.find((p) => p.id === id)!;
@@ -148,7 +156,22 @@ export class Samgong implements Game {
     return ev;
   }
 
+  /** Semua orang sudah menekan Lanjut: tidak perlu menunggu waktunya habis */
+  private next(id: string): GameEvent[] {
+    need(this.phase === "show" && !this.winner, "Belum bisa lanjut");
+    need(
+      this.players.some((p) => p.id === id),
+      "Kamu tidak ikut ronde ini",
+    );
+    if (!this.ready.includes(id)) this.ready.push(id);
+    const all = this.players.every(
+      (p) => this.ready.includes(p.id) || this.idle.includes(p.id),
+    );
+    return all ? this.step() : [];
+  }
+
   step(): GameEvent[] {
+    this.ready = [];
     this.round++;
     do this.banker = (this.banker + 1) % this.players.length;
     while (!this.players[this.banker].chips);
@@ -238,6 +261,7 @@ export class Samgong implements Game {
       })),
       hand: (show ? me?.hand : me?.hand.slice(0, 2)) ?? [],
       canBet: this.actors.includes(id),
+      ready: this.ready,
       pauseMs: this.pauseMs,
     };
   }

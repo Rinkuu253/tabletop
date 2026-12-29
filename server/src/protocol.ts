@@ -1042,6 +1042,8 @@ export interface SamgongView extends BaseView {
   /** Dua kartu pertamamu; tiga setelah dibuka */
   hand: PCard[];
   canBet: boolean;
+  /** Yang sudah menekan Lanjut di layar hasil */
+  ready: string[];
   pauseMs: number;
 }
 
@@ -1064,6 +1066,8 @@ export interface SusunView extends BaseView {
   mine: PCard[][] | null;
   /** Saran susunan, sebagai id kartu */
   tip: string[][] | null;
+  /** Yang sudah menekan Lanjut di layar hasil */
+  ready: string[];
   pauseMs: number;
 }
 
