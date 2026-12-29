@@ -1810,7 +1810,9 @@ export interface RecapView {
 }
 
 /** Pembuka Jalur dan Jagat Rempah: lama tiap adegan sebelum hasil kompasnya keluar */
-export const INTRO_MS = { title: 2_600, rules: 9_000, map: 3_000, spin: 3_500 };
+export const INTRO_MS = { title: 1_200, rules: 4_500, map: 1_500, spin: 2_300 };
+/** Sisa waktu sesudah kompas berhenti, sebelum ronde jalan sendiri */
+export const INTRO_READ_MS = 3_000;
 
 export interface OpeningView {
   /** Nomor ronde, supaya "main lagi" dikenali sebagai pembuka baru */

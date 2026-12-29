@@ -36,37 +36,19 @@ const rules = (game: RempahView): [string, string][] => {
   const safe = safeOf(game.map.size);
   return game.jagat
     ? [
-        [
-          "🏆",
-          `Kumpulkan ${game.goal} poin duluan: kampung, bandar, keraton, bengkel, dan misi.`,
-        ],
+        ["🏆", `Duluan ${game.goal} poin menang.`],
         [
           "🎲",
-          `Dadu menentukan petak yang panen. Kena angka 7, yang pegang lebih dari ${safe} barang buang separuh.`,
+          `Dadu = panen. Angka 7: lebih dari ${safe} barang, buang separuh.`,
         ],
-        [
-          "🐫",
-          "Singkap kabut, lalu kirim karavan ke kota dagang buat cari cuan.",
-        ],
-        ["🌦️", "Musim berganti, harga naik, dan alam bisa mengganggu."],
+        ["🐫", "Singkap kabut, dagang pakai karavan."],
+        ["🌦️", "Musim dan harga berubah."],
       ]
     : [
-        [
-          "🏆",
-          `Yang duluan dapat ${game.goal} poin menang. Kampung 1 poin, bandar 2 poin.`,
-        ],
-        [
-          "🎲",
-          "Dadu menentukan petak yang panen, buat semua kampung yang menempel.",
-        ],
-        [
-          "🏴‍☠️",
-          `Angka 7: yang pegang lebih dari ${safe} barang buang separuh, lalu perompak beraksi.`,
-        ],
-        [
-          "🏠",
-          "Awalnya tiap orang menaruh 2 kampung dan 2 jalur gratis, maju lalu mundur.",
-        ],
+        ["🏆", `Duluan ${game.goal} poin menang.`],
+        ["🎲", "Dadu menentukan petak yang panen."],
+        ["🏴‍☠️", `Angka 7: lebih dari ${safe} barang, buang separuh.`],
+        ["🏠", "Awal: 2 kampung dan 2 jalur gratis."],
       ];
 };
 
@@ -116,11 +98,6 @@ export function RempahIntro({ view, o }: { view: RoomView; o: OpeningView }) {
             <small>Selamat datang di</small>
             <strong>{name}</strong>
             <i />
-            <span>
-              {game.jagat
-                ? "Jelajahi samudra, berdagang, dan jadi kerajaan terbesar."
-                : "Panen, barter, dan bangun kampung di kepulauan rempah."}
-            </span>
           </div>
         )}
         {shown === "aturan" && (
@@ -140,11 +117,9 @@ export function RempahIntro({ view, o }: { view: RoomView; o: OpeningView }) {
           <div className="ri-peta">
             <small>Medan ronde ini</small>
             <strong>Peta {size.name}</strong>
-            <span>
-              {game.jagat
-                ? `Sebagian besar masih tertutup kabut${season ? `. Musim pertama: ${musimOf(game.map.size, season.id).name}.` : "."}`
-                : "Petak dan angkanya diacak baru setiap ronde."}
-            </span>
+            {season && (
+              <span>Musim {musimOf(game.map.size, season.id).name}</span>
+            )}
           </div>
         )}
         {(shown === "putar" || shown === "hasil") && (
@@ -267,7 +242,7 @@ function Compass({
             style={
               {
                 "--akhir": `${end}deg`,
-                animationDuration: `${INTRO_MS.spin - 500}ms`,
+                animationDuration: `${INTRO_MS.spin - 400}ms`,
               } as CSSProperties
             }
           >
