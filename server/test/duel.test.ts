@@ -21,6 +21,8 @@ const ROUNDS: Partial<Record<GameId, number>> = {
   xox: 6,
   truf: 12,
   empatsatu: 6,
+  samgong: 400,
+  susun: 40,
   bom: 24,
   gaple: 24,
 };

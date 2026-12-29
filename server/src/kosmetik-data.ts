@@ -196,6 +196,8 @@ const MINUTES: Partial<Record<GameId, number | Record<string, number>>> = {
   bom: { normal: 10, kilat: 5 },
   truf: { 4: 10, 8: 20, 13: 30 },
   empatsatu: { 1: 5, 5: 20, 10: 30 },
+  samgong: { 1: 5, 2: 10, 3: 15 },
+  susun: { 3: 5, 5: 10, 8: 15 },
   ludo: { cepat: 20, normal: 30 },
   kampung: { normal: 20, kilat: 10 },
   permata: { normal: 20, kilat: 10 },

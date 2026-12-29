@@ -77,6 +77,8 @@ const ROWS: Record<GameId, [string, Count][]> = {
   ],
   truf: [],
   empatsatu: [],
+  samgong: [],
+  susun: [],
   werewolf: [],
   gambar: [],
   ludo: [
@@ -138,6 +140,8 @@ const SCORE: Partial<Record<GameId, { label: string; low?: boolean }>> = {
   gambar: { label: "Poin" },
   truf: { label: "Poin tim" },
   empatsatu: { label: "Poin" },
+  samgong: { label: "Chip" },
+  susun: { label: "Chip" },
   xox: { label: "Poin" },
   rempah: { label: "Poin" },
   jagat: { label: "Poin" },

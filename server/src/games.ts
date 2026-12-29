@@ -51,6 +51,8 @@ import type {
   XoxMode,
 } from "./protocol.js";
 import { Remi } from "./remi.js";
+import { Samgong } from "./samgong.js";
+import { Susun } from "./susun.js";
 import { Rempah } from "./rempah.js";
 import { Jagat } from "./jagat.js";
 import { JAGAT_MODES, readJagat } from "./jagat-data.js";
@@ -186,6 +188,16 @@ export const GAMES: Record<GameId, Entry> = {
     opener: "jalan duluan",
     create: (ids, mode, first, rng) =>
       new EmpatSatu(ids, Number(mode) || 5, first, rng),
+  },
+  samgong: {
+    modes: ["2", "1", "3"],
+    opener: "jadi bandar",
+    create: (ids, mode, first, rng) =>
+      new Samgong(ids, Number(mode) || 2, first, rng),
+  },
+  susun: {
+    modes: ["5", "3", "8"],
+    create: (ids, mode, _f, rng) => new Susun(ids, Number(mode) || 5, rng),
   },
   permata: {
     modes: ["normal", "kilat"],
@@ -690,6 +702,8 @@ export const CLASSES = [
   Kampung,
   Truf,
   EmpatSatu,
+  Samgong,
+  Susun,
   Padang,
   Permata,
   Macanan,

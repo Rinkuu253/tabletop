@@ -66,6 +66,8 @@ export type GameId =
   | "gambar"
   | "truf"
   | "empatsatu"
+  | "samgong"
+  | "susun"
   | "padang"
   | "permata"
   | "macanan"
@@ -960,6 +962,49 @@ export interface TrufView extends BaseView {
   pauseMs: number;
 }
 
+export interface SamgongView extends BaseView {
+  kind: "samgong";
+  phase: "bet" | "show";
+  round: number;
+  rounds: number;
+  banker: string;
+  players: {
+    id: string;
+    chips: number;
+    bet: number;
+    /** Untung atau rugi tangan ini, terisi saat kartunya dibuka */
+    net: number;
+    cards: PCard[] | null;
+    out: boolean;
+  }[];
+  /** Dua kartu pertamamu; tiga setelah dibuka */
+  hand: PCard[];
+  canBet: boolean;
+  pauseMs: number;
+}
+
+export interface SusunView extends BaseView {
+  kind: "susun";
+  phase: "set" | "show";
+  round: number;
+  rounds: number;
+  players: {
+    id: string;
+    chips: number;
+    net: number;
+    ready: boolean;
+    /** Depan, tengah, belakang; baru terlihat saat diadu */
+    rows: PCard[][] | null;
+    out: boolean;
+  }[];
+  hand: PCard[];
+  /** Susunan yang sudah kamu kunci */
+  mine: PCard[][] | null;
+  /** Saran susunan, sebagai id kartu */
+  tip: string[][] | null;
+  pauseMs: number;
+}
+
 export interface EmpatSatuHand {
   id: string;
   hand: PCard[];
@@ -1674,6 +1719,8 @@ export type GameView =
   | GambarView
   | TrufView
   | EmpatSatuView
+  | SamgongView
+  | SusunView
   | PadangView
   | PermataView
   | MacananView
