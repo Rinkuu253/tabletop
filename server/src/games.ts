@@ -23,6 +23,8 @@ import { Gambar } from "./gambar.js";
 import { GAMBAR_MODES } from "./gambar-data.js";
 import { Duel } from "./duel.js";
 import { Gaple } from "./gaple.js";
+import { Qiuqiu } from "./qiuqiu.js";
+import { Ceme } from "./ceme.js";
 import { Gundu, GUNDU_MODES } from "./gundu.js";
 import { Golf, GOLF_MODES } from "./golf.js";
 import { Boling, BOLING_MODES } from "./boling.js";
@@ -168,6 +170,17 @@ export const GAMES: Record<GameId, Entry> = {
     modes: [],
     why: "Pemegang balak tertinggi jalan duluan",
     create: (ids, _m, _r, rng) => new Gaple(ids, rng),
+  },
+  qiuqiu: {
+    modes: [],
+    opener: "bicara duluan",
+    create: (ids, _m, first, rng, stacks) =>
+      new Qiuqiu(ids, first, rng, stacks),
+  },
+  ceme: {
+    modes: [],
+    opener: "jadi bandar pertama",
+    create: (ids, _m, first, rng, stacks) => new Ceme(ids, first, rng, stacks),
   },
   remi: {
     modes: [],
@@ -729,4 +742,6 @@ export const CLASSES = [
   Duel,
   Golf,
   Boling,
+  Qiuqiu,
+  Ceme,
 ];

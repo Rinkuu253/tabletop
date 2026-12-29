@@ -16,6 +16,7 @@ export const LEVEL_NAME: Record<BotLevel, string> = {
 const EXTRA: Partial<Record<GameId, BotLevel[]>> = { catur: ["pemula"] };
 /** Game yang botnya sama saja di semua tingkat, dan alasannya. Game baru yang botnya belum punya tingkat: daftarkan di sini */
 export const NO_LEVEL: Partial<Record<GameId, string>> = {
+  ceme: "Ceme murni untung-untungan, jadi semua bot sama kuatnya.",
   ular: "Tanpa kartu iseng, Ular Tangga murni untung-untungan, jadi semua bot sama kuatnya.",
 };
 /** Mode dari game di atas yang tetap butuh siasat */

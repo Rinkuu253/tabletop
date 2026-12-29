@@ -103,6 +103,18 @@ export const GAMES: (Option & {
     about: "Domino, 7 batu, yang tidak punya otomatis lewat.",
   },
   {
+    id: "qiuqiu",
+    name: "QiuQiu",
+    about:
+      "Domino pos ronda: 4 batu jadi dua pasang, kejar angka 9. Taruhan dan gertak seperti poker.",
+  },
+  {
+    id: "ceme",
+    name: "Ceme",
+    about:
+      "2 batu domino melawan bandar, dan semua kebagian jadi bandar. Cepat dan gampang.",
+  },
+  {
     id: "remi",
     name: "Remi",
     about: "Susun 7 kartu jadi seri atau kembar, lalu tutup.",

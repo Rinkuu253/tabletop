@@ -46,6 +46,14 @@ const ROWS: Record<GameId, [string, Count][]> = {
     ["Batu dimainkan", log(/ main \d/)],
     ["Lewat", log(/ lewat$/)],
   ],
+  qiuqiu: [
+    ["Menaikkan taruhan", log(/ (?:pasang|naik ke) \d/)],
+    ["Tutup", log(/ tutup$/)],
+  ],
+  ceme: [
+    ["Tangan menang", log(/ menang \d/)],
+    ["Tangan kalah", log(/ kalah \d/)],
+  ],
   remi: [
     ["Ambil dari tumpukan", log(/ ambil dari tumpukan/)],
     ["Pungut buangan", log(/ pungut buangan/)],
@@ -136,6 +144,8 @@ const SCORE: Partial<Record<GameId, { label: string; low?: boolean }>> = {
   remi: { label: "Kartu mati", low: true },
   blackjack: { label: "Chip" },
   poker: { label: "Chip" },
+  qiuqiu: { label: "Chip" },
+  ceme: { label: "Chip" },
   congklak: { label: "Biji di lumbung" },
   ular: { label: "Petak" },
   ludo: { label: "Pion sampai" },

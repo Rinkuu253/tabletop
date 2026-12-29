@@ -7,7 +7,7 @@ Catatan untuk yang mengubah kode.
 | File | Isi |
 |---|---|
 | `server/src/game.ts` | Kontrak yang dipenuhi tiap game |
-| `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `rempah.ts`, `mahjong.ts`, `gaple.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts`, `cangkul.ts`, `catur.ts`, `kapal.ts`, `halma.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
+| `server/src/satu.ts`, `capsa.ts`, `blackjack.ts`, `juragan.ts`, `rempah.ts`, `mahjong.ts`, `gaple.ts`, `qiuqiu.ts`, `ceme.ts`, `remi.ts`, `holdem.ts`, `ludo.ts`, `congklak.ts`, `xox.ts`, `ular.ts`, `bola.ts`, `pool.ts`, `cangkul.ts`, `catur.ts`, `kapal.ts`, `halma.ts` | Aturan main dan bot tiap game, tanpa socket atau timer |
 | `server/src/store.ts`, `snapshot.ts` | Menyimpan meja ke SQLite, dan mengubah isi ronde jadi teks lalu sebaliknya |
 | `client/src/sendiri/` | Game sendirian: kerangka layar, simpanan, dan cara main tanpa internet. Satu folder per game di `games/`; cara menambahnya ada di `README.md` di folder itu |
 | `client/src/berdua/` | Berdua satu HP. `meja.ts` menjalankan class game server di browser dan memakai layar game yang sama (aksinya lewat `setLocal` di `net.ts`, `view.code` kosong). Game serentak ada di `langsung/`, daftarnya di `list.tsx` |

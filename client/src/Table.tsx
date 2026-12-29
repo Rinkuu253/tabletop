@@ -28,6 +28,8 @@ const Congklak = part(
 const Gallery = part(() => import("./Gambar").then((m) => m.Gallery));
 const Gambar = part(() => import("./Gambar").then((m) => m.Gambar), "page");
 const Gaple = part(() => import("./Gaple").then((m) => m.Gaple), "page");
+const Qiuqiu = part(() => import("./Qiuqiu").then((m) => m.Qiuqiu), "page");
+const Ceme = part(() => import("./Ceme").then((m) => m.Ceme), "page");
 const EmpatSatu = part(
   () => import("./EmpatSatu").then((m) => m.EmpatSatu),
   "page",
@@ -77,6 +79,8 @@ const SCREENS: Record<GameView["kind"], { preload: () => void }> = {
   rempah: Rempah,
   mahjong: Mahjong,
   gaple: Gaple,
+  qiuqiu: Qiuqiu,
+  ceme: Ceme,
   remi: Remi,
   cangkul: Cangkul,
   sevens: Sevens,
@@ -131,6 +135,10 @@ function Screen({ view }: { view: RoomView }) {
       return <Mahjong view={view} game={game} />;
     case "gaple":
       return <Gaple view={view} game={game} />;
+    case "qiuqiu":
+      return <Qiuqiu view={view} game={game} />;
+    case "ceme":
+      return <Ceme view={view} game={game} />;
     case "remi":
       return <Remi view={view} game={game} />;
     case "sevens":

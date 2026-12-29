@@ -22,6 +22,8 @@ const TAGS: Record<string, [Kind, string?]> = {
   ],
   permata: ["kartu", "splendor gem berlian perhiasan juragan toko emas"],
   gaple: ["kartu", "domino batu"],
+  qiuqiu: ["kartu", "domino kiu kiu kiukiu qq 99 casino"],
+  ceme: ["kartu", "domino bandar casino"],
   mahjong: ["kartu", "majong mahyong riichi"],
   juragan: [
     "papan",

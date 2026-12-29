@@ -2,7 +2,7 @@
 
 Aturan tiap game beserta catatan implementasinya. Panduan untuk pemain ada di dalam game.
 
-[UNO](#uno) · [Gundu](#gundu) · [Mini Golf](#mini-golf) · [Bowling](#bowling) · [Duel Pendekar](#duel-pendekar) · [Capsa](#capsa) · [Blackjack](#blackjack) · [Monopoly](#monopoly) · [Jalur Rempah](#jalur-rempah) · [Jagat Rempah](#jagat-rempah) · [Werewolf](#werewolf) · [Tebak Gambar](#tebak-gambar) · [Mahjong](#mahjong) · [Gaple](#gaple) · [Remi](#remi) · [Poker](#poker) · [Ludo](#ludo) · [Congklak](#congklak) · [XOX](#xox) · [Ular Tangga](#ular-tangga) · [Cangkulan](#cangkulan) · [Truf](#truf) · [Empat Satu](#empat-satu) · [Kartu Bom](#kartu-bom) · [Juragan Permata](#juragan-permata) · [Nasi Padang](#nasi-padang) · [Billiard](#billiard) · [Catur](#catur) · [Perang Kapal](#perang-kapal) · [Bangun Kampung](#bangun-kampung) · [Halma](#halma) · [Macanan](#macanan) · [Surakarta](#surakarta) · [Mini Soccer](#mini-soccer)
+[UNO](#uno) · [Gundu](#gundu) · [Mini Golf](#mini-golf) · [Bowling](#bowling) · [Duel Pendekar](#duel-pendekar) · [Capsa](#capsa) · [Blackjack](#blackjack) · [Monopoly](#monopoly) · [Jalur Rempah](#jalur-rempah) · [Jagat Rempah](#jagat-rempah) · [Werewolf](#werewolf) · [Tebak Gambar](#tebak-gambar) · [Mahjong](#mahjong) · [Gaple](#gaple) · [QiuQiu](#qiuqiu) · [Ceme](#ceme) · [Remi](#remi) · [Poker](#poker) · [Ludo](#ludo) · [Congklak](#congklak) · [XOX](#xox) · [Ular Tangga](#ular-tangga) · [Cangkulan](#cangkulan) · [Truf](#truf) · [Empat Satu](#empat-satu) · [Kartu Bom](#kartu-bom) · [Juragan Permata](#juragan-permata) · [Nasi Padang](#nasi-padang) · [Billiard](#billiard) · [Catur](#catur) · [Perang Kapal](#perang-kapal) · [Bangun Kampung](#bangun-kampung) · [Halma](#halma) · [Macanan](#macanan) · [Surakarta](#surakarta) · [Mini Soccer](#mini-soccer)
 
 ## UNO
 
@@ -270,6 +270,18 @@ Panduan lengkap untuk pemain ada di dalam game (`client/src/Guide.tsx`), dibuka 
 
 - Domino 28 batu, 7 per orang, tidak ada ambil batu. Balak tertinggi jalan duluan.
 - Yang tidak punya batu cocok otomatis lewat. Kalau buntu, titik paling sedikit menang.
+
+## QiuQiu
+
+- 2 sampai 6 orang, domino 28 batu, 10 tangan. Semua menaruh pasang awal (20, dua kali lipat tiap 4 tangan), dapat 3 batu, bertaruh, dapat batu keempat, bertaruh lagi, lalu buka.
+- Empat batu dibagi jadi dua pasang, nilai pasang = angka belakang jumlah titiknya. Susunan terbaik dipilih server. Pasang tinggi dibandingkan dulu, lalu pasang rendah, lalu batu tertinggi, jadi tidak pernah seri.
+- Tangan spesial, dari yang terkuat: Empat Balak, Murni Besar (total titik 39 ke atas), Murni Kecil (total 9 ke bawah). QiuQiu (9 dan 9) tangan biasa tertinggi.
+
+## Ceme
+
+- 2 sampai 6 orang, 2 batu per orang melawan bandar. Bandar bergantian, tiap orang sama banyak (minimal 2 kali).
+- Nilai = angka belakang jumlah titik. Dua balak mengalahkan semua angka. Seri dimenangkan bandar. Bayaran 1 banding 1.
+- Taruhan dibatasi chip bandar dibagi jumlah pemasang, supaya bandar pasti sanggup bayar. Bandar yang tidak sanggup dilewati.
 
 ## Remi
 

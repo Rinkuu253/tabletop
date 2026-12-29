@@ -12,6 +12,8 @@ export const LAIN_GUIDES: Partial<Record<GameId, ComponentType<GuideProps>>> = {
     import("./LainKartuGuides").then((m) => m.BlackjackGuide),
   ),
   gaple: part(() => import("./LainKartuGuides").then((m) => m.GapleGuide)),
+  qiuqiu: part(() => import("./DominoGuides").then((m) => m.QiuqiuGuide)),
+  ceme: part(() => import("./DominoGuides").then((m) => m.CemeGuide)),
   remi: part(() => import("./LainKartuGuides").then((m) => m.RemiGuide)),
   cangkul: part(() => import("./LainKartuGuides").then((m) => m.CangkulGuide)),
   sevens: part(() => import("./SevensGuide").then((m) => m.SevensGuide)),
