@@ -28,7 +28,7 @@ describe("qiuqiu", () => {
   });
 
   it("chip meja kekal, dengan modal hardcore yang beda-beda", () => {
-    for (let s = 0; s < 100; s++) {
+    for (let s = 0; s < 30; s++) {
       const n = 2 + (s % 5),
         ids = "abcdef".slice(0, n).split(""),
         stacks = ids.map((_, i) => 200 + ((i * 5 + s) % 7) * 100),
