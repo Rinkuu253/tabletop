@@ -77,19 +77,19 @@ describe("kombinasi", () => {
 });
 
 describe("jalannya ronde", () => {
-  it("pemegang 3 sekop membuka dan wajib memakainya", () => {
-    const s = newCapsa(["a", "b", "c", "d"], seeded(5));
-    expect(s.must).toBe("3-3");
-    const hand = s.players[s.turn].hand;
-    expect(hand.map((c) => c.id)).toContain("3-3");
-    const other = hand.find((c) => c.id !== "3-3")!.id;
-    expect(() => applyCapsa(s, s.turn, { t: "play", cards: [other] })).toThrow(
-      "angka 3 tertinggi",
-    );
-    expect(() => applyCapsa(s, s.turn, { t: "pass" })).toThrow("harus main");
-    expect(
-      applyCapsa(s, s.turn, { t: "play", cards: ["3-3"] }).state.must,
-    ).toBeNull();
+  it("ronde pertama: semua 3 dibuang, pemegang 3 tertinggi membuka bebas", () => {
+    for (let seed = 1; seed < 20; seed++) {
+      const s = newCapsa(["a", "b", "c", "d"], seeded(seed));
+      expect(s.players.flatMap((p) => p.hand).some((c) => c.rank === 3)).toBe(
+        false,
+      );
+      expect(s.thrown!.flatMap((t) => t.cards)).toHaveLength(4);
+      expect(s.thrown!.find((t) => t.p === s.turn)!.cards.at(-1)!.id).toBe(
+        "3-3",
+      );
+      expect(s.must).toBeNull();
+      expect(() => applyCapsa(s, s.turn, { t: "pass" })).toThrow("harus main");
+    }
   });
   it("yang sudah lewat dilompati, dan semua lewat membebaskan meja", () => {
     let s = table(["5d 9d Kd", "6d 7d Ad", "8d 10d Jd"]);
@@ -192,4 +192,11 @@ describe("sampai semua peringkat ketahuan", () => {
       expect(s.players.filter((p) => p.hand.length)).toHaveLength(1);
     }
   });
+});
+
+it("juara ronde lalu membuka dengan bebas", () => {
+  const s = newCapsa(["a", "b", "c", "d"], seeded(5), 2);
+  expect(s.turn).toBe(2);
+  expect(s.thrown).toEqual([]);
+  expect(s.players[0].hand).toHaveLength(13);
 });

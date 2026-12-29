@@ -68,7 +68,7 @@ export const GAMES: (Option & {
   {
     id: "capsa",
     name: "Capsa Banting",
-    about: "Capsa banting, pemegang 3 sekop jalan duluan.",
+    about: "Capsa banting. Ronde 1 kartu 3 dibuang, lalu dibuka juaranya.",
   },
   {
     id: "blackjack",

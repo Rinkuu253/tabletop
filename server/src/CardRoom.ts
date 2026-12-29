@@ -107,6 +107,7 @@ interface Shell {
   /** Nomor ronde untuk pembagian poin, dan siapa saja yang jalan sendiri atau kehabisan waktu */
   roundId?: string;
   played?: [string, Turns][];
+  champ?: { game: GameId; seat: string };
 }
 
 const TWIN = "Koleksi yang sama ikut dari browser lain di meja ini.";
@@ -145,6 +146,8 @@ export class CardRoom extends Room {
   maxMessagesPerSecond = 20;
 
   private gameId: GameId = "satu";
+  /** Juara ronde terakhir, untuk game yang rondenya dibuka juaranya */
+  private champ?: { game: GameId; seat: string };
   /** Mode terakhir yang dipilih untuk tiap game */
   private modes: Partial<Record<GameId, string>> = {};
   /** Tingkat bot pilihan host; berlaku untuk semua bot, dan terbawa waktu ganti game */
@@ -716,6 +719,7 @@ export class CardRoom extends Room {
       left: this.left,
       roundId: this.roundId,
       played: [...this.played],
+      champ: this.champ,
     };
     return JSON.stringify(shell);
   }
@@ -751,6 +755,7 @@ export class CardRoom extends Room {
     this.seats = s.seats.map(({ on, ...x }) => this.seat(x));
     for (const x of this.seats) this.dress(x);
     this.roundId = s.roundId ?? "";
+    this.champ = s.champ;
     this.played = new Map(s.played);
     if (s.round) {
       // Ronde yang sudah berkali-kali dihidupkan tapi servernya mati terus: kemungkinan rondenya sendiri penyebabnya
@@ -1004,7 +1009,13 @@ export class CardRoom extends Room {
       throw new RuleError(
         `Butuh minimal ${min} pemain. Ajak teman atau tambah bot.`,
       );
-    const { create, opener: role, why = "" } = GAMES[this.gameId];
+    const entry = GAMES[this.gameId],
+      { create, opener: role } = entry;
+    const champ =
+      this.champ?.game === this.gameId
+        ? this.seats.findIndex((s) => s.id === this.champ!.seat)
+        : -1;
+    const why = (champ >= 0 && entry.champ) || entry.why || "";
     const opener = typeof role === "function" ? role(this.mode) : role;
     // Seperti di meja sungguhan: jumlah dadu dihitung berurutan mulai dari kursi pertama
     // Berdua cukup lempar koin
@@ -1033,6 +1044,7 @@ export class CardRoom extends Room {
         first,
         rng,
         stacks,
+        champ,
       );
     } catch (e) {
       if (stacks) dompet!.settle(roundId, null);
@@ -1107,6 +1119,7 @@ export class CardRoom extends Room {
         this.game!.winners,
       );
       this.phase = "over";
+      this.champ = { game: this.gameId, seat: winner };
       for (const s of this.seats)
         if (this.game!.winners?.includes(s.id) ?? s.id === winner) s.wins++;
       // Hardcore dibayar dari chipnya, tidak ditambah poin main

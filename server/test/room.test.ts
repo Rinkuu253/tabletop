@@ -163,7 +163,9 @@ it("capsa: ganti game di lobby, batas 4 kursi, dan tangan rahasia", async () => 
   await until(() => b.view?.game);
   const g = b.view!.game!;
   if (g.kind !== "capsa") throw new Error("salah game");
-  expect(g.hand).toHaveLength(13);
+  // Kartu 3 sudah dibuang di awal ronde pertama
+  const threw = g.thrown.flatMap((t) => (t.p === b.view!.you ? t.cards : []));
+  expect(g.hand).toHaveLength(13 - threw.length);
   const table =
     a.view!.game!.kind === "capsa"
       ? (a.view!.game!.table?.cards.map((c) => c.id) ?? [])

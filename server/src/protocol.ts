@@ -422,6 +422,8 @@ interface BaseView {
 }
 
 export interface CapsaView extends BaseView {
+  /** Kartu 3 yang dibuang di awal ronde pertama */
+  thrown: { p: string; cards: PCard[] }[];
   /** Yang sudah habis kartunya, dari juara 1 */
   done: string[];
   kind: "capsa";

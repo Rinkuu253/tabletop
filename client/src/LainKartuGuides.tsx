@@ -424,11 +424,12 @@ export const CapsaGuide = ({ mode: _, ...p }: GuideProps) => (
               />
             </Box>
             <p>
-              Pemegang <b>3 sekop</b> (angka 3 tertinggi) jalan duluan, dan
-              langkah pertamanya harus memakai kartu itu. Kalau 3 sekop tidak
-              terbagi, pakai 3 tertinggi yang ada. Setelah juara 1 habis, yang
-              lain terus main sampai tinggal satu orang, jadi ketahuan juara 2,
-              3, dan 4.
+              Di ronde pertama <b>semua kartu 3 dibuang</b> dulu, lalu pemegang
+              3 tertinggi (biasanya 3 sekop) jalan duluan dan bebas mau
+              keluarkan apa. Itu cuma untuk ronde pertama: ronde berikutnya
+              dibuka juara ronde lalu, bebas mau keluarkan apa. Setelah juara 1
+              habis, yang lain terus main sampai tinggal satu orang, jadi
+              ketahuan juara 2, 3, dan 4.
             </p>
           </>
         ),
