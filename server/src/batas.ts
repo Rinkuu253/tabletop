@@ -70,7 +70,7 @@ export function guardMatchmaking(
 ) {
   // Longgar, karena satu kantor bisa berbagi satu alamat
   const calls = new Limit(120, MIN),
-    tables = new Limit(30, 10 * MIN);
+    tables = new Limit(60, 10 * MIN);
   const invoke = controller.invokeMethod.bind(controller);
   controller.invokeMethod = async (method, room, options, auth?: Auth) => {
     const ip = ipFrom((name) => auth?.headers.get(name), auth?.ip);
