@@ -23,6 +23,7 @@ import {
   useLanding,
   useViewport,
 } from "./parts";
+import "./capsa.css";
 
 const COMBO: Record<ComboType, string> = {
   single: "Satuan",
@@ -271,6 +272,8 @@ function Center({ view, game, status, myTurn }: Shared) {
   const line =
     view.events.findLast((x) => x.e.t !== "start") ?? view.events.at(-1);
   const t = game.table;
+  // Sebelum ada yang main: kartu 3 yang dibuang diperlihatkan di tengah, setelah layar pembuka tertutup
+  const tossed = !t && !view.opening && game.thrown.length > 0;
   return (
     <div className="center">
       <div className="marble plain">
@@ -291,8 +294,33 @@ function Center({ view, game, status, myTurn }: Shared) {
             </div>
           ))}
         </div>
+        {tossed && (
+          <ul className="cp-thrown" aria-label="Kartu 3 yang dibuang">
+            {game.thrown.map((x, i) => (
+              <li key={x.p} style={{ animationDelay: `${i * 0.35}s` }}>
+                <span>
+                  {x.cards.map((c) => (
+                    <span
+                      key={c.id}
+                      className="card"
+                      role="img"
+                      aria-label={name(c)}
+                    >
+                      <Face card={c} />
+                    </span>
+                  ))}
+                </span>
+                <small>
+                  {x.p === view.you
+                    ? "Kamu"
+                    : view.seats.find((s) => s.id === x.p)?.name}
+                </small>
+              </li>
+            ))}
+          </ul>
+        )}
         {t && !game.open && <span className="now tag">{COMBO[t.type]}</span>}
-        {(!t || game.open) && !game.winner && (
+        {(!t || game.open) && !game.winner && !tossed && (
           <span className="now tag">Meja bebas</span>
         )}
       </div>

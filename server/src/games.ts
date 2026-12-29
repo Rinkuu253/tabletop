@@ -120,7 +120,7 @@ export const GAMES: Record<GameId, Entry> = {
   },
   capsa: {
     modes: [],
-    why: "Pemegang 3 tertinggi jalan duluan",
+    why: "Kartu 3 dibuang, 3 tertinggi jalan duluan",
     champ: "Juara ronde lalu jalan duluan",
     create: (ids, _m, _r, rng, _s, champ) =>
       new Capsa(newCapsa(ids, rng, champ), rng),
@@ -709,6 +709,10 @@ class Capsa implements Game {
       open: !g.current,
       passed: g.passed.map((i) => g.players[i].id),
       done: this.finishOrder,
+      thrown: (g.thrown ?? []).map((t) => ({
+        p: g.players[t.p].id,
+        cards: t.cards,
+      })),
       must: me && this.turn === id ? g.must : null,
     };
   }
