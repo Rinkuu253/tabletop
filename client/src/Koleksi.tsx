@@ -573,7 +573,7 @@ export function PoinMeja({ view }: { view: RoomView }) {
     });
   return (
     <p className="poin-meja">
-      Menang di meja ini <Poin n={Math.min(win, DAY_CAP - k.today)} />
+      Menang dapat sampai <Poin n={Math.min(win, DAY_CAP - k.today)} />
     </p>
   );
 }
