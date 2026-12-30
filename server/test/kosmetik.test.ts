@@ -76,7 +76,7 @@ describe("peti", () => {
 });
 
 describe("rumus poin", () => {
-  it("contoh di dokumen: Monopoly berempat 243, 203, 162", () => {
+  it("contoh di dokumen: Tuan Tanah berempat 243, 203, 162", () => {
     const m = minutesOf("juragan", "normal-30"),
       ms = m * 60_000;
     expect([1, 2, 3].map((p) => pointsFor(m, ms, 4, p))).toEqual([

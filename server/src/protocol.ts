@@ -35,7 +35,7 @@ export type Color =
   | "kunyit"
   | "pandan"
   | "telang"
-  /* sisi gelap UNO Flip */
+  /* sisi gelap Sikat Flip */
   | "mawar"
   | "toska"
   | "jingga"
@@ -83,7 +83,7 @@ export type GameId =
   | "qiuqiu"
   | "ceme";
 /** Varian aturan game "satu" */
-/** Gabungan aturan rumah UNO, lihat uno-rules.ts */
+/** Gabungan aturan rumah Sikat, lihat uno-rules.ts */
 export type Mode = string;
 export type Value =
   | "0"
@@ -101,7 +101,7 @@ export type Value =
   | "draw2"
   | "wild"
   | "wild4"
-  /* UNO Flip */
+  /* Sikat Flip */
   | "draw1"
   | "wild2"
   | "flip"
@@ -117,11 +117,11 @@ export type Value =
 export interface Side {
   color: Color | null;
   value: Value;
-  /** Sisi gelap UNO Flip */ dark?: boolean;
+  /** Sisi gelap Sikat Flip */ dark?: boolean;
 }
 export interface Card extends Side {
   id: string;
-  /** Sisi sebaliknya, hanya di UNO Flip */ back?: Side;
+  /** Sisi sebaliknya, hanya di Sikat Flip */ back?: Side;
 }
 
 export type Action =
@@ -196,21 +196,21 @@ export type GameEvent =
       from: number[];
       no: number;
     }
-  /** UNO: p menantang +4 dari q. ok = q memang masih punya warnanya */
+  /** Sikat: p menantang +4 dari q. ok = q memang masih punya warnanya */
   | { t: "dare"; p: string; q: string; ok: boolean }
-  /** UNO: kartu 7, p dan q bertukar tangan */
+  /** Sikat: kartu 7, p dan q bertukar tangan */
   | { t: "swap"; p: string; q: string }
-  /** UNO: kartu 0, semua tangan bergeser. moves = dari siapa ke siapa */
+  /** Sikat: kartu 0, semua tangan bergeser. moves = dari siapa ke siapa */
   | { t: "shift"; p: string; moves: [string, string][] }
-  /** UNO Flip: semua kartu dibalik */
+  /** Sikat Flip: semua kartu dibalik */
   | { t: "flip"; p: string; dark: boolean }
-  /** UNO: p melempar kartu kembar di luar gilirannya */
+  /** Sikat: p melempar kartu kembar di luar gilirannya */
   | { t: "jump"; p: string }
-  /** UNO Tanpa Ampun: n kartu sewarna ikut terbuang */
+  /** Sikat Tanpa Ampun: n kartu sewarna ikut terbuang */
   | { t: "purge"; p: string; n: number; color: Color }
-  /** UNO Tanpa Ampun: p tersingkir karena memegang n kartu */
+  /** Sikat Tanpa Ampun: p tersingkir karena memegang n kartu */
   | { t: "out"; p: string; n: number }
-  /** UNO dengan skor: p menang ronde dan dapat n poin */
+  /** Sikat dengan skor: p menang ronde dan dapat n poin */
   | { t: "points"; p: string; n: number }
   | { t: "skip"; p: string }
   | { t: "bounce"; p: string; n: number }
@@ -229,9 +229,9 @@ export type GameEvent =
   | { t: "card"; p: string; text: string; deck: number }
   /** Uang berpindah dari p ke q; "" = bank atau kas */
   | { t: "pay"; p: string; q: string; n: number }
-  /** Kejadian papan Monopoly, nomor di THEMES[tema].news */
+  /** Kejadian papan Tuan Tanah, nomor di THEMES[tema].news */
   | { t: "news"; i: number }
-  /** Pengumuman papan hidup Monopoly: peta berubah, monster, bos */
+  /** Pengumuman papan hidup Tuan Tanah: peta berubah, monster, bos */
   | { t: "alert"; title: string; text: string; good: boolean }
   /** Adegan di papan Dungeon. serang = p melukai naga n dan membalas hurt; sembur = naga menyerang semua; sisanya kejadian di petak itu */
   | {
@@ -462,7 +462,7 @@ export interface SatuView extends BaseView {
   /** Kartu kembar yang bisa dilempar sekarang walau bukan giliranmu */
   jump: string[];
   mode: Mode;
-  /** UNO Flip: sisi yang sedang dimainkan, sisi belakang tangan tiap pemain, dan sisi belakang tumpukan. null di mode lain */
+  /** Sikat Flip: sisi yang sedang dimainkan, sisi belakang tangan tiap pemain, dan sisi belakang tumpukan. null di mode lain */
   flip: {
     dark: boolean;
     behind: Record<string, Side[]>;
@@ -476,7 +476,7 @@ export interface SatuView extends BaseView {
   dare: string | null;
   /** Yang tersingkir di Tanpa Ampun */
   out: string[];
-  /** Sisa satu kartu dan belum bilang UNO: dia berebut tombol dengan yang mau menangkapnya */
+  /** Sisa satu kartu dan belum bilang SIKAT: dia berebut tombol dengan yang mau menangkapnya */
   race: string | null;
   /** Main sampai sekian poin; null = satu ronde saja */
   match: SatuMatch | null;

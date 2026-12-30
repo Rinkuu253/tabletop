@@ -53,11 +53,11 @@ export interface State {
   drawnId: string | null;
   /** Hukuman yang menunggu = ambil sampai dapat warna aktif, bukan sejumlah pending */
   hunt: boolean;
-  /** UNO Flip: sedang di sisi gelap */
+  /** Sikat Flip: sedang di sisi gelap */
   dark: boolean;
   /** +4 yang baru dilempar dan masih bisa ditantang korbannya. guilty = pelemparnya waktu itu masih punya warnanya */
   bluff: { by: number; guilty: boolean } | null;
-  /** Pemain yang lupa bilang "UNO!" */
+  /** Pemain yang lupa bilang "SIKAT!" */
   catchable: number | null;
   winner: number | null;
   /** Naik tiap ada langkah giliran; dipakai room untuk mengatur timer */
@@ -67,7 +67,7 @@ export interface State {
 const top = (s: State) => s.discard[s.discard.length - 1];
 export const topCard = top;
 
-/** Satu sisi dari seluruh dek UNO Flip; terang dan gelap jumlahnya sama supaya bisa dipasangkan */
+/** Satu sisi dari seluruh dek Sikat Flip; terang dan gelap jumlahnya sama supaya bisa dipasangkan */
 function flipSide(rules: Rules, dark: boolean): Side[] {
   const out: Side[] = [],
     add = (color: Color | null, value: Value, n: number) => {
@@ -342,7 +342,7 @@ function move(
   const rules = rulesOf(s.mode);
 
   if (a.t === "call") {
-    if (!canCall(s, p)) throw new RuleError("Belum bisa bilang UNO!");
+    if (!canCall(s, p)) throw new RuleError("Belum bisa bilang SIKAT!");
     me.called = true;
     // Rebutan selesai: penantiannya diulang supaya pemain berikutnya tidak ikut menunggu
     if (s.catchable === p) {
@@ -638,7 +638,7 @@ function deepAction(s: State, p: number, rng: Rng): Action {
       let a = first,
         who = p;
       for (let k = 0; k < AHEAD + n; k++, used++) {
-        // UNO selalu sempat disebut di percobaan, jadi rebutannya tidak ikut dihitung
+        // Sikat selalu sempat disebut di percobaan, jadi rebutannya tidak ikut dihitung
         move(g, who, a, fast);
         settle(g, []);
         g.catchable = null;
@@ -733,7 +733,7 @@ const POINTS: Partial<Record<Value, number>> = {
 };
 /** Tangan pemain yang tersingkir sudah kembali ke tumpukan, jadi nilainya dipatok */
 export const OUT_POINTS = 100;
-/** Kartu angka senilai angkanya. Di UNO Flip yang dihitung sisi yang sedang dimainkan; bebas di sisi terang 40 */
+/** Kartu angka senilai angkanya. Di Sikat Flip yang dihitung sisi yang sedang dimainkan; bebas di sisi terang 40 */
 export const cardPoints = (c: Card) =>
   c.value === "wild" && c.back && !c.dark
     ? 40

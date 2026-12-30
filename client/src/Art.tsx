@@ -254,7 +254,7 @@ export const Die = ({ n, w }: { n: number; w: number }) => (
   </>
 );
 
-/* ---------- UNO ---------- */
+/* ---------- Sikat ---------- */
 const Satu = () => {
   const cards: [number, string, ReactNode][] = [
     [
@@ -466,7 +466,7 @@ const Blackjack = () => (
   </>
 );
 
-/* ---------- Monopoly: papan isometrik ---------- */
+/* ---------- Tuan Tanah: papan isometrik ---------- */
 const iso = (x: number, y: number, z = 0) =>
   `${(100 + (x - y) * 0.866).toFixed(1)} ${(62 + (x + y) * 0.5 - z).toFixed(1)}`;
 const Quad = ({

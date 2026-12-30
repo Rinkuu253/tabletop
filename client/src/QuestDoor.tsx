@@ -21,7 +21,7 @@ export function QuestDoor({ short }: { short?: boolean }) {
       </svg>
       <span>
         <b>{short ? "Belajar" : "Belajar main di sini"}</b>
-        <small>Dituntun untuk Mahjong, UNO, Rempah, dan lainnya</small>
+        <small>Dituntun untuk Mahjong, Sikat, Rempah, dan lainnya</small>
       </span>
       <i aria-hidden="true">›</i>
     </button>

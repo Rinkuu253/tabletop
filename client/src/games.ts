@@ -14,7 +14,7 @@ export interface Option {
   name: string;
   about: string;
 }
-/** Tema sekeluarga (WNI Simulator) jadi satu pilihan; modenya dipilih di bawahnya */
+/** Tema sekeluarga (Hidup Warga +62) jadi satu pilihan; modenya dipilih di bawahnya */
 export const siblings = (id: ThemeId) =>
   Object.values(THEMES).filter(
     (t) => t.id === id || (t.family && t.family === THEMES[id].family),
@@ -31,7 +31,7 @@ export const FAMILIES: Option[] = Object.values(THEMES)
         }
       : t,
   );
-/** Akhir permainan Monopoly */
+/** Akhir permainan Tuan Tanah */
 export const ENDS: Option[] = [
   {
     id: "10",
@@ -62,8 +62,8 @@ export const GAMES: (Option & {
 })[] = [
   {
     id: "satu",
-    name: "UNO",
-    about: "Buang kartu, jebak teman, lalu teriak UNO!",
+    name: "Sikat",
+    about: "Buang kartu, jebak teman, lalu teriak SIKAT!",
   },
   {
     id: "capsa",
@@ -77,7 +77,7 @@ export const GAMES: (Option & {
   },
   {
     id: "juragan",
-    name: "Monopoly",
+    name: "Tuan Tanah",
     about: "Borong petak, tagih sewa, jadilah juragan paling tajir.",
   },
   {

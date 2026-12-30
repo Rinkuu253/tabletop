@@ -18,7 +18,7 @@ const key = (
 };
 
 export function Dress({ view }: { view: RoomView }) {
-  // Kartu teratas UNO memakai corak orang yang melemparnya
+  // Kartu teratas Sikat memakai corak orang yang melemparnya
   const last =
       view.gameId === "satu"
         ? view.events.findLast((x) => x.e.t === "play")?.e

@@ -35,10 +35,10 @@ export const CHAPTER_ART: Record<
   dasar: { ...ART.rempah, name: "Dasar Rempah" },
   jagat: { ...ART.jagat, name: "Jagat Rempah" },
   mahjong: { ...ART.mahjong, name: "Mahjong" },
-  satu: { ...ART.satu, name: "UNO" },
+  satu: { ...ART.satu, name: "Sikat" },
   truf: { ...ART.truf, name: "Truf" },
   catur: { ...ART.catur, name: "Catur" },
-  juragan: { ...ART.juragan, name: "Monopoly" },
+  juragan: { ...ART.juragan, name: "Tuan Tanah" },
   peta: {
     name: "Peta Jagat",
     g: "#3f9a8f",

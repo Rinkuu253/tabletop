@@ -1,4 +1,4 @@
-// Aturan rumah UNO yang bisa dicentang host. Dipakai server untuk main, dan client untuk menampilkannya.
+// Aturan rumah Sikat yang bisa dicentang host. Dipakai server untuk main, dan client untuk menampilkannya.
 export interface Rules {
   /** +2/+4 bisa ditumpuk ke pemain berikutnya */
   stacking: boolean;

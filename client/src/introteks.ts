@@ -8,7 +8,7 @@ export const TEASER: Record<RoomView["gameId"], Line[]> = {
   satu: [
     ["🎨", "Buang kartumu secepat kilat"],
     ["😈", "Jebak teman dengan kartu aksi"],
-    ["📣", "Jangan lupa teriak UNO!"],
+    ["📣", "Jangan lupa teriak SIKAT!"],
   ],
   capsa: [
     ["💥", "Banting kartu sekeras gayamu"],

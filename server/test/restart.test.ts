@@ -231,7 +231,7 @@ it("semua game: deploy di tengah ronde, pemain kembali ke kursi, kartu, dan gili
       p.room.send("action", { t: g.drawnId ? "pass" : "draw" }); // kartu yang baru diambil bisa dimainkan: giliran menunggu dilewati
     }
     return uno.people[0].view!.events.at(-1)!.n > n + 2;
-  }, "UNO jalan terus");
+  }, "Sikat jalan terus");
   expect(fresh.err).toBe("");
 
   // Server mati mendadak: tidak sempat pamit, tapi mejanya tetap diambil penggantinya

@@ -3,7 +3,7 @@
 export type Kind = "kartu" | "papan" | "pesta" | "aksi";
 /** Game bareng: jenisnya, lalu kata lain untuk pencarian. Yang belum terdaftar tetap muncul, di baris "Lainnya" */
 const TAGS: Record<string, [Kind, string?]> = {
-  satu: ["kartu", "kartu warna satu"],
+  satu: ["kartu", "kartu warna satu uno"],
   capsa: ["kartu", "big two cap sa banting"],
   blackjack: ["kartu", "21 dua satu bandar black jack"],
   remi: ["kartu", "rummy joker"],

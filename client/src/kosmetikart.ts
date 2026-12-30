@@ -162,7 +162,7 @@ const BACKS: Record<string, string> = {
   ),
 };
 
-// ---------- kartu UNO: corak tembus pandang di atas warna kartunya, 100 x 145 ----------
+// ---------- kartu Sikat: corak tembus pandang di atas warna kartunya, 100 x 145 ----------
 const sheet = (body: string) => svg(100, 145, body);
 const lead = 'stroke="#141019" stroke-width="2.200" stroke-linejoin="round"';
 /** Dipasang sebagai background-image kartu; warna dasarnya tetap merah, kuning, hijau, atau biru */
@@ -269,7 +269,7 @@ const unoPreview = (key: string) =>
       .join("")}`,
   );
 
-// ---------- rumah Monopoly, 100 x 100 ----------
+// ---------- rumah Tuan Tanah, 100 x 100 ----------
 const ground = `<ellipse cx="50" cy="88" rx="42" ry="7" fill="#000" opacity=".2"/>`;
 const HOUSES: Record<string, string> = {
   bata: `${pattern("b", 14, 10, `<path d="M0 0h14v10H0z" fill="#c4583a"/><path d="M0 0h14M0 5h14M3 0v5M10 5v5" stroke="#f0c6a8" stroke-width="1"/>`)}<path d="M66 20h9v20h-9z" fill="#8c3a24"/><path d="M20 46h60v41H20z" fill="url(#b)"/><path d="M50 14L12 48h76z" fill="#5a3b3b"/><path d="M50 14L12 48h8l30-26 30 26h8z" fill="#7a5252"/><path d="M43 62h15v25H43z" fill="#5b2f17"/><circle cx="54.500" cy="75" r="1.500" fill="#ffd45e"/><path d="M26 56h12v13H26zM64 56h12v13H64z" fill="#bfe6f7" stroke="#fff" stroke-width="2"/>`,

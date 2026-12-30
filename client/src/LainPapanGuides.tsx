@@ -1,4 +1,4 @@
-// Panduan Ludo, Monopoly, Ular Tangga, Congklak, XOX, Billiard, Mini Soccer, dan Gundu.
+// Panduan Ludo, Tuan Tanah, Ular Tangga, Congklak, XOX, Billiard, Mini Soccer, dan Gundu.
 import { useState, type ReactNode } from "react";
 import { GOAL, FORMS, L, readMode, W } from "../../server/src/pitch";
 import {
@@ -241,7 +241,7 @@ export const LudoGuide = ({ mode, ...p }: GuideProps) => {
   );
 };
 
-// ---------- Monopoly ----------
+// ---------- Tuan Tanah ----------
 
 export const MonopolyGuide = ({ mode, ...p }: GuideProps) => {
   const [themeId, length = "30"] = mode.split("-"),
@@ -254,7 +254,7 @@ export const MonopolyGuide = ({ mode, ...p }: GuideProps) => {
   return (
     <Book
       {...p}
-      title="Panduan Monopoly"
+      title="Panduan Tuan Tanah"
       color="#14663f"
       chapters={[
         {

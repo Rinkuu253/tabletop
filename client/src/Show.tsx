@@ -131,7 +131,7 @@ function shoutOf(e: GameEvent): [string, string, string] | null {
       return hit ? [hit[1], hit[2], e.p] : null;
     }
     case "call":
-      return ["UNO!", "red", e.p];
+      return ["SIKAT!", "red", e.p];
     case "dare":
       return e.ok ? ["Ketahuan!", "red", e.q] : ["Salah tuduh!", "violet", e.p];
     case "flip":
