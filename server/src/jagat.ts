@@ -221,6 +221,19 @@ import {
   stormy,
   type Pond,
 } from "./rempah-laut.js";
+import {
+  coinsOf,
+  FAIR,
+  fairness,
+  MARKET,
+  marketCost,
+  newMarket,
+  progressOf,
+  shiftOf,
+  surplus,
+  swapOf,
+  type Market,
+} from "./jagat-pasar.js";
 import { list, Rempah, STYLE, type Harvest, type Town } from "./rempah.js";
 import {
   chance,
@@ -496,6 +509,8 @@ export class Jagat extends Rempah {
   protected rises: Rise[] = risesFor(this.goal);
   /** Yang bangunannya jauh di atas rata-rata bayar lebih mahal, yang di bawah lebih murah. Ronde lama tidak */
   protected evens = true;
+  /** Harga menurut keadaan meja. null = ronde yang mulai sebelum aturan ini ada, dan tetap memakai jadwal lama */
+  protected market: Market | null = newMarket(GOODS.length, 0);
   /** Barang tambahan yang dipilih pemain untuk bangunan yang sedang dibelinya; kosong = dipilihkan */
   private levy: unknown = null;
 
@@ -507,6 +522,7 @@ export class Jagat extends Rempah {
     size: JagatSize = JAGAT_SIZES[0],
   ) {
     super(ids, goal, first, rng, size, extraOf(size), mineMap(rng, size));
+    this.market = newMarket(GOODS.length, ids.length);
     this.kits = ids.map(() => ({
       metals: METALS.map(() => 0),
       wares: WARES.map(() => 0),
@@ -607,6 +623,7 @@ export class Jagat extends Rempah {
     this.rises ??= OLD_RISES;
     this.evens ??= false;
     this.levy ??= null;
+    this.market ??= null;
     this.widen();
     this.restock();
     // Celah tukar logam yang lama bisa membuat daftar logamnya kurang satu
@@ -1079,7 +1096,126 @@ export class Jagat extends Rempah {
       : mine.flatMap(([v, t]) => (t.big && !t.top ? [v] : []));
   }
   protected cost(what: Build) {
-    return JAGAT_COST[what];
+    return what === "jalur" || what === "kartu"
+      ? JAGAT_COST[what]
+      : this.priced(this.cur, JAGAT_COST[what]);
+  }
+  /** Harga pasar sebuah bangunan untuk p. Ronde lama memakai harga pokoknya, dan tambahannya dibayar terpisah */
+  private priced(p: number, base: Goods): Goods {
+    return this.market
+      ? marketCost(base, this.market.supply, this.dearer + this.tilt(p))
+      : base;
+  }
+  /** Harga bengkel dan benteng: cuma benteng yang mengikuti pasar */
+  private jobCost(p: number, job: Job, level = 0) {
+    const { cost, metal } = jobPrice(job, level);
+    return {
+      cost: job === "benteng" ? this.priced(p, cost) : cost,
+      metal,
+      add: job === "benteng" ? this.surcharge(p) : 0,
+    };
+  }
+  /** Panen tiap pemain tiap putaran menurut peluang dadu, bangunan, dan musim sekarang: [pemain][barang] */
+  private yields() {
+    const out = this.players.map(() => GOODS.map(() => 0));
+    for (const [v, t] of this.towns)
+      for (const c of this.grid.verts[v].cells) {
+        const g = this.map.good[c],
+          x = this.map.num[c];
+        if (g < 0 || g >= GOODS.length || !x) continue;
+        out[t.p][g] +=
+          (this.players.length *
+            chance(x) *
+            (this.warm(c) || (t.big && !this.cold(c)) ? 2 : 1) *
+            this.crop(c)) /
+          36;
+      }
+    return out;
+  }
+  /** Harga pasar dihitung ulang tiap ganti musim, dan bantuan bank dibagikan tiap putaran */
+  private reprice(ev: GameEvent[]) {
+    const m = this.market;
+    if (!m || this.round < 2) return;
+    const own = this.yields(),
+      sums = own.map((x) => total(x as Goods)),
+      mean = total(sums as Goods) / sums.length;
+    if ((this.round - 1) % MARKET.every === 0 && mean) {
+      const top = this.players.map((_, p) => this.open(p)),
+        most = Math.max(...top),
+        old = [...shiftOf(m.supply), m.add].join(),
+        each = GOODS.map((_, g) => own.reduce((a, x) => a + x[g], 0)),
+        fair = total(each as Goods) / each.length;
+      m.at = this.round;
+      m.supply = each.map((n) => n / fair);
+      m.wealth = sums.map((n) => Math.round((n / mean - 1) * 100));
+      m.add = Math.max(
+        m.add,
+        surplus(
+          progressOf([
+            most / this.goal,
+            this.round / this.goal,
+            (most - Math.min(...top)) / this.goal,
+            [...this.towns.values()].filter((t) => t.big).length / top.length,
+          ]),
+        ),
+      );
+      const shift = shiftOf(m.supply);
+      if ([...shift, m.add].join() !== old) {
+        const list = (up: boolean) =>
+            shift.flatMap((n, g) =>
+              (up ? n > 0 : n < 0) ? [goodName(g).toLowerCase()] : [],
+            ),
+          text = [
+            list(true).length &&
+              `Melimpah, jadi naik: ${list(true).join(", ")}.`,
+            list(false).length &&
+              `Langka, jadi turun: ${list(false).join(", ")}.`,
+            m.add && `Tiap bangunan juga minta ${m.add} bahan tambahan.`,
+          ].filter(Boolean);
+        this.tell(
+          "pasar",
+          "Harga bangunan berubah",
+          text.join(" ") || "Semua bahan kembali ke harga biasa.",
+        );
+        ev.push(say("Harga pasar berubah, lihat bahan tiap bangunan"));
+      }
+    }
+    // Bantuan: sebagian kekurangan panennya diganti bank, dengan barang yang paling jarang dia punya
+    this.players.forEach((q, p) => {
+      if (m.wealth[p] > -FAIR.from) return;
+      m.owed[p] += Math.max(0, mean - sums[p]) * FAIR.aid;
+      const got: string[] = [];
+      while (m.owed[p] >= 1) {
+        m.owed[p]--;
+        const need = own[p].map((n, g) => n + q.goods[g] * 0.7),
+          g = need.indexOf(Math.min(...need));
+        this.stock(p, g, 1);
+        got.push(goodName(g).toLowerCase());
+      }
+      if (got.length)
+        ev.push(say(`{p} dapat bantuan bank: ${got.join(", ")}`, q.id));
+    });
+  }
+  protected price(good: number) {
+    return this.market
+      ? Math.max(
+          1,
+          coinsOf(this.market.supply)[good] -
+            Number(this.now?.id === "saudagar"),
+        )
+      : super.price(good);
+  }
+  protected swap(p: number, give: number, get: number) {
+    const r = this.rate(p, give);
+    return this.market && give < ORE && get < ORE
+      ? swapOf(r, coinsOf(this.market.supply), give, get)
+      : r;
+  }
+  /** Upeti cuma ditagih dari yang panennya lebih banyak */
+  protected tributary(p: number, q: number) {
+    if (!this.market) return super.tributary(p, q);
+    const n = this.yields().map((x) => total(x as Goods));
+    return this.foe(p, q) && n[q] > n[p];
   }
   protected get purse() {
     return JAGAT_PURSE;
@@ -3153,14 +3289,14 @@ export class Jagat extends Rempah {
     }
     super.dawn(ev);
     const up =
-      this.inflates && this.rises.some((x) => x.add && x.from === this.round);
+      this.scheduled && this.rises.some((x) => x.add && x.from === this.round);
     if (up)
       ev.push(
         say(
           `Harga naik! Mulai putaran ini tiap bangunan minta ${this.dearer} barang tambahan`,
         ),
       );
-    const soon = this.inflates ? nextInflation(this.round, this.rises) : null;
+    const soon = this.scheduled ? nextInflation(this.round, this.rises) : null;
     if (up)
       this.tell(
         "inflasi",
@@ -3176,6 +3312,7 @@ export class Jagat extends Rempah {
         [this.dearer, soon.add],
       );
     this.nextSeason(ev);
+    this.reprice(ev);
     this.nextAct(ev);
     this.stir(ev);
     this.heavens(ev);
@@ -3326,20 +3463,47 @@ export class Jagat extends Rempah {
       this.surcharge(i),
     );
   }
+  /** Ronde lama: harganya naik menurut jadwal putaran */
+  private get scheduled() {
+    return this.inflates && !this.market;
+  }
   /** Tambahan harga bangunan putaran ini, sama untuk semua */
   private get dearer() {
-    return this.inflates ? inflationAt(this.round, this.rises) : 0;
+    if (this.market) return this.market.add;
+    return this.scheduled ? inflationAt(this.round, this.rises) : 0;
   }
-  /** Geseran harga untuk p: positif kalau bangunannya jauh di atas rata-rata, negatif kalau jauh di bawah */
+  /** Geseran harga untuk p: positif kalau panennya (di ronde lama: bangunannya) jauh di atas rata-rata, negatif kalau jauh di bawah */
   private tilt(p: number) {
+    if (this.market) return p < 0 ? 0 : fairness(this.market.wealth[p]);
     if (p < 0 || !this.inflates || !this.evens) return 0;
     const homes = this.players.map(() => 0);
     for (const t of this.towns.values()) homes[t.p]++;
     return evenOut(homes, p, evenMax(this.map.size));
   }
-  /** Tambahan harga yang benar-benar dibayar p */
+  /** Tambahan barang bebas yang dibayar p; harga pasar sudah masuk ke bahannya */
   private surcharge(p: number) {
-    return Math.max(0, this.dearer + this.tilt(p));
+    return this.market ? 0 : Math.max(0, this.dearer + this.tilt(p));
+  }
+  /** Harga pasar di layar p */
+  private stall(p: number): JagatView["pasar"] {
+    const m = this.market!,
+      metal = JAGAT_KERATON.metal,
+      fort = this.jobCost(p, "benteng");
+    return {
+      harga: {
+        kampung: this.priced(p, JAGAT_COST.kampung),
+        bandar: this.priced(p, JAGAT_COST.bandar),
+        keraton: [...this.priced(p, JAGAT_KERATON.cost), ...metal],
+        benteng: [...fort.cost, ...fort.metal],
+      },
+      koin: GOODS.map((_, g) => this.price(g)),
+      geser: shiftOf(m.supply),
+      add: m.add,
+      tilt: this.tilt(p),
+      panen: m.wealth[p],
+      bantuan: m.wealth[p] <= -FAIR.from,
+      next: MARKET.every - (Math.max(0, this.round - 1) % MARKET.every),
+    };
   }
   private stash(p: number) {
     return [...this.players[p].goods, ...this.kits[p].metals];
@@ -3406,7 +3570,7 @@ export class Jagat extends Rempah {
     const job = (id: Job) => {
       const { name, max } = JOBS[id],
         level = id === "bengkel" ? this.level(p) : 0,
-        { cost, metal } = jobPrice(id, level);
+        { cost, metal, add } = this.jobCost(p, id, level);
       if (level)
         return level < SMITHY.length
           ? lack(cost, metal, 0)
@@ -3424,7 +3588,7 @@ export class Jagat extends Rempah {
               "Tidak ada kampung biasa",
               `${name} dibangun di atas kampung biasa. Bangun kampung baru dulu`,
             )
-          : lack(cost, metal, id === "bengkel" ? 0 : undefined);
+          : lack(cost, metal, add);
     };
     return {
       kapal: this.kits[p].ship
@@ -3477,7 +3641,7 @@ export class Jagat extends Rempah {
                 "Butuh bandar dulu",
                 "Keraton dibangun di atas bandar. Naikkan satu kampung biasa jadi bandar dulu",
               )
-            : lack(JAGAT_KERATON.cost, JAGAT_KERATON.metal),
+            : lack(this.cost("keraton"), JAGAT_KERATON.metal),
       kartu: !this.deck.length
         ? plain("Kartunya habis")
         : (this.cardStop(p) ?? lack(this.cost("kartu"), NONE, this.cardAdd)),
@@ -3606,14 +3770,14 @@ export class Jagat extends Rempah {
         const job = m.job as Job,
           name = JOBS[job].name.toLowerCase(),
           from = this.level(p),
-          price = jobPrice(job, from),
+          price = this.jobCost(p, job, from),
           up = job === "bengkel" && from > 0;
         this.charge(
           p,
           price.cost,
           price.metal,
           up ? `Bengkel level ${from + 1}` : name,
-          job === "bengkel" ? 0 : this.surcharge(p),
+          price.add,
         );
         if (up) this.shop(p)!.level = from + 1;
         else
@@ -4175,7 +4339,7 @@ export class Jagat extends Rempah {
           cost,
         ),
       add = this.surcharge(p),
-      rich = total(me.goods) > 7 + add;
+      rich = total(me.goods) > 7 + (this.market ? this.dearer : add);
     const nowBuild = (["keraton", "kampung", "bandar"] as Build[]).some(
       (w) => this.wishes(p).includes(w) && this.affords(p, w),
     );
@@ -4311,16 +4475,11 @@ export class Jagat extends Rempah {
         const spots = this.jobSpots(p, job).sort(
           (a, b) => this.yieldAt(a) - this.yieldAt(b),
         );
-        const price = jobPrice(job, level);
+        const price = this.jobCost(p, job, level);
         if (
           (free || (smith && job === "bengkel")) &&
           spots.length &&
-          this.canPay(
-            p,
-            price.cost,
-            price.metal,
-            job === "bengkel" ? 0 : undefined,
-          )
+          this.canPay(p, price.cost, price.metal, price.add)
         )
           return { t: "job", job, v: spots[0] };
       }
@@ -4500,7 +4659,10 @@ export class Jagat extends Rempah {
     // Yang menabung untuk harga yang sedang naik tidak menghabiskannya untuk kartu
     const move = super.habit(
       id,
-      st && { ...st, card: st.card + this.surcharge(this.cur) },
+      st && {
+        ...st,
+        card: st.card + (this.market ? this.dearer : this.surcharge(this.cur)),
+      },
     ) as { t: string };
     return move.t === "buy" ? { ...move, pick: this.fancy(p) } : move;
   }
@@ -4691,9 +4853,10 @@ export class Jagat extends Rempah {
       inflasi: {
         add: this.surcharge(p),
         tilt: this.tilt(p),
-        next: this.inflates ? nextInflation(this.round, this.rises) : null,
-        rises: this.inflates ? this.rises : [],
+        next: this.scheduled ? nextInflation(this.round, this.rises) : null,
+        rises: this.scheduled ? this.rises : [],
       },
+      pasar: this.market && this.stall(Math.max(0, p)),
       bazaar: this.bazaar ? 0 : BAZAAR_EVERY - (this.round % BAZAAR_EVERY),
       forge: main && me ? this.idle(p) : 0,
       smithy: me ? this.level(p) : 0,

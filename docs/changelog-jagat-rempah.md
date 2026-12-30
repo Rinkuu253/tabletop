@@ -12,6 +12,20 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.12.0 · Harga ikut pasar
+
+_30 Desember 2026_
+
+**Baru**
+- Harga kampung, bandar, keraton, dan benteng mengikuti keadaan meja, dihitung lagi tiap ganti musim. Barang yang melimpah diminta lebih banyak (▲), yang langka lebih sedikit (▼).
+- Yang panennya 20% lebih di atas rata-rata meja bayar lebih. Yang 20% lebih di bawahnya dapat potongan, dan bank membantu dengan barang yang paling jarang dia punya. Barang pemain lain tidak diambil.
+- Harga koin tiap barang sekarang 2 sampai 6 menurut kelangkaannya, tadinya selalu 3. Tukaran bank ikut bergeser, 2 sampai 6 barang jadi 1.
+- Waktu barter, nilai kedua sisi dalam koin ditampilkan sebagai patokan.
+
+**Diubah**
+- Upeti cuma menagih lawan yang panennya lebih banyak darimu.
+- Jadwal harga naik menurut putaran dan penyeimbang menurut banyaknya bangunan diganti harga pasar. Ronde yang sudah jalan tetap memakai aturan harganya yang lama.
+
 ## v3.11.1 · Panduan dan latihan ikut disesuaikan
 
 _30 Desember 2026_

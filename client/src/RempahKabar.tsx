@@ -1397,7 +1397,8 @@ export function KabarSplash({
     }),
   ];
   const aboutCard = (id: CardId) =>
-    (game.jagat && JAGAT_CARDS[id]) || CARDS[id].about;
+    (game.jagat && (id !== "upeti" || game.jagat.pasar) && JAGAT_CARDS[id]) ||
+    CARDS[id].about;
   const known = useRef<Set<string> | null>(null),
     keys = all.map((x) => x.key).join();
   // Kartu yang baru masuk tangan ikut diumumkan, dengan warna sesuai langkanya

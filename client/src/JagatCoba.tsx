@@ -20,6 +20,13 @@ import {
   RIMBA,
 } from "../../server/src/jagat-lingkungan";
 import { SHIP } from "../../server/src/jagat-kapal";
+import {
+  coinsOf,
+  fairness,
+  marketCost,
+  swapOf,
+} from "../../server/src/jagat-pasar";
+import { bedaHarga } from "./JagatPasar";
 import { MUSIM, musimOf, swing } from "../../server/src/jagat-musim";
 import { MISSIONS } from "../../server/src/jagat-armada";
 import type { RempahView } from "../../server/src/protocol";
@@ -428,6 +435,78 @@ export function HargaCoba({
               ? "Tambahannya dari kenaikan harga."
               : "Masih harga biasa."}{" "}
         {next && `Naik lagi di putaran ${next.from}.`}
+      </p>
+    </div>
+  );
+}
+
+const PASOK = [
+  { name: "Langka", q: 0.35 },
+  { name: "Wajar", q: 1 },
+  { name: "Melimpah", q: 1.9 },
+];
+/** Atur langka atau melimpahnya bahan bandar dan panenmu sendiri, lalu lihat harga dan tukarannya berubah */
+export function PasarCoba() {
+  const bahan = DERET.filter((g) => COST.bandar[g]),
+    [pick, setPick] = useState<Record<number, number>>(() =>
+      Object.fromEntries(
+        bahan.map((g, i) => [g, i === 0 ? 2 : i === 1 ? 1 : 0]),
+      ),
+    ),
+    [panen, setPanen] = useState(0);
+  const supply = COST.bandar.map((_, g) => PASOK[pick[g] ?? 1].q),
+    tilt = fairness(panen),
+    now = marketCost(COST.bandar, supply, tilt),
+    koin = coinsOf(supply),
+    beda = bedaHarga(now, COST.bandar),
+    mahal = bahan.reduce((a, g) => (koin[g] > koin[a] ? g : a)),
+    murah = bahan.reduce((a, g) => (koin[g] < koin[a] ? g : a));
+  return (
+    <div className="rg-play jg-coba">
+      {bahan.map((g) => (
+        <div key={g} className="jp-pilih" role="group" aria-label={goodName(g)}>
+          <GoodIcon g={g} />
+          <b>{goodName(g)}</b>
+          {PASOK.map((x, i) => (
+            <button
+              key={x.name}
+              type="button"
+              aria-pressed={pick[g] === i}
+              onClick={() => setPick({ ...pick, [g]: i })}
+            >
+              {x.name}
+            </button>
+          ))}
+        </div>
+      ))}
+      <label className="rg-range">
+        <span>
+          Panenmu{" "}
+          {panen
+            ? `${Math.abs(panen)}% di ${panen > 0 ? "atas" : "bawah"} rata-rata`
+            : "sama dengan rata-rata"}
+        </span>
+        <input
+          type="range"
+          min={-60}
+          max={60}
+          step={10}
+          value={panen}
+          onChange={(e) => setPanen(Number(e.target.value))}
+        />
+      </label>
+      <div className="jg-harga">
+        <Pile goods={now} />
+      </div>
+      <p className="rg-say" aria-live="polite">
+        Bandar untukmu <b>{beda || "harga biasa"}</b>.{" "}
+        {tilt > 0
+          ? "Panenmu banyak, jadi bayar lebih."
+          : tilt < 0
+            ? "Panenmu sedikit, jadi dapat potongan dan bantuan bank."
+            : ""}{" "}
+        {mahal !== murah &&
+          `Beli ${low(mahal)} ${koin[mahal]} koin, ${low(murah)} ${koin[murah]} koin. Di bank, ${swapOf(4, koin, murah, mahal)} ${low(murah)} jadi 1 ${low(mahal)}.`}
       </p>
     </div>
   );
@@ -895,6 +974,22 @@ function tipsFor(game: RempahView, you: string): Tip[] {
       text: `Tiap bangunan jadi +${soon.add} barang. Kalau bisa, bangun sebelum putaran ${soon.from}.`,
       go: "bangun",
       more: "Coba hitung harganya",
+    });
+  if (j.pasar?.bantuan)
+    out.push({
+      art: <Ic n="coin" />,
+      title: "Bank sedang membantumu",
+      text: `Panenmu ${-j.pasar.panen}% di bawah rata-rata meja. Bangunanmu lebih murah, dan bank memberi barang yang paling jarang kamu punya.`,
+      go: "bangun",
+      more: "Tentang harga pasar",
+    });
+  else if (j.pasar && j.pasar.tilt > 0)
+    out.push({
+      art: <Ic n="coin" />,
+      title: "Bangunanmu lebih mahal",
+      text: `Panenmu ${j.pasar.panen}% di atas rata-rata meja, jadi tiap bangunan minta ${j.pasar.tilt} bahan lebih banyak.`,
+      go: "bangun",
+      more: "Tentang harga pasar",
     });
   const near = j.quests
     .filter((q) => q.by.length < 2 && !q.by.includes(you))

@@ -5,6 +5,7 @@ import {
   risesFor,
   STUCK,
 } from "../../../server/src/jagat-data";
+import { MARKET } from "../../../server/src/jagat-pasar";
 import { KINDS } from "../../../server/src/jagat-dagang";
 import { floats } from "../../../server/src/jagat-kapal";
 import { islandAt } from "../../../server/src/rempah-map";
@@ -118,7 +119,7 @@ export const JAGAT: Chapter = {
               solve: (g) => ({ t: "route", e: g.routeSpots(0)[0] }),
             },
             read(
-              `Harga kampung, bandar, keraton, dan benteng naik seiring putaran (di target ${JAGAT_GOALS.segara[0]} mulai putaran ${risesFor(JAGAT_GOALS.segara[0])[1].from}), jadi membangun lebih awal lebih murah.`,
+              `Harga kampung, bandar, keraton, dan benteng ikut pasar. Barang yang melimpah (▲) diminta lebih banyak, yang langka (▼) lebih sedikit, dan dihitung lagi tiap ${MARKET.every} putaran. Yang panennya jauh di atas rata-rata bayar lebih, yang jauh di bawah dapat potongan dan bantuan bank.`,
             ),
             read(
               `Yang duluan sampai target menang: ${JAGAT_GOALS.segara[0]} poin di kebanyakan peta, ${JAGAT_GOALS.benua[0]} di Benua Tunggal. Kalau ${STUCK} putaran tidak ada poin yang naik, poin terbanyak yang menang.`,

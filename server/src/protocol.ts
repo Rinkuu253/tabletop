@@ -1401,6 +1401,18 @@ export interface JagatView {
     /** Jadwal lengkap ronde ini, untuk panduan; kosong = harganya tidak naik */
     rises: { from: number; add: number }[];
   };
+  /** Harga menurut keadaan meja; null = ronde lama yang memakai jadwal inflasi */
+  pasar: {
+    /** Bahan tiap bangunan untukmu sekarang; keraton dan benteng dengan logamnya di belakang */
+    harga: Record<"kampung" | "bandar" | "keraton" | "benteng", number[]>;
+    koin: number[];
+    /** Harga bahan tiap barang bergeser berapa: -1 langka, 0 wajar, 1 atau 2 melimpah */ geser: number[];
+    add: number;
+    /** Geseran dari kaya atau miskinnya kamu, dan panenmu dibanding rata-rata dalam persen */ tilt: number;
+    panen: number;
+    bantuan: boolean;
+    /** Sisa putaran sampai harganya dihitung lagi */ next: number;
+  } | null;
   mines: {
     c: number;
     metal: number;

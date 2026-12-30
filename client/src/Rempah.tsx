@@ -1,3 +1,5 @@
+import { MARKET, swapOf } from "../../server/src/jagat-pasar";
+import { Geser, hargaOf, Patokan } from "./JagatPasar";
 import {
   memo,
   useEffect,
@@ -220,7 +222,11 @@ type Sheet =
 const zero = (game: RempahView): Goods => game.hand.map(() => 0);
 /** Harga bangunan: Jagat Rempah punya daftarnya sendiri */
 const priceTag = (game: RempahView, what: Build): Goods =>
-  game.jagat ? JAGAT_COST[what] : costOf(what, game.now, game.season?.id);
+  !game.jagat
+    ? costOf(what, game.now, game.season?.id)
+    : what === "jalur" || what === "kartu"
+      ? JAGAT_COST[what]
+      : hargaOf(game, what);
 /** Jagat Rempah: barang lalu logam, jadi satu daftar */
 const stashOf = (game: RempahView) =>
   (game.jagat
@@ -1295,11 +1301,19 @@ function TradeSheet({
     [get, setGet] = useState(blank);
   const coins = game.players.find((p) => p.id === view.you)!.coins,
     double = to !== null && to >= ORE ? ORE_PRICE : 1,
+    pasar = game.jagat?.pasar,
     price =
-      coinPrice(game.now, game.prices, to !== null && to < ORE ? to : 0) *
+      (pasar
+        ? to !== null && to < ORE
+          ? pasar.koin[to]
+          : MARKET.coin
+        : coinPrice(game.now, game.prices, to !== null && to < ORE ? to : 0)) *
       double;
   const stash = stashOf(game),
-    need = (g: number) => game.rates[g] * double;
+    need = (g: number) =>
+      pasar && to !== null && to !== g && g < ORE && to < ORE
+        ? swapOf(game.rates[g], pasar.koin, g, to)
+        : game.rates[g] * double;
   const enough =
     from === "koin"
       ? coins >= price
@@ -1442,8 +1456,22 @@ function TradeSheet({
                 count={game.jagat ? ORE + 2 : game.hand.length}
                 value={to}
                 off={(g) => g === from}
+                note={
+                  pasar
+                    ? (g) =>
+                        g < ORE
+                          ? `${pasar.koin[g]} koin`
+                          : `${MARKET.coin * ORE_PRICE} koin`
+                    : undefined
+                }
                 onPick={setTo}
               />
+              {pasar && (
+                <p className="muted">
+                  Barang langka lebih mahal, yang melimpah lebih murah. Pilih
+                  dulu yang kamu cari, lalu lihat tukarannya.
+                </p>
+              )}
               {game.jagat && (
                 <p className="muted">
                   Besi dan perunggu 2 jadi 1 barang, perak dan emas 1. Membeli
@@ -1615,6 +1643,7 @@ function TradeSheet({
             <p className="muted">Jatah 3 tawaran di giliran ini sudah habis.</p>
           )}
           <div className="rp-kaki">
+            <Patokan game={game} dapat={get} lepas={give} />
             {(total(give) > 0 || total(get) > 0) && (
               <button
                 className="link"
@@ -1761,6 +1790,7 @@ function OfferAnswer({ view, game }: { view: RoomView; game: RempahView }) {
           goods={t.get}
         />
       </div>
+      <Patokan game={game} dapat={t.give} lepas={t.get} />
       <p className="muted">
         {can
           ? `Barangmu: ${words(stash)}`
@@ -1875,7 +1905,8 @@ function CardSheet({
     more = game.jagat?.cardAdd ?? 0,
     count = game.hand.length;
   const about = (id: CardId) =>
-    (game.jagat && JAGAT_CARDS[id]) || CARDS[id].about;
+    (game.jagat && (id !== "upeti" || game.jagat.pasar) && JAGAT_CARDS[id]) ||
+    CARDS[id].about;
   const use = (id: CardId) => {
     if (id === "panen") onFarm();
     else if (id === "ekspedisi") onSail();
@@ -2321,7 +2352,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
           : mode === "bandar"
             ? priceTag(game, "bandar")
             : mode === "keraton"
-              ? [...JAGAT_KERATON.cost, ...JAGAT_KERATON.metal]
+              ? priceTag(game, "keraton")
               : mode === "bengkel" || mode === "benteng"
                 ? priceOf(game, mode)
                 : null;
@@ -2448,11 +2479,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         ? spots.length
           ? lackRoute()
           : zero(game)
-        : short0(
-            what === "keraton" && game.jagat
-              ? [...JAGAT_KERATON.cost, ...JAGAT_KERATON.metal]
-              : priceTag(game, what),
-          );
+        : short0(priceTag(game, what));
     if (chosen === what) {
       setChosen(null);
       setSel(null);
@@ -2861,6 +2888,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
           onClick={() => sorot(g)}
         >
           <GoodIcon g={g} />
+          <Geser game={game} g={g} />
           {game.jagat ? (
             <Punya g={g} n={shown.hand[g]} />
           ) : (

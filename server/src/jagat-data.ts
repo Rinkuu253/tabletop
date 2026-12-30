@@ -461,5 +461,7 @@ export const lostOf = (n: number, share: number) =>
 /** Keterangan kartu yang aturannya beda di Jagat Rempah */
 export const JAGAT_CARDS: Partial<Record<CardId, string>> = {
   jaga: "Usir perompak ke petak lain. Kalau dia sedang menutup petakmu, kamu langsung dapat 1 hasil petak itu, dan perompak sewaan di petakmu ikut pergi. Punya 3 kapal jaga duluan: gelar Laksamana, 2 poin.",
+  upeti:
+    "Sebut satu barang. Tiap lawan yang panennya lebih banyak darimu menyerahkan sampai 2 barang itu kalau punya.",
   pusaka: `1 poin rahasia. Tidak perlu dimainkan, langsung dihitung. Paling banyak ${HEIRLOOMS} yang dihitung.`,
 };

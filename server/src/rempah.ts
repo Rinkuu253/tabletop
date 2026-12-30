@@ -707,6 +707,14 @@ export class Rempah implements Game {
     }
     return r;
   }
+  /** Banyaknya `give` untuk 1 `get` di pasar. Di Jagat Rempah tergantung harga keduanya */
+  protected swap(p: number, give: number, _get: number) {
+    return this.rate(p, give);
+  }
+  /** Yang kena kartu Upeti dari p */
+  protected tributary(p: number, q: number) {
+    return this.foe(p, q);
+  }
   protected victims(tile: number, by: number) {
     return [
       ...new Set(
@@ -2120,7 +2128,7 @@ export class Rempah implements Game {
           this.isGood(m.give) && this.isGood(m.get) && m.give !== m.get,
           "Pilih dua barang yang berbeda",
         );
-        const r = this.rate(p, m.give);
+        const r = this.swap(p, m.give, m.get);
         need(
           me.goods[m.give] >= r,
           `Butuh ${r} ${GOODS[m.give].toLowerCase()}`,
@@ -2344,9 +2352,13 @@ export class Rempah implements Game {
     }
     if (id === "upeti") {
       need(this.isGood(m.good), "Pilih barangnya");
+      need(
+        this.players.some((_, i) => this.tributary(p, i)),
+        "Panenmu paling banyak di meja, jadi tidak ada yang bisa ditagih upeti",
+      );
       let n = 0;
       for (const [i, q] of this.players.entries())
-        if (this.foe(p, i)) {
+        if (this.tributary(p, i)) {
           const k = Math.min(2, q.goods[m.good]);
           q.goods[m.good] -= k;
           n += k;
@@ -2698,7 +2710,7 @@ export class Rempah implements Game {
         if (total(lack) !== 1) continue;
         if (this.canBuy(p, g)) out.push({ t: "coin", get: g });
         const from = me.goods.findIndex(
-          (x, i) => i !== g && x - this.cost(w)[i] >= this.rate(p, i),
+          (x, i) => i !== g && x - this.cost(w)[i] >= this.swap(p, i, g),
         );
         if (from >= 0) out.push({ t: "bank", give: from, get: g });
       }
@@ -3091,14 +3103,14 @@ export class Rempah implements Game {
       if (
         this.usable(me, "upeti") &&
         this.players.reduce(
-          (a, q, i) => a + (this.foe(p, i) ? Math.min(2, q.goods[g]) : 0),
+          (a, q, i) => a + (this.tributary(p, i) ? Math.min(2, q.goods[g]) : 0),
           0,
         ) >= 2
       )
         return { t: "card", card: "upeti", good: g };
       // Hanya ditukar kalau sesudahnya barangnya lengkap, atau tangannya sudah kepenuhan
       const extra = me.goods.map((x, i) =>
-        Math.floor(Math.max(0, x - this.cost(w)[i]) / this.rate(p, i)),
+        Math.floor(Math.max(0, x - this.cost(w)[i]) / this.swap(p, i, g)),
       );
       // Pasar hidup: kelebihan barang yang paling mahal dijual kalau koinnya jadi cukup untuk yang kurang
       const over = me.goods.map((x, i) => Math.max(0, x - this.cost(w)[i])),
@@ -3129,7 +3141,7 @@ export class Rempah implements Game {
       const lack = royal.map((n, i) => Math.max(0, n - me.goods[i])),
         g = lack.findIndex((x) => x > 0),
         from = me.goods.findIndex(
-          (x, i) => i !== g && x - royal[i] >= this.rate(p, i),
+          (x, i) => i !== g && x - royal[i] >= this.swap(p, i, g),
         );
       if (total(lack) === 1 && this.canBuy(p, g)) return { t: "coin", get: g };
       if (total(lack) === 1 && from >= 0)
