@@ -314,8 +314,10 @@ const flyAll = (
         })),
       ),
   );
+/** Mulai sebanyak ini bangunan di papan, ombak dan awannya diam supaya tenaganya untuk dadu dan panen */
+const RAMAI = 60;
 /** Paling banyak barang yang terbang bersamaan */
-const TERBANG = 16;
+const TERBANG = 10;
 /** Barter: isi tawarannya bertukar tempat di antara dua pemain */
 const flySwap = (t: { by: string; give: Goods; get: Goods }, other: string) =>
   [
@@ -3464,9 +3466,18 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
     setPace(tense ? 1.09 : 1);
     return () => setPace(1);
   }, [tense]);
-  const hour = hourOf(game),
+  const ramai = game.towns.length >= RAMAI,
+    jam = hourOf(game);
+  // Di peta yang ramai, suasananya berganti setelah dadu dan panennya selesai: selama memudar, seluruh papan terbagi jadi beberapa lapis
+  const [tunda, setTunda] = useState(jam);
+  useEffect(() => {
+    if (tunda === jam) return;
+    const t = setTimeout(() => setTunda(jam), busy || rolling ? 6000 : 300);
+    return () => clearTimeout(t);
+  }, [jam, tunda, busy, rolling]);
+  const hour = ramai ? tunda : jam,
     theme = themesOn(game.map.size, game.extra)[0],
-    root = `rempah${game.jagat ? " jagat" : ""}${parts && part && mine && game.phase === "main" && !mode ? " aksi" : ""} h${hour}${theme ? ` t-${theme}` : ""}${asleep ? " asleep" : ""}${storm ? " storm" : ""}${tense ? " tense" : ""}`;
+    root = `rempah${game.jagat ? " jagat" : ""}${parts && part && mine && game.phase === "main" && !mode ? " aksi" : ""} h${hour}${theme ? ` t-${theme}` : ""}${asleep ? " asleep" : ""}${ramai ? " ramai" : ""}${storm ? " storm" : ""}${tense ? " tense" : ""}`;
   const scene = (
     <>
       <Water />

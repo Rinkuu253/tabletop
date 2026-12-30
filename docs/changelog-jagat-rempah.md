@@ -12,6 +12,14 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.9.1 · Akhir ronde lebih ringan
+
+_30 Desember 2026_
+
+**Diperbaiki**
+- Patah-patah waktu lempar dadu dan dapat barang di akhir ronde, waktu papannya sudah penuh bangunan. Nyala semua petak yang panen sekarang satu lembar, begitu juga angkanya, dan yang di luar layar tidak digambar. Kalau yang panen lebih dari 6 petak, cukup nyala dan angkanya yang tampil, dan paling banyak 10 ikon barang yang terbang.
+- Cuma 10 kampung di layar yang berasap dan kapalnya bergoyang. Mulai 60 bangunan, ombak dan awan diam, dan siang malam berganti setelah panennya selesai.
+
 ## v3.9.0 · Kampung, kapal, dan karavan koleksi
 
 _29 Desember 2026_

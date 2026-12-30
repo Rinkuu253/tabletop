@@ -469,6 +469,8 @@ export const Dice = ({ roll }: { roll: Throw }) => (
   </div>
 );
 
+/** Paling banyak kampung yang berasap dan kapalnya bergoyang bersamaan: tiap gerak jadi satu lembar GPU sendiri */
+const HIDUP = 10;
 /** Menandai hiasan yang di luar layar dengan data-jauh, supaya CSS tidak menggambarnya. Letaknya tetap dihitung, jadi muncul lagi sebelum terlihat */
 function useFar(root: RefObject<HTMLDivElement | null>) {
   const io = useRef<IntersectionObserver | null>(null),
@@ -476,10 +478,25 @@ function useFar(root: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const life = root.current!;
     io.current ??= new IntersectionObserver(
-      (list) =>
+      (list) => {
         list.forEach((x) =>
           x.target.toggleAttribute("data-jauh", !x.isIntersecting),
-        ),
+        );
+        // Yang sudah hidup didahulukan, supaya asapnya tidak berpindah-pindah
+        let n = 0;
+        [...life.querySelectorAll(".rp-home")]
+          .filter((x) => {
+            if (!x.hasAttribute("data-jauh")) return true;
+            x.removeAttribute("data-hidup");
+            return false;
+          })
+          .sort(
+            (a, b) =>
+              Number(b.hasAttribute("data-hidup")) -
+              Number(a.hasAttribute("data-hidup")),
+          )
+          .forEach((x) => x.toggleAttribute("data-hidup", n++ < HIDUP));
+      },
       { root: life.closest(".rp-stage"), rootMargin: "120px" },
     );
     for (const el of known.current)
