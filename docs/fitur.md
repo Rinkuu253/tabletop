@@ -26,7 +26,7 @@ Untuk game yang aturannya banyak; game lain cukup panduan interaktifnya. Ada 37 
 
 ## Latihan Jagat Rempah (`/latihan`)
 
-Main Jagat Rempah sendirian, tanpa bot, akun, atau batas waktu. Sakelar **Cheat** di dalamnya membuka alat coba-coba: tambah barang, pilih hasil dadu, munculkan cuaca dan kejadian, buka kabut, dan urungkan langkah. Satu latihan tersimpan di perangkat. Tidak memberi poin koleksi.
+Main Jagat Rempah sendirian, tanpa bot, akun, atau batas waktu. Sakelar **Cheat** di dalamnya membuka alat coba-coba: tambah barang, pilih hasil dadu, munculkan cuaca dan kejadian, buka kabut, dan urungkan langkah. Satu latihan tersimpan di perangkat. Latihan tidak ditutup karena petanya penuh atau poinnya lama tidak naik. Tidak memberi poin koleksi.
 
 ## Mancing santai (`/mancing`)
 

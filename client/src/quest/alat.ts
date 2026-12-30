@@ -1,4 +1,5 @@
 // Alat menyiapkan meja quest: menaruh kampung awal, memberi barang, dan mencari petak atau titik yang cocok.
+import { JAGAT_GOALS } from "../../../server/src/jagat-data";
 import { Jagat } from "../../../server/src/jagat";
 import type { JagatSize } from "../../../server/src/jagat-data";
 import type { Rng } from "../../../server/src/game";
@@ -20,7 +21,13 @@ export const rempah = (
 ): Meja => new Rempah(ids, goal, 0, rng, size, extra);
 
 export const jagat = (rng: Rng, size: JagatSize): Meja =>
-  new Jagat([YOU, "laras", "bayu", "sekar"], 150, 0, rng, size);
+  new Jagat(
+    [YOU, "laras", "bayu", "sekar"],
+    JAGAT_GOALS[size][0],
+    0,
+    rng,
+    size,
+  );
 
 export const size = (s: SizeId) => s;
 

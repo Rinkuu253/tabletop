@@ -383,7 +383,7 @@ export function JagatGuide({
                     [
                       "flag",
                       "Selesai",
-                      `Yang duluan ${goal} poin menang. Kalau petanya penuh, atau ${STUCK} putaran tidak ada poin yang naik, poin terbanyak yang menang.`,
+                      `Yang duluan ${goal} poin menang. Kalau petanya penuh, atau ${STUCK} putaran tidak ada poin yang naik, poin terbanyak yang menang. Di Latihan cuma targetnya yang berlaku.`,
                     ],
                   ]}
                 />

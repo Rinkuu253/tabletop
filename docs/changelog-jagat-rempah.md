@@ -12,6 +12,18 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.11.1 · Panduan dan latihan ikut disesuaikan
+
+_30 Desember 2026_
+
+**Diperbaiki**
+- Latihan sendirian tidak lagi bisa ditutup karena 10 putaran tidak ada poin yang naik, atau karena petanya penuh.
+- Tombol "Mulai dari awal" di latihan memakai target bawaan petanya. Tadinya Benua Tunggal kembali ke 120.
+- Perkiraan lama main Benua Tunggal di pilihan peta sekarang 62 putaran, sesuai target 100.
+
+**Diubah**
+- Quest Jagat Rempah di Belajar menjelaskan target tiap peta, aturan mentok, dan tempat yang menyala dengan tombol ‹ ›. Mejanya memakai target 120, dan putaran mulai naiknya harga sekarang benar (21, bukan 10).
+
 ## v3.11.0 · Ronde tidak mentok lagi
 
 _30 Desember 2026_

@@ -1,5 +1,10 @@
 // Bab ketiga: yang ada di Jagat Rempah tapi tidak ada di Jalur Rempah.
-import { DIG } from "../../../server/src/jagat-data";
+import {
+  DIG,
+  JAGAT_GOALS,
+  risesFor,
+  STUCK,
+} from "../../../server/src/jagat-data";
 import { KINDS } from "../../../server/src/jagat-dagang";
 import { floats } from "../../../server/src/jagat-kapal";
 import { islandAt } from "../../../server/src/rempah-map";
@@ -93,7 +98,7 @@ export const JAGAT: Chapter = {
     {
       id: "barang",
       name: "Tujuh barang dan peta luas",
-      about: "Batu, domba, kabut, dan target 120 poin.",
+      about: "Batu, domba, kabut, dan cara menang.",
       end: "Di Jagat Rempah, angka 7 aman sampai 10 barang, dan tiap 10 petak kabut yang kamu singkap bernilai 1 poin.",
       size: "segara",
       make: (rng) => {
@@ -106,14 +111,17 @@ export const JAGAT: Chapter = {
               "Jagat Rempah dimainkan 4 sampai 6 orang di peta 200 petak yang sebagian besar berkabut. Barangnya bertambah dua: batu dan domba. Harganya juga lain: jalur sekarang 1 kayu dan 1 batu.",
             ),
             {
-              say: "Bangun dua ruas jalur.",
+              say: "Bangun dua ruas jalur. Papannya meredup, dan cuma tempat yang bisa dipilih yang menyala. Tombol ‹ › membawamu ke tiap tempat itu.",
               point: "Jalur",
               allow: ["route"],
               done: (g) => routes(g).length >= 4,
               solve: (g) => ({ t: "route", e: g.routeSpots(0)[0] }),
             },
             read(
-              "Harga kampung, bandar, keraton, dan benteng naik seiring putaran (mulai putaran 10), jadi membangun lebih awal lebih murah.",
+              `Harga kampung, bandar, keraton, dan benteng naik seiring putaran (di target ${JAGAT_GOALS.segara[0]} mulai putaran ${risesFor(JAGAT_GOALS.segara[0])[1].from}), jadi membangun lebih awal lebih murah.`,
+            ),
+            read(
+              `Yang duluan sampai target menang: ${JAGAT_GOALS.segara[0]} poin di kebanyakan peta, ${JAGAT_GOALS.benua[0]} di Benua Tunggal. Kalau ${STUCK} putaran tidak ada poin yang naik, poin terbanyak yang menang.`,
             ),
           ],
         };
@@ -143,7 +151,7 @@ export const JAGAT: Chapter = {
               "Petak tambang menghasilkan besi, perunggu, perak, atau emas. Kampungmu di sebelahnya baru dapat hasil setelah kamu membuka galian: 1 kayu dan 1 domba.",
             ),
             {
-              say: "Tekan ikon Galian, pilih tambang di sebelah kampungmu.",
+              say: "Tekan ikon Galian, pilih tambang yang menyala di sebelah kampungmu.",
               point: "Galian",
               allow: ["dig"],
               done: (g) => g.mines.some((m: any) => m.digs.includes(0)),
