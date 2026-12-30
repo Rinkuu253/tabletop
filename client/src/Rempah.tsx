@@ -1,5 +1,5 @@
 import { MARKET, swapOf } from "../../server/src/jagat-pasar";
-import { Geser, hargaOf, Patokan } from "./JagatPasar";
+import { Geser, hargaOf, PasarSheet, Patokan } from "./JagatPasar";
 import {
   memo,
   useEffect,
@@ -218,6 +218,7 @@ type Sheet =
   | "berita"
   | "armada"
   | "misi"
+  | "pasar"
   | null;
 const zero = (game: RempahView): Goods => game.hand.map(() => 0);
 /** Harga bangunan: Jagat Rempah punya daftarnya sendiri */
@@ -3577,6 +3578,7 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
           onTrade={() => openCity(null)}
           onNews={() => setSheet("berita")}
           onMissions={() => setSheet("misi")}
+          onPasar={() => setSheet("pasar")}
         />
       )}
     </>
@@ -3737,6 +3739,9 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
         )}
         {sheet === "armada" && game.jagat?.fleet && !asked && !owes && (
           <FleetSheet view={view} game={game} onClose={() => setSheet(null)} />
+        )}
+        {sheet === "pasar" && game.jagat?.pasar && !asked && !owes && (
+          <PasarSheet view={view} game={game} onClose={() => setSheet(null)} />
         )}
         {sheet === "misi" && game.jagat && !asked && !owes && (
           <MissionSheet

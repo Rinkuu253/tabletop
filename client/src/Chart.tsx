@@ -18,7 +18,11 @@ const nice = (span: number) => {
 export function LineChart({
   chart,
   players,
+  rounds,
+  unit = "",
 }: {
+  /** Putaran tiap titik, kalau tidak dicatat tiap putaran */ rounds?: number[];
+  unit?: string;
   chart: NonNullable<RecapView["chart"]>;
   players: { name: string; seat: number }[];
 }) {
@@ -44,7 +48,10 @@ export function LineChart({
   const h = 250,
     top = 14,
     bottom = 30,
-    left = 14 + String(hi).length * 8;
+    left =
+      14 +
+      Math.max(String(hi).length, String(lo).length) * 8 +
+      unit.length * 10;
   const y = (v: number) =>
     top + (1 - (v - lo) / (hi - lo)) * (h - top - bottom);
   // Nama di ujung garis hanya kalau cukup renggang; keterangan warna di atas selalu ada
@@ -89,15 +96,17 @@ export function LineChart({
       )
     : [];
   const name = (i: number) =>
-    !counted
-      ? i === 0
-        ? "Awal"
-        : i === n - 1
-          ? "Akhir"
-          : `${Math.round((i / (n - 1)) * 100)}% jalan`
-      : i === 0
-        ? "Awal"
-        : `Putaran ${i} selesai`;
+    rounds
+      ? `Putaran ${rounds[i]}`
+      : !counted
+        ? i === 0
+          ? "Awal"
+          : i === n - 1
+            ? "Akhir"
+            : `${Math.round((i / (n - 1)) * 100)}% jalan`
+        : i === 0
+          ? "Awal"
+          : `Putaran ${i} selesai`;
   return (
     <figure className="chart">
       <figcaption>
@@ -129,12 +138,13 @@ export function LineChart({
               <path d={`M${left} ${y(t)}H${w - right}`} className="grid" />
               <text x={left - 7} y={y(t) + 4} textAnchor="end">
                 {t}
+                {unit}
               </text>
             </g>
           ))}
           {marks.map((i) => (
             <text key={i} x={x(i)} y={h - 9} textAnchor="middle">
-              {i}
+              {rounds ? rounds[i] : i}
             </text>
           ))}
           {!counted && (
@@ -198,7 +208,10 @@ export function LineChart({
                 <span key={p.seat}>
                   <i style={{ background: `var(--s${p.seat})` }} />
                   {p.name}
-                  <em>{v}</em>
+                  <em>
+                    {v}
+                    {unit}
+                  </em>
                 </span>
               ))}
           </div>

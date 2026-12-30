@@ -2575,3 +2575,121 @@
   background: #ffd34d;
   color: #1b1512;
 }
+
+/* ---------- Lumbung dan grafik harga (Rempah Learning) ---------- */
+.jp-lumbung {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--edge);
+}
+.jp-lumbung > svg {
+  flex: none;
+  width: 64px;
+  height: 64px;
+}
+.jp-lumbung h3,
+.jp-lumbung p {
+  margin: 0 0 4px;
+}
+.jp-lumbung .isi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.jp-lumbung .isi span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.jp-lumbung .isi svg,
+.jp-grafik header svg {
+  width: 24px;
+  height: 24px;
+}
+.jp-grafik h3 {
+  margin: 14px 0 8px;
+}
+.jp-grafik h3 small,
+.jp-lumbung h3 small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.jp-grafik > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.jp-grafik li {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--edge);
+}
+.jp-grafik li header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  font-size: 14px;
+}
+.jp-grafik li header b {
+  margin-left: auto;
+  font-size: 17px;
+}
+.jp-grafik li header small {
+  min-width: 18px;
+  color: var(--muted);
+}
+.jp-grafik li > svg {
+  display: block;
+  width: 100%;
+  height: 44px;
+}
+.jp-grafik .grid {
+  stroke: rgb(255 255 255 / 0.12);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.jp-grafik .garis {
+  fill: none;
+  stroke: #ffb35c;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.jp-grafik .sorot {
+  fill: rgb(255 255 255 / 0.12);
+}
+.jp-grafik table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.jp-grafik :is(th, td) {
+  padding: 4px 8px;
+  text-align: right;
+}
+.jp-grafik .scroll {
+  overflow-x: auto;
+}
+.jp-hasil summary,
+.jp-grafik summary {
+  padding: 6px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+.jp-hasil {
+  text-align: left;
+}
+.jp-grafik,
+.jp-lumbung,
+.jp-grafik .chart {
+  min-width: 0;
+  max-width: 100%;
+}
+.jp-grafik .plot {
+  overflow: hidden;
+}

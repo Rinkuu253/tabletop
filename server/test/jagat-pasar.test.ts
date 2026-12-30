@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { Jagat } from "../src/jagat.js";
 import {
+  BARN,
   coinsOf,
   FAIR,
   fairness,
@@ -9,7 +10,11 @@ import {
   marketCost,
   progressOf,
   shiftOf,
+  supplyOf,
+  surplus,
   swapOf,
+  tightOf,
+  titheOf,
 } from "../src/jagat-pasar.js";
 import { GAMES, hasMode } from "../src/games.js";
 import { LEARNING } from "../src/jagat-data.js";
@@ -18,6 +23,8 @@ import { seeded } from "./rng.js";
 
 const who = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
 
+/** Ciri map yang biasa: titik darat, petak barang, dan timpangnya */
+const PETA = [1.1, 2.1, 0.3];
 const BANDAR = [0, 2, 1, 0, 0, 2, 0];
 /** Meja berempat yang sudah jalan sampai putaran itu, di giliran biasa */
 function meja(round: number, seed = 3) {
@@ -28,19 +35,19 @@ function meja(round: number, seed = 3) {
 
 describe("hitungan pasar", () => {
   it("kemajuan ronde: 0 sampai 1, dan makin jauh makin besar", () => {
-    const awal = progressOf([0.05, 0.05, 0.02, 0.8]),
-      tengah = progressOf([0.38, 0.27, 0.2, 9]),
-      akhir = progressOf([0.95, 0.55, 0.4, 20]);
+    const awal = progressOf([0.05, 0.05, 0.02, 0.8, ...PETA]),
+      tengah = progressOf([0.38, 0.27, 0.2, 9, ...PETA]),
+      akhir = progressOf([0.95, 0.55, 0.4, 20, ...PETA]);
     expect([awal < 0.2, tengah > 0.4 && tengah < 0.7, akhir > 0.9]).toEqual([
       true,
       true,
       true,
     ]);
     // Sama dengan hasil model waktu dilatih
-    expect(progressOf([0.0167, 0.0167, 0, 0])).toBeCloseTo(0.058, 2);
+    expect(progressOf([0.0167, 0.0167, 0, 0, ...PETA])).toBeCloseTo(0.035, 2);
     for (const x of [0, 0.5, 1, 3])
       for (const y of [0, 0.5, 2]) {
-        const k = progressOf([x, y, x, x * 20]);
+        const k = progressOf([x, y, x, x * 20, ...PETA]);
         expect(k >= 0 && k <= 1).toBe(true);
       }
   });
@@ -68,6 +75,30 @@ describe("hitungan pasar", () => {
               swapOf(r, nilai, a, b) * swapOf(r, nilai, b, a),
             ).toBeGreaterThanOrEqual(4);
   });
+  it("barang yang menumpuk di satu pemain tidak dianggap melimpah, koinnya tetap menurut jumlahnya", () => {
+    const biasa = [1, 1, 1, 1, 1, 1, 1],
+      tumpuk = supplyOf([
+        [8, 1, 1, 1, 1, 1, 1],
+        ...Array(3).fill([0, 1, 1, 1, 1, 1, 1]),
+      ]),
+      rata = supplyOf(Array(4).fill([3, 1, 1, 1, 1, 1, 1]));
+    expect([tumpuk.total[0] > 1.5, tumpuk.even[0] < 1]).toEqual([true, true]);
+    expect(shiftOf(rata.even)[0]).toBe(2);
+    expect(supplyOf(Array(4).fill(biasa))).toEqual({
+      total: biasa,
+      even: biasa,
+    });
+  });
+  it("map sempit naik lebih cepat, dan tarif Sedekah Bumi ikut ramalan jarak skor", () => {
+    expect([tightOf(60), tightOf(130), tightOf(400)]).toEqual([1.6, 1, 0.8]);
+    expect(surplus(1, tightOf(60))).toBeGreaterThan(surplus(1, tightOf(400)));
+    expect([0, 0.2, 0.325, 0.9].map((g) => +titheOf(g).toFixed(2))).toEqual([
+      0,
+      0,
+      BARN.rate / 2,
+      BARN.rate,
+    ]);
+  });
   it("kaya bayar lebih, miskin bayar kurang, mulai dari selisih 20%", () => {
     expect([-100, -45, -20, -19, 0, 19, 20, 30, 500].map(fairness)).toEqual([
       -6, -3, -1, 0, 0, 0, 1, 2, 6,
@@ -81,7 +112,7 @@ describe("pasar di meja", () => {
       p = g.cur,
       j = g.view(g.turn).jagat,
       { bandar } = j.pasar.harga;
-    expect(j.inflasi).toEqual({ add: 0, tilt: 0, next: null, rises: [] });
+    expect(j.inflasi).toMatchObject({ add: 0, next: null, rises: [] });
     const v = [...g.towns].find(
       ([, t]: any) => t.p === p && !t.big && !t.job,
     )?.[0];
@@ -151,6 +182,67 @@ describe("pasar di meja", () => {
     const lalu = isi();
     g.reprice([]);
     expect(isi()).toEqual(lalu);
+  });
+  it("Sedekah Bumi cuma dari yang kaya, dan Festival membaginya ke yang kekurangan", () => {
+    const g = meja(20),
+      punya = [8, 5, 4, 1];
+    g.yields = () => punya.map((n) => [n, 0, 0, 0, 0, 0, 0]);
+    g.players.forEach((x: any, p: number) => {
+      x.goods = p ? Array(7).fill(0) : [0, 0, 20, 0, 0, 0, 3];
+    });
+    g.market.barn = Array(7).fill(0);
+    g.market.owed = [0, 0, 0, 0];
+    g.open = (p: number) => [70, 40, 35, 10][p];
+    const isi = (x: number[]) => x.reduce((a, b) => a + b, 0);
+    // Putaran 26: dipungut, belum Festival
+    g.round = 26;
+    g.reprice([]);
+    const { barn, tithe } = g.market;
+    expect(tithe).toBeGreaterThan(0);
+    expect(isi(barn)).toBeGreaterThan(0);
+    // Dari barang terbanyaknya, paling banyak separuh tangan
+    expect([barn[2] === isi(barn), isi(barn) <= 11]).toEqual([true, true]);
+    expect(isi(g.players[0].goods)).toBe(23 - isi(barn));
+    expect(isi(g.players[1].goods) + isi(g.players[2].goods)).toBe(0);
+    // Putaran 31: Festival, Lumbung habis dan pemain kaya tidak dapat
+    const kaya = isi(g.players[0].goods),
+      semua = () => isi(g.players.map((x: any) => isi(x.goods))) + isi(barn);
+    g.round = 31;
+    g.market.wealth = [0, 0, 0, 0];
+    const dulu = semua(),
+      ev: any[] = [];
+    g.reprice(ev);
+    const bantuan = ev.filter((e) => /dapat bantuan/.test(e.text)).length;
+    expect(isi(barn)).toBe(0);
+    expect(isi(g.players[0].goods)).toBeLessThan(kaya);
+    expect(isi(g.players[1].goods)).toBe(0);
+    expect(isi(g.players[3].goods)).toBeGreaterThan(isi(g.players[2].goods));
+    expect(semua() - dulu).toBeGreaterThanOrEqual(bantuan);
+    expect(g.news.at(-1).kind).toBe("festival");
+  });
+  it("catatan grafik bertambah satu tiap ganti musim", () => {
+    const g = meja(17),
+      { catatan, lumbung } = g.view(g.turn).jagat.pasar;
+    expect(catatan.map((x: any) => x.round)).toEqual([6, 11, 16]);
+    for (const x of catatan)
+      expect([
+        x.coins.length,
+        x.cost.length,
+        x.wealth.length,
+        x.points.length,
+      ]).toEqual([7, 3, 4, 4]);
+    expect(lumbung.festival).toBe(4);
+  });
+  it("ronde uji dari sebelum ada Lumbung tetap jalan tanpa Sedekah Bumi", () => {
+    const g = meja(9);
+    for (const k of ["even", "tithe", "barn", "log"]) delete g.market[k];
+    const lama = decode<any>(
+      encode({ game: g, recap: null }, g.rng),
+      g.rng,
+    ).game;
+    while (lama.round < 23) lama.bot(lama.actors[0]);
+    const { lumbung, catatan } = lama.view("p0").jagat.pasar;
+    expect([lumbung, catatan.length]).toEqual([null, 3]);
   });
   it("Upeti cuma ditagih dari yang panennya lebih banyak", () => {
     const g = meja(12),

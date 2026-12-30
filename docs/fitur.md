@@ -26,7 +26,7 @@ Untuk game yang aturannya banyak; game lain cukup panduan interaktifnya. Ada 37 
 
 ## Rempah Learning (`/rempah-learning`)
 
-Jagat Rempah dengan harga dari model, untuk menguji model itu dengan pemain sungguhan sebelum masuk ke Jagat Rempah. Tidak tampil di daftar game: mejanya dibuat dari alamat ini, dan teman masuk lewat link mejanya seperti biasa. Alamatnya tidak dijaga kata sandi. Aturannya di `aturan.md`, bagian Harga pasar.
+Jagat Rempah dengan harga dari model, untuk menguji model itu dengan pemain sungguhan sebelum masuk ke Jagat Rempah. Tidak tampil di daftar game: mejanya dibuat dari alamat ini, dan teman masuk lewat link mejanya seperti biasa. Alamatnya tidak dijaga kata sandi. Isinya juga Sedekah Bumi, Lumbung, Festival, dan grafik harga tiap 5 putaran. Aturannya di `aturan.md`, bagian Harga pasar.
 
 ## Latihan Jagat Rempah (`/latihan`)
 

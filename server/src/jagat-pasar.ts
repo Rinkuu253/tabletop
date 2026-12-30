@@ -2,18 +2,27 @@
 // Modelnya dilatih sekali di luar server dari ronde bot (lihat docs/arsitektur.md); di sini cuma dipakai.
 import type { Goods } from "./rempah-map.js";
 
-/** Rata-rata dan sebaran tiap ciri meja: skor tertinggi / target, putaran / target, selisih skor / target, bandar per pemain */
-const MEAN = [0.3777, 0.2551, 0.1949, 8.891],
-  SPREAD = [0.2983, 0.1583, 0.1687, 7.204];
+/** Rata-rata dan sebaran tiap ciri: skor tertinggi / target, putaran / target, selisih skor / target, bandar per pemain, lalu ciri map: titik darat per pemain / target, petak barang per pemain / target x 10, dan timpangnya jumlah petak antar barang */
+const MEAN = [0.3776, 0.2554, 0.1951, 8.8909, 1.1135, 2.088, 0.3024],
+  SPREAD = [0.2978, 0.1581, 0.1692, 7.204, 0.235, 0.4386, 0.1935];
 /** Empat fase hasil k-means (letaknya dalam ciri yang sudah disamakan skalanya), dan rumus kemajuan ronde di tiap fase */
 const PHASES = [
   {
-    at: [-0.981, -0.98, -0.882, -0.991],
-    w: [0.627, 0.035, 0.186, 0.084, 0.131],
+    at: [-0.782, -0.575, -0.7, -0.753, 0.795, 0.945, -0.455],
+    w: [0.549, 0.044, 0.199, 0.018, 0.056, -0.03, -0.039, -0.02],
   },
-  { at: [-0.065, 0.082, 0.028, -0.039], w: [0.555, 0.107, 0.018, 0.081, 0.11] },
-  { at: [1.12, 1.184, 0.414, 1.309], w: [0.461, 0.136, 0.071, 0.025, 0.063] },
-  { at: [1.434, 1.04, 1.887, 1.161], w: [0.564, 0.098, -0.015, 0.063, 0.05] },
+  {
+    at: [1.053, 0.48, 1.057, 1.037, -1.094, -1.094, 0.065],
+    w: [0.542, 0.176, -0.082, 0.038, 0.013, 0.149, -0.159, -0.125],
+  },
+  {
+    at: [-0.734, -0.801, -0.63, -0.76, -0.746, -0.889, 0.42],
+    w: [0.547, -0.095, 0.386, 0.113, 0.035, 0.054, -0.116, -0.029],
+  },
+  {
+    at: [0.976, 1.234, 0.76, 0.985, 0.792, 0.798, -0.049],
+    w: [0.581, 0.217, -0.017, 0.011, 0.036, -0.041, 0.022, 0.064],
+  },
 ];
 /** Seberapa jauh ronde sudah berjalan, 0 sampai 1. Tiap fase ikut bersuara menurut dekatnya (fuzzy), jadi tidak ada lompatan */
 export function progressOf(traits: number[]) {
@@ -29,6 +38,10 @@ export function progressOf(traits: number[]) {
     );
   return Math.max(0, Math.min(1, k));
 }
+/** Ramalan selisih skor di akhir ronde, sebagai bagian dari skor pemenang: [tetap, skor tertinggi / target, putaran / target, selisih skor / target, sebaran panen] */
+const GAP = [0.336, -0.263, -0.174, 1.012, 0.021];
+export const gapOf = (traits: number[]) =>
+  traits.reduce((a, x, i) => a + x * GAP[i + 1], GAP[0]);
 
 /** Tambahan umum: `max` barang di ujung ronde. Bangunan bisa `floor` barang paling murah untuk tiap bahan */
 export const MARKET = {
@@ -39,30 +52,88 @@ export const MARKET = {
   /** Barang langka penuh di panen (1 - scarce) kali rata-rata, melimpah penuh di (1 + ample) kali */
   scarce: 0.6,
   ample: 0.8,
+  /** Panen satu pemain untuk satu barang dihitung paling banyak segini kali jatah ratanya, supaya barang yang menumpuk di satu orang tidak dianggap melimpah */
+  heap: 1.5,
+  /** Titik darat per pemain di map biasa. Map yang lebih sempit tambahannya naik lebih cepat, yang lebih lapang lebih pelan */
+  land: 130,
+  tight: [0.8, 1.6],
   coin: 3,
   coinMin: 2,
   coinMax: 6,
-  /** Tukaran ke bank tidak pernah lebih murah atau lebih mahal dari ini */
+  /** Tukaran di pasar tidak pernah lebih murah atau lebih mahal dari ini */
   swapMin: 2,
   swapMax: 6,
 };
-/** Selisih panen dari rata-rata meja, dalam persen: mulai `from` harganya bergeser 1, lalu 1 lagi tiap `step`, paling banyak `max`. `aid` = bagian kekurangannya yang diganti bank */
-export const FAIR = { from: 20, step: 10, max: 6, aid: 0.5 };
+/** Selisih panen dari rata-rata meja, dalam persen: mulai `from` harganya bergeser 1, lalu 1 lagi tiap `step`, paling banyak `max`. `aid` = bagian kekurangannya yang diganti tiap putaran */
+export const FAIR = { from: 20, step: 10, max: 6, aid: 0.75 };
 
+/** Sedekah Bumi: tiap ganti musim, yang panennya `FAIR.from`% di atas rata-rata menyerahkan sebagian kelebihannya ke Lumbung. Tarifnya 0 sampai `rate`, menurut ramalan selisih skor antara `calm` dan `calm + span`. Festival tiap `feast` putaran membagi isi Lumbung menurut kekurangan panen */
+export const BARN = {
+  /** Kelebihan dihitung dari segini kali rata-rata */ above: 1.1,
+  /** Kekurangan dihitung sampai segini kali rata-rata */ below: 0.9,
+  rate: 0.6,
+  calm: 0.2,
+  span: 0.25,
+  feast: 10,
+};
+export const titheOf = (gap: number) =>
+  BARN.rate * Math.max(0, Math.min(1, (gap - BARN.calm) / BARN.span));
+
+/** Satu catatan grafik, tiap ganti musim */
+export interface MarketLog {
+  round: number;
+  /** Harga tiap barang dalam koin */ coins: number[];
+  /** Jumlah bahan kampung, bandar, dan keraton untuk panen rata-rata */ cost: number[];
+  /** Panen tiap pemain dibanding rata-rata, persen */ wealth: number[];
+  /** Poin tiap pemain yang terlihat semua orang */ points: number[];
+  /** Isi Lumbung sesudah Sedekah Bumi, sebelum Festival */ barn: number;
+}
 export interface Market {
   /** Putaran terakhir harganya dihitung, 0 = belum pernah */ at: number;
   /** Tambahan umum tiap bangunan */ add: number;
   /** Panen tiap barang dibanding rata-rata semua barang, 1 = wajar */ supply: number[];
+  /** Sama, tapi tumpukan di satu pemain tidak ikut dihitung. Dipakai untuk bahan bangunan */ even: number[];
   /** Panen tiap pemain dibanding rata-rata meja, dalam persen */ wealth: number[];
   /** Bantuan yang belum genap satu barang */ owed: number[];
+  /** Tarif Sedekah Bumi yang terakhir dihitung */ tithe: number;
+  /** Isi Lumbung; null = ronde yang mulai sebelum ada Lumbung */ barn:
+    number[] | null;
+  log: MarketLog[];
 }
 export const newMarket = (goods: number, players: number): Market => ({
   at: 0,
   add: 0,
   supply: Array(goods).fill(1),
+  even: Array(goods).fill(1),
   wealth: Array(players).fill(0),
   owed: Array(players).fill(0),
+  tithe: 0,
+  barn: Array(goods).fill(0),
+  log: [],
 });
+/** Ronde dari sebelum ada Lumbung */
+export const fillMarket = (m: Market) => {
+  m.even ??= [...m.supply];
+  m.tithe ??= 0;
+  m.barn ??= null;
+  m.log ??= [];
+};
+/** Pasokan tiap barang dibanding rata-rata: `total` apa adanya, `even` dengan tumpukan satu pemain dibatasi */
+export function supplyOf(own: number[][]) {
+  const goods = own[0].map((_, g) => g),
+    each = goods.map((g) => own.reduce((a, y) => a + y[g], 0)),
+    fair = each.reduce((a, n) => a + n, 0) / each.length,
+    cap = (MARKET.heap * fair) / own.length,
+    flat = goods.map((g) => own.reduce((a, y) => a + Math.min(y[g], cap), 0)),
+    mean = flat.reduce((a, n) => a + n, 0) / flat.length;
+  return { total: each.map((n) => n / fair), even: flat.map((n) => n / mean) };
+}
+/** Longgar atau sempitnya map: pengali tambahan umum */
+export const tightOf = (landPerPlayer: number) =>
+  Math.max(
+    MARKET.tight[0],
+    Math.min(MARKET.tight[1], MARKET.land / landPerPlayer),
+  );
 
 /** -1 = langka sekali, 0 = wajar, 1 = melimpah sekali */
 export const gluts = (supply: number[]) =>
@@ -74,8 +145,8 @@ export const gluts = (supply: number[]) =>
 /** Berapa barang harganya bergeser: -1 langka, 0 wajar, 1 atau 2 melimpah */
 export const shiftOf = (supply: number[]) =>
   gluts(supply).map((g) => Math.round(g < 0 ? g : g * 2) || 0);
-export const surplus = (progress: number) =>
-  Math.round(MARKET.max * progress ** MARKET.curve);
+export const surplus = (progress: number, tight = 1) =>
+  Math.round(MARKET.max * tight * progress ** MARKET.curve);
 /** Geseran harga dari kaya atau miskinnya pemain */
 export const fairness = (wealth: number) => {
   const gap = Math.abs(wealth) - FAIR.from;

@@ -373,7 +373,9 @@ export function JagatBar({
   onTrade,
   onNews,
   onMissions,
+  onPasar,
 }: {
+  onPasar: () => void;
   onMissions: () => void;
   onNews: () => void;
   view: RoomView;
@@ -423,6 +425,17 @@ export function JagatBar({
           aria-label={`Misi penjelajah, ${missionsLeft(game)} masih terbuka`}
         >
           <span>Misi {missionsLeft(game)}</span>
+          <span className="more">›</span>
+        </button>
+      )}
+      {j.pasar && (
+        <button
+          type="button"
+          className="jg-bar"
+          onClick={onPasar}
+          aria-label="Pasar dan Lumbung: grafik harga, Sedekah Bumi, dan Festival"
+        >
+          <span>Pasar</span>
           <span className="more">›</span>
         </button>
       )}

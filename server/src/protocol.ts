@@ -1,4 +1,5 @@
 // Tipe yang dipakai bersama server dan client (client hanya import type).
+import type { MarketLog } from "./jagat-pasar.js";
 import type { KhasView } from "./juragan-khas.js";
 import type { BotLevel } from "./bots.js";
 import type { ActionId, Cells, ThemeId } from "./juragan-data.js";
@@ -1412,6 +1413,14 @@ export interface JagatView {
     panen: number;
     bantuan: boolean;
     /** Sisa putaran sampai harganya dihitung lagi */ next: number;
+    /** null = ronde yang mulai sebelum ada Lumbung */
+    lumbung: {
+      isi: number[];
+      /** Tarif Sedekah Bumi dalam persen kelebihan panen */ tarif: number;
+      /** Perkiraan Sedekah Bumi-ku berikutnya */ sedekah: number;
+      /** Sisa putaran sampai Festival */ festival: number;
+    } | null;
+    /** Bahan grafik, satu catatan tiap ganti musim */ catatan: MarketLog[];
   } | null;
   mines: {
     c: number;

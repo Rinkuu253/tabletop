@@ -226,7 +226,13 @@ import {
   FAIR,
   fairness,
   MARKET,
+  BARN,
+  fillMarket,
+  gapOf,
   marketCost,
+  supplyOf,
+  tightOf,
+  titheOf,
   newMarket,
   progressOf,
   shiftOf,
@@ -626,6 +632,7 @@ export class Jagat extends Rempah {
     this.evens ??= false;
     this.levy ??= null;
     this.market ??= null;
+    if (this.market) fillMarket(this.market);
     this.widen();
     this.restock();
     // Celah tukar logam yang lama bisa membuat daftar logamnya kurang satu
@@ -1105,7 +1112,7 @@ export class Jagat extends Rempah {
   /** Harga pasar sebuah bangunan untuk p. Ronde lama memakai harga pokoknya, dan tambahannya dibayar terpisah */
   private priced(p: number, base: Goods): Goods {
     return this.market
-      ? marketCost(base, this.market.supply, this.dearer + this.tilt(p))
+      ? marketCost(base, this.market.even, this.dearer + this.tilt(p))
       : base;
   }
   /** Harga bengkel dan benteng: cuma benteng yang mengikuti pasar */
@@ -1134,34 +1141,150 @@ export class Jagat extends Rempah {
       }
     return out;
   }
-  /** Harga pasar dihitung ulang tiap ganti musim, dan bantuan bank dibagikan tiap putaran */
+  /** Ciri map untuk model: titik darat dan petak barang per pemain, dan timpangnya jumlah petak antar barang */
+  private terrain() {
+    const n = this.players.length,
+      count = GOODS.map(() => 0);
+    this.map.good.forEach((g, c) => {
+      if (g >= 0 && g < GOODS.length && this.map.num[c]) count[g]++;
+    });
+    const mean = total(count as Goods) / count.length,
+      land = this.grid.verts.filter((v) =>
+        v.cells.some((c) => this.map.island[c] >= 0),
+      ).length;
+    return {
+      land: land / n,
+      tiles: total(count as Goods) / n,
+      skew:
+        Math.sqrt(
+          count.reduce((a, c) => a + (c - mean) ** 2, 0) / count.length,
+        ) / mean,
+    };
+  }
+  /** Sedekah Bumi p kalau dipungut sekarang, belum dibatasi isi tangannya */
+  private offering(p: number, sums: number[], mean: number) {
+    const m = this.market!;
+    return m.barn && m.wealth[p] >= FAIR.from
+      ? Math.max(
+          0,
+          Math.round((sums[p] - mean * BARN.above) * MARKET.every * m.tithe),
+        )
+      : 0;
+  }
+  /** Sedekah Bumi masuk Lumbung, dan tiap Festival isinya dibagi menurut kekurangan panen */
+  private gather(
+    own: number[][],
+    sums: number[],
+    mean: number,
+    ev: GameEvent[],
+  ) {
+    const m = this.market!,
+      barn = m.barn;
+    if (!barn) return;
+    this.players.forEach((q, p) => {
+      const n = Math.min(
+        this.offering(p, sums, mean),
+        Math.floor(total(q.goods) / 2),
+      );
+      if (n < 1) return;
+      for (let k = 0; k < n; k++) {
+        const g = q.goods.indexOf(Math.max(...q.goods));
+        q.goods[g]--;
+        barn[g]++;
+      }
+      ev.push(say(`{p} menyerahkan ${n} barang untuk Sedekah Bumi`, q.id));
+    });
+    const last = m.log[m.log.length - 1];
+    if (last) last.barn = total(barn as Goods);
+    if ((this.round - 1) % BARN.feast) return;
+    const need = sums.map((n) => Math.max(0, mean * BARN.below - n)),
+      lack = total(need as Goods),
+      all = total(barn as Goods);
+    if (!lack || !all) return;
+    const got: string[][] = sums.map(() => []);
+    for (let k = 0; k < all; k++) {
+      const left = need.map((n, p) => (n / lack) * all - got[p].length),
+        p = left.indexOf(Math.max(...left)),
+        q = this.players[p];
+      // Barang yang paling jarang dia punya, dari yang masih ada di Lumbung
+      const want = own[p].map((n, g) =>
+          barn[g] ? n + q.goods[g] * 0.7 : Infinity,
+        ),
+        g = want.indexOf(Math.min(...want));
+      barn[g]--;
+      this.stock(p, g, 1);
+      got[p].push(goodName(g).toLowerCase());
+    }
+    this.tell(
+      "festival",
+      "Festival dimulai",
+      `Isi Lumbung, ${all} barang, dibagikan. Yang panennya paling sedikit dapat paling banyak.`,
+    );
+    got.forEach((x, p) => {
+      if (x.length)
+        ev.push(
+          say(
+            `{p} dapat ${x.length} barang dari Festival: ${x.join(", ")}`,
+            this.players[p].id,
+          ),
+        );
+    });
+  }
+  /** Harga pasar dihitung ulang tiap ganti musim, dan bantuan dibagikan tiap putaran */
   private reprice(ev: GameEvent[]) {
     const m = this.market;
     if (!m || this.round < 2) return;
     const own = this.yields(),
       sums = own.map((x) => total(x as Goods)),
-      mean = total(sums as Goods) / sums.length;
-    if ((this.round - 1) % MARKET.every === 0 && mean) {
+      mean = total(sums as Goods) / sums.length,
+      turn = (this.round - 1) % MARKET.every === 0 && mean > 0;
+    if (turn) {
       const top = this.players.map((_, p) => this.open(p)),
         most = Math.max(...top),
-        old = [...shiftOf(m.supply), m.add].join(),
-        each = GOODS.map((_, g) => own.reduce((a, x) => a + x[g], 0)),
-        fair = total(each as Goods) / each.length;
+        old = [...shiftOf(m.even), m.add].join(),
+        { land, tiles, skew } = this.terrain(),
+        traits = [
+          most / this.goal,
+          this.round / this.goal,
+          (most - Math.min(...top)) / this.goal,
+        ],
+        supply = supplyOf(own);
       m.at = this.round;
-      m.supply = each.map((n) => n / fair);
+      m.supply = supply.total;
+      m.even = supply.even;
       m.wealth = sums.map((n) => Math.round((n / mean - 1) * 100));
       m.add = Math.max(
         m.add,
         surplus(
           progressOf([
-            most / this.goal,
-            this.round / this.goal,
-            (most - Math.min(...top)) / this.goal,
+            ...traits,
             [...this.towns.values()].filter((t) => t.big).length / top.length,
+            land / this.goal,
+            (tiles / this.goal) * 10,
+            skew,
           ]),
+          tightOf(land),
         ),
       );
-      const shift = shiftOf(m.supply);
+      m.tithe = titheOf(
+        gapOf([
+          ...traits,
+          Math.sqrt(
+            sums.reduce((a, n) => a + (n / mean - 1) ** 2, 0) / sums.length,
+          ),
+        ]),
+      );
+      m.log.push({
+        round: this.round,
+        coins: coinsOf(m.supply),
+        cost: [JAGAT_COST.kampung, JAGAT_COST.bandar, JAGAT_KERATON.cost].map(
+          (c) => total(marketCost(c, m.even, m.add)),
+        ),
+        wealth: [...m.wealth],
+        points: top,
+        barn: total((m.barn ?? []) as unknown as Goods),
+      });
+      const shift = shiftOf(m.even);
       if ([...shift, m.add].join() !== old) {
         const list = (up: boolean) =>
             shift.flatMap((n, g) =>
@@ -1182,7 +1305,7 @@ export class Jagat extends Rempah {
         ev.push(say("Harga pasar berubah, lihat bahan tiap bangunan"));
       }
     }
-    // Bantuan: sebagian kekurangan panennya diganti bank, dengan barang yang paling jarang dia punya
+    // Bantuan: sebagian kekurangan panennya diganti, dengan barang yang paling jarang dia punya
     this.players.forEach((q, p) => {
       if (m.wealth[p] > -FAIR.from) return;
       m.owed[p] += Math.max(0, mean - sums[p]) * FAIR.aid;
@@ -1195,8 +1318,9 @@ export class Jagat extends Rempah {
         got.push(goodName(g).toLowerCase());
       }
       if (got.length)
-        ev.push(say(`{p} dapat bantuan bank: ${got.join(", ")}`, q.id));
+        ev.push(say(`{p} dapat bantuan: ${got.join(", ")}`, q.id));
     });
+    if (turn) this.gather(own, sums, mean, ev);
   }
   protected price(good: number) {
     return this.market
@@ -3490,7 +3614,8 @@ export class Jagat extends Rempah {
   private stall(p: number): JagatView["pasar"] {
     const m = this.market!,
       metal = JAGAT_KERATON.metal,
-      fort = this.jobCost(p, "benteng");
+      fort = this.jobCost(p, "benteng"),
+      sums = this.yields().map((x) => total(x as Goods));
     return {
       harga: {
         kampung: this.priced(p, JAGAT_COST.kampung),
@@ -3499,12 +3624,19 @@ export class Jagat extends Rempah {
         benteng: [...fort.cost, ...fort.metal],
       },
       koin: GOODS.map((_, g) => this.price(g)),
-      geser: shiftOf(m.supply),
+      geser: shiftOf(m.even),
       add: m.add,
       tilt: this.tilt(p),
       panen: m.wealth[p],
       bantuan: m.wealth[p] <= -FAIR.from,
       next: MARKET.every - (Math.max(0, this.round - 1) % MARKET.every),
+      lumbung: m.barn && {
+        isi: m.barn,
+        tarif: Math.round(m.tithe * 100),
+        sedekah: this.offering(p, sums, total(sums as Goods) / sums.length),
+        festival: BARN.feast - (Math.max(0, this.round - 1) % BARN.feast),
+      },
+      catatan: m.log,
     };
   }
   private stash(p: number) {

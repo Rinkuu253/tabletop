@@ -503,10 +503,10 @@ export function PasarCoba() {
         {tilt > 0
           ? "Panenmu banyak, jadi bayar lebih."
           : tilt < 0
-            ? "Panenmu sedikit, jadi dapat potongan dan bantuan bank."
+            ? "Panenmu sedikit, jadi dapat potongan dan bantuan barang."
             : ""}{" "}
         {mahal !== murah &&
-          `Beli ${low(mahal)} ${koin[mahal]} koin, ${low(murah)} ${koin[murah]} koin. Di bank, ${swapOf(4, koin, murah, mahal)} ${low(murah)} jadi 1 ${low(mahal)}.`}
+          `Beli ${low(mahal)} ${koin[mahal]} koin, ${low(murah)} ${koin[murah]} koin. Di pasar, ${swapOf(4, koin, murah, mahal)} ${low(murah)} jadi 1 ${low(mahal)}.`}
       </p>
     </div>
   );
@@ -978,8 +978,8 @@ function tipsFor(game: RempahView, you: string): Tip[] {
   if (j.pasar?.bantuan)
     out.push({
       art: <Ic n="coin" />,
-      title: "Bank sedang membantumu",
-      text: `Panenmu ${-j.pasar.panen}% di bawah rata-rata meja. Bangunanmu lebih murah, dan bank memberi barang yang paling jarang kamu punya.`,
+      title: "Kamu sedang dibantu",
+      text: `Panenmu ${-j.pasar.panen}% di bawah rata-rata meja. Bangunanmu lebih murah, dan kamu mendapat barang yang paling jarang kamu punya.${j.pasar.lumbung ? ` Festival ${j.pasar.lumbung.festival} putaran lagi.` : ""}`,
       go: "bangun",
       more: "Tentang harga pasar",
     });
@@ -987,7 +987,7 @@ function tipsFor(game: RempahView, you: string): Tip[] {
     out.push({
       art: <Ic n="coin" />,
       title: "Bangunanmu lebih mahal",
-      text: `Panenmu ${j.pasar.panen}% di atas rata-rata meja, jadi tiap bangunan minta ${j.pasar.tilt} bahan lebih banyak.`,
+      text: `Panenmu ${j.pasar.panen}% di atas rata-rata meja, jadi tiap bangunan minta ${j.pasar.tilt} bahan lebih banyak.${j.pasar.lumbung?.sedekah ? ` Sedekah Bumi ${j.pasar.next} putaran lagi, sekitar ${j.pasar.lumbung.sedekah} barang.` : ""}`,
       go: "bangun",
       more: "Tentang harga pasar",
     });

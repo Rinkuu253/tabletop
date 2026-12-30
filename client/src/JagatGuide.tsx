@@ -1,5 +1,5 @@
 // Panduan Jagat Rempah. Angkanya diambil dari server/src/jagat-data.ts supaya tidak beda dengan aturannya.
-import { FAIR, MARKET } from "../../server/src/jagat-pasar";
+import { BARN, FAIR, MARKET } from "../../server/src/jagat-pasar";
 import type { ComponentProps, ReactElement } from "react";
 import { HamaPic } from "./hama";
 import {
@@ -1046,9 +1046,17 @@ export function JagatGuide({
                         pemain: angka petak, bangunan, dan musimnya.
                       </li>
                       <li>
+                        Harganya sama untuk semua. Barang yang{" "}
+                        <b>menumpuk di satu pemain</b> tidak dihitung melimpah,
+                        jadi yang lain tidak ikut kena.
+                      </li>
+                      <li>
                         Makin jauh rondenya, tiap bangunan minta tambahan sampai{" "}
-                        {Math.round(MARKET.max)} bahan. Tambahannya jatuh ke
-                        barang yang paling melimpah.
+                        {Math.round(MARKET.max * MARKET.tight[0])} bahan di map
+                        yang lapang, dan sampai{" "}
+                        {Math.round(MARKET.max * MARKET.tight[1])} di map yang
+                        sempit. Tambahannya jatuh ke barang yang paling
+                        melimpah.
                       </li>
                       <li>
                         Berlaku untuk kampung, bandar, keraton, dan benteng.
@@ -1068,16 +1076,42 @@ export function JagatGuide({
                       </li>
                       <li>
                         Panenmu {FAIR.from}% <b>di bawah</b> rata-rata: harganya
-                        turun dengan cara yang sama, dan <b>bank membantu</b>{" "}
-                        dengan barang yang paling jarang kamu punya.
+                        turun dengan cara yang sama, dan kamu{" "}
+                        <b>dapat bantuan</b> barang yang paling jarang kamu
+                        punya.
+                      </li>
+                      <li>Bantuan ini tidak mengambil barang pemain lain.</li>
+                    </ul>
+                  </Box>
+                  <Box title="Lumbung, Sedekah Bumi, dan Festival" tint="sun">
+                    <ul>
+                      <li>
+                        <b>Sedekah Bumi</b>, tiap {MARKET.every} putaran: yang
+                        panennya {FAIR.from}% atau lebih di atas rata-rata
+                        menyerahkan sebagian kelebihannya ke Lumbung. Yang
+                        panennya sedang tidak kena.
                       </li>
                       <li>
-                        Bantuannya dari bank, jadi barang pemain lain tidak
-                        diambil.
+                        Besarnya 0 sampai {Math.round(BARN.rate * 100)}% dari
+                        kelebihan panen. Makin jauh jarak poin di meja, makin
+                        besar. Yang diambil barang terbanyak di tanganmu, paling
+                        banyak separuh isi tangan.
+                      </li>
+                      <li>
+                        <b>Festival</b>, tiap {BARN.feast} putaran: isi Lumbung
+                        dibagikan ke yang panennya{" "}
+                        {Math.round((1 - BARN.below) * 100)}% atau lebih di
+                        bawah rata-rata. Makin kurang panennya, makin banyak
+                        bagiannya.
+                      </li>
+                      <li>
+                        Tekan tombol <b>Pasar</b> di samping papan untuk melihat
+                        isi Lumbung, perkiraan Sedekah Bumi-mu, dan grafik
+                        harganya.
                       </li>
                     </ul>
                   </Box>
-                  <Box title="Koin dan tukaran bank" tint="leaf">
+                  <Box title="Koin dan tukaran barang" tint="leaf">
                     <ul>
                       <li>
                         Beli barang: {MARKET.coinMin} koin kalau melimpah,{" "}
@@ -1085,7 +1119,7 @@ export function JagatGuide({
                         langka.
                       </li>
                       <li>
-                        Tukar ke bank biasanya 4 jadi 1. Melepas barang langka
+                        Tukar di pasar biasanya 4 jadi 1. Melepas barang langka
                         cukup {MARKET.swapMin}, melepas barang melimpah bisa
                         sampai {MARKET.swapMax}. Pelabuhan tetap membuatnya
                         lebih murah.

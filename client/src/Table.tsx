@@ -25,6 +25,7 @@ const Congklak = part(
   () => import("./Congklak").then((m) => m.Congklak),
   "page",
 );
+const PasarHasil = part(() => import("./JagatPasar").then((m) => m.PasarHasil));
 const Gallery = part(() => import("./Gambar").then((m) => m.Gallery));
 const Gambar = part(() => import("./Gambar").then((m) => m.Gambar), "page");
 const Gaple = part(() => import("./Gaple").then((m) => m.Gaple), "page");
@@ -267,6 +268,9 @@ export function Table({ view }: { view: RoomView }) {
           <Hands view={view} game={game} />
         )}
         {game.kind === "gambar" && <Gallery />}
+        {game.kind === "rempah" && !!game.jagat?.pasar?.catatan?.length && (
+          <PasarHasil view={view} game={game} />
+        )}
         {game.kind === "remi" && game.reveal && <Reveal game={game} />}
       </Finished>
     );

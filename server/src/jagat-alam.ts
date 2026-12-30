@@ -90,6 +90,7 @@ export const NEWS_KEPT = 20;
 export type NewsKind =
   | "inflasi"
   | "pasar"
+  | "festival"
   | "babak"
   | "tambang"
   | "bazaar"

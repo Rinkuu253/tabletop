@@ -17,6 +17,7 @@ import { CityTile } from "./JagatDagang";
 import { Kata } from "./JagatKata";
 import { FleetArt } from "./JagatArmada";
 import { SeasonPic } from "./RempahMusim";
+import { LumbungArt } from "./JagatPasar";
 import { HamaPic } from "./hama";
 import { Cracks, RainArt, ClearArt, StormArt } from "./JagatAlam";
 import { Tile } from "./rempahart";
@@ -63,6 +64,7 @@ const PICS: Record<NewsKind, ReactNode> = {
       />
     </svg>
   ),
+  festival: <LumbungArt />,
   babak: (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -143,6 +145,7 @@ const PICS: Record<NewsKind, ReactNode> = {
   ),
 };
 const TAGS: Record<NewsKind, string> = {
+  festival: "Festival",
   inflasi: "Harga bangunan",
   pasar: "Harga pasar",
   babak: "Babak baru",
@@ -168,6 +171,7 @@ const HEADS: Partial<Record<NewsKind, string>> = {
   alam: "Maklumat",
   inflasi: "Papan harga",
   pasar: "Papan harga",
+  festival: "Halaman Lumbung",
   berkah: "Berkah dari langit",
   badai: "Peringatan",
   cerah: "Ramalan langit",
