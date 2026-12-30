@@ -2693,3 +2693,16 @@
 .jp-grafik .plot {
   overflow: hidden;
 }
+.jg-kabar.pasar {
+  border: 2px solid #3f8f84;
+  background: #17403b;
+  color: #f2f5ec;
+}
+.jg-kabar.festival {
+  border: 2px solid #d9a441;
+  background: #4a3413;
+  color: #fff6e2;
+}
+.jg-kabar:is(.pasar, .festival) small {
+  color: #ffd98a;
+}
