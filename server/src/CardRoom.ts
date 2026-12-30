@@ -245,6 +245,7 @@ export class CardRoom extends Room {
     }
     if (typeof opts?.game === "string" && Object.hasOwn(GAMES, opts.game))
       this.gameId = opts.game as GameId;
+    if (hasMode(this.gameId, opts?.mode)) this.modes[this.gameId] = opts.mode;
     for (let i = 0; i < 20; i++) {
       const code = Array.from(
         { length: 4 },

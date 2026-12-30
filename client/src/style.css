@@ -7332,6 +7332,16 @@ button.pl-bar:focus-visible {
 }
 
 /* Meja aktif di halaman depan */
+.learning-door {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+}
 .active-tables {
   display: grid;
   gap: 8px;

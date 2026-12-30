@@ -12,6 +12,14 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.12.1 · Harga kembali ke jadwal biasa
+
+_30 Desember 2026_
+
+**Diubah**
+- Harga pasar dari v3.12.0 dipindah ke Rempah Learning, tempat uji di luar daftar game. Jagat Rempah kembali memakai harga yang naik menurut putaran, penyeimbang bangunan, harga beli 3 koin, dan Upeti ke semua lawan, sama seperti v3.11.1.
+- Ronde yang mulai di v3.12.0 tetap memakai harga pasar sampai selesai.
+
 ## v3.12.0 · Harga ikut pasar
 
 _30 Desember 2026_

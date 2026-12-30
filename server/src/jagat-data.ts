@@ -436,15 +436,27 @@ export const jagatMode = (size: JagatSize, goal = JAGAT_GOALS[size][0]) =>
   `${size}-${goal}`;
 /** Target sebelum disamakan: tidak bisa dipilih lagi, tapi meja yang sudah memakainya tetap jalan */
 const OLD_GOALS = [80, 60];
-export const JAGAT_MODES = [
+const OPEN_MODES = [
   ...JAGAT_SIZES.flatMap((s) => JAGAT_GOALS[s].map((g) => jagatMode(s, g))),
   ...WORLDS.flatMap((s) => OLD_GOALS.map((g) => jagatMode(s, g))),
 ];
-export function readJagat(mode: string): { size: JagatSize; goal: number } {
-  const [size, goal] = (
+/** Rempah Learning, tempat menguji harga dari model: Jagat Rempah dengan akhiran ini, cuma dibuka lewat /rempah-learning */
+export const LEARNING = "-learning";
+export const JAGAT_MODES = [
+  ...OPEN_MODES,
+  ...WORLDS.flatMap((s) =>
+    JAGAT_GOALS[s].map((g) => jagatMode(s, g) + LEARNING),
+  ),
+];
+export function readJagat(mode: string): {
+  size: JagatSize;
+  goal: number;
+  learning: boolean;
+} {
+  const [size, goal, learning] = (
     JAGAT_MODES.includes(mode) ? mode : JAGAT_MODES[0]
   ).split("-");
-  return { size: size as JagatSize, goal: Number(goal) };
+  return { size: size as JagatSize, goal: Number(goal), learning: !!learning };
 }
 
 /** Perlindungan waktu angka 7: persen yang masih hilang dari barang yang harus dibuang. Cuma yang terbaik yang dipakai, dan brankas dibeli sekali kalau punya benteng */

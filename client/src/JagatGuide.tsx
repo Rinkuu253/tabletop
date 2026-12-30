@@ -193,12 +193,14 @@ const khasi = (
 export function JagatGuide({
   size,
   goal,
+  learning = false,
   alert = "",
   live,
   onClose,
 }: {
   size: SizeId;
   goal: number;
+  /** Rempah Learning: harga dari model */ learning?: boolean;
   alert?: string;
   /** Meja yang sedang jalan: panduannya ikut memberi saran */ live?: {
     game: RempahView;
@@ -218,8 +220,8 @@ export function JagatGuide({
     CHART = chartOf(size),
     // Meja yang sedang jalan punya jadwalnya sendiri; kosong = harganya tidak naik di ronde itu
     rises = live?.game.jagat?.inflasi.rises ?? risesFor(goal),
-    /** Ronde yang mulai sebelum ada harga pasar masih memakai jadwal lama */
-    lama = !!live?.game.jagat && !live.game.jagat.pasar;
+    /** Jadwal inflasi biasa; Rempah Learning memakai harga pasar */
+    lama = live?.game.jagat ? !live.game.jagat.pasar : !learning;
   /** Luas kutub atau gurun di peta ini, kosong kalau tidak ada */
   const pole = (kind: number) => {
     const xs = lands?.poles.filter((p) => p.kind === kind) ?? [],

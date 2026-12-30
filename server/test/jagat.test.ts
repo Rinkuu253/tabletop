@@ -1277,7 +1277,6 @@ describe("jagat rempah", () => {
   });
   it("kabar: inflasi diumumkan satu putaran sebelumnya dan waktu mulai", () => {
     const g = ready();
-    g.market = null;
     g.news = [];
     const at = (round: number) => {
       g.round = round;
@@ -1409,7 +1408,6 @@ describe("jagat rempah", () => {
       p = g.cur,
       id = g.turn,
       v = [...g.towns].find(([, t]: any) => t.p === p)![0];
-    g.market = null;
     const give = (goods: number[], metals: number[]) => {
         g.players[p].goods = [...goods];
         g.kits[p].metals = [...metals];
@@ -1469,7 +1467,6 @@ describe("jagat rempah", () => {
       id = g.turn,
       add = () => g.view(id).jagat.inflasi,
       free = [...g.grid.verts.keys()].filter((v: number) => !g.towns.has(v));
-    g.market = null;
     g.round = 30;
     for (let k = 0; k < 6; k++) g.towns.set(free[k], { p, big: false });
     const homes = () =>
@@ -1506,7 +1503,6 @@ describe("jagat rempah", () => {
       p = g.cur,
       why = () => g.view(g.turn).jagat.why,
       own = () => [...g.towns].filter(([, t]: any) => t.p === p);
-    g.market = null;
     g.round = 1;
     g.players[p].goods = [1, 2, 1, 0, 0, 1, 0];
     g.kits[p].metals = [0, 0, 0, 0];
@@ -1534,7 +1530,6 @@ describe("jagat rempah", () => {
     for (let k = 0; k < 500; k++) g.bot(g.actors[0]);
     g.round = 20;
     delete g.inflates;
-    delete g.market;
     delete g.levy;
     const data = encode({ game: g, recap: null }, rng),
       back = decode<any>(data, rng).game;
@@ -1552,7 +1547,6 @@ describe("jagat rempah", () => {
     for (let k = 0; k < 500; k++) g.bot(g.actors[0]);
     g.round = 20;
     delete g.rises;
-    delete g.market;
     const data = encode({ game: g, recap: null }, rng),
       back = decode<any>(data, rng).game;
     expect(stale(data, "jagat", JAGAT_MODES[0], who(4), rng, 0)).toBe("");
@@ -1626,7 +1620,6 @@ describe("jagat rempah", () => {
       me = g.players[p],
       rich = () => {
         me.goods = [0, 3, 0, 3, 3, 0, 0];
-        g.market = null;
         g.kits[p].metals = [0, 0, 0, 0];
       };
     rich();

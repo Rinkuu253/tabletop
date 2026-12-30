@@ -92,13 +92,13 @@ describe("peta-peta Jagat Rempah", () => {
     }
   });
   it("target yang tidak ada di peta itu kembali ke bawaan petanya", () => {
-    expect(readJagat("raya-120")).toEqual({ size: "raya", goal: 120 });
+    expect(readJagat("raya-120")).toMatchObject({ size: "raya", goal: 120 });
     expect(GAMES.jagat.modes).toContain("bajak-100");
     expect(GAMES.jagat.modes).not.toContain("raya-80");
     // Target lama tidak bisa dipilih lagi, tapi mejanya tetap jalan
-    expect(readJagat("segara-80")).toEqual({ size: "segara", goal: 80 });
+    expect(readJagat("segara-80")).toMatchObject({ size: "segara", goal: 80 });
     for (const size of WORLDS)
-      expect(JAGAT_GOALS[size]).toEqual(
+      expect(JAGAT_GOALS[size]).toMatchObject(
         // Benua Tunggal paling cepat penuh, jadi bawaannya lebih rendah
         size === "benua" ? [100, 120, 150] : [120, 100, 150],
       );

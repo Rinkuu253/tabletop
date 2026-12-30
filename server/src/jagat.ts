@@ -509,8 +509,8 @@ export class Jagat extends Rempah {
   protected rises: Rise[] = risesFor(this.goal);
   /** Yang bangunannya jauh di atas rata-rata bayar lebih mahal, yang di bawah lebih murah. Ronde lama tidak */
   protected evens = true;
-  /** Harga menurut keadaan meja. null = ronde yang mulai sebelum aturan ini ada, dan tetap memakai jadwal lama */
-  protected market: Market | null = newMarket(GOODS.length, 0);
+  /** Harga menurut keadaan meja, cuma di Rempah Learning. null = jadwal inflasi biasa */
+  protected market: Market | null = null;
   /** Barang tambahan yang dipilih pemain untuk bangunan yang sedang dibelinya; kosong = dipilihkan */
   private levy: unknown = null;
 
@@ -520,9 +520,11 @@ export class Jagat extends Rempah {
     first: number,
     rng: Rng,
     size: JagatSize = JAGAT_SIZES[0],
+    /** Rempah Learning: harga dari model */
+    learning = false,
   ) {
     super(ids, goal, first, rng, size, extraOf(size), mineMap(rng, size));
-    this.market = newMarket(GOODS.length, ids.length);
+    if (learning) this.market = newMarket(GOODS.length, ids.length);
     this.kits = ids.map(() => ({
       metals: METALS.map(() => 0),
       wares: WARES.map(() => 0),

@@ -11,6 +11,7 @@ import { musimOf } from "../../server/src/jagat-musim";
 import { SIZES } from "../../server/src/rempah-map";
 import { ART } from "./Art";
 import { GAMES } from "./games";
+import { readJagat } from "../../server/src/jagat-data";
 import { TEASER } from "./introteks";
 import { send } from "./net";
 import { nameIn } from "./parts";
@@ -67,7 +68,10 @@ export function GameIntro({ view, o }: { view: RoomView; o: OpeningView }) {
   }, [shown]);
 
   const entry = GAMES.find((g) => g.id === view.gameId),
-    name = entry?.name ?? "Permainan",
+    name =
+      view.gameId === "jagat" && readJagat(view.mode).learning
+        ? "Rempah Learning"
+        : (entry?.name ?? "Permainan"),
     mode = entry?.modes?.find((m) => m.id === view.mode)?.name,
     art = ART[view.gameId];
   const size = game && SIZES[game.map.size],

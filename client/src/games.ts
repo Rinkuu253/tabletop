@@ -509,11 +509,12 @@ export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
     (x) => x.id === (jagat ? "jagat" : (v.game?.kind ?? v.gameId)),
   )!;
   if (jagat) {
-    const { size, goal } =
-      v.game?.kind === "rempah"
-        ? { size: v.game.map.size, goal: v.game.goal }
-        : readJagat(v.mode);
-    return `${g.name} · ${SIZES[size].name}, ${goal} poin`;
+    const { learning, ...asked } = readJagat(v.mode),
+      { size, goal } =
+        v.game?.kind === "rempah"
+          ? { size: v.game.map.size, goal: v.game.goal }
+          : asked;
+    return `${learning ? "Rempah Learning" : g.name} · ${SIZES[size].name}, ${goal} poin`;
   }
   if (g.id === "juragan")
     return `${g.name} · ${THEMES[v.game?.kind === "juragan" ? v.game.theme : (v.mode.split("-")[0] as ThemeId)].name}`;

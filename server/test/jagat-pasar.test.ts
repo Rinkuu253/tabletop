@@ -11,6 +11,8 @@ import {
   shiftOf,
   swapOf,
 } from "../src/jagat-pasar.js";
+import { GAMES, hasMode } from "../src/games.js";
+import { LEARNING } from "../src/jagat-data.js";
 import { decode, encode } from "../src/snapshot.js";
 import { seeded } from "./rng.js";
 
@@ -19,7 +21,7 @@ const who = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
 const BANDAR = [0, 2, 1, 0, 0, 2, 0];
 /** Meja berempat yang sudah jalan sampai putaran itu, di giliran biasa */
 function meja(round: number, seed = 3) {
-  const g = new Jagat(who(4), 120, 0, seeded(seed)) as any;
+  const g = new Jagat(who(4), 120, 0, seeded(seed), "segara", true) as any;
   while (g.round < round || g.phase !== "main") g.bot(g.actors[0]);
   return g;
 }
@@ -183,5 +185,16 @@ describe("pasar di meja", () => {
     expect([j.pasar, j.inflasi.rises.length > 0]).toEqual([null, true]);
     expect(lama.cost("bandar")).toEqual(BANDAR);
     expect(lama.price(0)).toBe(3);
+  });
+  it("cuma Rempah Learning yang memakai harga pasar; Jagat Rempah tetap jadwal inflasi", () => {
+    const buka = (mode: string) =>
+      GAMES.jagat.create(who(4), mode, 0, seeded(3)) as any;
+    const biasa = buka("benua-100"),
+      uji = buka("benua-100" + LEARNING);
+    expect([biasa.market, biasa.view("p0").jagat.pasar]).toEqual([null, null]);
+    expect(biasa.view("p0").jagat.inflasi.rises.length).toBeGreaterThan(1);
+    expect(uji.view("p0").jagat.pasar).toBeTruthy();
+    expect([uji.map.size, uji.goal]).toEqual(["benua", 100]);
+    expect(hasMode("jagat", "benua-100" + LEARNING)).toBe(true);
   });
 });

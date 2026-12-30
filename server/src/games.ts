@@ -156,7 +156,7 @@ export const GAMES: Record<GameId, Entry> = {
     modes: JAGAT_MODES,
     opener: "jalan duluan",
     create: (ids, mode, first, rng) => {
-      const { size, goal } = readJagat(mode);
+      const { size, goal, learning } = readJagat(mode);
       // Jagat Raya sudah digabung: meja lamanya mulai ronde baru di Samudra
       return new Jagat(
         ids,
@@ -164,6 +164,7 @@ export const GAMES: Record<GameId, Entry> = {
         first,
         rng,
         size === "raya" ? "segara" : size,
+        learning,
       );
     },
   },
