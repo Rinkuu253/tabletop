@@ -64,6 +64,7 @@ import {
   WISH_MAX,
   WISH_POINTS,
   WISH_SIZE,
+  STUCK,
 } from "../../server/src/jagat-data";
 import { SHOO } from "../../server/src/rempah-darat";
 import {
@@ -379,7 +380,11 @@ export function JagatGuide({
                       "Satu putaran",
                       "Selesai kalau semua pemain sudah dapat giliran. Angkanya ada di panel kanan (di HP: pojok papan), dan dipakai musim, karavan, dan harga naik.",
                     ],
-                    ["flag", "Selesai", `Yang duluan ${goal} poin menang.`],
+                    [
+                      "flag",
+                      "Selesai",
+                      `Yang duluan ${goal} poin menang. Kalau petanya penuh, atau ${STUCK} putaran tidak ada poin yang naik, poin terbanyak yang menang.`,
+                    ],
                   ]}
                 />
               </Box>

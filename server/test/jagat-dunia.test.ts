@@ -98,7 +98,10 @@ describe("peta-peta Jagat Rempah", () => {
     // Target lama tidak bisa dipilih lagi, tapi mejanya tetap jalan
     expect(readJagat("segara-80")).toEqual({ size: "segara", goal: 80 });
     for (const size of WORLDS)
-      expect(JAGAT_GOALS[size]).toEqual([120, 100, 150]);
+      expect(JAGAT_GOALS[size]).toEqual(
+        // Benua Tunggal paling cepat penuh, jadi bawaannya lebih rendah
+        size === "benua" ? [100, 120, 150] : [120, 100, 150],
+      );
   });
   it("beku: salju terus, tidak ada kapal, dan jalur di atas es lebih murah", () => {
     const g = ready("beku"),

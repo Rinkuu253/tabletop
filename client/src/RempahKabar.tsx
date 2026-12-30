@@ -1245,6 +1245,21 @@ export function KabarSplash({
           },
         ]
       : []),
+    ...(game.idle && !game.full && !game.winner
+      ? [
+          {
+            key: `mentok${game.idle}`,
+            pic: <Flag />,
+            tag: "Poin tidak naik",
+            title:
+              game.idle > 1
+                ? `${game.idle} putaran lagi selesai`
+                : "Putaran terakhir!",
+            about:
+              "Sudah lama tidak ada poin yang naik. Begitu ada yang naik, hitungannya diulang. Kalau tidak, poin terbanyak yang menang.",
+          },
+        ]
+      : []),
     ...(game.season && game.round
       ? [
           {

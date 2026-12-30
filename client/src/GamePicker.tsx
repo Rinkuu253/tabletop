@@ -467,7 +467,10 @@ function JagatPicker({
           setMode(
             jagatMode(
               x,
-              JAGAT_GOALS[x].includes(goal) ? goal : JAGAT_GOALS[x][0],
+              // Target bawaan ikut petanya; yang dipilih sendiri tetap
+              goal !== JAGAT_GOALS[size][0] && JAGAT_GOALS[x].includes(goal)
+                ? goal
+                : JAGAT_GOALS[x][0],
             ),
           )
         }

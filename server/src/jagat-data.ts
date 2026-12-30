@@ -416,6 +416,8 @@ export const JAGAT_SIZES = [
   "jagat",
 ] as const satisfies readonly SizeId[];
 export type JagatSize = (typeof JAGAT_SIZES)[number];
+/** Ronde mentok: sekian putaran tidak ada poin yang naik, poin terbanyak menang */
+export const STUCK = 10;
 /** Target poin semua peta yang bisa dipilih; yang pertama bawaan */
 const GOALS = [120, 100, 150];
 export const JAGAT_GOALS: Record<JagatSize, number[]> = {
@@ -423,7 +425,8 @@ export const JAGAT_GOALS: Record<JagatSize, number[]> = {
   beku: GOALS,
   pulau: GOALS,
   gersang: GOALS,
-  benua: GOALS,
+  // Titik bangunannya paling sedikit dan tidak ada pulau baru, jadi di 120 petanya sering penuh duluan
+  benua: [100, 120, 150],
   bajak: GOALS,
   raya: GOALS,
   samudra: [80, 60, 100],

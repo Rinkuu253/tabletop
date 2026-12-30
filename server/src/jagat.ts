@@ -95,6 +95,7 @@ import {
   type Job,
   type JagatSize,
   type Metals,
+  STUCK,
 } from "./jagat-data.js";
 import {
   BACK,
@@ -407,6 +408,9 @@ export function mineMap(rng: Rng, size: JagatSize): RempahMap {
 }
 
 export class Jagat extends Rempah {
+  protected get patience() {
+    return STUCK;
+  }
   protected get coined() {
     return true;
   }

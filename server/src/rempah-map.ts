@@ -611,6 +611,8 @@ export function sizeFor(size: SizeId, goal = 0): Size {
 }
 /** Peta penuh: tidak ada lagi yang bisa dibangun siapa pun. Sekian putaran lagi, poin terbanyak yang menang */
 export const FULL_LAST = 3;
+/** Ronde yang mentok diperingatkan sekian putaran sebelum selesai */
+export const STUCK_WARN = 3;
 export const teamGoal = (goal: number, n: number) =>
   Math.round(goal * (n > 2 ? 2.4 : 1.7));
 /** Paling banyak barang yang dikirim ke teman setim dalam satu giliran */

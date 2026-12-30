@@ -1176,6 +1176,8 @@ export interface RempahView extends BaseView {
   season: Season | null;
   /** Peta penuh: sisa putaran sebelum poin terbanyak menang, 0 = belum penuh */
   full: number;
+  /** Mentok: sisa putaran sebelum poin terbanyak menang kalau tetap tidak ada poin yang naik, 0 = belum */
+  idle: number;
   /** Tanah hidup */
   land: Omit<Land, "idle"> | null;
   /** Demam rempah: barangnya, sisa putarannya, dan yang sudah dijual tiap pemain */

@@ -48,6 +48,7 @@ import {
   cardCount,
   CARDS,
   FULL_LAST,
+  STUCK_WARN,
   COST,
   PALACE_ISLES,
   PALACE_MAX,
@@ -261,6 +262,9 @@ export class Rempah implements Game {
   protected yearAt = -1;
   /** Putaran waktu petanya penuh, -1 = belum */
   protected fullAt = -1;
+  /** Poin tertinggi yang pernah dicapai tiap pemain, dan putaran terakhir ada yang naik */
+  protected peaks: number[] = [];
+  protected roseAt = 0;
   longest: number | null = null;
   admiral: number | null = null;
   trade: Trade | null = null;
@@ -432,6 +436,8 @@ export class Rempah implements Game {
     this.moved ??= [];
     this.yearAt ??= -1;
     this.fullAt ??= -1;
+    this.peaks ??= [];
+    this.roseAt ??= this.round;
     this.origin ??= [...this.map.num];
   }
   /** Harga beli satu barang di pasar, dalam koin, dan koin paling banyak yang bisa disimpan */
@@ -1653,6 +1659,12 @@ export class Rempah implements Game {
         ev,
       );
     }
+    // Tidak ada yang bertambah poinnya lagi: tanpa ini rondenya bisa jalan puluhan putaran tanpa hasil
+    else if (this.cur === this.order[0] && this.stalled(ev))
+      this.end(
+        this.players.map((_, i) => i).sort((a, b) => key(b) - key(a))[0],
+        ev,
+      );
     // Peta sudah penuh: tanpa ini target tinggi berempat atau berenam bisa macet ratusan putaran
     else if (this.cur === this.order[0]) {
       if (this.fullAt < 0 && this.full) {
@@ -1671,6 +1683,44 @@ export class Rempah implements Game {
       }
     }
     return this.judge(ev);
+  }
+
+  /** Setelah sekian putaran tanpa poin yang naik, poin terbanyak menang; 0 = aturannya tidak dipakai */
+  protected get patience() {
+    return 0;
+  }
+  /** Sisa putaran sebelum selesai karena mentok, 0 = masih jauh */
+  protected get mentok() {
+    const left = this.roseAt + this.patience - this.round;
+    return this.patience && this.round && left <= STUCK_WARN
+      ? Math.max(1, left)
+      : 0;
+  }
+  /** Dipanggil tiap awal putaran. Gelar yang cuma berpindah tangan tidak dihitung naik, karena yang dibandingkan poin tertinggi tiap pemain */
+  private stalled(ev: GameEvent[]) {
+    if (!this.patience) return false;
+    this.players.forEach((_, i) => {
+      const n = this.open(i);
+      if (n <= (this.peaks[i] ?? -1)) return;
+      this.peaks[i] = n;
+      this.roseAt = this.round;
+    });
+    const quiet = this.round - this.roseAt;
+    if (quiet >= this.patience) {
+      ev.push(
+        say(
+          `${this.patience} putaran tidak ada poin yang naik, poin terbanyak menang`,
+        ),
+      );
+      return true;
+    }
+    if (quiet === this.patience - STUCK_WARN)
+      ev.push(
+        say(
+          `Sudah ${quiet} putaran tidak ada poin yang naik. Kalau ${STUCK_WARN} putaran lagi tetap begitu, poin terbanyak menang`,
+        ),
+      );
+    return false;
   }
 
   /** Yang benar-benar hilang dari n barang yang terancam angka 7. Jagat Rempah punya perlindungannya */
@@ -3269,6 +3319,7 @@ export class Rempah implements Game {
       season: this.season,
       full:
         this.fullAt < 0 ? 0 : Math.max(1, this.fullAt + FULL_LAST - this.round),
+      idle: this.mentok,
       land: this.land
         ? {
             wear: this.land.wear,
