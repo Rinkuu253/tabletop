@@ -12,6 +12,13 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.14.0 · Tukar sekaligus banyak
+
+_30 Desember 2026_
+
+**Baru**
+- Di layar **Tukar**, barang ke barang dan koin ke barang bisa sekaligus banyak: pilih jumlahnya atau tekan **Maks**. Kabarnya jadi satu baris. Berlaku juga di Jalur Rempah.
+
 ## v3.13.0 · Mode beta di lobby
 
 _30 Desember 2026_

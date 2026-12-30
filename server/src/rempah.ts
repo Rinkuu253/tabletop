@@ -209,6 +209,8 @@ export interface Town {
 /** Jalur terpanjang yang terakhir dihitung; di luar permainannya supaya tidak ikut tersimpan */
 const TRAILS = new WeakMap<Rempah, { key: string; trail: Trail }[]>();
 
+/** Paling banyak sekali kirim untuk dagang borongan */
+const BULK_MAX = 99;
 export class Rempah implements Game {
   seq = 0;
   winner: string | null = null;
@@ -1829,7 +1831,45 @@ export class Rempah implements Game {
   act(id: string, m: any): GameEvent[] {
     return this.judge(this.play(id, m));
   }
+  /** Dagang beberapa kali sekaligus. Berhenti begitu yang berikutnya tidak bisa; yang pertama gagal = ditolak utuh */
+  protected bulk(id: string, { n, ...m }: any): GameEvent[] {
+    need(
+      Number.isInteger(n) && n >= 1 && n <= BULK_MAX,
+      "Jumlah dagangnya tidak bisa",
+    );
+    const ev: GameEvent[] = [];
+    let line = -1,
+      k = 0;
+    for (; k < n; k++) {
+      let got: GameEvent[];
+      try {
+        got = this.play(id, m);
+      } catch (e) {
+        if (!k || !(e instanceof RuleError)) throw e;
+        break;
+      }
+      // Baris dagangnya digabung jadi satu; kabar lain tetap ikut
+      const [head, ...rest] = got;
+      if (line < 0) line = ev.push(head) - 1;
+      else ev[line] = head;
+      ev.push(...rest);
+    }
+    const head = ev[line];
+    if (head.t === "log")
+      ev[line] = {
+        ...head,
+        text: head.text
+          .replace(
+            /tukar (\d+) (.+) jadi 1 /,
+            (_, r, give) => `tukar ${r * k} ${give} jadi ${k} `,
+          )
+          .replace("beli 1 ", `beli ${k} `),
+      };
+    return ev;
+  }
   protected play(id: string, m: any): GameEvent[] {
+    if ((m?.t === "bank" || m?.t === "coin") && m.n !== undefined)
+      return this.bulk(id, m);
     const p = this.players.findIndex((x) => x.id === id),
       me = this.players[p];
     need(me, "Kamu tidak ikut ronde ini");

@@ -3871,6 +3871,8 @@ export class Jagat extends Rempah {
 
   protected play(id: string, m: any): GameEvent[] {
     if (this.phase === "rest") return this.resume(id, m);
+    if ((m?.t === "bank" || m?.t === "coin") && m.n !== undefined)
+      return this.bulk(id, m);
     if (
       m?.t === "offer" &&
       Array.isArray(m.give) &&

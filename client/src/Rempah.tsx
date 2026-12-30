@@ -1295,7 +1295,8 @@ function TradeSheet({
     [gift, setGift] = useState(() => zero(game)),
     pal = game.mates.find((m) => m.id === to2);
   const [from, setFrom] = useState<number | "koin" | null>(null),
-    [to, setTo] = useState<number | null>(null);
+    [to, setTo] = useState<number | null>(null),
+    [times, setTimes] = useState(1);
   const kinds = stashOf(game).map((_, g) => g),
     blank = () => kinds.map(() => 0) as Goods;
   const [give, setGive] = useState(blank),
@@ -1320,6 +1321,19 @@ function TradeSheet({
       ? coins >= price
       : from !== null && stash[from] >= need(from);
   const ready = total(give) > 0 && total(get) > 0;
+  // Paling banyak berapa kali dagang ini bisa diulang dengan yang dipunya sekarang
+  const most = Math.max(
+      1,
+      Math.min(
+        99,
+        from === "koin"
+          ? Math.floor(coins / price)
+          : from === null
+            ? 1
+            : Math.floor(stash[from] / need(from)),
+      ),
+    ),
+    n = Math.min(times, most);
   return (
     <Modal
       label="Tukar barang"
@@ -1431,6 +1445,7 @@ function TradeSheet({
                 note={(g) => `${need(g)} dari ${stash[g]}`}
                 onPick={(g) => {
                   setFrom(g);
+                  setTimes(1);
                   if (to === g) setTo(null);
                 }}
               />
@@ -1443,7 +1458,10 @@ function TradeSheet({
                     name="rp-from"
                     checked={from === "koin"}
                     disabled={coins < price}
-                    onChange={() => setFrom("koin")}
+                    onChange={() => {
+                      setFrom("koin");
+                      setTimes(1);
+                    }}
                   />
                   <Koin />
                   {price} koin<small>kamu punya {coins}</small>
@@ -1453,7 +1471,7 @@ function TradeSheet({
             <div>
               <Pick
                 name="rp-to"
-                legend="Kamu dapat 1"
+                legend="Kamu dapat"
                 count={game.jagat ? ORE + 2 : game.hand.length}
                 value={to}
                 off={(g) => g === from}
@@ -1465,7 +1483,10 @@ function TradeSheet({
                           : `${MARKET.coin * ORE_PRICE} koin`
                     : undefined
                 }
-                onPick={setTo}
+                onPick={(g) => {
+                  setTo(g);
+                  setTimes(1);
+                }}
               />
               {pasar && (
                 <p className="muted">
@@ -1495,18 +1516,50 @@ function TradeSheet({
             )
           )}
           <div className="rp-kaki">
+            {enough && to !== null && most > 1 && (
+              <div className="rp-kali" role="group" aria-label="Berapa banyak">
+                <span>Berapa?</span>
+                <button
+                  type="button"
+                  className="btn"
+                  aria-label="Kurangi"
+                  disabled={n <= 1}
+                  onClick={() => setTimes(n - 1)}
+                >
+                  −
+                </button>
+                <b aria-live="polite">{n}</b>
+                <button
+                  type="button"
+                  className="btn"
+                  aria-label="Tambah"
+                  disabled={n >= most}
+                  onClick={() => setTimes(n + 1)}
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={n >= most}
+                  onClick={() => setTimes(most)}
+                >
+                  Maks {most}
+                </button>
+              </div>
+            )}
             <span className="tukaran">
               {from !== null && (
                 <i key={`a${from}`}>
                   {from === "koin" ? <Koin /> : <GoodIcon g={from} />}
-                  <b>{from === "koin" ? price : need(from)}</b>
+                  <b>{(from === "koin" ? price : need(from)) * n}</b>
                 </i>
               )}
               {(from !== null || to !== null) && <Panah />}
               {to !== null && (
                 <i key={`b${to}`}>
                   <GoodIcon g={to} />
-                  <b>1</b>
+                  <b>{n}</b>
                 </i>
               )}
             </span>
@@ -1517,11 +1570,13 @@ function TradeSheet({
               className="btn primary"
               disabled={!enough || to === null}
               onClick={() => {
-                act(
-                  from === "koin"
+                act({
+                  ...(from === "koin"
                     ? { t: "coin", get: to }
-                    : { t: "bank", give: from, get: to },
-                );
+                    : { t: "bank", give: from, get: to }),
+                  ...(n > 1 && { n }),
+                });
+                setTimes(1);
                 setFrom(null);
                 setTo(null);
               }}
