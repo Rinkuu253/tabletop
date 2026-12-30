@@ -115,6 +115,7 @@ import {
   HargaCoba,
   GunaCoba,
   PanelCoba,
+  SorotCoba,
   MusimCoba,
   Untukmu,
   WilayahCoba,
@@ -923,6 +924,16 @@ export function JagatGuide({
                     menghasilkannya.
                   </li>
                 </ul>
+              </Box>
+              <Box title="Mencari tempatnya di papan" tint="sea">
+                <p>
+                  Begitu kamu memilih aksi yang butuh tempat (jalur, kampung,
+                  bandar, galian, jinakkan sapi, dan lainnya), papannya{" "}
+                  <b>meredup</b> dan cuma tempat yang bisa dipilih yang{" "}
+                  <b>menyala</b>. Tombol <b>‹ ›</b> membawamu ke tiap tempat
+                  satu-satu. Coba di sini:
+                </p>
+                <SorotCoba />
               </Box>
               <p>
                 Kampung bisa diberi <b>satu</b> jurusan. Pilihannya permanen:

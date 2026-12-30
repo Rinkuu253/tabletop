@@ -12,6 +12,16 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.10.0 · Tempat yang bisa dipilih menyala
+
+_30 Desember 2026_
+
+**Baru**
+- Waktu memilih tempat (jalur, kampung, bandar, keraton, bengkel, benteng, galian, jinakkan sapi, dan aksi lain), papannya meredup dan cuma tempat yang bisa dipilih yang menyala. Garisnya tetap tebal walau petanya dilihat dari jauh. Waktu memilih jalur atau kampung, jalurmu sendiri ikut terang.
+- Tombol **‹ ›** di bawah papan mendatangi tempatnya satu-satu, dari yang terdekat ke yang berikutnya, dan menyebut jumlahnya, misalnya "Galian 2 dari 6".
+- Papannya mengatur jarak supaya tempatnya tidak tertutup penanda di atas atau tombol di bawah.
+- Panduan bab membangun punya papan kecil untuk mencobanya.
+
 ## v3.9.2 · Jalur rapat tidak bikin macet
 
 _30 Desember 2026_

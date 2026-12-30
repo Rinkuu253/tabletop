@@ -108,6 +108,8 @@ export function Camera({
   stay,
   start,
   focus,
+  aim,
+  rim: reserved = 0,
   over,
   head = 0,
   zoom: {
@@ -124,6 +126,8 @@ export function Camera({
   zoom?: Zoom;
   spots: XY[] | null;
   focus?: XY | null;
+  /** Papan mendekat ke sini tiap kali diganti dengan objek baru */ aim?: XY | null;
+  /** Piksel di atas dan bawah papan yang tertutup tombol selama memilih, supaya tempatnya tidak tersembunyi di baliknya */ rim?: number;
   stay: boolean;
   over?: ReactNode;
   /** Tinggi penanda di pojok atas: selama ada tempat, papannya turun supaya tidak tertutup */ head?: number;
@@ -137,6 +141,7 @@ export function Camera({
   const live = useRef<Cam | null>(null),
     from = useRef<Cam | null>(null),
     glide = useRef<Animation | null>(null);
+  const rim = Math.min(reserved, size.h * 0.12);
   const fingers = useRef(new Map<number, XY>()),
     moved = useRef(false);
   /** Pemain mengatur sendiri letaknya saat tidak sedang memilih: jangan diubah lagi */
@@ -260,13 +265,13 @@ export function Camera({
             Math.abs(s.x - cam.cx) * cam.u <
               size.w / 2 - Math.max(14, pad * cam.u) &&
             Math.abs(s.y - cam.cy) * cam.u <
-              size.h / 2 - Math.max(14, pad * cam.u),
+              size.h / 2 - Math.max(14, pad * cam.u, rim && rim + 0.9 * cam.u),
         );
       if (seen) return;
       const u = Math.min(
         NEAR_U,
         size.w / (x1 - x0 + 2.2),
-        size.h / (y1 - y0 + 2.2),
+        (size.h - rim * 2) / (y1 - y0 + 2.2),
       );
       go(
         focus && u < TOUCH_U
@@ -275,6 +280,10 @@ export function Camera({
       );
     } else if (!stay && !own.current) go(home);
   }, [want, stay, !cam]);
+
+  useEffect(() => {
+    if (aim && cam) go({ u: Math.max(cam.u, NEAR_U), cx: aim.x, cy: aim.y });
+  }, [aim]);
 
   const opened = useRef(false);
   useEffect(() => {
@@ -352,7 +361,7 @@ export function Camera({
   const click = (e: MouseEvent) => {
     if (
       (e.target as Element).closest(
-        ".rp-zoom, .rp-musim, .rp-autobtn, .jg-alam",
+        ".rp-zoom, .rp-keliling, .rp-musim, .rp-autobtn, .jg-alam",
       )
     )
       return;

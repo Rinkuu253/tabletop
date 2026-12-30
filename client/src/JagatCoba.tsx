@@ -37,6 +37,7 @@ import {
 import { DERET, barang, goodName, kata, rasa } from "./rasa";
 import { gambar, type Bangunan } from "./JagatBangun";
 import { Die } from "./Die";
+import { Keliling } from "./RempahKeliling";
 import { FleetArt } from "./JagatArmada";
 import { CityTile } from "./JagatDagang";
 import { LANDS, RIVER, WildTile } from "./JagatLahan";
@@ -427,6 +428,80 @@ export function HargaCoba({
               ? "Tambahannya dari kenaikan harga."
               : "Masih harga biasa."}{" "}
         {next && `Naik lagi di putaran ${next.from}.`}
+      </p>
+    </div>
+  );
+}
+
+// ---------- memilih tempat di papan ----------
+
+/** Papan mini: mainkan tombol panahnya, dan lihat tempat mana yang sedang dipilih */
+export function SorotCoba() {
+  const cells = Array.from({ length: 15 }, (_, i) => ({
+      x: 1 + (i % 5) * 1.732 + (Math.floor(i / 5) % 2 ? 0.866 : 0),
+      y: 1.05 + Math.floor(i / 5) * 1.5,
+    })),
+    open = [1, 4, 7, 11],
+    [on, setOn] = useState(false),
+    [n, setN] = useState(-1);
+  return (
+    <div className="rg-play jg-coba">
+      <div className="jg-sorot">
+        <svg viewBox="0 -.05 9.8 5.2" role="img" aria-label="Papan contoh">
+          {cells.map((c, i) => (
+            <polygon
+              key={i}
+              points={hex(c.x, c.y, 0.95)}
+              className={open.includes(i) ? "tambang" : ""}
+              onClick={() => on && open.includes(i) && setN(open.indexOf(i))}
+            />
+          ))}
+          {on && (
+            <g className="rp-redup">
+              {cells.map(
+                (c, i) =>
+                  !open.includes(i) && (
+                    <polygon
+                      key={i}
+                      className="tirai"
+                      points={hex(c.x, c.y, 1)}
+                    />
+                  ),
+              )}
+              {open.map((i, k) => (
+                <g key={i} className={k === n ? "on" : ""}>
+                  <polygon
+                    className="tepi"
+                    points={hex(cells[i].x, cells[i].y, 0.9)}
+                  />
+                  <polygon
+                    className="garis"
+                    points={hex(cells[i].x, cells[i].y, 0.9)}
+                  />
+                </g>
+              ))}
+            </g>
+          )}
+        </svg>
+        {on && <Keliling nama="Galian" n={n} dari={open.length} onGo={setN} />}
+      </div>
+      <button
+        type="button"
+        className="btn"
+        aria-pressed={on}
+        onClick={() => {
+          setOn(!on);
+          setN(-1);
+        }}
+      >
+        {on ? "Batal" : "Buka galian"}
+      </button>
+      <p className="rg-say" aria-live="polite">
+        {!on
+          ? "Ada 4 tambang di papan ini, tapi susah dicari. Tekan Buka galian."
+          : n < 0
+            ? "Yang menyala bisa dipilih. Tekan panahnya, atau langsung ketuk petaknya."
+            : "Yang bertepi putih sedang dipilih. Di papan asli, papannya ikut mendekat ke situ, dan tombol biru di panel untuk memastikan."}
       </p>
     </div>
   );

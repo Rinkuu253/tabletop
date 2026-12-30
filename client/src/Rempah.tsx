@@ -87,7 +87,8 @@ import { PoinSheet } from "./RempahPoin";
 import { Fever, KabarBar, KabarSheet, KabarSplash } from "./RempahKabar";
 import { RempahGuide } from "./RempahGuide";
 import { DaftarBangun } from "./RempahBangun";
-import { Camera, viewOf } from "./RempahCamera";
+import { Camera, viewOf, type XY } from "./RempahCamera";
+import { Keliling, letak, Redup, urutan, type Tempat } from "./RempahKeliling";
 import { still, stillness } from "./still";
 import { Ground, SeasonPill, SeasonSheet, SeasonSky } from "./RempahMusim";
 import { Weather } from "./RempahWeather";
@@ -596,6 +597,123 @@ const jejak = (size: SizeId, cells: number[], r = 0.93) =>
       return `M${hex(x, y, r).split(" ").join("L")}Z`;
     })
     .join("");
+/** Tempat di papan yang bisa dipilih untuk aksi ini; null kalau tidak sedang memilih */
+function tempatOf(
+  game: RempahView,
+  mode: Mode,
+  first: number | null,
+): Tempat | null {
+  if (!mode) return null;
+  const { map } = game,
+    GRID = gridOf(map.size);
+  if (mode === "jalur") return { kind: "ruas", ids: game.spots.route };
+  if (mode === "kuat") return { kind: "ruas", ids: game.jagat?.braces ?? [] };
+  if (
+    mode === "kampung" ||
+    mode === "ekspedisi" ||
+    mode === "bandar" ||
+    mode === "keraton" ||
+    mode === "bengkel" ||
+    mode === "benteng"
+  )
+    return {
+      kind: "titik",
+      ids:
+        mode === "kampung"
+          ? game.spots.town
+          : mode === "ekspedisi"
+            ? game.spots.expedition
+            : mode === "bandar"
+              ? game.spots.city
+              : mode === "keraton"
+                ? game.spots.palace
+                : mode === "bengkel" || mode === "benteng"
+                  ? (game.jagat?.jobs[mode] ?? [])
+                  : [],
+    };
+  const mine = new Set(
+    game.towns.filter((t) => t.p === game.turn).map((t) => t.v),
+  );
+  return {
+    kind: "petak",
+    ids:
+      mode === "perompak"
+        ? map.island.flatMap((x, i) =>
+            x >= 0 && i !== game.pirate && map.good[i] >= 0 && !guarded(game, i)
+              ? [i]
+              : [],
+          )
+        : mode === "petak"
+          ? game.spots.tend
+          : mode === "tikus"
+            ? game.spots.rat
+            : mode === "sebelah" && first !== null
+              ? besides(game, first)
+              : mode === "ikan"
+                ? game.spots.feast
+                : mode === "jagoan"
+                  ? (game.jagat?.moves ?? [])
+                  : mode === "gali"
+                    ? (game.jagat?.digs ?? [])
+                    : mode === "dalam"
+                      ? (game.jagat?.deeps.map((d) => d.c) ?? [])
+                      : mode === "jinak"
+                        ? (game.jagat?.tame ?? [])
+                        : mode === "sewa"
+                          ? (game.jagat?.rentable ?? [])
+                          : mode === "layar"
+                            ? (game.jagat?.sail ?? [])
+                            : mode === "lepas"
+                              ? (game.jagat?.yards ?? [])
+                              : mode === "teropong"
+                                ? game.fog
+                                : mode === "panen"
+                                  ? map.island.flatMap((x, i) =>
+                                      x >= 0 &&
+                                      !game.dry.includes(i) &&
+                                      GRID.cells[i].verts.some((v) =>
+                                        mine.has(v),
+                                      )
+                                        ? [i]
+                                        : [],
+                                    )
+                                  : [],
+  };
+}
+/** Ruas yang lebih murah (arus) atau lebih mahal (badai) dari biasanya diberi warna lain */
+function tollOf(game: RempahView) {
+  const gentle = eased(game.map, game.jagat?.musim?.id),
+    base = total(priceTag(game, "jalur"));
+  return (e: number) => {
+    const n = total(
+      routeCost(gentle, game.ocean, game.now, e, game.season?.id),
+    );
+    return n < base ? " cheap" : n > base ? " dear" : "";
+  };
+}
+/** Nama tempatnya di tombol keliling. Yang tidak ada di sini papannya tidak diredupkan: pilihannya hampir seluruh peta */
+const KELILING: Partial<Record<NonNullable<Mode>, string>> = {
+  jalur: "Jalur",
+  kampung: "Kampung",
+  ekspedisi: "Kampung",
+  bandar: "Bandar",
+  keraton: "Keraton",
+  bengkel: "Bengkel",
+  benteng: "Benteng",
+  gali: "Galian",
+  dalam: "Galian",
+  jinak: "Sapi",
+  kuat: "Jembatan",
+  sewa: "Petak",
+  layar: "Laut",
+  lepas: "Laut",
+  petak: "Petak",
+  sebelah: "Petak",
+  tikus: "Petak",
+  ikan: "Petak",
+  panen: "Petak",
+};
+
 /** Petak penghasil barang ini yang sudah terbuka. Yang tertutup kabut tidak ikut, supaya isinya tidak bocor */
 const sumber = (game: RempahView, good: number) =>
   game.map.good.flatMap((g, c) =>
@@ -646,15 +764,7 @@ function Board({
   const sea = (e: number) => spans(map, e),
     river = new Set(map.river?.flat()),
     wood = game.jagat ? new Set(game.jagat.cities.map((x) => x.c)) : null;
-  // Ruas yang lebih murah (arus) atau lebih mahal (badai) dari biasanya diberi warna lain
-  const gentle = eased(map, game.jagat?.musim?.id),
-    base = total(priceTag(game, "jalur")),
-    toll = (e: number) => {
-      const n = total(
-        routeCost(gentle, game.ocean, game.now, e, game.season?.id),
-      );
-      return n < base ? " cheap" : n > base ? " dear" : "";
-    };
+  const toll = tollOf(game);
   const ends = (e: number) => ({
     a: GRID.verts[GRID.edges[e].a],
     b: GRID.verts[GRID.edges[e].b],
@@ -696,46 +806,11 @@ function Board({
   ]);
   const fresh = (key: string) => !known.current!.has(key),
     den = game.pirate >= 0 ? GRID.cells[game.pirate] : null;
-  const tiles =
-    mode === "perompak"
-      ? map.island.flatMap((x, i) =>
-          x >= 0 && i !== game.pirate && map.good[i] >= 0 && !guarded(game, i)
-            ? [i]
-            : [],
-        )
-      : mode === "petak"
-        ? game.spots.tend
-        : mode === "tikus"
-          ? game.spots.rat
-          : mode === "sebelah" && first !== null
-            ? besides(game, first)
-            : mode === "ikan"
-              ? game.spots.feast
-              : mode === "jagoan"
-                ? (game.jagat?.moves ?? [])
-                : mode === "gali"
-                  ? (game.jagat?.digs ?? [])
-                  : mode === "dalam"
-                    ? (game.jagat?.deeps.map((d) => d.c) ?? [])
-                    : mode === "jinak"
-                      ? (game.jagat?.tame ?? [])
-                      : mode === "sewa"
-                        ? (game.jagat?.rentable ?? [])
-                        : mode === "layar"
-                          ? (game.jagat?.sail ?? [])
-                          : mode === "lepas"
-                            ? (game.jagat?.yards ?? [])
-                            : mode === "teropong"
-                              ? game.fog
-                              : mode === "panen"
-                                ? map.island.flatMap((x, i) =>
-                                    x >= 0 &&
-                                    !game.dry.includes(i) &&
-                                    GRID.cells[i].verts.some((v) => mine.has(v))
-                                      ? [i]
-                                      : [],
-                                  )
-                                : [];
+  const at = tempatOf(game, mode, first),
+    only = (kind: Tempat["kind"]) => (at?.kind === kind ? at.ids : []),
+    tiles = only("petak"),
+    verts = only("titik"),
+    edges = only("ruas");
   // Kabut yang baru hilang: tirainya digambar sekali lagi sambil memudar
   const fog = useRef(game.fog),
     [gone, setGone] = useState<number[]>([]);
@@ -764,24 +839,6 @@ function Board({
     return () => clearTimeout(t);
   }, [map.num.join()]);
   const { dry } = game;
-  const verts =
-      mode === "kampung"
-        ? game.spots.town
-        : mode === "ekspedisi"
-          ? game.spots.expedition
-          : mode === "bandar"
-            ? game.spots.city
-            : mode === "keraton"
-              ? game.spots.palace
-              : mode === "bengkel" || mode === "benteng"
-                ? (game.jagat?.jobs[mode] ?? [])
-                : [],
-    edges =
-      mode === "jalur"
-        ? game.spots.route
-        : mode === "kuat"
-          ? (game.jagat?.braces ?? [])
-          : [];
   return (
     <svg
       className={`rp-board${mode ? " picking" : ""}`}
@@ -3268,82 +3325,21 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
       </button>
     </TopBar>
   );
-  const spots =
-    mode === "kuat"
-      ? (game.jagat?.braces.map((e) => GRID.edges[e]) ?? [])
-      : mode === "jagoan"
-        ? (game.jagat?.moves.map((c) => GRID.cells[c]) ?? [])
-        : mode === "gali"
-          ? (game.jagat?.digs.map((c) => GRID.cells[c]) ?? [])
-          : mode === "dalam"
-            ? (game.jagat?.deeps.map((d) => GRID.cells[d.c]) ?? [])
-            : mode === "jinak" ||
-                mode === "sewa" ||
-                mode === "layar" ||
-                mode === "lepas"
-              ? (game.jagat?.[
-                  (
-                    {
-                      jinak: "tame",
-                      sewa: "rentable",
-                      layar: "sail",
-                      lepas: "yards",
-                    } as const
-                  )[mode]
-                ].map((c) => GRID.cells[c]) ?? [])
-              : mode === "bengkel" || mode === "benteng"
-                ? (game.jagat?.jobs[mode].map((v) => GRID.verts[v]) ?? [])
-                : mode === "jalur"
-                  ? game.spots.route.map((e) => GRID.edges[e])
-                  : mode === "kampung"
-                    ? game.spots.town.map((v) => GRID.verts[v])
-                    : mode === "ekspedisi"
-                      ? game.spots.expedition.map((v) => GRID.verts[v])
-                      : mode === "bandar" || mode === "keraton"
-                        ? (mode === "keraton"
-                            ? game.spots.palace
-                            : game.spots.city
-                          ).map((v) => GRID.verts[v])
-                        : mode === "petak" ||
-                            mode === "sebelah" ||
-                            mode === "tikus"
-                          ? (mode === "petak"
-                              ? game.spots.tend
-                              : mode === "tikus"
-                                ? game.spots.rat
-                                : besides(game, first ?? 0)
-                            ).map((c) => GRID.cells[c])
-                          : mode === "ikan"
-                            ? game.spots.feast.map((c) => GRID.cells[c])
-                            : mode === "teropong"
-                              ? game.fog.map((c) => GRID.cells[c])
-                              : mode === "panen"
-                                ? [
-                                    ...new Set(
-                                      game.towns
-                                        .filter((t) => t.p === view.you)
-                                        .flatMap((t) =>
-                                          GRID.verts[t.v].cells.filter(
-                                            (c) =>
-                                              map.island[c] >= 0 &&
-                                              !game.dry.includes(c),
-                                          ),
-                                        ),
-                                    ),
-                                  ].map((c) => GRID.cells[c])
-                                : mode === "perompak"
-                                  ? landOf(map)
-                                      .filter(
-                                        ({ i }) =>
-                                          map.good[i] >= 0 && !guarded(game, i),
-                                      )
-                                      .map(({ c }) => c)
-                                  : null;
+  const tempat = tempatOf(game, mode, first),
+    spots = tempat && letak(map.size, tempat);
+  // Menaruh kampung pertama butuh seluruh petanya, jadi papannya tidak diredupkan
+  const nama =
+      game.jagat && mode && game.phase === "main" ? KELILING[mode] : undefined,
+    tour = nama && tempat ? urutan(map.size, tempat) : [],
+    stop = sel === null ? -1 : tour.indexOf(sel);
+  const [aim, setAim] = useState<XY | null>(null);
   const quiet = useSyncExternalStore(stillness.watch, still);
   const board = (
     <Camera
       view={viewOf(map)}
       spots={spots}
+      aim={aim}
+      rim={nama ? 62 : 0}
       stay={!!game.jagat || (mine && game.map.size === "besar")}
       focus={
         game.jagat && game.phase === "town" && spots
@@ -3396,6 +3392,19 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
                 <ShipButtons game={game} onBuy={launch} onSail={sail} />
               </div>
             )}
+          {nama && tour.length > 1 && (
+            <Keliling
+              nama={nama}
+              n={stop}
+              dari={tour.length}
+              onGo={(n) => {
+                setSel(tour[n]);
+                setAim({
+                  ...letak(map.size, { ...tempat!, ids: [tour[n]] })[0],
+                });
+              }}
+            />
+          )}
           {roll && <Dice roll={roll} />}
           <KabarSplash
             view={view}
@@ -3457,6 +3466,23 @@ export function Rempah({ view, game }: { view: RoomView; game: RempahView }) {
             seatOf={seatOf}
             nameOf={(id) => nameIn(view, id)}
           />
+          {nama && tour.length > 0 && (
+            <Redup
+              u={u}
+              view={viewOf(map)}
+              size={map.size}
+              tempat={tempat!}
+              sel={sel}
+              besar={!["jalur", "kampung", "ekspedisi"].includes(mode!)}
+              jalur={
+                mode === "jalur" || mode === "kampung"
+                  ? game.routes.filter((r) => r.p === view.you).map((r) => r.e)
+                  : []
+              }
+              warna={`var(--s${seatOf(view.you)})`}
+              nada={mode === "jalur" ? tollOf(game) : undefined}
+            />
+          )}
         </>
       )}
     </Camera>
