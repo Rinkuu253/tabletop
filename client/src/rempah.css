@@ -3801,10 +3801,13 @@
   height: 58px;
 }
 
-/* Peta yang sudah penuh bangunan (RAMAI di Rempah.tsx): lautnya tinggal sedikit, jadi ombak dan awannya diam, dan siang malam memudar lebih singkat */
-.ramai :is(.wave, .cloud) {
+/* Peta yang sudah penuh bangunan (RAMAI di Rempah.tsx): lautnya tinggal sedikit, jadi ombaknya diam, awannya hilang, dan siang malam memudar lebih singkat */
+.ramai .wave {
   animation: none;
   will-change: auto;
+}
+.ramai .cloud {
+  display: none;
 }
 .ramai :is(.rp-shade, .rp-lamp, .glow) {
   transition-duration: 1.5s;

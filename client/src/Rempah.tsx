@@ -314,7 +314,7 @@ const flyAll = (
         })),
       ),
   );
-/** Mulai sebanyak ini bangunan di papan, ombak dan awannya diam supaya tenaganya untuk dadu dan panen */
+/** Mulai sebanyak ini bangunan di papan, ombaknya diam dan awannya hilang supaya tenaganya untuk dadu dan panen */
 const RAMAI = 60;
 /** Paling banyak barang yang terbang bersamaan */
 const TERBANG = 10;

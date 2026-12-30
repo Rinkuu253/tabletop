@@ -18,7 +18,7 @@ _30 Desember 2026_
 
 **Diperbaiki**
 - Patah-patah waktu lempar dadu dan dapat barang di akhir ronde, waktu papannya sudah penuh bangunan. Nyala semua petak yang panen sekarang satu lembar, begitu juga angkanya, dan yang di luar layar tidak digambar. Kalau yang panen lebih dari 6 petak, cukup nyala dan angkanya yang tampil, dan paling banyak 10 ikon barang yang terbang.
-- Cuma 10 kampung di layar yang berasap dan kapalnya bergoyang. Mulai 60 bangunan, ombak dan awan diam, dan siang malam berganti setelah panennya selesai.
+- Cuma 10 kampung di layar yang berasap dan kapalnya bergoyang. Mulai 60 bangunan, ombak diam, awan hiasan hilang, dan siang malam berganti setelah panennya selesai.
 
 ## v3.9.0 · Kampung, kapal, dan karavan koleksi
 
