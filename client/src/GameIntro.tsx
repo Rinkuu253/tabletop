@@ -11,7 +11,7 @@ import { musimOf } from "../../server/src/jagat-musim";
 import { SIZES } from "../../server/src/rempah-map";
 import { ART } from "./Art";
 import { GAMES } from "./games";
-import { rulesFor } from "./introrules";
+import { TEASER } from "./introteks";
 import { send } from "./net";
 import { nameIn } from "./parts";
 import { play } from "./sound";
@@ -103,7 +103,7 @@ export function GameIntro({ view, o }: { view: RoomView; o: OpeningView }) {
             <i />
             <span>{facts.filter(Boolean).join(" · ")}</span>
             <ol>
-              {rulesFor(view).map(([icon, text], i) => (
+              {TEASER[view.gameId].map(([icon, text], i) => (
                 <li key={text} style={{ "--i": i } as CSSProperties}>
                   <b aria-hidden="true">{icon}</b>
                   <span>{text}</span>

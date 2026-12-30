@@ -63,78 +63,73 @@ export const GAMES: (Option & {
   {
     id: "satu",
     name: "UNO",
-    about: "Cocokkan warna atau angka, habiskan kartu.",
+    about: "Buang kartu, jebak teman, lalu teriak UNO!",
   },
   {
     id: "capsa",
     name: "Capsa Banting",
-    about: "Capsa banting. Ronde 1 kartu 3 dibuang, lalu dibuka juaranya.",
+    about: "Banting kartu sekeras gayamu, yang habis duluan jadi raja.",
   },
   {
     id: "blackjack",
     name: "Blackjack",
-    about: "Lawan bandar. 8 tangan, chip terbanyak menang.",
+    about: "Nekat tambah atau tahan? Buktikan hokimu lawan bandar.",
   },
   {
     id: "juragan",
     name: "Monopoly",
-    about: "Beli petak, tagih sewa, jadi yang paling kaya.",
+    about: "Borong petak, tagih sewa, jadilah juragan paling tajir.",
   },
   {
     id: "jagat",
     name: "Jagat Rempah",
     about:
-      "Versi luas Jalur Rempah: jelajahi samudra berkabut, gali tambang, naikkan bengkel, kirim karavan ke kota dagang, dan bangun keraton.",
+      "Jalur Rempah versi raksasa: samudra berkabut, harta, dan petualangan.",
   },
   {
     id: "rempah",
     name: "Jalur Rempah",
-    about:
-      "Panen, barter, dan bangun kampung. Petanya diacak tiap ronde, dari satu pulau sampai kepulauan.",
+    about: "Jelajahi pulau, rayu tetangga, dan bangun kampung rempahmu.",
   },
   {
     id: "mahjong",
     name: "Mahjong",
-    about: "Kursi kosong diisi bot. Aturan sederhana.",
+    about: "Racik ubin cantik sambil mengintai buangan lawan.",
   },
   {
     id: "gaple",
     name: "Gaple",
-    about: "Domino, 7 batu, yang tidak punya otomatis lewat.",
+    about: "Domino kesayangan warung kopi. Banting batunya!",
   },
   {
     id: "qiuqiu",
     name: "QiuQiu",
-    about:
-      "Domino pos ronda: 4 batu jadi dua pasang, kejar angka 9. Taruhan dan gertak seperti poker.",
+    about: "Domino pos ronda penuh gertakan. Kuat mental?",
   },
   {
     id: "ceme",
     name: "Ceme",
-    about:
-      "2 batu domino melawan bandar, dan semua kebagian jadi bandar. Cepat dan gampang.",
+    about: "Domino kilat lawan bandar, sebentar saja sudah deg-degan.",
   },
   {
     id: "remi",
     name: "Remi",
-    about: "Susun 7 kartu jadi seri atau kembar, lalu tutup.",
+    about: "Pungut, buang, susun, lalu tutup sebelum keduluan.",
   },
   {
     id: "sevens",
     name: "Sevens",
-    about: "Susun urutan dari 7. Macet berarti lewat, habis duluan menang.",
+    about: "Berawal dari angka 7. Tahan kartumu, bikin lawan mati gaya.",
   },
   {
     id: "cangkul",
     name: "Cangkulan",
-    about:
-      "Ikuti lambangnya; tidak punya, cangkul sampai dapat. Kartu habis duluan menang.",
+    about: "Permainan sejuta umat. Siap-siap nyangkul sampai pegal.",
   },
   {
     id: "bom",
     name: "Kartu Bom",
-    about:
-      "Buka paket bergiliran. Kena bom tanpa gunting, kamu keluar. Yang tersisa terakhir menang.",
+    about: "Buka paket kalau berani. Duar! Siapa yang kena?",
     modeLabel: "Tumpukan",
     modes: [
       {
@@ -163,8 +158,7 @@ export const GAMES: (Option & {
   {
     id: "truf",
     name: "Truf",
-    about:
-      "Dua lawan dua. Tebak berapa trik yang bisa timmu ambil, lalu buktikan persis segitu.",
+    about: "Kompak sama pasanganmu dan ramal hasil kalian.",
     modeLabel: "Lama main",
     modes: [
       { id: "4", name: "4 ronde", about: "Kira-kira 10 menit." },
@@ -183,8 +177,7 @@ export const GAMES: (Option & {
   {
     id: "empatsatu",
     name: "Empat Satu",
-    about:
-      "Ambil satu, buang satu. Kumpulkan empat kartu selambang sampai mendekati 41.",
+    about: "Diam-diam racik kartu menuju 41.",
     modeLabel: "Lama main",
     modes: [
       {
@@ -207,8 +200,7 @@ export const GAMES: (Option & {
   {
     id: "susun",
     name: "Capsa Susun",
-    about:
-      "Susun 13 kartu jadi tiga baris, lalu adu tiap baris. Bisa lawan bot.",
+    about: "Putar otak menata kartu, lalu buka bareng dan adu gengsi.",
     modeLabel: "Lama main",
     modes: [
       { id: "5", name: "5 ronde", about: "Kira-kira 10 menit." },
@@ -219,8 +211,7 @@ export const GAMES: (Option & {
   {
     id: "samgong",
     name: "Samgong",
-    about:
-      "Tiga kartu, paling dekat ke 30. Bandarnya bergiliran. Bisa lawan bot.",
+    about: "Tiga kartu, satu angka keramat: 30.",
     modeLabel: "Lama main",
     modes: [
       {
@@ -239,8 +230,7 @@ export const GAMES: (Option & {
   {
     id: "padang",
     name: "Nasi Padang",
-    about:
-      "Ambil satu hidangan, geser sisanya ke sebelah. Semua memilih bersamaan, kombinasi piring terbaik menang.",
+    about: "Rebutan lauk di meja Padang. Siapa piringnya paling menggoda?",
     modeLabel: "Lama main",
     modes: [
       {
@@ -254,8 +244,7 @@ export const GAMES: (Option & {
   {
     id: "permata",
     name: "Juragan Permata",
-    about:
-      "Kumpulkan permata, pekerjakan perajin supaya makin murah, lalu buat perhiasan pesanan.",
+    about: "Buru permata dan jadi juragan perhiasan paling kinclong.",
     modeLabel: "Target",
     modes: [
       {
@@ -273,8 +262,7 @@ export const GAMES: (Option & {
   {
     id: "duel",
     name: "Duel Pendekar",
-    about:
-      "Susun dek jurusmu, lalu adu satu lawan satu sampai nyawa lawan habis.",
+    about: "Baca pikiran lawan dalam duel jurus satu lawan satu.",
     modeLabel: "Nyawa",
     modes: [
       { id: "normal", name: "Normal", about: "32 nyawa, sekitar 10 menit." },
@@ -284,23 +272,22 @@ export const GAMES: (Option & {
   {
     id: "poker",
     name: "Poker",
-    about: "Texas Hold'em, 12 tangan, chip virtual.",
+    about: "Texas Hold'em: pasang muka datar, lalu gertak.",
   },
   {
     id: "werewolf",
     name: "Werewolf",
-    about:
-      "Ada serigala menyamar jadi warga. Ngobrol, saling tuduh, lalu usir. Moderatornya otomatis.",
+    about: "Ada serigala di antara kita. Jangan percaya siapa pun.",
   },
   {
     id: "gambar",
     name: "Tebak Gambar",
-    about: "Satu orang menggambar, yang lain rebutan menebak.",
+    about: "Gambar seadanya, tebak sejadinya, ngakak bareng.",
   },
   {
     id: "ludo",
     name: "Ludo",
-    about: "Pulangkan semua pion duluan.",
+    about: "Tendang pion teman, lalu kabur pulang ke rumah.",
     modeLabel: "Pion",
     modes: [
       {
@@ -315,11 +302,15 @@ export const GAMES: (Option & {
       },
     ],
   },
-  { id: "congklak", name: "Congklak", about: "Bisa sendirian lawan bot." },
+  {
+    id: "congklak",
+    name: "Congklak",
+    about: "Sebar biji, atur siasat, penuhi lumbungmu.",
+  },
   {
     id: "xox",
     name: "XOX",
-    about: "Bisa sendirian lawan bot.",
+    about: "Kelihatannya simpel, ujungnya panas.",
     modeLabel: "Mode",
     modes: [
       {
@@ -344,31 +335,27 @@ export const GAMES: (Option & {
   {
     id: "ular",
     name: "Ular Tangga",
-    about: "Jumlah, letak, dan arah ular serta tangga diacak tiap ronde.",
+    about: "Naik tangga serasa hoki, digigit ular mulai meratap.",
   },
   {
     id: "pool",
     name: "Billiard",
-    about:
-      "8-Ball atau 9-Ball, bisa sendirian lawan bot. Mau lebih seru, nyalakan bola kacau.",
+    about: "Bidik, sodok, ceplung! Kuasai meja hijau.",
   },
   {
     id: "bola",
     name: "Mini Soccer",
-    about:
-      "Bisa sendirian lawan bot. Tarik pion, lepas, dan bidik bola ke gawang.",
+    about: "Sentil pionmu, gocek lawan, gooool!",
   },
   {
     id: "catur",
     name: "Catur",
-    about:
-      "Bisa sendirian lawan bot, dari yang masih belajar sampai yang susah dikalahkan.",
+    about: "Adu otak paling klasik. Tumbangkan sang raja.",
   },
   {
     id: "kapal",
     name: "Perang Kapal",
-    about:
-      "Bisa sendirian lawan bot. Sembunyikan armadamu, lalu tebak letak kapal lawan.",
+    about: "Sembunyikan armada, tebak, tembak, byur!",
     modeLabel: "Mode",
     modes: [
       {
@@ -392,8 +379,7 @@ export const GAMES: (Option & {
   {
     id: "kampung",
     name: "Bangun Kampung",
-    about:
-      "Sambung ubin jalan, sawah, dan kampung jadi satu peta, lalu jaga wilayahnya dengan wargamu.",
+    about: "Sambung ubin jadi desa asri, lalu titipkan wargamu.",
     modeLabel: "Panjang",
     modes: [
       {
@@ -411,8 +397,7 @@ export const GAMES: (Option & {
   {
     id: "macanan",
     name: "Macanan",
-    about:
-      "Permainan Jawa: satu jadi macan yang menerkam, satu lagi mengepungnya. Bisa lawan bot.",
+    about: "Permainan Jawa: macan lapar lawan orang sekampung.",
     modeLabel: "Macan",
     modes: [
       {
@@ -431,14 +416,12 @@ export const GAMES: (Option & {
   {
     id: "surakarta",
     name: "Surakarta",
-    about:
-      "Permainan Jawa: makan bidak lawan cuma bisa dengan meluncur lewat lingkaran di sudut. Bisa lawan bot.",
+    about: "Permainan Jawa dengan serangan melingkar yang tak terduga.",
   },
   {
     id: "gundu",
     name: "Gundu",
-    about:
-      "Main kelereng. Sentil gacomu, gundu yang terpental keluar lingkaran jadi milikmu. Bisa sendirian lawan bot.",
+    about: "Main kelereng kayak waktu kecil. Jadilah jagoan gang.",
     modeLabel: "Taruhan",
     modes: [
       { id: "13", name: "13 gundu", about: "Sekitar 5 menit." },
@@ -449,8 +432,7 @@ export const GAMES: (Option & {
   {
     id: "golf",
     name: "Mini Golf",
-    about:
-      "Semua main di lubang yang sama dan memukul bersamaan. Pukulan paling sedikit menang. Bisa sendirian lawan bot.",
+    about: "Lapangan mini, ulah maksimal. Awas nyemplung!",
     modeLabel: "Lubang",
     modes: [
       { id: "6", name: "6 lubang", about: "Sekitar 10 menit." },
@@ -461,8 +443,7 @@ export const GAMES: (Option & {
   {
     id: "boling",
     name: "Bowling",
-    about:
-      "Bergantian melempar, skornya seperti bowling sungguhan. Bisa sendirian lawan bot.",
+    about: "Gelindingkan sepenuh perasaan, lalu rayakan strike-mu.",
     modeLabel: "Frame",
     modes: [
       { id: "5", name: "5 frame", about: "Sekitar 10 menit." },
@@ -476,7 +457,7 @@ export const GAMES: (Option & {
   {
     id: "halma",
     name: "Halma",
-    about: "Lompat beruntun sampai semua pionmu pindah ke sudut seberang.",
+    about: "Lompat-lompat berantai sampai ke seberang.",
     modeLabel: "Pion",
     modes: [
       {
@@ -494,8 +475,7 @@ export const GAMES: (Option & {
   {
     id: "labirin",
     name: "Pagar Labirin",
-    about:
-      "Balapan ke seberang sambil memasang pagar supaya lawan tersesat memutar.",
+    about: "Balapan ke seberang sambil bikin lawan muter-muter.",
     modeLabel: "Papan",
     modes: [
       {
@@ -513,8 +493,7 @@ export const GAMES: (Option & {
   {
     id: "balik",
     name: "Balik Warna",
-    about:
-      "Jepit keping lawan supaya berubah jadi warnamu. Bisa berbalik di langkah terakhir.",
+    about: "Jepit, balik, dan ubah keadaan dalam sekejap.",
     modeLabel: "Papan",
     modes: [
       { id: "8", name: "8×8", about: "Papan penuh, kira-kira 10 menit." },
