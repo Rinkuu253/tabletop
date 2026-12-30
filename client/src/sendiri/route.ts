@@ -33,7 +33,7 @@ export function questOf(path: string): string | null | undefined {
 }
 /** Latihan Jagat Rempah sendirian, tanpa bot */
 export const isLatihan = (path: string) => /^\/latihan\/?$/.test(path);
-/** Pintu Rempah Learning: tidak ditautkan dari mana pun, jadi cuma yang tahu alamatnya yang sampai */
+/** Pintu langsung ke mode beta: tidak ditautkan dari mana pun, jadi cuma yang tahu alamatnya yang sampai */
 export const isLearning = (path: string) => /^\/rempah-learning\/?$/.test(path);
 /** Kolam mancing */
 export const isMancing = (path: string) => /^\/mancing\/?$/.test(path);

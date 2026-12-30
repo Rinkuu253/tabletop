@@ -401,7 +401,7 @@ async function open(fn: () => Promise<Room>) {
   }
 }
 
-/** `mode`: cuma untuk pintu khusus seperti Rempah Learning; biasanya dipilih di lobby */
+/** `mode`: cuma untuk pintu khusus seperti /rempah-learning; biasanya dipilih di lobby */
 export const create = (name: string, game?: GameId, mode?: string) =>
   open(() => client.create("kartu", { pid, device, name, game, mode }));
 export const join = (name: string, code: string) =>

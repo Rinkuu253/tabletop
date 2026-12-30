@@ -247,7 +247,7 @@ function Home({ gone }: { gone: string }) {
       void create(n, id);
     });
   const learn = () =>
-    go("Main Rempah Learning", "Buat meja", (n) => {
+    go("Main Jagat Rempah Beta", "Buat meja", (n) => {
       setGame("jagat");
       void create(n, "jagat", jagatMode(WORLDS[0]) + LEARNING);
     });
@@ -319,10 +319,11 @@ function Home({ gone }: { gone: string }) {
         </div>
         {isLearning(here) && (
           <section className="learning-door">
-            <h2>Rempah Learning</h2>
+            <h2>Jagat Rempah Beta</h2>
             <p>
-              Jagat Rempah dengan harga dari model. Masih percobaan, jadi
-              aturannya bisa berubah.
+              Jagat Rempah dengan harga yang mengikuti keadaan meja. Masih
+              percobaan, jadi aturannya bisa berubah. Bisa juga dinyalakan dari
+              lobby Jagat Rempah.
             </p>
             <button type="button" className="btn primary" onClick={learn}>
               Buat meja

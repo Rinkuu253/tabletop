@@ -517,7 +517,7 @@ export class Jagat extends Rempah {
   protected rises: Rise[] = risesFor(this.goal);
   /** Yang bangunannya jauh di atas rata-rata bayar lebih mahal, yang di bawah lebih murah. Ronde lama tidak */
   protected evens = true;
-  /** Harga menurut keadaan meja, cuma di Rempah Learning. null = jadwal inflasi biasa */
+  /** Harga menurut keadaan meja, cuma di mode beta. null = jadwal inflasi biasa */
   protected market: Market | null = null;
   /** Barang tambahan yang dipilih pemain untuk bangunan yang sedang dibelinya; kosong = dipilihkan */
   private levy: unknown = null;
@@ -528,7 +528,7 @@ export class Jagat extends Rempah {
     first: number,
     rng: Rng,
     size: JagatSize = JAGAT_SIZES[0],
-    /** Rempah Learning: harga dari model */
+    /** Mode beta: harga dari model */
     learning = false,
   ) {
     super(ids, goal, first, rng, size, extraOf(size), mineMap(rng, size));

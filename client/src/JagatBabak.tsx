@@ -17,7 +17,7 @@ import { CityTile } from "./JagatDagang";
 import { Kata } from "./JagatKata";
 import { FleetArt } from "./JagatArmada";
 import { SeasonPic } from "./RempahMusim";
-import { LumbungArt } from "./JagatPasar";
+import { LumbungArt } from "./LumbungArt";
 import { HamaPic } from "./hama";
 import { Cracks, RainArt, ClearArt, StormArt } from "./JagatAlam";
 import { Tile } from "./rempahart";

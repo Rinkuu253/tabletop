@@ -10,7 +10,7 @@ import {
 import { musimOf } from "../../server/src/jagat-musim";
 import { SIZES } from "../../server/src/rempah-map";
 import { ART } from "./Art";
-import { GAMES } from "./games";
+import { BETA, GAMES } from "./games";
 import { readJagat } from "../../server/src/jagat-data";
 import { TEASER } from "./introteks";
 import { send } from "./net";
@@ -70,7 +70,7 @@ export function GameIntro({ view, o }: { view: RoomView; o: OpeningView }) {
   const entry = GAMES.find((g) => g.id === view.gameId),
     name =
       view.gameId === "jagat" && readJagat(view.mode).learning
-        ? "Rempah Learning"
+        ? BETA
         : (entry?.name ?? "Permainan"),
     mode = entry?.modes?.find((m) => m.id === view.mode)?.name,
     art = ART[view.gameId];

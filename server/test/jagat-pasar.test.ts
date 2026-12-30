@@ -18,7 +18,13 @@ import {
   titheOf,
 } from "../src/jagat-pasar.js";
 import { GAMES, hasMode } from "../src/games.js";
-import { LEARNING } from "../src/jagat-data.js";
+import {
+  JAGAT_GOALS,
+  jagatMode,
+  LEARNING,
+  readJagat,
+} from "../src/jagat-data.js";
+import { WORLDS } from "../src/rempah-map.js";
 import { decode, encode } from "../src/snapshot.js";
 import { seeded } from "./rng.js";
 
@@ -361,7 +367,24 @@ describe("pasar di meja", () => {
     expect(lama.cost("bandar")).toEqual(BANDAR);
     expect(lama.price(0)).toBe(3);
   });
-  it("cuma Rempah Learning yang memakai harga pasar; Jagat Rempah tetap jadwal inflasi", () => {
+  it("mode beta bisa dinyalakan di semua peta dan target yang ada di lobby", () => {
+    for (const w of WORLDS)
+      for (const n of JAGAT_GOALS[w]) {
+        const biasa = jagatMode(w, n);
+        expect([hasMode("jagat", biasa), readJagat(biasa).learning]).toEqual([
+          true,
+          false,
+        ]);
+        expect(hasMode("jagat", biasa + LEARNING)).toBe(true);
+        expect(readJagat(biasa + LEARNING)).toEqual({
+          size: w,
+          goal: n,
+          learning: true,
+        });
+      }
+    expect(readJagat("").learning).toBe(false);
+  });
+  it("cuma mode beta yang memakai harga pasar; Jagat Rempah tetap jadwal inflasi", () => {
     const buka = (mode: string) =>
       GAMES.jagat.create(who(4), mode, 0, seeded(3)) as any;
     const biasa = buka("benua-100"),

@@ -24,9 +24,9 @@ Game meja multiplayer di browser: **Sikat**, **Capsa**, **Blackjack**, **Tuan Ta
 
 Untuk game yang aturannya banyak; game lain cukup panduan interaktifnya. Ada 37 quest yang dimainkan di papan asli melawan bot, dituntun satu langkah demi satu langkah: Jalur Rempah (dasar), Jagat Rempah (dan enam petanya), Mahjong, Sikat, Truf, Catur, dan Tuan Tanah. Tombolnya di halaman depan terlihat oleh tamu juga, tapi quest-nya baru bisa dimainkan sesudah masuk akun, tempat progresnya disimpan.
 
-## Rempah Learning (`/rempah-learning`)
+## Mode beta Jagat Rempah
 
-Jagat Rempah dengan harga dari model, untuk menguji model itu dengan pemain sungguhan sebelum masuk ke Jagat Rempah. Tidak tampil di daftar game: mejanya dibuat dari alamat ini, dan teman masuk lewat link mejanya seperti biasa. Alamatnya tidak dijaga kata sandi. Isinya juga Sedekah Bumi, Lumbung, Festival, dan grafik harga tiap 5 putaran. Aturannya di `aturan.md`, bagian Harga pasar.
+Saklar **Mode beta** di lobby Jagat Rempah, bawaannya mati, cuma host yang bisa mengubahnya, dan berlaku mulai ronde berikutnya. Kalau nyala, mejanya memakai harga dari model (dulu bernama Rempah Learning), untuk mengujinya dengan pemain sungguhan. Kalau mati, aturannya persis Jagat Rempah biasa. Alamat `/rempah-learning` tetap ada: mejanya langsung dibuat dengan saklar menyala. Panduan di lobby ikut saklarnya; latihan dan quest memakai aturan biasa. Isinya juga Sedekah Bumi, Lumbung, Festival, dan grafik harga tiap 5 putaran. Aturannya di `aturan.md`, bagian Harga pasar.
 
 ## Latihan Jagat Rempah (`/latihan`)
 

@@ -502,6 +502,8 @@ export const GAMES: (Option & {
   },
 ];
 
+/** Jagat Rempah dengan harga dari model, dinyalakan lewat saklar di lobby */
+export const BETA = "Jagat Rempah Beta";
 export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
   const jagat =
     v.game?.kind === "rempah" ? !!v.game.jagat : v.gameId === "jagat";
@@ -509,12 +511,14 @@ export const gameTitle = (v: Pick<RoomView, "game" | "gameId" | "mode">) => {
     (x) => x.id === (jagat ? "jagat" : (v.game?.kind ?? v.gameId)),
   )!;
   if (jagat) {
-    const { learning, ...asked } = readJagat(v.mode),
+    const { learning: next, ...asked } = readJagat(v.mode),
+      // Saklar yang diubah sesudah ronde selesai baru berlaku di ronde berikutnya
+      learning = v.game?.kind === "rempah" ? !!v.game.jagat?.pasar : next,
       { size, goal } =
         v.game?.kind === "rempah"
           ? { size: v.game.map.size, goal: v.game.goal }
           : asked;
-    return `${learning ? "Rempah Learning" : g.name} · ${SIZES[size].name}, ${goal} poin`;
+    return `${learning ? BETA : g.name} · ${SIZES[size].name}, ${goal} poin`;
   }
   if (g.id === "juragan")
     return `${g.name} · ${THEMES[v.game?.kind === "juragan" ? v.game.theme : (v.mode.split("-")[0] as ThemeId)].name}`;

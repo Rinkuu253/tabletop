@@ -440,7 +440,7 @@ const OPEN_MODES = [
   ...JAGAT_SIZES.flatMap((s) => JAGAT_GOALS[s].map((g) => jagatMode(s, g))),
   ...WORLDS.flatMap((s) => OLD_GOALS.map((g) => jagatMode(s, g))),
 ];
-/** Rempah Learning, tempat menguji harga dari model: Jagat Rempah dengan akhiran ini, cuma dibuka lewat /rempah-learning */
+/** Mode beta (dulu Rempah Learning), tempat menguji harga dari model: Jagat Rempah dengan akhiran ini. Dinyalakan dari saklar di lobby, atau dibuka lewat /rempah-learning */
 export const LEARNING = "-learning";
 export const JAGAT_MODES = [
   ...OPEN_MODES,

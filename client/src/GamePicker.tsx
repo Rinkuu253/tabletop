@@ -64,6 +64,7 @@ import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
 import { ARM_ART } from "./kapalart";
 import { RuleTiles, UNO_ART } from "./RuleTiles";
 import { DuniaPicker } from "./JagatDunia";
+import { LumbungArt } from "./LumbungArt";
 import {
   JAGAT_GOALS,
   jagatMode,
@@ -71,7 +72,7 @@ import {
   readJagat,
 } from "../../server/src/jagat-data";
 import { part } from "./part";
-import { ENDS, FAMILIES, GAMES, siblings, type Option } from "./games";
+import { BETA, ENDS, FAMILIES, GAMES, siblings, type Option } from "./games";
 
 const GambarGuide = part(() =>
   import("./GambarGuide").then((m) => m.GambarGuide),
@@ -500,6 +501,33 @@ function JagatPicker({
         disabled={disabled}
         onPick={(x) => pick(jagatMode(size, Number(x)))}
       />
+      <RuleTiles
+        legend="Percobaan"
+        none="mati"
+        state={learning ? "menyala" : undefined}
+        hint="Kalau mode beta mati, aturannya Jagat Rempah seperti biasa."
+        disabled={disabled}
+        onFlip={() =>
+          setMode(
+            jagatMode(
+              size,
+              // Target lama tidak ada di mode beta
+              JAGAT_GOALS[size].includes(goal) ? goal : JAGAT_GOALS[size][0],
+            ) + (learning ? "" : LEARNING),
+          )
+        }
+        rules={[
+          {
+            id: "beta",
+            name: "Mode beta",
+            on: learning,
+            art: <LumbungArt />,
+            tint: "#f6dfae",
+            about:
+              "Harga bangunan mengikuti keadaan meja. Yang kaya bayar lebih dan ikut Sedekah Bumi, yang tertinggal dapat bantuan dan Festival. Rondenya bisa lebih lama, dan aturannya masih bisa berubah.",
+          },
+        ]}
+      />
     </>
   );
 }
@@ -710,10 +738,10 @@ function Picked({
     <section className={art ? "picked" : "picked plain"} aria-label="Game">
       {art && <Art id={g.id} />}
       <div>
-        <h2>{learning ? "Rempah Learning" : g.name}</h2>
+        <h2>{learning ? BETA : g.name}</h2>
         <p>
           {learning
-            ? "Jagat Rempah dengan harga dari model. Masih percobaan."
+            ? "Jagat Rempah dengan harga yang mengikuti keadaan meja. Masih percobaan."
             : g.about}
         </p>
         <small>{seatsText(g.id)} pemain</small>

@@ -84,8 +84,8 @@ export function Latihan() {
       </header>
       <p>
         Main <b>Jagat Rempah</b> sendirian: tanpa bot, tanpa batas waktu, dan
-        aturannya sama. Nyalakan <b>Cheat</b> di dalam kalau mau mencoba sesuatu
-        tanpa menunggu.
+        aturannya sama dengan mode beta mati. Nyalakan <b>Cheat</b> di dalam
+        kalau mau mencoba sesuatu tanpa menunggu.
       </p>
       <p>
         Latihan juga tidak ditutup karena petanya penuh atau poinmu lama tidak

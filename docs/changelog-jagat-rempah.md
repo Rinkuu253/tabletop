@@ -12,6 +12,17 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.13.0 · Mode beta di lobby
+
+_30 Desember 2026_
+
+**Baru**
+- Saklar **Mode beta** di lobby, bawaannya mati. Kalau host menyalakannya, meja itu memakai aturan yang tadinya cuma ada di Rempah Learning: harga mengikuti keadaan meja, bantuan untuk yang tertinggal, Sedekah Bumi, Lumbung, Festival, dan grafik harga.
+- Panduan di lobby dan di meja mengikuti saklarnya.
+
+**Tidak berubah**
+- Meja dengan mode beta mati sama persis seperti v3.12.1.
+
 ## v3.12.1 · Harga kembali ke jadwal biasa
 
 _30 Desember 2026_
