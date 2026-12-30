@@ -321,9 +321,8 @@ function Home({ gone }: { gone: string }) {
           <section className="learning-door">
             <h2>Jagat Rempah Beta</h2>
             <p>
-              Jagat Rempah dengan harga yang mengikuti keadaan meja. Masih
-              percobaan, jadi aturannya bisa berubah. Bisa juga dinyalakan dari
-              lobby Jagat Rempah.
+              Jagat Rempah dengan fitur dan aturan yang masih diuji, jadi isinya
+              bisa berubah. Bisa juga dinyalakan dari lobby Jagat Rempah.
             </p>
             <button type="button" className="btn primary" onClick={learn}>
               Buat meja

@@ -524,7 +524,7 @@ function JagatPicker({
             art: <LumbungArt />,
             tint: "#f6dfae",
             about:
-              "Harga bangunan mengikuti keadaan meja. Yang kaya bayar lebih dan ikut Sedekah Bumi, yang tertinggal dapat bantuan dan Festival. Rondenya bisa lebih lama, dan aturannya masih bisa berubah.",
+              "Coba fitur dan aturan baru sebelum dirilis untuk semua. Isinya bisa berubah sewaktu-waktu.",
           },
         ]}
       />
@@ -741,7 +741,7 @@ function Picked({
         <h2>{learning ? BETA : g.name}</h2>
         <p>
           {learning
-            ? "Jagat Rempah dengan harga yang mengikuti keadaan meja. Masih percobaan."
+            ? "Jagat Rempah dengan fitur dan aturan yang masih diuji."
             : g.about}
         </p>
         <small>{seatsText(g.id)} pemain</small>
