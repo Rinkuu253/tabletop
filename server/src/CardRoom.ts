@@ -37,11 +37,9 @@ import type {
   Peek,
   RoomView,
 } from "./protocol.js";
-import { INTRO_MS, INTRO_READ_MS } from "./protocol.js";
+import { INTRO_MS, INTRO_READ_MS, INTRO_WAIT_MS } from "./protocol.js";
 
 /** Lama layar pembuka: animasi penentuannya, lalu waktu membaca urutan main. Lebih cepat kalau semua menekan siap. */
-const SHOW_MS = { dice: 3_400, coin: 1_600, cards: 1_200 },
-  READ_MS = 6_000;
 const OFFLINE_TURN_MS = 6_000;
 /** Di game panjang: kursi yang sudah pergi baru dijalankan otomatis selama ini, supaya sempat kembali */
 const GONE_MS = 30_000;
@@ -1080,21 +1078,23 @@ export class CardRoom extends Room {
     clearTimeout(this.openTimer);
     this.opening = null;
     this.openMs = 0;
-    if (!opener && !why) return;
+    // Semua game dibuka dengan judul dan aturan; kompasnya cuma kalau ada yang diundi atau ditunjuk
+    const ordered = !!(opener || why),
+      rempah = this.gameId === "rempah" || this.gameId === "jagat";
     // Yang jalan pertama ditanyakan ke gamenya: di poker itu bukan dealernya
     const ids = this.seats.map((s) => s.id),
       lead = Math.max(0, ids.indexOf(this.game.turn));
     const totalMs =
-      this.gameId === "rempah" || this.gameId === "jagat"
-        ? Object.values(INTRO_MS).reduce((a, b) => a + b) + INTRO_READ_MS
-        : SHOW_MS[why ? "cards" : dice ? "dice" : "coin"] + READ_MS;
+      INTRO_MS.title +
+      (rempah ? INTRO_MS.map : 0) +
+      (ordered ? INTRO_MS.spin + INTRO_READ_MS : INTRO_WAIT_MS);
     this.openMs = totalMs;
     this.opening = {
       n: this.eventNo,
-      order: [...ids.slice(lead), ...ids.slice(0, lead)],
-      p: why ? ids[lead] : ids[first],
+      order: ordered ? [...ids.slice(lead), ...ids.slice(0, lead)] : [],
+      p: !ordered ? "" : why ? ids[lead] : ids[first],
       role: opener ?? "jalan duluan",
-      dice: why ? null : dice,
+      dice: why || !ordered ? null : dice,
       why,
       ready: new Set(),
       until: Date.now() + totalMs,

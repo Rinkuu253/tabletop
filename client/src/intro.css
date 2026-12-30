@@ -1,4 +1,10 @@
-/* Pembuka Jalur dan Jagat Rempah (RempahIntro.tsx). Cuma memudar; yang berputar hanya jarum kompas */
+/* Pembuka ronde (GameIntro.tsx). Cuma memudar; yang berputar hanya jarum kompas */
+.p6 {
+  --pc: #b83280;
+}
+.p7 {
+  --pc: #4a5568;
+}
 .ri {
   --aksen: #f2b01e;
   position: fixed;
@@ -83,6 +89,7 @@
 }
 .ri-judul {
   width: min(760px, 100%);
+  grid-template-columns: minmax(0, 1fr);
 }
 .ri-judul > span {
   font-size: 14px;
@@ -122,9 +129,9 @@
 /* HP tegak: aturannya ke bawah, supaya tidak penuh */
 @media (orientation: portrait) and (max-width: 600px) {
   .ri-judul ol {
-    width: max-content;
+    width: fit-content;
     max-width: 100%;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     text-align: left;
   }
@@ -133,7 +140,7 @@
   }
   .ri-judul li {
     padding: 0;
-    grid-template-columns: 22px auto;
+    grid-template-columns: 22px minmax(0, 1fr);
     justify-items: start;
     align-items: center;
     gap: 10px;

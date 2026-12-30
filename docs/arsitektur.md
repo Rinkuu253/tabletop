@@ -119,3 +119,7 @@ Tidak perlu mode baru atau apa pun di layar game. Kursi yang ditinggal di meja h
 Service worker (`client/src/sendiri/sw.js`) hanya melayani `/`, `/sendiri`, `/berdua`, dan file yang dipakai game sendirian dan berdua. Halaman selalu diminta ke server dulu, jadi rilis baru langsung terpakai; simpanannya cuma cadangan saat jaringan gagal. `/sw.js` dikirim dengan `no-store` supaya Cloudflare tidak menahannya. Meja bareng teman tidak lewat sini.
 
 Daftar kata Tebak Kata berasal dari hunspell-id (LGPL-3.0) dan FrequencyWords (CC BY-SA 4.0), dicatat di `client/src/sendiri/games/kata/words.ts`.
+
+## Pembuka ronde
+
+Semua game multiplayer dibuka dengan `GameIntro.tsx`: nama game dan aturan sebaris-sebaris (`introrules.ts`, ikut diubah kalau aturannya berubah), lalu kompas yang menunjuk siapa mulai. Game yang tidak mengundi urutan (tanpa `opener` dan `why` di `games.ts`) berhenti di layar judul. Jalur dan Jagat Rempah menambah pengenalan peta. Lama adegannya di `INTRO_MS` (`protocol.ts`); ronde mulai begitu semua orang menekan Siap main atau waktunya habis, dan waktu giliran pertama ditambah selama pembuka. Yang berputar cuma jarum kompas, dan diam kalau **Gerakan latar** dimatikan.

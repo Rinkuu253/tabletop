@@ -1,14 +1,17 @@
-// Pembuka ronde Jalur dan Jagat Rempah: nama game dengan aturan singkat, peta, lalu kompas yang menunjuk siapa jalan duluan.
+// Pembuka ronde semua game multiplayer: nama game dengan aturan singkat, lalu kompas yang menunjuk siapa mulai duluan.
+// Jalur dan Jagat Rempah menambah satu adegan untuk memperkenalkan petanya. Game tanpa urutan giliran berhenti di layar judul.
 // Lamanya diatur server (INTRO_MS); di sini cuma dipotong jadi adegan, jadi yang baru masuk melanjutkan di adegan yang sama.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   INTRO_MS,
   type OpeningView,
-  type RempahView,
   type RoomView,
 } from "../../server/src/protocol";
 import { musimOf } from "../../server/src/jagat-musim";
-import { safeOf, SIZES } from "../../server/src/rempah-map";
+import { SIZES } from "../../server/src/rempah-map";
+import { ART } from "./Art";
+import { GAMES } from "./games";
+import { rulesFor } from "./introrules";
 import { send } from "./net";
 import { nameIn } from "./parts";
 import { play } from "./sound";
@@ -16,44 +19,31 @@ import { still } from "./still";
 import "./intro.css";
 
 type Scene = "judul" | "peta" | "putar" | "hasil";
-const SCENES: [Scene, number][] = [
-  ["judul", INTRO_MS.title],
-  ["peta", INTRO_MS.map],
-  ["putar", INTRO_MS.spin],
-];
 /** Adegan pada milidetik ke-t, dan berapa lama lagi sampai adegan berikutnya */
-function sceneAt(t: number): [Scene, number] {
+function sceneAt(scenes: [Scene, number][], t: number): [Scene, number] {
   let end = 0;
-  for (const [s, ms] of SCENES) {
+  for (const [s, ms] of scenes) {
     end += ms;
     if (t < end) return [s, end - t];
   }
   return ["hasil", 0];
 }
 
-const rules = (game: RempahView): [string, string][] => {
-  const safe = safeOf(game.map.size);
-  return game.jagat
-    ? [
-        ["🎲", "Dadu = panen"],
-        ["🗑️", `Angka 7: lebih dari ${safe}, buang separuh`],
-        ["🐫", "Singkap kabut, kirim karavan"],
-        ["🌦️", "Musim terus berganti"],
-      ]
-    : [
-        ["🏠", "Kampung 1 poin, bandar 2"],
-        ["🎲", "Dadu = panen"],
-        ["🏴‍☠️", `Angka 7: lebih dari ${safe}, buang separuh`],
-        ["🛤️", "Awal: 2 kampung, 2 jalur"],
-      ];
-};
-
-export function RempahIntro({ view, o }: { view: RoomView; o: OpeningView }) {
-  const game = view.game as RempahView;
+export function GameIntro({ view, o }: { view: RoomView; o: OpeningView }) {
+  const game = view.game?.kind === "rempah" ? view.game : null,
+    ordered = o.order.length > 0;
+  const [scenes] = useState(() => {
+    const list: [Scene, number][] = [["judul", INTRO_MS.title]];
+    if (game) list.push(["peta", INTRO_MS.map]);
+    if (ordered) list.push(["putar", INTRO_MS.spin]);
+    return list;
+  });
   const [start] = useState(() => performance.now() - (o.totalMs - o.leftMs));
-  const [[scene], set] = useState(() => sceneAt(o.totalMs - o.leftMs));
+  const [[scene], set] = useState(() => sceneAt(scenes, o.totalMs - o.leftMs));
   const [skipped, setSkipped] = useState(false);
   const shown: Scene = skipped ? "hasil" : scene;
+  // Tanpa urutan giliran, layar terakhirnya tetap judul dan aturannya
+  const title = shown === "judul" || (shown === "hasil" && !ordered);
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (shown === "hasil") {
@@ -62,13 +52,13 @@ export function RempahIntro({ view, o }: { view: RoomView; o: OpeningView }) {
       return;
     }
     if (shown === "putar") play("dice");
-    const [, left] = sceneAt(performance.now() - start);
+    const [, left] = sceneAt(scenes, performance.now() - start);
     const t = setTimeout(
-      () => set(sceneAt(performance.now() - start)),
+      () => set(sceneAt(scenes, performance.now() - start)),
       left + 20,
     );
     return () => clearTimeout(t);
-  }, [shown, start]);
+  }, [shown, start, scenes]);
   // Selagi peta diperkenalkan, panel permainan disembunyikan supaya petanya saja yang terlihat
   useEffect(() => {
     const root = document.documentElement;
@@ -76,54 +66,63 @@ export function RempahIntro({ view, o }: { view: RoomView; o: OpeningView }) {
     return () => root.removeAttribute("data-intro");
   }, [shown]);
 
-  const name = game.jagat ? "Jagat Rempah" : "Jalur Rempah",
-    size = SIZES[game.map.size],
-    season = game.jagat?.musim;
+  const entry = GAMES.find((g) => g.id === view.gameId),
+    name = entry?.name ?? "Permainan",
+    mode = entry?.modes?.find((m) => m.id === view.mode)?.name,
+    art = ART[view.gameId];
+  const size = game && SIZES[game.map.size],
+    season = game?.jagat?.musim;
+  const facts = [
+    game ? game.jagat && size!.name : mode,
+    game && `Target ${game.goal} poin`,
+    `${view.seats.length} pemain`,
+    game && season && `Musim ${musimOf(game.map.size, season.id).name}`,
+  ];
   const people = view.seats.filter((s) => !s.bot && s.online),
     ready = people.filter((s) => o.ready.includes(s.id)).length,
     pressed = o.ready.includes(view.you);
   return (
     <div
-      className={`ri ${shown}${game.jagat ? " jagat" : ""}`}
+      className={`ri ${title ? "judul" : shown}${game?.jagat ? " jagat" : ""}`}
+      // Selain Jalur dan Jagat, warnanya ikut warna ruangan gamenya, diterangkan supaya terbaca
+      style={
+        game
+          ? undefined
+          : ({
+              "--aksen": `color-mix(in srgb, ${art.room ?? art.g} 45%, #ffe9b0)`,
+            } as CSSProperties)
+      }
       role="dialog"
       aria-label={`Pembuka ${name}`}
     >
       <div className="ri-isi">
-        {shown === "judul" && (
+        {title && (
           <div className="ri-judul">
             <small>Meja · Permainan dimulai</small>
             <strong>{name}</strong>
             <i />
-            <span>
-              {[
-                game.jagat && size.name,
-                `Target ${game.goal} poin`,
-                `${view.seats.length} pemain`,
-                season && `Musim ${musimOf(game.map.size, season.id).name}`,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
+            <span>{facts.filter(Boolean).join(" · ")}</span>
             <ol>
-              {rules(game).map(([icon, text], i) => (
+              {rulesFor(view).map(([icon, text], i) => (
                 <li key={text} style={{ "--i": i } as CSSProperties}>
                   <b aria-hidden="true">{icon}</b>
                   <span>{text}</span>
                 </li>
               ))}
             </ol>
+            {!ordered && o.why && <span>{o.why}</span>}
           </div>
         )}
-        {shown === "peta" && (
+        {shown === "peta" && game && (
           <div className="ri-peta">
             <small>Medan ronde ini</small>
-            <strong>Peta {size.name}</strong>
+            <strong>Peta {size!.name}</strong>
             {season && (
               <span>Musim {musimOf(game.map.size, season.id).name}</span>
             )}
           </div>
         )}
-        {(shown === "putar" || shown === "hasil") && (
+        {ordered && (shown === "putar" || shown === "hasil") && (
           <Compass view={view} o={o} done={shown === "hasil"} />
         )}
       </div>
@@ -185,10 +184,11 @@ function Compass({
   done: boolean;
 }) {
   const n = view.seats.length,
-    first = view.seats.findIndex((s) => s.id === o.order[0]),
+    first = view.seats.findIndex((s) => s.id === o.p),
     end = (first * 360) / n;
   const [quiet] = useState(still);
-  const who = nameIn(view, o.order[0]);
+  const who = nameIn(view, o.p);
+  const walk = o.role === "jalan duluan";
   const mine = o.order.indexOf(view.you);
   return (
     <div className="ri-kompas">
@@ -258,7 +258,7 @@ function Compass({
             x = sx * 150,
             y = sy * 121,
             no = o.order.indexOf(s.id) + 1,
-            on = done && no === 1;
+            on = done && s.id === o.p;
           return (
             <g
               key={s.id}
@@ -297,12 +297,15 @@ function Compass({
         })}
       </svg>
       <p role="status">
-        {done ? `${who} jalan duluan` : "Menentukan siapa duluan…"}
+        {done ? `${who} ${o.role}` : "Menentukan siapa duluan…"}
       </p>
       <small>
-        {done && mine > 0
-          ? `Kamu jalan ke-${mine + 1}, setelah ${nameIn(view, o.order[mine - 1])}`
-          : "\u00a0"}
+        {!done
+          ? "\u00a0"
+          : o.why ||
+            (walk && mine > 0
+              ? `Kamu jalan ke-${mine + 1}, setelah ${nameIn(view, o.order[mine - 1])}`
+              : "\u00a0")}
       </small>
       {done && (
         <ol className="ri-urutan">

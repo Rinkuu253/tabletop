@@ -406,6 +406,23 @@ it("layar pembuka: urutan main dimulai dari yang jalan, dan selesai begitu semua
   await b.room.leave();
 });
 
+it("layar pembuka: game tanpa urutan giliran tetap dibuka, tanpa kompas", async () => {
+  const a = track(
+    await client().create("kartu", {
+      pid: pid("o3"),
+      name: "Ani",
+      game: "blackjack",
+    }),
+  );
+  await until(() => a.view);
+  a.room.send("start");
+  await until(() => a.view!.opening);
+  expect(a.view!.opening).toMatchObject({ order: [], p: "" });
+  a.room.send("ready");
+  await until(() => !a.view!.opening);
+  await a.room.leave();
+});
+
 it("UNO sampai 200 poin: menang ronde bukan akhir, ronde berikutnya mulai sendiri", async () => {
   const a = track(
     await client().create("kartu", { pid: pid("un"), name: "U" }),
@@ -732,6 +749,9 @@ it("siap lagi: cuma setelah ronde selesai, bisa dibatalkan, dan kosong lagi di r
   await until(() => a.view!.seats.length === 2 && b.view);
   b.room.send("again");
   a.room.send("start");
+  await until(() => a.view!.opening && b.view!.opening);
+  a.room.send("ready");
+  b.room.send("ready");
   await until(() => a.view!.phase === "playing" && !a.view!.opening);
   expect(a.view!.again).toEqual([]);
   a.room.send("action", { t: "resign" });

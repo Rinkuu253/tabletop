@@ -1809,15 +1809,17 @@ export interface RecapView {
   facts: { label: string; text: string; p: string; q: string }[];
 }
 
-/** Pembuka Jalur dan Jagat Rempah: lama tiap adegan sebelum hasil kompasnya keluar */
+/** Pembuka ronde: lama tiap adegan. map cuma di Jalur dan Jagat Rempah, spin cuma kalau ada urutan giliran */
 export const INTRO_MS = { title: 5_000, map: 1_500, spin: 2_300 };
 /** Sisa waktu sesudah kompas berhenti, sebelum ronde jalan sendiri */
 export const INTRO_READ_MS = 3_000;
+/** Sama, untuk game tanpa urutan giliran: layar judulnya sendiri sudah dibaca */
+export const INTRO_WAIT_MS = 1_500;
 
 export interface OpeningView {
   /** Nomor ronde, supaya "main lagi" dikenali sebagai pembuka baru */
   n: number;
-  /** Kursi menurut giliran, mulai dari yang pertama jalan */
+  /** Kursi menurut giliran, mulai dari yang pertama jalan. Kosong = game ini tidak mengundi urutan */
   order: string[];
   /** Yang ditunjuk dadu atau koin, dan sebutannya */
   p: string;
