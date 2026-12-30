@@ -64,6 +64,17 @@ export const MARKET = {
   swapMin: 2,
   swapMax: 6,
 };
+/** Bantuan (potongan harga, barang tiap putaran, dan Festival) cuma untuk yang panennya kurang DAN poinnya tidak unggul: penuh sampai `full` kali rata-rata poin meja, habis di `none` kali. Tanpa ini, sengaja memilih tempat jelek jadi untung. `loss` = selama dibantu, barter tiap putaran paling banyak rugi segini barang, supaya bantuannya tidak dititipkan ke teman */
+export const HELP = { full: 0.9, none: 1.1, loss: 1 };
+/** Bagian bantuan yang diterima, 0 sampai 1, dari poin yang terlihat semua orang */
+export const helpOf = (points: number, mean: number) =>
+  mean
+    ? Math.max(
+        0,
+        Math.min(1, (HELP.none - points / mean) / (HELP.none - HELP.full)),
+      )
+    : 1;
+
 /** Selisih panen dari rata-rata meja, dalam persen: mulai `from` harganya bergeser 1, lalu 1 lagi tiap `step`, paling banyak `max`. `aid` = bagian kekurangannya yang diganti tiap putaran */
 export const FAIR = { from: 20, step: 10, max: 6, aid: 0.75 };
 
@@ -94,6 +105,8 @@ export interface Market {
   /** Panen tiap barang dibanding rata-rata semua barang, 1 = wajar */ supply: number[];
   /** Sama, tapi tumpukan di satu pemain tidak ikut dihitung. Dipakai untuk bahan bangunan */ even: number[];
   /** Panen tiap pemain dibanding rata-rata meja, dalam persen */ wealth: number[];
+  /** Bagian bantuan tiap pemain menurut poinnya, dihitung tiap putaran */ help: number[];
+  /** Rugi tiap pemain dari barter putaran ini, selama dibantu */ lost: number[];
   /** Bantuan yang belum genap satu barang */ owed: number[];
   /** Tarif Sedekah Bumi yang terakhir dihitung */ tithe: number;
   /** Isi Lumbung; null = ronde yang mulai sebelum ada Lumbung */ barn:
@@ -106,6 +119,8 @@ export const newMarket = (goods: number, players: number): Market => ({
   supply: Array(goods).fill(1),
   even: Array(goods).fill(1),
   wealth: Array(players).fill(0),
+  help: Array(players).fill(1),
+  lost: Array(players).fill(0),
   owed: Array(players).fill(0),
   tithe: 0,
   barn: Array(goods).fill(0),
@@ -117,6 +132,8 @@ export const fillMarket = (m: Market) => {
   m.tithe ??= 0;
   m.barn ??= null;
   m.log ??= [];
+  m.help ??= m.wealth.map(() => 1);
+  m.lost ??= m.wealth.map(() => 0);
 };
 /** Pasokan tiap barang dibanding rata-rata: `total` apa adanya, `even` dengan tumpukan satu pemain dibatasi */
 export function supplyOf(own: number[][]) {

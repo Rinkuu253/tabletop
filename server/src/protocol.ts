@@ -1416,6 +1416,7 @@ export interface JagatView {
     /** Geseran dari kaya atau miskinnya kamu, dan panenmu dibanding rata-rata dalam persen */ tilt: number;
     panen: number;
     bantuan: boolean;
+    /** Bagian bantuanku menurut poin, 0 sampai 100: 0 = poinku sudah unggul */ bagian: number;
     /** Sisa putaran sampai harganya dihitung lagi */ next: number;
     /** null = ronde yang mulai sebelum ada Lumbung */
     lumbung: {

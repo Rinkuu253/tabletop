@@ -332,9 +332,11 @@ function Lumbung({ game }: { game: RempahView }) {
         </p>
         <p>
           <b>Festival</b> {x.festival} putaran lagi:{" "}
-          {p.panen <= -FESTIVAL
-            ? "kamu ikut dapat bagian."
-            : "isinya untuk yang panennya di bawah rata-rata."}
+          {p.panen > -FESTIVAL
+            ? "isinya untuk yang panennya di bawah rata-rata dan poinnya tidak unggul."
+            : p.bagian
+              ? "kamu ikut dapat bagian."
+              : "panenmu sedikit, tapi poinmu di atas rata-rata, jadi kamu tidak dapat bagian."}
         </p>
       </div>
     </section>

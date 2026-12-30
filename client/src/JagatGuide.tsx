@@ -1,5 +1,5 @@
 // Panduan Jagat Rempah. Angkanya diambil dari server/src/jagat-data.ts supaya tidak beda dengan aturannya.
-import { BARN, FAIR, MARKET } from "../../server/src/jagat-pasar";
+import { BARN, FAIR, HELP, MARKET } from "../../server/src/jagat-pasar";
 import type { ComponentProps, ReactElement } from "react";
 import { HamaPic } from "./hama";
 import {
@@ -1078,9 +1078,20 @@ export function JagatGuide({
                         Panenmu {FAIR.from}% <b>di bawah</b> rata-rata: harganya
                         turun dengan cara yang sama, dan kamu{" "}
                         <b>dapat bantuan</b> barang yang paling jarang kamu
-                        punya.
+                        punya. Bantuan ini tidak mengambil barang pemain lain.
                       </li>
-                      <li>Bantuan ini tidak mengambil barang pemain lain.</li>
+                      <li>
+                        Semua itu cuma untuk yang <b>poinnya tidak unggul</b>:
+                        penuh kalau poinmu {Math.round(HELP.full * 100)}% dari
+                        rata-rata meja atau kurang, lalu makin kecil, dan habis
+                        mulai {Math.round(HELP.none * 100)}%. Jadi sengaja panen
+                        sedikit tidak untung.
+                      </li>
+                      <li>
+                        Selama dibantu, barter tiap putaran cuma boleh rugi{" "}
+                        {HELP.loss} barang, supaya bantuannya tidak dititipkan
+                        ke teman.
+                      </li>
                     </ul>
                   </Box>
                   <Box title="Lumbung, Sedekah Bumi, dan Festival" tint="sun">
@@ -1101,8 +1112,8 @@ export function JagatGuide({
                         <b>Festival</b>, tiap {BARN.feast} putaran: isi Lumbung
                         dibagikan ke yang panennya{" "}
                         {Math.round((1 - BARN.below) * 100)}% atau lebih di
-                        bawah rata-rata. Makin kurang panennya, makin banyak
-                        bagiannya.
+                        bawah rata-rata dan poinnya tidak unggul. Makin kurang
+                        panennya, makin banyak bagiannya.
                       </li>
                       <li>
                         Tekan tombol <b>Pasar</b> di samping papan untuk melihat

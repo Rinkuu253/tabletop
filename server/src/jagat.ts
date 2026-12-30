@@ -224,6 +224,8 @@ import {
 import {
   coinsOf,
   FAIR,
+  HELP,
+  helpOf,
   fairness,
   MARKET,
   BARN,
@@ -1197,7 +1199,9 @@ export class Jagat extends Rempah {
     const last = m.log[m.log.length - 1];
     if (last) last.barn = total(barn as Goods);
     if ((this.round - 1) % BARN.feast) return;
-    const need = sums.map((n) => Math.max(0, mean * BARN.below - n)),
+    const need = sums.map(
+        (n, p) => Math.max(0, mean * BARN.below - n) * m.help[p],
+      ),
       lack = total(need as Goods),
       all = total(barn as Goods);
     if (!lack || !all) return;
@@ -1237,9 +1241,14 @@ export class Jagat extends Rempah {
     const own = this.yields(),
       sums = own.map((x) => total(x as Goods)),
       mean = total(sums as Goods) / sums.length,
+      seen = this.players.map((_, p) => this.open(p)),
       turn = (this.round - 1) % MARKET.every === 0 && mean > 0;
+    m.help = seen.map((n) =>
+      helpOf(n, total(seen as unknown as Goods) / seen.length),
+    );
+    m.lost = seen.map(() => 0);
     if (turn) {
-      const top = this.players.map((_, p) => this.open(p)),
+      const top = seen,
         most = Math.max(...top),
         old = [...shiftOf(m.even), m.add].join(),
         { land, tiles, skew } = this.terrain(),
@@ -1307,8 +1316,8 @@ export class Jagat extends Rempah {
     }
     // Bantuan: sebagian kekurangan panennya diganti, dengan barang yang paling jarang dia punya
     this.players.forEach((q, p) => {
-      if (m.wealth[p] > -FAIR.from) return;
-      m.owed[p] += Math.max(0, mean - sums[p]) * FAIR.aid;
+      if (!this.aided(p)) return;
+      m.owed[p] += Math.max(0, mean - sums[p]) * FAIR.aid * m.help[p];
       const got: string[] = [];
       while (m.owed[p] >= 1) {
         m.owed[p]--;
@@ -1321,6 +1330,53 @@ export class Jagat extends Rempah {
         ev.push(say(`{p} dapat bantuan: ${got.join(", ")}`, q.id));
     });
     if (turn) this.gather(own, sums, mean, ev);
+  }
+  /** p sedang dibantu: panennya jauh di bawah rata-rata dan poinnya tidak unggul */
+  private aided(p: number) {
+    const m = this.market;
+    return !!m && m.wealth[p] <= -FAIR.from && m.help[p] > 0;
+  }
+  /** Nilai isi barter dalam barang biasa */
+  private worthOf(g: Goods) {
+    return g.reduce(
+      (a, n, i) =>
+        a +
+        n *
+          (i < ORE
+            ? 1
+            : i < WARE
+              ? METAL_VALUE[i - ORE]
+              : WARES[i - WARE].price / 3),
+      0,
+    );
+  }
+  /** Ruginya p kalau melepas `give` untuk `get`, dan apakah itu masih boleh selama dibantu */
+  private spares(p: number, give: Goods, get: Goods) {
+    return (
+      !this.aided(p) ||
+      this.market!.lost[p] + this.worthOf(give) - this.worthOf(get) <=
+        HELP.loss + 1e-9
+    );
+  }
+  protected answer(id: string, yes: boolean): GameEvent[] {
+    const t = this.trade!;
+    need(
+      !yes || this.spares(this.at(id), t.get, t.give),
+      "Kamu sedang dibantu, jadi barternya tidak boleh rugi lebih dari 1 barang tiap putaran",
+    );
+    return super.answer(id, yes);
+  }
+  protected deal(id: unknown): GameEvent[] {
+    const t = this.trade!,
+      a = this.cur,
+      b = this.players.findIndex((x) => x.id === id),
+      ev = super.deal(id),
+      n = this.worthOf(t.give) - this.worthOf(t.get);
+    if (this.market) {
+      this.market.lost[a] += n;
+      this.market.lost[b] -= n;
+    }
+    return ev;
   }
   protected price(good: number) {
     return this.market
@@ -1615,23 +1671,13 @@ export class Jagat extends Rempah {
   }
   protected botTrade(p: number): object {
     const t = this.trade!;
+    if (p !== this.cur && !this.spares(p, t.get, t.give))
+      return { t: "decline" };
     if (p === this.cur || t.give.length === ORE) return super.botTrade(p);
-    const worth = (g: Goods) =>
-      g.reduce(
-        (a, n, i) =>
-          a +
-          n *
-            (i < ORE
-              ? 1
-              : i < WARE
-                ? METAL_VALUE[i - ORE]
-                : WARES[i - WARE].price / 3),
-        0,
-      );
     const ok =
       this.holds(p, t.get) &&
       this.shown(this.cur) < this.goal - 2 &&
-      worth(t.give) > worth(t.get);
+      this.worthOf(t.give) > this.worthOf(t.get);
     return { t: ok ? "accept" : "decline" };
   }
   protected get heirlooms() {
@@ -3600,7 +3646,10 @@ export class Jagat extends Rempah {
   }
   /** Geseran harga untuk p: positif kalau panennya (di ronde lama: bangunannya) jauh di atas rata-rata, negatif kalau jauh di bawah */
   private tilt(p: number) {
-    if (this.market) return p < 0 ? 0 : fairness(this.market.wealth[p]);
+    if (this.market) {
+      const n = p < 0 ? 0 : fairness(this.market.wealth[p]);
+      return n < 0 ? Math.round(n * this.market.help[p]) || 0 : n;
+    }
     if (p < 0 || !this.inflates || !this.evens) return 0;
     const homes = this.players.map(() => 0);
     for (const t of this.towns.values()) homes[t.p]++;
@@ -3628,7 +3677,8 @@ export class Jagat extends Rempah {
       add: m.add,
       tilt: this.tilt(p),
       panen: m.wealth[p],
-      bantuan: m.wealth[p] <= -FAIR.from,
+      bantuan: this.aided(p),
+      bagian: Math.round(m.help[p] * 100),
       next: MARKET.every - (Math.max(0, this.round - 1) % MARKET.every),
       lumbung: m.barn && {
         isi: m.barn,
@@ -3828,6 +3878,11 @@ export class Jagat extends Rempah {
       [...m.give.slice(ORE), ...m.get.slice(ORE)].every((n) => n === 0)
     )
       m = { ...m, give: m.give.slice(0, ORE), get: m.get.slice(0, ORE) };
+    if (m?.t === "offer" && this.bundle(m.give) && this.bundle(m.get))
+      need(
+        this.spares(this.at(id), m.give, m.get),
+        "Kamu sedang dibantu, jadi barternya tidak boleh rugi lebih dari 1 barang tiap putaran",
+      );
     this.levy = m?.levy ?? null;
     let ev: GameEvent[];
     try {

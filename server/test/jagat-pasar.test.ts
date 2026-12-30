@@ -5,6 +5,7 @@ import {
   BARN,
   coinsOf,
   FAIR,
+  helpOf,
   fairness,
   MARKET,
   marketCost,
@@ -182,6 +183,88 @@ describe("pasar di meja", () => {
     const lalu = isi();
     g.reprice([]);
     expect(isi()).toEqual(lalu);
+  });
+  it("bantuan mengecil kalau poinnya mendekati rata-rata, dan habis kalau sudah setara", () => {
+    expect([0, 9, 10, 11, 15].map((n) => helpOf(n, 10))).toEqual([
+      1,
+      1,
+      expect.closeTo(0.5),
+      0,
+      0,
+    ]);
+    const g = meja(20),
+      isi = () => g.players[3].goods.reduce((a: number, b: number) => a + b, 0),
+      coba = (poin: number) => {
+        g.yields = () => [8, 6, 6, 2].map((n) => [n, 0, 0, 0, 0, 0, 0]);
+        g.open = (p: number) => [20, 20, 20, poin][p];
+        g.market.wealth = [45, 9, 9, -64];
+        g.market.owed = [0, 0, 0, 0];
+        g.market.barn = [9, 0, 0, 0, 0, 0, 0];
+        g.round = 13;
+        const dulu = isi();
+        g.reprice([]);
+        const { bantuan, tilt } = g.view("p3").jagat.pasar;
+        return [bantuan, tilt < 0, isi() > dulu];
+      };
+    expect(coba(5)).toEqual([true, true, true]);
+    // Sengaja panen sedikit tapi poinnya memimpin: tidak dapat apa-apa
+    expect(coba(40)).toEqual([false, false, false]);
+    g.round = 21;
+    g.reprice([]);
+    expect(
+      g.market.barn.reduce((a: number, b: number) => a + b, 0),
+    ).toBeGreaterThanOrEqual(9);
+    // Yang kaya tetap bayar lebih walau poinnya paling sedikit
+    g.open = (p: number) => [5, 20, 20, 20][p];
+    g.round = 22;
+    g.reprice([]);
+    expect(g.tilt(0)).toBeGreaterThan(0);
+  });
+  it("yang sedang dibantu tidak bisa menitipkan barang lewat barter", () => {
+    const g = meja(12),
+      me = g.cur,
+      lain = (me + 1) % 4,
+      id = g.turn;
+    g.enter("main");
+    g.offers = 0;
+    g.players.forEach((x: any) => (x.goods = Array(7).fill(9)));
+    const dibantu = (p: number) => {
+        g.market.wealth = g.players.map((_: any, q: number) =>
+          q === p ? -50 : 0,
+        );
+        g.market.help = [1, 1, 1, 1];
+        g.market.lost = [0, 0, 0, 0];
+      },
+      tawar = (a: number, b: number) =>
+        g.act(id, {
+          t: "offer",
+          give: [a, 0, 0, 0, 0, 0, 0],
+          get: [0, b, 0, 0, 0, 0, 0],
+        }),
+      jawab = (yes: number) => {
+        for (const q of [...g.waiting])
+          g.act(q, { t: q === g.players[yes].id ? "accept" : "decline" });
+      };
+    dibantu(me);
+    expect(() => tawar(3, 1)).toThrow("dibantu");
+    tawar(2, 1);
+    jawab(lain);
+    expect(g.phase).toBe("main");
+    // Jatah rugi putaran ini sudah habis
+    expect(() => tawar(2, 1)).toThrow("dibantu");
+    tawar(1, 1);
+    jawab(lain);
+    // Dari sisi yang menerima tawaran, termasuk bot
+    dibantu(lain);
+    g.offers = 0;
+    tawar(1, 3);
+    expect(() => g.act(g.players[lain].id, { t: "accept" })).toThrow("dibantu");
+    expect(g.botTrade(lain)).toEqual({ t: "decline" });
+    g.act(id, { t: "cancel" });
+    dibantu(-1);
+    tawar(1, 3);
+    jawab(lain);
+    expect(g.phase).toBe("main");
   });
   it("Sedekah Bumi cuma dari yang kaya, dan Festival membaginya ke yang kekurangan", () => {
     const g = meja(20),
