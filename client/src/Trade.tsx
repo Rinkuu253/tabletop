@@ -1,4 +1,4 @@
-// Tukar petak Monopoly: menyusun tawaran, dan menjawab tawaran orang lain.
+// Tukar petak Tuan Tanah: menyusun tawaran, dan menjawab tawaran orang lain.
 import { useState } from "react";
 import type { Theme } from "../../server/src/juragan-data";
 import type { JuraganView, RoomView } from "../../server/src/protocol";

@@ -143,7 +143,7 @@ describe("aturan dasar", () => {
   });
 });
 
-describe("UNO!", () => {
+describe("SIKAT!", () => {
   const start = () => {
     const a = card("cabai", "3");
     return {
@@ -417,7 +417,7 @@ describe("aturan rumah", () => {
   });
 });
 
-describe("UNO Flip", () => {
+describe("Sikat Flip", () => {
   const two = (
     id: string,
     light: [Color | null, Value],

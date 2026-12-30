@@ -12,6 +12,7 @@ import {
 import type { RempahView } from "../../server/src/protocol";
 import { gridOf, type RempahMap } from "../../server/src/rempah-map";
 import { wet } from "../../server/src/rempah-laut";
+import { longestTrail } from "../../server/src/terpanjang";
 import { Die } from "./Die";
 import { still } from "./still";
 import { viewOf, type Box, type XY } from "./RempahCamera";
@@ -92,26 +93,18 @@ export function pathOf(
   const GRID = gridOf(game.map.size);
   const mine = new Set(game.routes.filter((r) => r.p === p).map((r) => r.e)),
     block = new Set(game.towns.filter((t) => t.p !== p).map((t) => t.v));
-  let best: { v: number[]; e: number[] } = { v: [], e: [] };
-  const used = new Set<number>();
-  const walk = (v: number, vs: number[], es: number[]) => {
-    if (es.length > best.e.length) best = { v: vs, e: es };
-    if (es.length && block.has(v)) return;
-    for (const e of GRID.verts[v].edges) {
-      if (!mine.has(e) || used.has(e)) continue;
-      const w = GRID.edges[e].a === v ? GRID.edges[e].b : GRID.edges[e].a;
-      used.add(e);
-      walk(w, [...vs, w], [...es, e]);
-      used.delete(e);
-    }
-  };
-  for (const v of new Set(
-    [...mine].flatMap((e) => [GRID.edges[e].a, GRID.edges[e].b]),
-  ))
-    walk(v, [v], []);
+  const best = longestTrail(
+    [...mine].map((e) => [e, GRID.edges[e].a, GRID.edges[e].b] as const),
+    (v) => block.has(v),
+  );
+  const at = [best.from];
+  for (const e of best.edges) {
+    const { a, b } = GRID.edges[e];
+    at.push(a === at[at.length - 1] ? b : a);
+  }
   return {
-    at: best.v.map((v) => GRID.verts[v]),
-    sea: best.e.map((e) =>
+    at: best.edges.length ? at.map((v) => GRID.verts[v]) : [],
+    sea: best.edges.map((e) =>
       GRID.edges[e].cells.every((c) => game.map.island[c] < 0),
     ),
   };
@@ -469,6 +462,8 @@ export const Dice = ({ roll }: { roll: Throw }) => (
   </div>
 );
 
+/** Paling banyak kampung yang berasap dan kapalnya bergoyang bersamaan: tiap gerak jadi satu lembar GPU sendiri */
+const HIDUP = 10;
 /** Menandai hiasan yang di luar layar dengan data-jauh, supaya CSS tidak menggambarnya. Letaknya tetap dihitung, jadi muncul lagi sebelum terlihat */
 function useFar(root: RefObject<HTMLDivElement | null>) {
   const io = useRef<IntersectionObserver | null>(null),
@@ -476,10 +471,25 @@ function useFar(root: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const life = root.current!;
     io.current ??= new IntersectionObserver(
-      (list) =>
+      (list) => {
         list.forEach((x) =>
           x.target.toggleAttribute("data-jauh", !x.isIntersecting),
-        ),
+        );
+        // Yang sudah hidup didahulukan, supaya asapnya tidak berpindah-pindah
+        let n = 0;
+        [...life.querySelectorAll(".rp-home")]
+          .filter((x) => {
+            if (!x.hasAttribute("data-jauh")) return true;
+            x.removeAttribute("data-hidup");
+            return false;
+          })
+          .sort(
+            (a, b) =>
+              Number(b.hasAttribute("data-hidup")) -
+              Number(a.hasAttribute("data-hidup")),
+          )
+          .forEach((x) => x.toggleAttribute("data-hidup", n++ < HIDUP));
+      },
       { root: life.closest(".rp-stage"), rootMargin: "120px" },
     );
     for (const el of known.current)

@@ -59,32 +59,64 @@
   width: 1.15em;
   height: 1.15em;
 }
-.ks h3 {
-  margin: 22px 0 8px;
-  font-size: 20px;
-  font-weight: 800;
-}
-.ks h3 small {
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-}
 .ks-hero {
   display: grid;
-  grid-template-columns: 190px 1fr;
-  align-items: center;
-  gap: 20px;
-  padding: 16px 20px;
-  border: 1px solid var(--edge);
-  border-radius: 18px;
-  background: var(--room);
+  justify-items: center;
+  gap: 12px;
+  padding: 4px 0 18px;
 }
 .ks-hero .btn {
+  min-width: 220px;
   font-size: 18px;
 }
-.ks-hero p {
-  margin-top: 10px;
-  max-width: 52ch;
+.ks-hero .ks-case {
+  width: min(240px, 60vw);
+}
+.ks-peluang {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.ks-peluang li::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--t);
+}
+.ks-jenis {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+  padding: 3px;
+}
+.ks-jenis button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--edge);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+}
+.ks-jenis button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--floor);
+}
+.ks-jenis small {
+  opacity: 0.65;
 }
 .ks-case {
   width: 100%;
@@ -140,23 +172,6 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   user-select: all;
-}
-.ks-odds {
-  list-style: none;
-  padding: 0;
-  margin-bottom: 12px;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 8px;
-}
-.ks-odds li {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 10px;
-  border-left: 5px solid var(--t);
-  border-radius: 6px;
-  background: var(--soft);
-  font-variant-numeric: tabular-nums;
 }
 .ks-grid {
   display: grid;
@@ -351,16 +366,6 @@
     padding: 0 12px;
     min-height: 44px;
   }
-  .ks-hero {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    text-align: center;
-    gap: 8px;
-    padding: 14px;
-  }
-  .ks-case {
-    width: 150px;
-  }
   .ks-hero .btn {
     width: 100%;
   }
@@ -460,34 +465,21 @@
   padding-top: 14px;
   border-top: 1px solid var(--edge);
 }
-.ks-tabel {
+.poin-meja {
+  flex-basis: 100%;
   width: 100%;
-  max-width: 520px;
-  margin-bottom: 12px;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-.ks-tabel caption {
-  text-align: left;
-  font-weight: 700;
-  padding-bottom: 6px;
-}
-.ks-tabel :is(th, td) {
-  padding: 7px 8px 7px 0;
-  border-top: 1px solid var(--edge);
-  text-align: right;
-}
-.ks-tabel th:first-child {
-  text-align: left;
-  font-weight: 600;
-}
-.ks-tabel thead th {
-  border-top: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
   color: var(--muted);
+  font-size: 14px;
 }
-.ks-tabel td {
-  white-space: nowrap;
+.poin-meja .ks-poin {
+  color: var(--ink);
 }
-.ks-odds li {
-  gap: 8px;
+.desk > footer > .poin-meja {
+  grid-column: 1 / -1;
+  order: -1;
 }

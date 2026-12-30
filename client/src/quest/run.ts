@@ -47,7 +47,7 @@ export interface Quest {
   mode?: string;
   /** Langkah lawan yang sudah ditentukan, pengganti botnya */
   foe?: (g: Meja, who: string) => GameEvent[];
-  /** Monopoly: angka dadu lemparan lawan, berurutan */
+  /** Tuan Tanah: angka dadu lemparan lawan, berurutan */
   foeDice?: [number, number][];
   make: (rng: Rng) => Built;
   /** Lawan main sungguhan; kalau tidak, bot cuma melempar dadu dan selesai */

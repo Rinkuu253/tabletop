@@ -1,4 +1,4 @@
-// Mesin arcade di Monopoly: tiga mini game, loket tiket, dan pilihan tujuan keliling.
+// Mesin arcade di Tuan Tanah: tiga mini game, loket tiket, dan pilihan tujuan keliling.
 import { useEffect, useRef, useState } from "react";
 import {
   MINI,

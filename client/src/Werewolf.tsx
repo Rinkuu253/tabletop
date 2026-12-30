@@ -491,7 +491,8 @@ export function Werewolf({
           {chat}
         </div>
       </div>
-      {card && (
+      {/* Kartu peran menunggu pembuka selesai; popup akan menimpanya */}
+      {card && !view.opening && (
         <RoleCard
           view={view}
           game={game}

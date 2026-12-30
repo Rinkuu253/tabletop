@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { LEVEL_NAME, levelsOf } from "../../server/src/bots";
 import type { GameId, RoomView } from "../../server/src/protocol";
 import { GAMES } from "./games";
+import { jagatMode, LEARNING } from "../../server/src/jagat-data";
+import { WORLDS } from "../../server/src/rempah-map";
 import { Invite, usePeek } from "./Invite";
 import { Dress } from "./Dress";
 import { Kick, Kicked } from "./Kick";
 import { AkunDoor, ProfilDoor } from "./Akun";
 import { useKoleksi } from "./koleksi";
 import { StakePicker, stakeWait } from "./Taruhan";
-import { KoleksiDoor } from "./Koleksi";
+import { KoleksiDoor, PoinMeja } from "./Koleksi";
 import { Modal } from "./Modal";
 import {
   activeCodes,
@@ -42,6 +44,7 @@ import { Tiles } from "./Tiles";
 import {
   duoOf,
   isLatihan,
+  isLearning,
   isMancing,
   questOf,
   showTab,
@@ -243,6 +246,11 @@ function Home({ gone }: { gone: string }) {
       setGame(id);
       void create(n, id);
     });
+  const learn = () =>
+    go("Main Rempah Learning", "Buat meja", (n) => {
+      setGame("jagat");
+      void create(n, "jagat", jagatMode(WORLDS[0]) + LEARNING);
+    });
   const enter = (c: string) =>
     go(`Masuk ke meja ${c}`, "Masuk", (n) => {
       setGame(null);
@@ -309,6 +317,18 @@ function Home({ gone }: { gone: string }) {
             Main sendiri
           </button>
         </div>
+        {isLearning(here) && (
+          <section className="learning-door">
+            <h2>Rempah Learning</h2>
+            <p>
+              Jagat Rempah dengan harga dari model. Masih percobaan, jadi
+              aturannya bisa berubah.
+            </p>
+            <button type="button" className="btn primary" onClick={learn}>
+              Buat meja
+            </button>
+          </section>
+        )}
         {(net.error || gone) && (
           <p className="error" role="alert">
             {net.error ??
@@ -630,6 +650,7 @@ function Lobby({ view }: { view: RoomView }) {
           )}
         </div>
         <footer>
+          <PoinMeja view={view} />
           {host ? (
             <button
               className="btn primary"

@@ -163,7 +163,9 @@ it("capsa: ganti game di lobby, batas 4 kursi, dan tangan rahasia", async () => 
   await until(() => b.view?.game);
   const g = b.view!.game!;
   if (g.kind !== "capsa") throw new Error("salah game");
-  expect(g.hand).toHaveLength(13);
+  // Kartu 3 sudah dibuang di awal ronde pertama
+  const threw = g.thrown.flatMap((t) => (t.p === b.view!.you ? t.cards : []));
+  expect(g.hand).toHaveLength(13 - threw.length);
   const table =
     a.view!.game!.kind === "capsa"
       ? (a.view!.game!.table?.cards.map((c) => c.id) ?? [])
@@ -182,7 +184,7 @@ it("satu meja bergiliran memainkan game baru, dan kursi kosong mahjong diisi bot
   );
   await until(() => a.view);
   a.room.send("start");
-  await until(() => a.oops.length); // UNO butuh 2 orang
+  await until(() => a.oops.length); // Sikat butuh 2 orang
 
   a.room.send("game", "blackjack");
   a.room.send("start");
@@ -404,7 +406,24 @@ it("layar pembuka: urutan main dimulai dari yang jalan, dan selesai begitu semua
   await b.room.leave();
 });
 
-it("UNO sampai 200 poin: menang ronde bukan akhir, ronde berikutnya mulai sendiri", async () => {
+it("layar pembuka: game tanpa urutan giliran tetap dibuka, tanpa kompas", async () => {
+  const a = track(
+    await client().create("kartu", {
+      pid: pid("o3"),
+      name: "Ani",
+      game: "blackjack",
+    }),
+  );
+  await until(() => a.view);
+  a.room.send("start");
+  await until(() => a.view!.opening);
+  expect(a.view!.opening).toMatchObject({ order: [], p: "" });
+  a.room.send("ready");
+  await until(() => !a.view!.opening);
+  await a.room.leave();
+});
+
+it("Sikat sampai 200 poin: menang ronde bukan akhir, ronde berikutnya mulai sendiri", async () => {
   const a = track(
     await client().create("kartu", { pid: pid("un"), name: "U" }),
   );
@@ -730,6 +749,9 @@ it("siap lagi: cuma setelah ronde selesai, bisa dibatalkan, dan kosong lagi di r
   await until(() => a.view!.seats.length === 2 && b.view);
   b.room.send("again");
   a.room.send("start");
+  await until(() => a.view!.opening && b.view!.opening);
+  a.room.send("ready");
+  b.room.send("ready");
   await until(() => a.view!.phase === "playing" && !a.view!.opening);
   expect(a.view!.again).toEqual([]);
   a.room.send("action", { t: "resign" });

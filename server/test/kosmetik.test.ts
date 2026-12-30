@@ -43,11 +43,11 @@ const rich = (x: ReturnType<typeof make>, device: string, cases: number) => {
 };
 
 describe("peti", () => {
-  it("70 item dengan id unik, dan peluangnya berjumlah 100%", () => {
-    expect(new Set(ITEMS.map((x) => x.id)).size).toBe(70);
+  it("91 item dengan id unik, dan peluangnya berjumlah 100%", () => {
+    expect(new Set(ITEMS.map((x) => x.id)).size).toBe(91);
     expect(TIERS.reduce((n, t) => n + TIER[t].odds, 0)).toBeCloseTo(1);
     expect(TIERS.map((t) => ITEMS.filter((x) => x.tier === t).length)).toEqual([
-      24, 15, 13, 10, 8,
+      30, 18, 17, 14, 12,
     ]);
   });
   it("sebarannya sesuai, dan jaminannya tidak pernah lewat", () => {
@@ -76,7 +76,7 @@ describe("peti", () => {
 });
 
 describe("rumus poin", () => {
-  it("contoh di dokumen: Monopoly berempat 243, 203, 162", () => {
+  it("contoh di dokumen: Tuan Tanah berempat 243, 203, 162", () => {
     const m = minutesOf("juragan", "normal-30"),
       ms = m * 60_000;
     expect([1, 2, 3].map((p) => pointsFor(m, ms, 4, p))).toEqual([

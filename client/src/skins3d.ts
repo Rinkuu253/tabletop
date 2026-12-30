@@ -1,4 +1,4 @@
-// Kosmetik di papan 3D: rumah Monopoly, pion, dan dadu. Kuncinya nama item tanpa jenisnya ("rumah-joglo" jadi "joglo").
+// Kosmetik di papan 3D: rumah Tuan Tanah, pion, dan dadu. Kuncinya nama item tanpa jenisnya ("rumah-joglo" jadi "joglo").
 import {
   BoxGeometry,
   type BufferGeometry,

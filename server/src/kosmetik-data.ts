@@ -33,8 +33,8 @@ export const EPIC_BY = 15,
 
 export const SLOTS = {
   punggung: "Punggung kartu",
-  uno: "Kartu UNO",
-  rumah: "Rumah Monopoly",
+  uno: "Kartu Sikat",
+  rumah: "Rumah Tuan Tanah",
   pion: "Pion",
   dadu: "Dadu",
   bingkai: "Bingkai nama",
@@ -43,6 +43,9 @@ export const SLOTS = {
   alas: "Alas Juragan Permata",
   catur: "Buah catur",
   stik: "Stik billiard",
+  kampung: "Kampung Rempah",
+  kapal: "Kapal Jagat",
+  karavan: "Karavan Jagat",
 } as const;
 export type Slot = keyof typeof SLOTS;
 export interface Item {
@@ -97,11 +100,13 @@ export const ITEMS: Item[] = [
     uncommon: ["Semangka", "Es Batu"],
     rare: ["Neon"],
     epic: ["Kristal Petir"],
+    legendary: ["Emas Murni"],
   }),
   ...set("bingkai", {
     common: ["Garis Putus", "Pita"],
     uncommon: ["Daun Tropis"],
     rare: ["Lampu Pasar Malam"],
+    epic: ["Ombak Samudra"],
   }),
   ...set("warga", {
     common: ["Caping", "Peci"],
@@ -137,6 +142,27 @@ export const ITEMS: Item[] = [
     rare: ["Belang Zebra"],
     epic: ["Petir Biru"],
     legendary: ["Sisik Naga"],
+  }),
+  ...set("kampung", {
+    common: ["Tenda Pedagang", "Lumbung"],
+    uncommon: ["Joglo Pesisir"],
+    rare: ["Gadang Rempah", "Menara Suar"],
+    epic: ["Candi Batu"],
+    legendary: ["Istana Karang"],
+  }),
+  ...set("kapal", {
+    common: ["Rakit Bambu", "Sampan Nelayan"],
+    uncommon: ["Pinisi"],
+    rare: ["Kora-kora"],
+    epic: ["Jung Naga"],
+    legendary: ["Kapal Emas"],
+  }),
+  ...set("karavan", {
+    common: ["Pikulan", "Sepeda Onthel"],
+    uncommon: ["Delman"],
+    rare: ["Unta Gurun"],
+    epic: ["Gajah Raja"],
+    legendary: ["Kereta Kencana"],
   }),
 ];
 export const itemOf = (id: string) => ITEMS.find((x) => x.id === id);

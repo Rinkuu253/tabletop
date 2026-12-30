@@ -1,5 +1,6 @@
 // Latihan Jagat Rempah: main sendirian di semua peta, dan semua cheat-nya.
 import { describe, expect, it } from "vitest";
+import { JAGAT_GOALS, STUCK } from "../../server/src/jagat-data";
 import { WORLDS } from "../../server/src/rempah-map";
 import { KEJADIAN, Latihan, YOU } from "../src/latihan/meja";
 import { seeded } from "../src/quest/run";
@@ -123,6 +124,24 @@ describe("cheat", () => {
     expect(x.size).toBe("bajak");
     putaran(x);
     expect(x.g.round).toBe(m.g.round + 1);
+  });
+  it("targetnya mengikuti bawaan peta", () => {
+    for (const size of WORLDS)
+      expect(new Latihan(size).g.goal).toBe(JAGAT_GOALS[size][0]);
+  });
+  it("tidak ditutup walau lama tidak ada poin yang naik, juga setelah dilanjutkan", () => {
+    const diam = (m: Latihan) => {
+      for (let k = 0; k < STUCK + 3; k++) {
+        m.g.roseAt = 0;
+        m.g.phase = "main";
+        m.act({ t: "end" });
+        expect(m.g.winner).toBeNull();
+        expect(m.g.view(YOU).idle).toBe(0);
+      }
+    };
+    const m = mulai();
+    diam(m);
+    diam(Latihan.lanjut(structuredClone(m.simpan())));
   });
   it("setelah menang bisa diteruskan", () => {
     const m = mulai();

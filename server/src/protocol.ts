@@ -35,7 +35,7 @@ export type Color =
   | "kunyit"
   | "pandan"
   | "telang"
-  /* sisi gelap UNO Flip */
+  /* sisi gelap Sikat Flip */
   | "mawar"
   | "toska"
   | "jingga"
@@ -83,7 +83,7 @@ export type GameId =
   | "qiuqiu"
   | "ceme";
 /** Varian aturan game "satu" */
-/** Gabungan aturan rumah UNO, lihat uno-rules.ts */
+/** Gabungan aturan rumah Sikat, lihat uno-rules.ts */
 export type Mode = string;
 export type Value =
   | "0"
@@ -101,7 +101,7 @@ export type Value =
   | "draw2"
   | "wild"
   | "wild4"
-  /* UNO Flip */
+  /* Sikat Flip */
   | "draw1"
   | "wild2"
   | "flip"
@@ -117,11 +117,11 @@ export type Value =
 export interface Side {
   color: Color | null;
   value: Value;
-  /** Sisi gelap UNO Flip */ dark?: boolean;
+  /** Sisi gelap Sikat Flip */ dark?: boolean;
 }
 export interface Card extends Side {
   id: string;
-  /** Sisi sebaliknya, hanya di UNO Flip */ back?: Side;
+  /** Sisi sebaliknya, hanya di Sikat Flip */ back?: Side;
 }
 
 export type Action =
@@ -196,21 +196,21 @@ export type GameEvent =
       from: number[];
       no: number;
     }
-  /** UNO: p menantang +4 dari q. ok = q memang masih punya warnanya */
+  /** Sikat: p menantang +4 dari q. ok = q memang masih punya warnanya */
   | { t: "dare"; p: string; q: string; ok: boolean }
-  /** UNO: kartu 7, p dan q bertukar tangan */
+  /** Sikat: kartu 7, p dan q bertukar tangan */
   | { t: "swap"; p: string; q: string }
-  /** UNO: kartu 0, semua tangan bergeser. moves = dari siapa ke siapa */
+  /** Sikat: kartu 0, semua tangan bergeser. moves = dari siapa ke siapa */
   | { t: "shift"; p: string; moves: [string, string][] }
-  /** UNO Flip: semua kartu dibalik */
+  /** Sikat Flip: semua kartu dibalik */
   | { t: "flip"; p: string; dark: boolean }
-  /** UNO: p melempar kartu kembar di luar gilirannya */
+  /** Sikat: p melempar kartu kembar di luar gilirannya */
   | { t: "jump"; p: string }
-  /** UNO Tanpa Ampun: n kartu sewarna ikut terbuang */
+  /** Sikat Tanpa Ampun: n kartu sewarna ikut terbuang */
   | { t: "purge"; p: string; n: number; color: Color }
-  /** UNO Tanpa Ampun: p tersingkir karena memegang n kartu */
+  /** Sikat Tanpa Ampun: p tersingkir karena memegang n kartu */
   | { t: "out"; p: string; n: number }
-  /** UNO dengan skor: p menang ronde dan dapat n poin */
+  /** Sikat dengan skor: p menang ronde dan dapat n poin */
   | { t: "points"; p: string; n: number }
   | { t: "skip"; p: string }
   | { t: "bounce"; p: string; n: number }
@@ -229,9 +229,9 @@ export type GameEvent =
   | { t: "card"; p: string; text: string; deck: number }
   /** Uang berpindah dari p ke q; "" = bank atau kas */
   | { t: "pay"; p: string; q: string; n: number }
-  /** Kejadian papan Monopoly, nomor di THEMES[tema].news */
+  /** Kejadian papan Tuan Tanah, nomor di THEMES[tema].news */
   | { t: "news"; i: number }
-  /** Pengumuman papan hidup Monopoly: peta berubah, monster, bos */
+  /** Pengumuman papan hidup Tuan Tanah: peta berubah, monster, bos */
   | { t: "alert"; title: string; text: string; good: boolean }
   /** Adegan di papan Dungeon. serang = p melukai naga n dan membalas hurt; sembur = naga menyerang semua; sisanya kejadian di petak itu */
   | {
@@ -422,6 +422,8 @@ interface BaseView {
 }
 
 export interface CapsaView extends BaseView {
+  /** Kartu 3 yang dibuang di awal ronde pertama */
+  thrown: { p: string; cards: PCard[] }[];
   /** Yang sudah habis kartunya, dari juara 1 */
   done: string[];
   kind: "capsa";
@@ -460,7 +462,7 @@ export interface SatuView extends BaseView {
   /** Kartu kembar yang bisa dilempar sekarang walau bukan giliranmu */
   jump: string[];
   mode: Mode;
-  /** UNO Flip: sisi yang sedang dimainkan, sisi belakang tangan tiap pemain, dan sisi belakang tumpukan. null di mode lain */
+  /** Sikat Flip: sisi yang sedang dimainkan, sisi belakang tangan tiap pemain, dan sisi belakang tumpukan. null di mode lain */
   flip: {
     dark: boolean;
     behind: Record<string, Side[]>;
@@ -474,7 +476,7 @@ export interface SatuView extends BaseView {
   dare: string | null;
   /** Yang tersingkir di Tanpa Ampun */
   out: string[];
-  /** Sisa satu kartu dan belum bilang UNO: dia berebut tombol dengan yang mau menangkapnya */
+  /** Sisa satu kartu dan belum bilang SIKAT: dia berebut tombol dengan yang mau menangkapnya */
   race: string | null;
   /** Main sampai sekian poin; null = satu ronde saja */
   match: SatuMatch | null;
@@ -1178,6 +1180,8 @@ export interface RempahView extends BaseView {
   season: Season | null;
   /** Peta penuh: sisa putaran sebelum poin terbanyak menang, 0 = belum penuh */
   full: number;
+  /** Mentok: sisa putaran sebelum poin terbanyak menang kalau tetap tidak ada poin yang naik, 0 = belum */
+  idle: number;
   /** Tanah hidup */
   land: Omit<Land, "idle"> | null;
   /** Demam rempah: barangnya, sisa putarannya, dan yang sudah dijual tiap pemain */
@@ -1401,6 +1405,18 @@ export interface JagatView {
     /** Jadwal lengkap ronde ini, untuk panduan; kosong = harganya tidak naik */
     rises: { from: number; add: number }[];
   };
+  /** Harga menurut keadaan meja; null = ronde lama yang memakai jadwal inflasi */
+  pasar: {
+    /** Bahan tiap bangunan untukmu sekarang; keraton dan benteng dengan logamnya di belakang */
+    harga: Record<"kampung" | "bandar" | "keraton" | "benteng", number[]>;
+    koin: number[];
+    /** Harga bahan tiap barang bergeser berapa: -1 langka, 0 wajar, 1 atau 2 melimpah */ geser: number[];
+    add: number;
+    /** Geseran dari kaya atau miskinnya kamu, dan panenmu dibanding rata-rata dalam persen */ tilt: number;
+    panen: number;
+    bantuan: boolean;
+    /** Sisa putaran sampai harganya dihitung lagi */ next: number;
+  } | null;
   mines: {
     c: number;
     metal: number;
@@ -1811,10 +1827,17 @@ export interface RecapView {
   facts: { label: string; text: string; p: string; q: string }[];
 }
 
+/** Pembuka ronde: lama tiap adegan. map cuma di Jalur dan Jagat Rempah, spin cuma kalau ada urutan giliran */
+export const INTRO_MS = { title: 5_000, map: 1_500, spin: 2_300 };
+/** Sisa waktu sesudah kompas berhenti, sebelum ronde jalan sendiri */
+export const INTRO_READ_MS = 3_000;
+/** Sama, untuk game tanpa urutan giliran: layar judulnya sendiri sudah dibaca */
+export const INTRO_WAIT_MS = 1_500;
+
 export interface OpeningView {
   /** Nomor ronde, supaya "main lagi" dikenali sebagai pembuka baru */
   n: number;
-  /** Kursi menurut giliran, mulai dari yang pertama jalan */
+  /** Kursi menurut giliran, mulai dari yang pertama jalan. Kosong = game ini tidak mengundi urutan */
   order: string[];
   /** Yang ditunjuk dadu atau koin, dan sebutannya */
   p: string;

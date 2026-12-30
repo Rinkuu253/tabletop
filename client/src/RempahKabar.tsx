@@ -1245,6 +1245,21 @@ export function KabarSplash({
           },
         ]
       : []),
+    ...(game.idle && !game.full && !game.winner
+      ? [
+          {
+            key: `mentok${game.idle}`,
+            pic: <Flag />,
+            tag: "Poin tidak naik",
+            title:
+              game.idle > 1
+                ? `${game.idle} putaran lagi selesai`
+                : "Putaran terakhir!",
+            about:
+              "Sudah lama tidak ada poin yang naik. Begitu ada yang naik, hitungannya diulang. Kalau tidak, poin terbanyak yang menang.",
+          },
+        ]
+      : []),
     ...(game.season && game.round
       ? [
           {
@@ -1382,7 +1397,8 @@ export function KabarSplash({
     }),
   ];
   const aboutCard = (id: CardId) =>
-    (game.jagat && JAGAT_CARDS[id]) || CARDS[id].about;
+    (game.jagat && (id !== "upeti" || game.jagat.pasar) && JAGAT_CARDS[id]) ||
+    CARDS[id].about;
   const known = useRef<Set<string> | null>(null),
     keys = all.map((x) => x.key).join();
   // Kartu yang baru masuk tangan ikut diumumkan, dengan warna sesuai langkanya

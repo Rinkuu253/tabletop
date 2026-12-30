@@ -173,7 +173,7 @@ const ROUNDS: Record<WorldId, number> = {
   beku: 67,
   pulau: 72,
   gersang: 68,
-  benua: 85,
+  benua: 62,
   bajak: 62,
 };
 

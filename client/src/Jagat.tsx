@@ -7,7 +7,6 @@ import {
   FODDER,
   RENT_GOLD,
   RECRUIT,
-  JAGAT_KERATON,
   JOB_IDS,
   JOBS,
   wildOn,
@@ -33,6 +32,7 @@ import {
 } from "../../server/src/rempah-map";
 import { SHOO } from "../../server/src/rempah-darat";
 import { HamaMark, HamaPic } from "./hama";
+import { hargaOf } from "./JagatPasar";
 import { goodName, hama, kata } from "./rasa";
 import { useEffect, useState, type ReactNode } from "react";
 import { Akun } from "./Akun";
@@ -451,6 +451,8 @@ export const jobName = (game: RempahView, id: Job) => {
     : JOBS[id].name;
 };
 export const priceOf = (game: RempahView, id: Job) => {
+  const pasar = game.jagat!.pasar;
+  if (pasar && id === "benteng") return pasar.harga.benteng as Goods;
   const { cost, metal } = jobPrice(id, game.jagat!.smithy);
   return withOre(cost, metal);
 };
@@ -467,6 +469,16 @@ export const Why = ({
 };
 /** Kabar inflasi: tambahan sekarang dan kapan naik lagi */
 export function naikLine(game: RempahView) {
+  const pasar = game.jagat!.pasar;
+  if (pasar)
+    return [
+      pasar.tilt
+        ? `${pasar.tilt > 0 ? `+${pasar.tilt}` : `−${-pasar.tilt}`} karena panenmu ${pasar.tilt > 0 ? "banyak" : "sedikit"}`
+        : "",
+      `harga baru ${pasar.next} putaran lagi`,
+    ]
+      .filter(Boolean)
+      .join(", ");
   const { add, tilt, next } = game.jagat!.inflasi,
     soon =
       next &&
@@ -656,11 +668,7 @@ export function JagatTabs({
       (j.digs.length > 0 && covers(game.hand, DIG)) ||
       j.deeps.length > 0 ||
       (game.spots.palace.length > 0 &&
-        affords(
-          have,
-          withOre(JAGAT_KERATON.cost, JAGAT_KERATON.metal),
-          j.inflasi.add,
-        )) ||
+        affords(have, hargaOf(game, "keraton"), j.inflasi.add)) ||
       (j.vault && covers(have, withOre(NOTHING, VAULT))),
     jagoan:
       j.targets.length > 0 ||

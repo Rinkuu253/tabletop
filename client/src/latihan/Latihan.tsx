@@ -87,6 +87,11 @@ export function Latihan() {
         aturannya sama. Nyalakan <b>Cheat</b> di dalam kalau mau mencoba sesuatu
         tanpa menunggu.
       </p>
+      <p>
+        Latihan juga tidak ditutup karena petanya penuh atau poinmu lama tidak
+        naik. Targetnya {JAGAT_GOALS[size][0]} poin di peta ini, dan sesudahnya
+        masih bisa diteruskan.
+      </p>
       <p className="muted">Latihan tidak memberi poin koleksi.</p>
       {lama && (
         <button
@@ -102,7 +107,7 @@ export function Latihan() {
         type="button"
         className={lama ? "btn" : "btn primary"}
         disabled={lama === undefined}
-        onClick={() => setMeja(new Meja(size, JAGAT_GOALS[size][0]))}
+        onClick={() => setMeja(new Meja(size))}
       >
         {lama ? "Mulai baru, yang lama diganti" : "Mulai latihan"}
       </button>

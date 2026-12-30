@@ -19,6 +19,8 @@ export interface CapsaState {
   must: string | null;
   /** Terisi (dengan juara 1) begitu rondenya selesai */
   winner: number | null;
+  /** Kartu 3 yang dibuang di awal ronde pertama, per kursi */
+  thrown?: { p: number; cards: PCard[] }[];
   /** Kursi menurut urutan habis; yang terakhir ikut masuk saat ronde selesai */
   done: number[];
   /** Kartu yang sudah keluar; semua orang melihatnya */
@@ -33,7 +35,8 @@ export const deck52 = (): PCard[] =>
     return { id: `${rank}-${suit}`, rank, suit };
   });
 
-export function newCapsa(ids: string[], rng: Rng): CapsaState {
+/** `champ`: kursi juara ronde lalu, yang membuka dengan bebas; tanpa itu pemegang 3 tertinggi */
+export function newCapsa(ids: string[], rng: Rng, champ = -1): CapsaState {
   if (ids.length < 2) throw new RuleError("Minimal 2 pemain");
   if (ids.length > 4) throw new RuleError("Capsa maksimal 4 pemain");
   const deck = shuffle(deck52(), rng);
@@ -41,24 +44,38 @@ export function newCapsa(ids: string[], rng: Rng): CapsaState {
     id,
     hand: deck.splice(0, HAND).sort((a, b) => power(a) - power(b)),
   }));
-  // Pemegang 3 tertinggi (3 sekop kalau terbagi) membuka. Berdua atau bertiga bisa saja tidak ada angka 3
-  // yang terbagi; kalau begitu angka terendah berikutnya, tetap lambang tertingginya
-  const dealt = players.flatMap((p) => p.hand),
-    low = Math.min(...dealt.map((c) => c.rank)),
-    opener = dealt
-      .filter((c) => c.rank === low)
-      .reduce((a, b) => (b.suit > a.suit ? b : a)).id,
-    turn = players.findIndex((p) => p.hand.some((c) => c.id === opener));
+  // Ronde pertama: pemegang 3 tertinggi (3 sekop kalau terbagi) membuka dengan bebas, dan semua kartu 3 dibuang
+  // dulu. Berdua atau bertiga bisa saja tidak ada angka 3 yang terbagi; kalau begitu angka terendah berikutnya
+  // yang menunjuk, tanpa ada yang dibuang
+  let turn = champ;
+  const thrown: { p: number; cards: PCard[] }[] = [];
+  if (champ < 0) {
+    const dealt = players.flatMap((p) => p.hand),
+      low = Math.min(...dealt.map((c) => c.rank)),
+      top = dealt
+        .filter((c) => c.rank === low)
+        .reduce((a, b) => (b.suit > a.suit ? b : a));
+    turn = players.findIndex((p) => p.hand.includes(top));
+    if (low === 3)
+      players.forEach((p, i) => {
+        const cards = p.hand.filter((c) => c.rank === 3);
+        if (!cards.length) return;
+        thrown.push({ p: i, cards });
+        p.hand = p.hand.filter((c) => c.rank !== 3);
+      });
+  }
   return {
     players,
     turn,
     current: null,
     last: null,
     passed: [],
-    must: opener,
+    must: null,
+    thrown,
     winner: null,
     done: [],
-    seen: [],
+    // Kartu yang dibuang kelihatan semua orang, jadi bot juga menghitungnya
+    seen: thrown.flatMap((t) => t.cards),
     seq: 0,
   };
 }

@@ -1,4 +1,4 @@
-// Tanpa Ampun, skor, dan rebutan tombol UNO.
+// Tanpa Ampun, skor, dan rebutan tombol SIKAT.
 import { describe, expect, it } from "vitest";
 import { GAMES } from "../src/games.js";
 import type { Game } from "../src/game.js";
@@ -161,7 +161,7 @@ describe("kartu Tanpa Ampun", () => {
     ]).toEqual([2, 2, 1, p.id, 4]);
     expect(events[1]).toEqual({ t: "purge", p: "p0", n: 2, color: "cabai" });
   });
-  it("buang sewarna bisa langsung menang, dan UNO boleh dibilang duluan kalau akan sisa satu", () => {
+  it("buang sewarna bisa langsung menang, dan Sikat boleh dibilang duluan kalau akan sisa satu", () => {
     const p = card("cabai", "purge"),
       reds = [card("cabai", "1"), card("cabai", "2"), card("cabai", "3")];
     expect(
@@ -392,9 +392,9 @@ describe("main sampai sekian poin", () => {
   });
 });
 
-describe("rebutan tombol UNO", () => {
+describe("rebutan tombol SIKAT", () => {
   const late = () => {
-    // Cari ronde bot yang pemainnya lupa bilang UNO
+    // Cari ronde bot yang pemainnya lupa bilang SIKAT
     for (let seed = 1; ; seed++) {
       const g = make("uno-", ["p0", "p1", "p2"], seed);
       while (!g.winner) {
@@ -421,7 +421,7 @@ describe("rebutan tombol UNO", () => {
       seq + 1,
     ]);
   });
-  it("yang cepat bilang UNO selamat, dan bot tidak menunggu lagi", () => {
+  it("yang cepat bilang SIKAT selamat, dan bot tidak menunggu lagi", () => {
     const g = late(),
       who = view(g).race!;
     g.act(who, { t: "call" });

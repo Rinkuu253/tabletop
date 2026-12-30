@@ -1,17 +1,14 @@
 // Halaman koleksi: buka peti, lihat dan pakai item, tukar serpihan, dan pindah browser.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { LEVEL_NAME, levelsOf } from "../../server/src/bots";
-import type { GameId } from "../../server/src/protocol";
+import { levelsOf } from "../../server/src/bots";
+import type { RoomView } from "../../server/src/protocol";
 import {
-  BOT_RATE,
-  lengthsOf,
-  pointsFor,
   CASE_PRICE,
-  DAY_CAP,
-  EPIC_BY,
   ITEMS,
+  minutesOf,
+  pointsFor,
+  DAY_CAP,
   itemOf,
-  LEGENDARY_BY,
   SLOTS,
   TIER,
   TIERS,
@@ -42,7 +39,6 @@ import {
   wear,
 } from "./koleksi";
 import { ART, uri } from "./kosmetikart";
-import { GAMES } from "./games";
 import { Modal } from "./Modal";
 import { calm } from "./parts";
 import "./koleksi.css";
@@ -118,14 +114,6 @@ const Case = () => (
     />
   </svg>
 );
-
-/** Poin kalau menang satu lawan satu, dari mode terpendek sampai terpanjang */
-const span = (id: GameId, people: number, level: keyof typeof BOT_RATE) =>
-  [...new Set([lengthsOf(id)[0], lengthsOf(id).at(-1)!])]
-    .map((m) =>
-      pointsFor(m, Infinity, people, 1, { n: people < 2 ? 1 : 0, level }),
-    )
-    .join("–");
 
 /** Banyaknya kotak di pita, dan kotak yang berhenti di tengah */
 const REEL = 42,
@@ -438,6 +426,7 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
     n: number;
   } | null>(null);
   const [look, setLook] = useState<Item | null>(null);
+  const [slot, setSlot] = useState<Slot>(() => Object.keys(SLOTS)[0] as Slot);
   const run = (f: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(true);
@@ -485,127 +474,66 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
         <>
           <section className="ks-hero">
             <Case />
-            <div>
-              <button
-                className="btn primary"
-                disabled={busy || short > 0}
-                onClick={spin}
-              >
-                Buka peti, {CASE_PRICE} poin
-              </button>
-              <p>
-                {short > 0 ? `Kurang ${short} poin lagi. ` : ""}Poin didapat
-                dari tiap ronde yang selesai. Main bareng orang dapat lebih
-                banyak daripada lawan bot. Hari ini {num(k.today)} dari maksimal{" "}
-                {num(DAY_CAP)} poin.
-              </p>
-            </div>
-          </section>
-          {!k.akun && <AkunNudge />}
-          <details className="ks-more">
-            <summary>Cara dapat poin</summary>
-            <p>
-              Poin tergantung lama gamenya, siapa lawannya, dan menang atau
-              tidak. Menang dapat 1,5 kali lipat. Tiap lawan tambahan menambah
-              poin, paling banyak 50%.
-            </p>
-            <ul className="ks-odds">
-              {(["mudah", "sedang", "sulit"] as const).map((l) => (
-                <li key={l}>
-                  <b>Bot {LEVEL_NAME[l]}</b>
-                  <span>{pct(BOT_RATE[l])}</span>
-                </li>
-              ))}
-              <li>
-                <b>Orang</b>
-                <span>100%</span>
-              </li>
-            </ul>
-            <p>
-              Bot Pemula di Catur dihitung {pct(BOT_RATE.pemula)}. Bot di Ular
-              Tangga biasa, yang tidak punya tingkat, dihitung{" "}
-              {pct(BOT_RATE.sama)}.
-            </p>
-            <table className="ks-tabel">
-              <caption>Poin kalau menang lawan satu lawan</caption>
-              <thead>
-                <tr>
-                  <th>Game</th>
-                  <th>Bot</th>
-                  <th>Orang</th>
-                </tr>
-              </thead>
-              <tbody>
-                {GAMES.map((g) => {
-                  const l = levelsOf(g.id).length
-                    ? ("sedang" as const)
-                    : ("sama" as const);
-                  return (
-                    <tr key={g.id}>
-                      <th>{g.name}</th>
-                      <td>{span(g.id, 1, l)}</td>
-                      <td>{span(g.id, 2, l)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            <p>
-              Angka bot memakai tingkat Sedang. Kalau ada dua angka, itu untuk
-              mode paling pendek dan paling panjang. Ronde yang selesai terlalu
-              cepat dapat lebih sedikit.
-            </p>
-          </details>
-          <details className="ks-more">
-            <summary>Peluang tiap peti</summary>
-            <ul className="ks-odds">
+            <button
+              className="btn primary"
+              disabled={busy || short > 0}
+              onClick={spin}
+            >
+              {short > 0
+                ? `Kurang ${num(short)} poin`
+                : `Buka peti · ${CASE_PRICE}`}
+            </button>
+            <ul className="ks-peluang" aria-label="Peluang tiap peti">
               {TIERS.map((t) => (
-                <li key={t} className={`t-${t}`}>
-                  <b>{TIER[t].name}</b>
-                  <span>{pct(TIER[t].odds)}</span>
+                <li key={t} className={`t-${t}`} title={TIER[t].name}>
+                  <i className="sr">{TIER[t].name}</i> {pct(TIER[t].odds)}
                 </li>
               ))}
             </ul>
-            <p>
-              Epic atau Legendary pasti keluar paling lambat{" "}
-              {EPIC_BY - k.pity.epic} peti lagi, dan Legendary paling lambat{" "}
-              {LEGENDARY_BY - k.pity.legendary} peti lagi. Item yang dobel jadi
-              serpihan untuk ditukar dengan item pilihanmu.
-            </p>
-          </details>
-          {(Object.keys(SLOTS) as Slot[]).map((slot) => {
-            const list = ITEMS.filter((x) => x.slot === slot),
-              n = list.filter((x) => k.items.includes(x.id)).length;
-            return (
-              <section key={slot} aria-label={SLOTS[slot]}>
-                <h3>
-                  {SLOTS[slot]}{" "}
-                  <small>
-                    {n} dari {list.length}
-                  </small>
-                </h3>
-                <div className="ks-grid">
-                  {list.map((x) => {
-                    const have = k.items.includes(x.id),
-                      on = k.worn[slot] === x.id;
-                    return (
-                      <button
-                        key={x.id}
-                        className={`ks-cell t-${x.tier}${have ? "" : " none"}${on ? " on" : ""}`}
-                        onClick={() => setLook(x)}
-                        aria-label={`${x.name}, ${TIER[x.tier].name}${on ? ", dipakai" : have ? "" : ", belum punya"}`}
-                      >
-                        <Pic id={x.id} />
-                        <b>{x.name}</b>
-                        {on && <em>Dipakai</em>}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
-          {!k.akun && <Pindah busy={busy} run={run} />}
+          </section>
+          <div className="ks-jenis" role="group" aria-label="Jenis item">
+            {(Object.keys(SLOTS) as Slot[]).map((x) => (
+              <button
+                key={x}
+                type="button"
+                aria-pressed={x === slot}
+                onClick={() => setSlot(x)}
+              >
+                {SLOTS[x]}{" "}
+                <small>
+                  {
+                    ITEMS.filter((y) => y.slot === x && k.items.includes(y.id))
+                      .length
+                  }
+                  /{ITEMS.filter((y) => y.slot === x).length}
+                </small>
+              </button>
+            ))}
+          </div>
+          <div className="ks-grid">
+            {ITEMS.filter((x) => x.slot === slot).map((x) => {
+              const have = k.items.includes(x.id),
+                on = k.worn[slot] === x.id;
+              return (
+                <button
+                  key={x.id}
+                  className={`ks-cell t-${x.tier}${have ? "" : " none"}${on ? " on" : ""}`}
+                  onClick={() => setLook(x)}
+                  aria-label={`${x.name}, ${TIER[x.tier].name}${on ? ", dipakai" : have ? "" : ", belum punya"}`}
+                >
+                  <Pic id={x.id} />
+                  <b>{x.name}</b>
+                  {on && <em>Dipakai</em>}
+                </button>
+              );
+            })}
+          </div>
+          {!k.akun && (
+            <>
+              <AkunNudge />
+              <Pindah busy={busy} run={run} />
+            </>
+          )}
           {look && (
             <Detail
               item={look}
@@ -625,6 +553,28 @@ export function Koleksi({ onClose }: { onClose: () => void }) {
         </>
       )}
     </Modal>
+  );
+}
+
+/** Di meja: poin yang didapat kalau menang dengan pemain dan bot yang duduk sekarang */
+export function PoinMeja({ view }: { view: RoomView }) {
+  const k = useKoleksi();
+  // Meja hardcore tidak memberi poin main
+  if (!k || view.stake?.on) return null;
+  if (k.today >= DAY_CAP)
+    return <p className="poin-meja">Poin hari ini sudah penuh</p>;
+  const people = view.seats.filter((s) => !s.bot).length,
+    // Kursi kurang diisi bot waktu mulai
+    n = Math.max(view.seats.length, view.minSeats) - people,
+    level = n && levelsOf(view.gameId, view.mode).length ? view.level : "sama",
+    win = pointsFor(minutesOf(view.gameId, view.mode), Infinity, people, 1, {
+      n,
+      level,
+    });
+  return (
+    <p className="poin-meja">
+      Menang dapat sampai <Poin n={Math.min(win, DAY_CAP - k.today)} />
+    </p>
   );
 }
 

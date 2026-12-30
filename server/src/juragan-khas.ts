@@ -1,4 +1,4 @@
-// Mekanik khas tiap tema Monopoly: angka, hitungan murni, dan bentuk yang dikirim ke layar.
+// Mekanik khas tiap tema Tuan Tanah: angka, hitungan murni, dan bentuk yang dikirim ke layar.
 // Tanpa import runtime selain data papan, karena client juga memakainya. Jalannya ada di juragan.ts bagian "mekanik khas".
 import { SIZE, type Theme, type ThemeId, type Tile } from "./juragan-data.js";
 import type { NagaView } from "./juragan-naga.js";

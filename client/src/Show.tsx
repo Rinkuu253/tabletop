@@ -1,13 +1,8 @@
 // Yang muncul sebentar di atas meja: dadu pembuka dan teriakan (PON!, RON!, ALL-IN!, dan seterusnya).
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type {
-  GameEvent,
-  OpeningView,
-  RoomView,
-} from "../../server/src/protocol";
-import { Die } from "./Die";
-import { send } from "./net";
-import { calm, nameIn } from "./parts";
+import { useEffect, useState } from "react";
+import type { GameEvent, RoomView } from "../../server/src/protocol";
+import { part } from "./part";
+import { nameIn } from "./parts";
 import { play, type SoundId } from "./sound";
 
 interface Shout {
@@ -136,7 +131,7 @@ function shoutOf(e: GameEvent): [string, string, string] | null {
       return hit ? [hit[1], hit[2], e.p] : null;
     }
     case "call":
-      return ["UNO!", "red", e.p];
+      return ["SIKAT!", "red", e.p];
     case "dare":
       return e.ok ? ["Ketahuan!", "red", e.q] : ["Salah tuduh!", "violet", e.p];
     case "flip":
@@ -307,181 +302,15 @@ export function Shouts() {
   );
 }
 
-/** Koin dua sisi, satu sisi per pemain; mendarat di sisi pemenang */
-function Coin({ names, side }: { names: string[]; side: number }) {
-  return (
-    <div className="flip-box" aria-hidden="true">
-      <div className={`flip side${side}`}>
-        {[-4, -2, 0, 2, 4].map((z) => (
-          <i
-            key={z}
-            className="edge"
-            style={{ transform: `translateZ(${z}px)` }}
-          />
-        ))}
-        {names.map((n, k) => (
-          <div key={k} className={`flip-face f${k}`}>
-            <b>{n[0]?.toUpperCase()}</b>
-            <span>{n}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Lama dadu berputar, dan lama tiap hitungan kursi */
-const SPIN_MS = 1000,
-  HOP_MS = 130;
-
 /**
- * Layar pembuka tiap ronde: dadu (atau koin, atau kartu) menunjuk siapa yang mulai, lalu daftarnya disusun menurut urutan main.
- * Permainannya sendiri baru jalan setelah waktunya habis atau semua orang menekan siap; itu diatur server.
+ * Layar pembuka tiap ronde (GameIntro.tsx). Permainannya sendiri baru jalan setelah waktunya habis atau semua orang
+ * menekan siap; itu diatur server.
  */
 export function Opening({ view }: { view: RoomView }) {
   return (
-    view.opening && <Intro key={view.opening.n} view={view} o={view.opening} />
+    view.opening && (
+      <GameIntro key={view.opening.n} view={view} o={view.opening} />
+    )
   );
 }
-
-function Intro({ view, o }: { view: RoomView; o: OpeningView }) {
-  const ids = view.seats.map((s) => s.id),
-    sum = o.dice ? o.dice[0] + o.dice[1] : 0,
-    count = ids.length;
-  // Baru masuk di tengah pembuka (misalnya refresh): langsung ke urutannya
-  const [step, setStep] = useState<"spin" | "count" | "order">(
-    calm() || o.totalMs - o.leftMs > 800 ? "order" : o.why ? "count" : "spin",
-  );
-  const [hop, setHop] = useState(0);
-  const go = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (step === "order") {
-      go.current?.focus({ preventScroll: true });
-      return;
-    }
-    if (step === "spin") {
-      play(o.dice ? "dice" : "coin");
-      const t = setTimeout(() => setStep("count"), SPIN_MS);
-      return () => clearTimeout(t);
-    }
-    // Jumlah dadu dihitung satu per satu dari kursi pertama
-    if (o.dice && hop < sum) {
-      const t = setTimeout(() => {
-        play("step");
-        setHop(hop + 1);
-      }, HOP_MS);
-      return () => clearTimeout(t);
-    }
-    const t = setTimeout(() => {
-      play("turn");
-      setStep("order");
-    }, 700);
-    return () => clearTimeout(t);
-  }, [step, hop]);
-
-  const sorted = step === "order",
-    list = sorted ? o.order : ids;
-  const lit = sorted
-    ? o.order[0]
-    : step === "spin"
-      ? null
-      : o.dice && hop < sum
-        ? hop
-          ? ids[(hop - 1) % count]
-          : null
-        : o.p;
-  const mine = o.order.indexOf(view.you),
-    before = mine > 0 ? nameIn(view, o.order[mine - 1]) : "";
-  const people = view.seats.filter((s) => !s.bot && s.online),
-    ready = people.filter((s) => o.ready.includes(s.id)).length,
-    pressed = o.ready.includes(view.you);
-  const title = sorted
-    ? "Urutan main"
-    : step === "spin"
-      ? o.dice
-        ? "Kocok dadu…"
-        : "Lempar koin…"
-      : o.why ||
-        (o.dice && hop < sum
-          ? `Hitung ${hop || 1} dari ${sum}`
-          : `${nameIn(view, o.p)} ${o.role}`);
-  return (
-    <div className="opening">
-      <div className="op-how">
-        {o.dice ? (
-          <div className="opening-dice">
-            {o.dice.map((d, k) => (
-              <Die key={k} n={d} rolling={step === "spin"} />
-            ))}
-          </div>
-        ) : (
-          !o.why && (
-            <Coin
-              names={view.seats.map((s) => nameIn(view, s.id))}
-              side={ids.indexOf(o.p)}
-            />
-          )
-        )}
-        <strong role="status">{title}</strong>
-        <small>
-          {sorted
-            ? mine === 0
-              ? "Kamu jalan pertama"
-              : `Kamu jalan ke-${mine + 1}, setelah ${before}`
-            : "\u00a0"}
-        </small>
-      </div>
-      <div className="op-list">
-        <ol style={{ "--n": count } as CSSProperties}>
-          {view.seats.map((s, seat) => {
-            const at = list.indexOf(s.id);
-            return (
-              <li
-                key={s.id}
-                aria-posinset={at + 1}
-                aria-setsize={count}
-                className={`${s.id === lit ? "on" : ""}${s.id === view.you ? " you" : ""}`}
-                style={{ "--at": at } as CSSProperties}
-              >
-                <b>{sorted ? at + 1 : ""}</b>
-                <i className={`p${seat}`}>{s.name[0].toUpperCase()}</i>
-                <span>{nameIn(view, s.id)}</span>
-                <small>
-                  {sorted && s.id === o.p && o.role !== "jalan duluan"
-                    ? o.role.replace("jadi ", "")
-                    : s.bot
-                      ? "bot"
-                      : o.ready.includes(s.id)
-                        ? "siap"
-                        : ""}
-                </small>
-              </li>
-            );
-          })}
-        </ol>
-        <button
-          ref={go}
-          className="btn primary"
-          disabled={!sorted || pressed}
-          onClick={() => send("ready")}
-        >
-          {pressed && ready < people.length
-            ? `Menunggu yang lain, ${ready} dari ${people.length} siap`
-            : "Siap main"}
-        </button>
-        <span className="op-left">
-          <i
-            style={{
-              animationDuration: `${o.totalMs}ms`,
-              animationDelay: `${useOnce(o.leftMs - o.totalMs)}ms`,
-            }}
-          />
-        </span>
-      </div>
-    </div>
-  );
-}
-/** Nilai saat pertama dipasang; pesan server berikutnya tidak mengulang animasinya */
-function useOnce<T>(x: T) {
-  return useState(x)[0];
-}
+const GameIntro = part(() => import("./GameIntro").then((m) => m.GameIntro));

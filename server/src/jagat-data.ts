@@ -416,6 +416,8 @@ export const JAGAT_SIZES = [
   "jagat",
 ] as const satisfies readonly SizeId[];
 export type JagatSize = (typeof JAGAT_SIZES)[number];
+/** Ronde mentok: sekian putaran tidak ada poin yang naik, poin terbanyak menang */
+export const STUCK = 10;
 /** Target poin semua peta yang bisa dipilih; yang pertama bawaan */
 const GOALS = [120, 100, 150];
 export const JAGAT_GOALS: Record<JagatSize, number[]> = {
@@ -423,7 +425,8 @@ export const JAGAT_GOALS: Record<JagatSize, number[]> = {
   beku: GOALS,
   pulau: GOALS,
   gersang: GOALS,
-  benua: GOALS,
+  // Titik bangunannya paling sedikit dan tidak ada pulau baru, jadi di 120 petanya sering penuh duluan
+  benua: [100, 120, 150],
   bajak: GOALS,
   raya: GOALS,
   samudra: [80, 60, 100],
@@ -433,15 +436,27 @@ export const jagatMode = (size: JagatSize, goal = JAGAT_GOALS[size][0]) =>
   `${size}-${goal}`;
 /** Target sebelum disamakan: tidak bisa dipilih lagi, tapi meja yang sudah memakainya tetap jalan */
 const OLD_GOALS = [80, 60];
-export const JAGAT_MODES = [
+const OPEN_MODES = [
   ...JAGAT_SIZES.flatMap((s) => JAGAT_GOALS[s].map((g) => jagatMode(s, g))),
   ...WORLDS.flatMap((s) => OLD_GOALS.map((g) => jagatMode(s, g))),
 ];
-export function readJagat(mode: string): { size: JagatSize; goal: number } {
-  const [size, goal] = (
+/** Rempah Learning, tempat menguji harga dari model: Jagat Rempah dengan akhiran ini, cuma dibuka lewat /rempah-learning */
+export const LEARNING = "-learning";
+export const JAGAT_MODES = [
+  ...OPEN_MODES,
+  ...WORLDS.flatMap((s) =>
+    JAGAT_GOALS[s].map((g) => jagatMode(s, g) + LEARNING),
+  ),
+];
+export function readJagat(mode: string): {
+  size: JagatSize;
+  goal: number;
+  learning: boolean;
+} {
+  const [size, goal, learning] = (
     JAGAT_MODES.includes(mode) ? mode : JAGAT_MODES[0]
   ).split("-");
-  return { size: size as JagatSize, goal: Number(goal) };
+  return { size: size as JagatSize, goal: Number(goal), learning: !!learning };
 }
 
 /** Perlindungan waktu angka 7: persen yang masih hilang dari barang yang harus dibuang. Cuma yang terbaik yang dipakai, dan brankas dibeli sekali kalau punya benteng */
@@ -458,5 +473,7 @@ export const lostOf = (n: number, share: number) =>
 /** Keterangan kartu yang aturannya beda di Jagat Rempah */
 export const JAGAT_CARDS: Partial<Record<CardId, string>> = {
   jaga: "Usir perompak ke petak lain. Kalau dia sedang menutup petakmu, kamu langsung dapat 1 hasil petak itu, dan perompak sewaan di petakmu ikut pergi. Punya 3 kapal jaga duluan: gelar Laksamana, 2 poin.",
+  upeti:
+    "Sebut satu barang. Tiap lawan yang panennya lebih banyak darimu menyerahkan sampai 2 barang itu kalau punya.",
   pusaka: `1 poin rahasia. Tidak perlu dimainkan, langsung dihitung. Paling banyak ${HEIRLOOMS} yang dihitung.`,
 };

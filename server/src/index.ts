@@ -104,6 +104,7 @@ const server = new Server({
         "/belajar",
         "/belajar/:id",
         "/latihan",
+        "/rempah-learning",
         "/mancing",
       ],
       (_req, res) => {

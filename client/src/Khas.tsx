@@ -1,4 +1,4 @@
-// Tampilan mekanik khas tiap tema Monopoly: keterangan papan, tanda di pemain, tombol aksi, dan catatan di petak.
+// Tampilan mekanik khas tiap tema Tuan Tanah: keterangan papan, tanda di pemain, tombol aksi, dan catatan di petak.
 import { useState } from "react";
 import type { Theme } from "../../server/src/juragan-data";
 import {

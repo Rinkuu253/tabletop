@@ -1,4 +1,4 @@
-// Layar UNO. Satu susunan untuk HP dan laptop: meja oval, lawan duduk mengelilinginya, kartumu di bawah.
+// Layar Sikat. Satu susunan untuk HP dan laptop: meja oval, lawan duduk mengelilinginya, kartumu di bawah.
 // Tidak ada aturan main di sini, itu urusan server. Di kode, id gamenya tetap "satu".
 import {
   useEffect,
@@ -81,7 +81,7 @@ function say(e: GameEvent, view: RoomView): string {
     case "bounce":
       return `${who(e.p)} memantulkan +${e.n}`;
     case "call":
-      return `${who(e.p)}: UNO!`;
+      return `${who(e.p)}: SIKAT!`;
     case "catch":
       return `${who(e.p)} menangkap ${low(e.victim)}`;
     case "dare":
@@ -281,7 +281,7 @@ export function Uno({ view, game }: { view: RoomView; game: SatuView }) {
   );
 }
 
-/** UNO Flip: sisi belakang kartu lawan memang terlihat semua orang */
+/** Sikat Flip: sisi belakang kartu lawan memang terlihat semua orang */
 function Behind({
   who,
   sides,
@@ -382,13 +382,13 @@ function RoundEnd({
   );
 }
 
-/** Ada yang sisa satu kartu dan belum bilang UNO: siapa cepat dia dapat */
+/** Ada yang sisa satu kartu dan belum bilang SIKAT: siapa cepat dia dapat */
 function Race({ view, game }: { view: RoomView; game: SatuView }) {
   if (!game.race) return null;
   if (game.race === view.you)
     return (
       <button className="uno-race" onClick={() => act({ t: "call" })}>
-        <strong>UNO!</strong>
+        <strong>SIKAT!</strong>
         <span>Tekan sebelum ditangkap</span>
       </button>
     );
@@ -396,7 +396,7 @@ function Race({ view, game }: { view: RoomView; game: SatuView }) {
     game.canCatch && (
       <button className="uno-race catch" onClick={() => act({ t: "catch" })}>
         <strong>Tangkap!</strong>
-        <span>{nameIn(view, game.race)} lupa bilang UNO</span>
+        <span>{nameIn(view, game.race)} lupa bilang SIKAT</span>
       </button>
     )
   );
@@ -417,7 +417,7 @@ function HouseRules({
         <li>
           <b>Dasar</b>
           <span>
-            Cocokkan warna atau angkanya. Sisa satu kartu, tekan UNO! sebelum
+            Cocokkan warna atau angkanya. Sisa satu kartu, tekan SIKAT! sebelum
             ada yang menangkapmu, atau kamu dapat 2 kartu.
           </span>
         </li>
@@ -716,7 +716,7 @@ function Seat({
     out = game.out.includes(seat.id);
   const note = out
       ? "Tersingkir"
-      : presence(seat) || (seat.cards === 1 && seat.called ? "UNO!" : ""),
+      : presence(seat) || (seat.cards === 1 && seat.called ? "SIKAT!" : ""),
     sides = game.flip?.behind[seat.id],
     shown = Math.min(seat.cards, 7);
   return (
@@ -770,7 +770,7 @@ function Seat({
         <small className="pts">{game.match.scores[seat.id]} poin</small>
       )}
       {note ? (
-        <em className={note === "UNO!" ? "call" : ""}>{note}</em>
+        <em className={note === "SIKAT!" ? "call" : ""}>{note}</em>
       ) : (
         next && <em>Berikutnya</em>
       )}
@@ -820,7 +820,7 @@ function Dock(p: Shared & { portrait: boolean }) {
             disabled={!game.canCall}
             onClick={() => act({ t: "call" })}
           >
-            UNO!
+            SIKAT!
           </button>
         )}
       </div>

@@ -1,4 +1,4 @@
-// Papan Monopoly 3D: petak bergambar, bangunan yang jatuh ke lahannya, pion berhuruf, dan dua dadu.
+// Papan Tuan Tanah 3D: petak bergambar, bangunan yang jatuh ke lahannya, pion berhuruf, dan dua dadu.
 import {
   BoxGeometry,
   ConeGeometry,

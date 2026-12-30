@@ -127,6 +127,9 @@ const WEAR: Record<Slot, SoundId> = {
   alas: "flip",
   catur: "step",
   stik: "dice",
+  kampung: "build",
+  kapal: "splash",
+  karavan: "step",
 };
 /** Memasang item memakai bunyi bendanya di game; melepasnya satu gesekan pelan */
 export const worn = (slot: Slot, on: boolean) => play(on ? WEAR[slot] : "card");

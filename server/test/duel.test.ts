@@ -49,7 +49,7 @@ describe("Sulit lebih sering menang dari Mudah", () => {
     },
     120_000,
   );
-  // Bedanya tipis di UNO, jadi yang dibandingkan yang cepat dihitung supaya rondenya bisa banyak
+  // Bedanya tipis di Sikat, jadi yang dibandingkan yang cepat dihitung supaya rondenya bisa banyak
   it(
     "satu: Mudah lebih jarang menang dari Sedang",
     () =>

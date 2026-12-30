@@ -3,12 +3,14 @@ import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import {
   DIG,
   JAGAT_KERATON,
+  JOBS,
   SMITHY,
   type Job,
 } from "../../server/src/jagat-data";
 import type { RempahView } from "../../server/src/protocol";
 import { JAGAT_COST, type Goods } from "../../server/src/rempah-map";
 import { jobName, naikLine, NOTHING, priceOf, withOre } from "./Jagat";
+import { bedaHarga, hargaOf, pokok, type Berpasar } from "./JagatPasar";
 import { kata } from "./rasa";
 import { Town } from "./rempahart";
 
@@ -147,15 +149,25 @@ export function Bangun({
   const costOf = (id: Bangunan): Goods =>
     id === "jalur" && game.free
       ? NOTHING
-      : id === "keraton"
-        ? withOre(JAGAT_KERATON.cost, JAGAT_KERATON.metal)
-        : id === "galian"
-          ? DIG
-          : id === "bengkel" || id === "benteng"
-            ? id === "bengkel" && top
-              ? NOTHING
-              : priceOf(game, id)
-            : JAGAT_COST[id];
+      : id === "galian"
+        ? DIG
+        : id === "bengkel" || id === "benteng"
+          ? id === "bengkel" && top
+            ? NOTHING
+            : priceOf(game, id)
+          : id === "jalur"
+            ? JAGAT_COST.jalur
+            : hargaOf(game, id);
+  /** Bedanya dengan harga pokok, karena pasar */
+  const beda = (id: Bangunan, cost: Goods) =>
+    !j.pasar || ["jalur", "galian", "bengkel"].includes(id)
+      ? ""
+      : bedaHarga(
+          cost,
+          id === "benteng"
+            ? withOre(JOBS.benteng.cost, JOBS.benteng.metal)
+            : pokok(id as Berpasar),
+        );
   const list = URUT.map((id) => {
     const cost = costOf(id),
       lack = cost.reduce((a, n, g) => a + Math.max(0, n - (have[g] ?? 0)), 0),
@@ -277,6 +289,9 @@ export function Bangun({
                 </strong>
               ) : null}
               {plus(held.id) && <small>+{add} barang bebas</small>}
+              {beda(held.id, held.cost) && (
+                <small>pasar: {beda(held.id, held.cost)}</small>
+              )}
             </span>
             {held.worth && <em>{held.worth}</em>}
           </>

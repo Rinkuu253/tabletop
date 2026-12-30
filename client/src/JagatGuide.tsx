@@ -1,4 +1,5 @@
 // Panduan Jagat Rempah. Angkanya diambil dari server/src/jagat-data.ts supaya tidak beda dengan aturannya.
+import { FAIR, MARKET } from "../../server/src/jagat-pasar";
 import type { ComponentProps, ReactElement } from "react";
 import { HamaPic } from "./hama";
 import {
@@ -64,6 +65,7 @@ import {
   WISH_MAX,
   WISH_POINTS,
   WISH_SIZE,
+  STUCK,
 } from "../../server/src/jagat-data";
 import { SHOO } from "../../server/src/rempah-darat";
 import {
@@ -113,8 +115,10 @@ import type { RempahView } from "../../server/src/protocol";
 import {
   Giliran,
   HargaCoba,
+  PasarCoba,
   GunaCoba,
   PanelCoba,
+  SorotCoba,
   MusimCoba,
   Untukmu,
   WilayahCoba,
@@ -189,12 +193,14 @@ const khasi = (
 export function JagatGuide({
   size,
   goal,
+  learning = false,
   alert = "",
   live,
   onClose,
 }: {
   size: SizeId;
   goal: number;
+  /** Rempah Learning: harga dari model */ learning?: boolean;
   alert?: string;
   /** Meja yang sedang jalan: panduannya ikut memberi saran */ live?: {
     game: RempahView;
@@ -213,7 +219,9 @@ export function JagatGuide({
     still = alwaysAt(size),
     CHART = chartOf(size),
     // Meja yang sedang jalan punya jadwalnya sendiri; kosong = harganya tidak naik di ronde itu
-    rises = live?.game.jagat?.inflasi.rises ?? risesFor(goal);
+    rises = live?.game.jagat?.inflasi.rises ?? risesFor(goal),
+    /** Jadwal inflasi biasa; Rempah Learning memakai harga pasar */
+    lama = live?.game.jagat ? !live.game.jagat.pasar : !learning;
   /** Luas kutub atau gurun di peta ini, kosong kalau tidak ada */
   const pole = (kind: number) => {
     const xs = lands?.poles.filter((p) => p.kind === kind) ?? [],
@@ -376,9 +384,13 @@ export function JagatGuide({
                     [
                       "clock",
                       "Satu putaran",
-                      "Selesai kalau semua pemain sudah dapat giliran. Angkanya ada di panel kanan (di HP: pojok papan), dan dipakai musim, karavan, dan harga naik.",
+                      "Selesai kalau semua pemain sudah dapat giliran. Angkanya ada di panel kanan (di HP: pojok papan), dan dipakai musim, karavan, dan harga pasar.",
                     ],
-                    ["flag", "Selesai", `Yang duluan ${goal} poin menang.`],
+                    [
+                      "flag",
+                      "Selesai",
+                      `Yang duluan ${goal} poin menang. Kalau petanya penuh, atau ${STUCK} putaran tidak ada poin yang naik, poin terbanyak yang menang. Di Latihan cuma targetnya yang berlaku.`,
+                    ],
                   ]}
                 />
               </Box>
@@ -386,7 +398,8 @@ export function JagatGuide({
                 <ul>
                   <li>
                     Kejar kampung ketiga secepatnya
-                    {rises[1] &&
+                    {lama &&
+                      rises[1] &&
                       `, dan sebanyak mungkin bangunan sebelum harga naik di putaran ${rises[1].from}`}
                     .
                   </li>
@@ -608,6 +621,12 @@ export function JagatGuide({
                 <GunaCoba laut={hasSea(size)} />
               </Box>
               <Box title="Harga bangunan" tint="clove">
+                {!lama && (
+                  <p>
+                    Ini harga pokoknya. Di meja, bahannya bergeser mengikuti
+                    pasar, lihat bab Bangun.
+                  </p>
+                )}
                 <ul>
                   <li>
                     <b>Jalur</b> <Pile goods={COST.jalur} />
@@ -677,7 +696,15 @@ export function JagatGuide({
                       gratis.
                     </li>
                   )}
-                  <li>Harganya ikut naik, separuh dari kenaikan bangunan.</li>
+                  <li>
+                    Harganya ikut naik, separuh dari tambahan umum bangunan.
+                  </li>
+                  {!lama && (
+                    <li>
+                      <b>Upeti</b> cuma menagih lawan yang panennya lebih banyak
+                      darimu.
+                    </li>
+                  )}
                   <li>
                     <b>Kapal Jaga</b> mengusir perompak. Kalau dia sedang
                     menutup petakmu, kamu langsung dapat 1 hasilnya, dan
@@ -924,6 +951,16 @@ export function JagatGuide({
                   </li>
                 </ul>
               </Box>
+              <Box title="Mencari tempatnya di papan" tint="sea">
+                <p>
+                  Begitu kamu memilih aksi yang butuh tempat (jalur, kampung,
+                  bandar, galian, jinakkan sapi, dan lainnya), papannya{" "}
+                  <b>meredup</b> dan cuma tempat yang bisa dipilih yang{" "}
+                  <b>menyala</b>. Tombol <b>‹ ›</b> membawamu ke tiap tempat
+                  satu-satu. Coba di sini:
+                </p>
+                <SorotCoba />
+              </Box>
               <p>
                 Kampung bisa diberi <b>satu</b> jurusan. Pilihannya permanen:
                 bengkel dan benteng{" "}
@@ -990,61 +1027,136 @@ export function JagatGuide({
                 Tombol yang redup belum bisa dipakai. Alasannya tertulis di
                 tombolnya, ketuk untuk penjelasan lengkap.
               </p>
-              <Box title="Hitung harganya" tint="sun">
-                <HargaCoba
-                  max={evenMax(size)}
-                  round={live?.game.round}
-                  rises={rises.length ? rises : risesFor(goal)}
-                />
-              </Box>
-              <Box title="Harga naik pelan-pelan" tint="sea">
-                <p>
-                  Makin lama barang makin gampang didapat, jadi bangunan juga
-                  makin mahal. Kampung, bandar, keraton, dan benteng minta
-                  tambahan. Jadwalnya mengikuti target poin, dan ini untuk{" "}
-                  <b>target {goal}</b>:
-                </p>
-                <ul>
-                  {rises.map((x, i) => (
-                    <li key={x.from}>
-                      <b>
-                        Putaran {x.from}
-                        {rises[i + 1]
-                          ? ` sampai ${rises[i + 1].from - 1}`
-                          : " ke atas"}
-                        :
-                      </b>{" "}
-                      {x.add ? `+${x.add} barang` : "harga biasa"}
-                    </li>
-                  ))}
-                </ul>
-                <p>
-                  Bayarnya bebas pakai barang apa saja, logam juga boleh.
-                  Bengkel, jalur, jembatan, galian, dan bahan barang jadi tidak
-                  ikut naik.
-                </p>
-              </Box>
-              <Box title="Bangunan banyak, harga naik" tint="clove">
-                <p>
-                  Harga juga bergeser menurut banyaknya bangunanmu dibanding
-                  rata-rata semua pemain:
-                </p>
-                <ul>
-                  <li>
-                    Tiap {EVEN.step} bangunan <b>di atas</b> rata-rata: bayar 1
-                    barang lebih banyak.
-                  </li>
-                  <li>
-                    Tiap {EVEN.step} bangunan <b>di bawah</b> rata-rata:
-                    tambahannya berkurang 1. Harga pokoknya tetap.
-                  </li>
-                  <li>
-                    Paling banyak bergeser {evenMax(size)}. Bandar dan keraton
-                    dihitung satu bangunan, jadi menaikkan yang ada bisa lebih
-                    hemat daripada menambah kampung.
-                  </li>
-                </ul>
-              </Box>
+              {!lama && (
+                <>
+                  <Box title="Harga ikut pasar" tint="sun">
+                    <p>
+                      Barang yang <b>melimpah</b> di meja diminta lebih banyak
+                      (panah ▲), yang <b>langka</b> lebih sedikit (panah ▼).
+                      Coba ubah bahannya:
+                    </p>
+                    <PasarCoba />
+                    <ul>
+                      <li>
+                        Dihitung lagi tiap {MARKET.every} putaran, bareng ganti
+                        musim. Kabarnya muncul di tengah papan.
+                      </li>
+                      <li>
+                        Langka atau melimpah dilihat dari perkiraan panen semua
+                        pemain: angka petak, bangunan, dan musimnya.
+                      </li>
+                      <li>
+                        Makin jauh rondenya, tiap bangunan minta tambahan sampai{" "}
+                        {Math.round(MARKET.max)} bahan. Tambahannya jatuh ke
+                        barang yang paling melimpah.
+                      </li>
+                      <li>
+                        Berlaku untuk kampung, bandar, keraton, dan benteng.
+                        Jalur, galian, dan bengkel harganya tetap.
+                      </li>
+                    </ul>
+                  </Box>
+                  <Box
+                    title="Kaya bayar lebih, yang tertinggal dibantu"
+                    tint="sea"
+                  >
+                    <ul>
+                      <li>
+                        Panenmu {FAIR.from}% <b>di atas</b> rata-rata: tiap
+                        bangunan minta 1 bahan lebih, lalu 1 lagi tiap{" "}
+                        {FAIR.step}% berikutnya, paling banyak {FAIR.max}.
+                      </li>
+                      <li>
+                        Panenmu {FAIR.from}% <b>di bawah</b> rata-rata: harganya
+                        turun dengan cara yang sama, dan <b>bank membantu</b>{" "}
+                        dengan barang yang paling jarang kamu punya.
+                      </li>
+                      <li>
+                        Bantuannya dari bank, jadi barang pemain lain tidak
+                        diambil.
+                      </li>
+                    </ul>
+                  </Box>
+                  <Box title="Koin dan tukaran bank" tint="leaf">
+                    <ul>
+                      <li>
+                        Beli barang: {MARKET.coinMin} koin kalau melimpah,{" "}
+                        {MARKET.coin} kalau wajar, sampai {MARKET.coinMax} kalau
+                        langka.
+                      </li>
+                      <li>
+                        Tukar ke bank biasanya 4 jadi 1. Melepas barang langka
+                        cukup {MARKET.swapMin}, melepas barang melimpah bisa
+                        sampai {MARKET.swapMax}. Pelabuhan tetap membuatnya
+                        lebih murah.
+                      </li>
+                      <li>
+                        Waktu barter, nilai kedua sisi dalam koin ditampilkan
+                        sebagai patokan. Sepakatnya tetap bebas.
+                      </li>
+                    </ul>
+                  </Box>
+                </>
+              )}
+              {lama && (
+                <>
+                  <Box title="Hitung harganya" tint="sun">
+                    <HargaCoba
+                      max={evenMax(size)}
+                      round={live?.game.round}
+                      rises={rises.length ? rises : risesFor(goal)}
+                    />
+                  </Box>
+                  <Box title="Harga naik pelan-pelan" tint="sea">
+                    <p>
+                      Makin lama barang makin gampang didapat, jadi bangunan
+                      juga makin mahal. Kampung, bandar, keraton, dan benteng
+                      minta tambahan. Jadwalnya mengikuti target poin, dan ini
+                      untuk <b>target {goal}</b>:
+                    </p>
+                    <ul>
+                      {rises.map((x, i) => (
+                        <li key={x.from}>
+                          <b>
+                            Putaran {x.from}
+                            {rises[i + 1]
+                              ? ` sampai ${rises[i + 1].from - 1}`
+                              : " ke atas"}
+                            :
+                          </b>{" "}
+                          {x.add ? `+${x.add} barang` : "harga biasa"}
+                        </li>
+                      ))}
+                    </ul>
+                    <p>
+                      Bayarnya bebas pakai barang apa saja, logam juga boleh.
+                      Bengkel, jalur, jembatan, galian, dan bahan barang jadi
+                      tidak ikut naik.
+                    </p>
+                  </Box>
+                  <Box title="Bangunan banyak, harga naik" tint="clove">
+                    <p>
+                      Harga juga bergeser menurut banyaknya bangunanmu dibanding
+                      rata-rata semua pemain:
+                    </p>
+                    <ul>
+                      <li>
+                        Tiap {EVEN.step} bangunan <b>di atas</b> rata-rata:
+                        bayar 1 barang lebih banyak.
+                      </li>
+                      <li>
+                        Tiap {EVEN.step} bangunan <b>di bawah</b> rata-rata:
+                        tambahannya berkurang 1. Harga pokoknya tetap.
+                      </li>
+                      <li>
+                        Paling banyak bergeser {evenMax(size)}. Bandar dan
+                        keraton dihitung satu bangunan, jadi menaikkan yang ada
+                        bisa lebih hemat daripada menambah kampung.
+                      </li>
+                    </ul>
+                  </Box>
+                </>
+              )}
               <Box title="Logam" tint="clove">
                 <p>
                   {METALS.map((n, m) => (
@@ -1071,8 +1183,8 @@ export function JagatGuide({
                     1 barang.
                   </li>
                   <li>
-                    Besi dan perunggu bisa dibeli, harganya dua kali barang.
-                    Perak dan emas cuma bisa digali atau dibarter.
+                    Besi dan perunggu bisa dibeli {MARKET.coin * 2} koin. Perak
+                    dan emas cuma bisa digali atau dibarter.
                   </li>
                   <li>Logam tidak dihitung waktu angka 7.</li>
                 </ul>

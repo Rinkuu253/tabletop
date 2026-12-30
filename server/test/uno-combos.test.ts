@@ -1,4 +1,4 @@
-// Tiap kombinasi aturan UNO yang boleh dipilih, dengan tiap lama main, dimainkan bot sampai selesai lewat kontrak Game.
+// Tiap kombinasi aturan Sikat yang boleh dipilih, dengan tiap lama main, dimainkan bot sampai selesai lewat kontrak Game.
 import { describe, expect, it } from "vitest";
 import { GAMES } from "../src/games.js";
 import { LIMIT, GOALS, goalOf, rulesOf, UNO_MODES } from "../src/uno-rules.js";

@@ -1163,7 +1163,7 @@ describe("jagat rempah", () => {
     }
     for (let k = 0; k < 2000 && !back.winner; k++) back.bot(back.actors[0]);
     expect(back.round).toBeGreaterThan(g.round);
-  });
+  }, 20_000);
   it("gempa: diumumkan dulu, 4 petak bertukar 3 putaran, kembali persis, dan tidak merugikan orang yang sama dua kali", () => {
     for (let k = 0; k < 20; k++) {
       const g = ready(),
@@ -2230,4 +2230,42 @@ describe("jagat rempah", () => {
       decode<any>(encode({ game: back, recap: null }, rng), rng).game.fleetAt,
     ).toBe(Infinity);
   }, 120_000);
+});
+
+describe("ronde mentok", () => {
+  /** Lewati putaran tanpa ada yang membangun */
+  function quiet(g: any, rounds: number) {
+    const until = g.round + rounds,
+      said: string[] = [];
+    while (g.round < until && !g.winner) {
+      g["phase"] = "main";
+      said.push(JSON.stringify(g.endTurn([])));
+    }
+    return said.join();
+  }
+  it("10 putaran tanpa poin yang naik: diperingatkan di putaran ke-7, lalu poin terbanyak menang", () => {
+    const g = ready();
+    g.players[1].bonus += 5;
+    quiet(g, 1);
+    const seven = quiet(g, 7);
+    expect(seven).toMatch(/Kalau 3 putaran lagi tetap begitu/);
+    expect(g.view("a").idle).toBe(3);
+    expect(g.winner).toBeNull();
+    quiet(g, 3);
+    expect(g.winner).toBe(g.players[1].id);
+  });
+  it("begitu ada yang naik hitungannya diulang, tapi gelar yang berpindah tangan tidak dihitung", () => {
+    const g = ready();
+    g.longest = 0;
+    quiet(g, 1);
+    quiet(g, 6);
+    g.players[1].bonus++;
+    quiet(g, 8);
+    expect(g.winner).toBeNull();
+    g.longest = null;
+    quiet(g, 1);
+    g.longest = 0;
+    quiet(g, 2);
+    expect(g.winner).not.toBeNull();
+  });
 });

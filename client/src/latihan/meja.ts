@@ -4,6 +4,7 @@ import { RuleError, say, type Rng } from "../../../server/src/game";
 import { FLEET_ACT } from "../../../server/src/jagat-armada";
 import { CLEAR_MIN, STORM_ACT } from "../../../server/src/jagat-alam";
 import {
+  JAGAT_GOALS,
   JAGAT_PURSE,
   WARE_MAX,
   type JagatSize,
@@ -45,6 +46,16 @@ const isi = (g: Meja): Isi => {
   return { ...structuredClone(rest), map };
 };
 
+/** Sendirian tidak ada yang dikalahkan, jadi latihan tidak ditutup karena mentok atau petanya penuh */
+class JagatSendiri extends Jagat {
+  protected override get patience() {
+    return 0;
+  }
+  protected override get full() {
+    return false;
+  }
+}
+
 export interface Simpanan {
   isi: Isi;
   cheat: boolean;
@@ -62,19 +73,19 @@ export class Latihan {
   private readonly rng: Rng;
   constructor(
     readonly size: JagatSize,
-    goal = 120,
+    goal = JAGAT_GOALS[size][0],
     rng: Rng = Math.random,
     saved?: Simpanan,
   ) {
     this.rng = () => this.forced.shift() ?? rng();
     if (saved) {
-      this.g = Object.assign(Object.create(Jagat.prototype), saved.isi, {
+      this.g = Object.assign(Object.create(JagatSendiri.prototype), saved.isi, {
         rng: this.rng,
       });
       this.g.mend();
       this.cheat = saved.cheat;
     } else {
-      this.g = new Jagat([YOU], goal, 0, this.rng, size);
+      this.g = new JagatSendiri([YOU], goal, 0, this.rng, size);
       this.push([{ t: "start" }]);
     }
   }

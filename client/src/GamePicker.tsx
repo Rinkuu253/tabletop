@@ -64,7 +64,12 @@ import { ARMS, kapalMode, readKapal } from "../../server/src/kapal-map";
 import { ARM_ART } from "./kapalart";
 import { RuleTiles, UNO_ART } from "./RuleTiles";
 import { DuniaPicker } from "./JagatDunia";
-import { JAGAT_GOALS, jagatMode, readJagat } from "../../server/src/jagat-data";
+import {
+  JAGAT_GOALS,
+  jagatMode,
+  LEARNING,
+  readJagat,
+} from "../../server/src/jagat-data";
 import { part } from "./part";
 import { ENDS, FAMILIES, GAMES, siblings, type Option } from "./games";
 
@@ -292,7 +297,7 @@ const LENGTHS: Option[] = GOALS.map((g) => ({
     : "Sekali main. Kartu habis duluan langsung menang.",
 }));
 
-/** Aturan rumah UNO: mulai dari paket, lalu centang sesukanya */
+/** Aturan rumah Sikat: mulai dari paket, lalu centang sesukanya */
 function UnoPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
   const on = rulesOf(mode),
     goal = goalOf(mode),
@@ -456,18 +461,22 @@ function JagatPicker({
   disabled: boolean;
 }) {
   // Meja yang dibuat sebelum peta samudra ada ikut pindah begitu targetnya dipilih
-  const { goal, size: asked } = readJagat(view.mode),
-    size = (WORLDS as readonly string[]).includes(asked) ? asked : WORLDS[0];
+  const { goal, size: asked, learning } = readJagat(view.mode),
+    size = (WORLDS as readonly string[]).includes(asked) ? asked : WORLDS[0],
+    pick = (mode: string) => setMode(learning ? mode + LEARNING : mode);
   return (
     <>
       <DuniaPicker
         size={size}
         disabled={disabled}
         onPick={(x) =>
-          setMode(
+          pick(
             jagatMode(
               x,
-              JAGAT_GOALS[x].includes(goal) ? goal : JAGAT_GOALS[x][0],
+              // Target bawaan ikut petanya; yang dipilih sendiri tetap
+              goal !== JAGAT_GOALS[size][0] && JAGAT_GOALS[x].includes(goal)
+                ? goal
+                : JAGAT_GOALS[x][0],
             ),
           )
         }
@@ -489,7 +498,7 @@ function JagatPicker({
           }))}
         value={`${goal}`}
         disabled={disabled}
-        onPick={(x) => setMode(jagatMode(size, Number(x)))}
+        onPick={(x) => pick(jagatMode(size, Number(x)))}
       />
     </>
   );
@@ -689,7 +698,8 @@ function Picked({
   art: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const g = GAMES.find((x) => x.id === view.gameId)!;
+  const g = GAMES.find((x) => x.id === view.gameId)!,
+    learning = g.id === "jagat" && readJagat(view.mode).learning;
   const people = view.seats.filter((s) => !s.bot).length;
   const [q, setQ] = useState("");
   const found = search(
@@ -700,8 +710,12 @@ function Picked({
     <section className={art ? "picked" : "picked plain"} aria-label="Game">
       {art && <Art id={g.id} />}
       <div>
-        <h2>{g.name}</h2>
-        <p>{g.about}</p>
+        <h2>{learning ? "Rempah Learning" : g.name}</h2>
+        <p>
+          {learning
+            ? "Jagat Rempah dengan harga dari model. Masih percobaan."
+            : g.about}
+        </p>
         <small>{seatsText(g.id)} pemain</small>
         {!disabled && (
           <button

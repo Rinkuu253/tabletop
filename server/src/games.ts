@@ -97,6 +97,8 @@ interface Entry {
   opener?: string | ((mode: string) => string | undefined);
   /** Untuk game yang kartunya sendiri menunjuk siapa yang mulai: alasannya */
   why?: string;
+  /** Kalau juara ronde lalu yang membuka ronde berikutnya: alasannya */
+  champ?: string;
   /** Naikkan kalau ronde yang sedang jalan tidak boleh diteruskan dengan aturan atau data yang baru; rondenya dibatalkan, mejanya tetap ada */
   rev?: number;
   /** first = kursi yang ditunjuk dadu. `stacks` = chip tiap kursi, cuma terisi di mode hardcore; tanpa itu pakai chip gratis */
@@ -106,6 +108,8 @@ interface Entry {
     first: number,
     rng: Rng,
     stacks?: number[],
+    /** Kursi juara ronde lalu di game yang sama; -1 = belum ada */
+    champ?: number,
   ): Game;
 }
 export const GAMES: Record<GameId, Entry> = {
@@ -116,8 +120,10 @@ export const GAMES: Record<GameId, Entry> = {
   },
   capsa: {
     modes: [],
-    why: "Pemegang 3 tertinggi jalan duluan",
-    create: (ids, _m, _r, rng) => new Capsa(newCapsa(ids, rng), rng),
+    why: "Kartu 3 dibuang, 3 tertinggi jalan duluan",
+    champ: "Juara ronde lalu jalan duluan",
+    create: (ids, _m, _r, rng, _s, champ) =>
+      new Capsa(newCapsa(ids, rng, champ), rng),
   },
   blackjack: {
     modes: [],
@@ -150,7 +156,7 @@ export const GAMES: Record<GameId, Entry> = {
     modes: JAGAT_MODES,
     opener: "jalan duluan",
     create: (ids, mode, first, rng) => {
-      const { size, goal } = readJagat(mode);
+      const { size, goal, learning } = readJagat(mode);
       // Jagat Raya sudah digabung: meja lamanya mulai ronde baru di Samudra
       return new Jagat(
         ids,
@@ -158,6 +164,7 @@ export const GAMES: Record<GameId, Entry> = {
         first,
         rng,
         size === "raya" ? "segara" : size,
+        learning,
       );
     },
   },
@@ -381,16 +388,16 @@ const slow = (e: GameEvent) =>
             : e.t === "purge"
               ? 700
               : 0;
-/** Bot menunggu selama ini saat ada yang lupa bilang UNO, supaya tombol di tengah sempat diperebutkan */
+/** Bot menunggu selama ini saat ada yang lupa bilang SIKAT, supaya tombol di tengah sempat diperebutkan */
 const RACE_MS = 3400;
-/** Peluang bot ingat bilang UNO */
+/** Peluang bot ingat bilang SIKAT */
 const CALLS: Record<BotLevel, number> = {
   pemula: 0.45,
   mudah: 0.45,
   sedang: 0.8,
   sulit: 0.98,
 };
-/** Peluang bot ikut berebut tombol UNO */
+/** Peluang bot ikut berebut tombol SIKAT */
 const GRABS: Record<BotLevel, number> = {
   pemula: 0.35,
   mudah: 0.35,
@@ -703,6 +710,10 @@ class Capsa implements Game {
       open: !g.current,
       passed: g.passed.map((i) => g.players[i].id),
       done: this.finishOrder,
+      thrown: (g.thrown ?? []).map((t) => ({
+        p: g.players[t.p].id,
+        cards: t.cards,
+      })),
       must: me && this.turn === id ? g.must : null,
     };
   }

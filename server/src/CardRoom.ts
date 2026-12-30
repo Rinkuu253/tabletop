@@ -37,10 +37,9 @@ import type {
   Peek,
   RoomView,
 } from "./protocol.js";
+import { INTRO_MS, INTRO_READ_MS, INTRO_WAIT_MS } from "./protocol.js";
 
 /** Lama layar pembuka: animasi penentuannya, lalu waktu membaca urutan main. Lebih cepat kalau semua menekan siap. */
-const SHOW_MS = { dice: 3_400, coin: 1_600, cards: 1_200 },
-  READ_MS = 6_000;
 const OFFLINE_TURN_MS = 6_000;
 /** Di game panjang: kursi yang sudah pergi baru dijalankan otomatis selama ini, supaya sempat kembali */
 const GONE_MS = 30_000;
@@ -106,6 +105,7 @@ interface Shell {
   /** Nomor ronde untuk pembagian poin, dan siapa saja yang jalan sendiri atau kehabisan waktu */
   roundId?: string;
   played?: [string, Turns][];
+  champ?: { game: GameId; seat: string };
 }
 
 const TWIN = "Koleksi yang sama ikut dari browser lain di meja ini.";
@@ -144,6 +144,8 @@ export class CardRoom extends Room {
   maxMessagesPerSecond = 20;
 
   private gameId: GameId = "satu";
+  /** Juara ronde terakhir, untuk game yang rondenya dibuka juaranya */
+  private champ?: { game: GameId; seat: string };
   /** Mode terakhir yang dipilih untuk tiap game */
   private modes: Partial<Record<GameId, string>> = {};
   /** Tingkat bot pilihan host; berlaku untuk semua bot, dan terbawa waktu ganti game */
@@ -243,6 +245,7 @@ export class CardRoom extends Room {
     }
     if (typeof opts?.game === "string" && Object.hasOwn(GAMES, opts.game))
       this.gameId = opts.game as GameId;
+    if (hasMode(this.gameId, opts?.mode)) this.modes[this.gameId] = opts.mode;
     for (let i = 0; i < 20; i++) {
       const code = Array.from(
         { length: 4 },
@@ -715,6 +718,7 @@ export class CardRoom extends Room {
       left: this.left,
       roundId: this.roundId,
       played: [...this.played],
+      champ: this.champ,
     };
     return JSON.stringify(shell);
   }
@@ -750,6 +754,7 @@ export class CardRoom extends Room {
     this.seats = s.seats.map(({ on, ...x }) => this.seat(x));
     for (const x of this.seats) this.dress(x);
     this.roundId = s.roundId ?? "";
+    this.champ = s.champ;
     this.played = new Map(s.played);
     if (s.round) {
       // Ronde yang sudah berkali-kali dihidupkan tapi servernya mati terus: kemungkinan rondenya sendiri penyebabnya
@@ -1003,7 +1008,13 @@ export class CardRoom extends Room {
       throw new RuleError(
         `Butuh minimal ${min} pemain. Ajak teman atau tambah bot.`,
       );
-    const { create, opener: role, why = "" } = GAMES[this.gameId];
+    const entry = GAMES[this.gameId],
+      { create, opener: role } = entry;
+    const champ =
+      this.champ?.game === this.gameId
+        ? this.seats.findIndex((s) => s.id === this.champ!.seat)
+        : -1;
+    const why = (champ >= 0 && entry.champ) || entry.why || "";
     const opener = typeof role === "function" ? role(this.mode) : role;
     // Seperti di meja sungguhan: jumlah dadu dihitung berurutan mulai dari kursi pertama
     // Berdua cukup lempar koin
@@ -1032,6 +1043,7 @@ export class CardRoom extends Room {
         first,
         rng,
         stacks,
+        champ,
       );
     } catch (e) {
       if (stacks) dompet!.settle(roundId, null);
@@ -1067,18 +1079,23 @@ export class CardRoom extends Room {
     clearTimeout(this.openTimer);
     this.opening = null;
     this.openMs = 0;
-    if (!opener && !why) return;
+    // Semua game dibuka dengan judul dan aturan; kompasnya cuma kalau ada yang diundi atau ditunjuk
+    const ordered = !!(opener || why),
+      rempah = this.gameId === "rempah" || this.gameId === "jagat";
     // Yang jalan pertama ditanyakan ke gamenya: di poker itu bukan dealernya
     const ids = this.seats.map((s) => s.id),
       lead = Math.max(0, ids.indexOf(this.game.turn));
-    const totalMs = SHOW_MS[why ? "cards" : dice ? "dice" : "coin"] + READ_MS;
+    const totalMs =
+      INTRO_MS.title +
+      (rempah ? INTRO_MS.map : 0) +
+      (ordered ? INTRO_MS.spin + INTRO_READ_MS : INTRO_WAIT_MS);
     this.openMs = totalMs;
     this.opening = {
       n: this.eventNo,
-      order: [...ids.slice(lead), ...ids.slice(0, lead)],
-      p: why ? ids[lead] : ids[first],
+      order: ordered ? [...ids.slice(lead), ...ids.slice(0, lead)] : [],
+      p: !ordered ? "" : why ? ids[lead] : ids[first],
       role: opener ?? "jalan duluan",
-      dice: why ? null : dice,
+      dice: why || !ordered ? null : dice,
       why,
       ready: new Set(),
       until: Date.now() + totalMs,
@@ -1102,6 +1119,7 @@ export class CardRoom extends Room {
         this.game!.winners,
       );
       this.phase = "over";
+      this.champ = { game: this.gameId, seat: winner };
       for (const s of this.seats)
         if (this.game!.winners?.includes(s.id) ?? s.id === winner) s.wins++;
       // Hardcore dibayar dari chipnya, tidak ditambah poin main

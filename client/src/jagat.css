@@ -2492,3 +2492,86 @@
   width: 56px;
   height: 56px;
 }
+
+/* ---------- harga pasar ---------- */
+.jg-gudang .rp-hand > button {
+  position: relative;
+}
+.jp-geser {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1;
+}
+.jp-geser.naik {
+  color: #ffb35c;
+}
+.jp-geser.turun {
+  color: #7fe0a0;
+}
+.jp-patokan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+.jp-patokan span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.jp-patokan svg {
+  width: 16px;
+  height: 16px;
+}
+.jp-patokan strong {
+  margin-left: auto;
+}
+.jp-patokan .untung {
+  color: #7fe0a0;
+}
+.jp-patokan .rugi {
+  color: #ffb35c;
+}
+.rp-kaki .jp-patokan {
+  flex: 1 1 100%;
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .jp-geser {
+    top: 0;
+    right: auto;
+    left: 24px;
+    text-shadow: 0 0 3px #000;
+  }
+}
+.jp-pilih {
+  display: grid;
+  grid-template-columns: 28px 1fr repeat(3, auto);
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.jp-pilih svg {
+  width: 28px;
+  height: 28px;
+}
+.jp-pilih button {
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.jp-pilih button[aria-pressed="true"] {
+  border-color: #ffd34d;
+  background: #ffd34d;
+  color: #1b1512;
+}

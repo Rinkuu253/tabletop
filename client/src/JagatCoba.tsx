@@ -20,6 +20,13 @@ import {
   RIMBA,
 } from "../../server/src/jagat-lingkungan";
 import { SHIP } from "../../server/src/jagat-kapal";
+import {
+  coinsOf,
+  fairness,
+  marketCost,
+  swapOf,
+} from "../../server/src/jagat-pasar";
+import { bedaHarga } from "./JagatPasar";
 import { MUSIM, musimOf, swing } from "../../server/src/jagat-musim";
 import { MISSIONS } from "../../server/src/jagat-armada";
 import type { RempahView } from "../../server/src/protocol";
@@ -37,6 +44,7 @@ import {
 import { DERET, barang, goodName, kata, rasa } from "./rasa";
 import { gambar, type Bangunan } from "./JagatBangun";
 import { Die } from "./Die";
+import { Keliling } from "./RempahKeliling";
 import { FleetArt } from "./JagatArmada";
 import { CityTile } from "./JagatDagang";
 import { LANDS, RIVER, WildTile } from "./JagatLahan";
@@ -432,6 +440,152 @@ export function HargaCoba({
   );
 }
 
+const PASOK = [
+  { name: "Langka", q: 0.35 },
+  { name: "Wajar", q: 1 },
+  { name: "Melimpah", q: 1.9 },
+];
+/** Atur langka atau melimpahnya bahan bandar dan panenmu sendiri, lalu lihat harga dan tukarannya berubah */
+export function PasarCoba() {
+  const bahan = DERET.filter((g) => COST.bandar[g]),
+    [pick, setPick] = useState<Record<number, number>>(() =>
+      Object.fromEntries(
+        bahan.map((g, i) => [g, i === 0 ? 2 : i === 1 ? 1 : 0]),
+      ),
+    ),
+    [panen, setPanen] = useState(0);
+  const supply = COST.bandar.map((_, g) => PASOK[pick[g] ?? 1].q),
+    tilt = fairness(panen),
+    now = marketCost(COST.bandar, supply, tilt),
+    koin = coinsOf(supply),
+    beda = bedaHarga(now, COST.bandar),
+    mahal = bahan.reduce((a, g) => (koin[g] > koin[a] ? g : a)),
+    murah = bahan.reduce((a, g) => (koin[g] < koin[a] ? g : a));
+  return (
+    <div className="rg-play jg-coba">
+      {bahan.map((g) => (
+        <div key={g} className="jp-pilih" role="group" aria-label={goodName(g)}>
+          <GoodIcon g={g} />
+          <b>{goodName(g)}</b>
+          {PASOK.map((x, i) => (
+            <button
+              key={x.name}
+              type="button"
+              aria-pressed={pick[g] === i}
+              onClick={() => setPick({ ...pick, [g]: i })}
+            >
+              {x.name}
+            </button>
+          ))}
+        </div>
+      ))}
+      <label className="rg-range">
+        <span>
+          Panenmu{" "}
+          {panen
+            ? `${Math.abs(panen)}% di ${panen > 0 ? "atas" : "bawah"} rata-rata`
+            : "sama dengan rata-rata"}
+        </span>
+        <input
+          type="range"
+          min={-60}
+          max={60}
+          step={10}
+          value={panen}
+          onChange={(e) => setPanen(Number(e.target.value))}
+        />
+      </label>
+      <div className="jg-harga">
+        <Pile goods={now} />
+      </div>
+      <p className="rg-say" aria-live="polite">
+        Bandar untukmu <b>{beda || "harga biasa"}</b>.{" "}
+        {tilt > 0
+          ? "Panenmu banyak, jadi bayar lebih."
+          : tilt < 0
+            ? "Panenmu sedikit, jadi dapat potongan dan bantuan bank."
+            : ""}{" "}
+        {mahal !== murah &&
+          `Beli ${low(mahal)} ${koin[mahal]} koin, ${low(murah)} ${koin[murah]} koin. Di bank, ${swapOf(4, koin, murah, mahal)} ${low(murah)} jadi 1 ${low(mahal)}.`}
+      </p>
+    </div>
+  );
+}
+
+// ---------- memilih tempat di papan ----------
+
+/** Papan mini: mainkan tombol panahnya, dan lihat tempat mana yang sedang dipilih */
+export function SorotCoba() {
+  const cells = Array.from({ length: 15 }, (_, i) => ({
+      x: 1 + (i % 5) * 1.732 + (Math.floor(i / 5) % 2 ? 0.866 : 0),
+      y: 1.05 + Math.floor(i / 5) * 1.5,
+    })),
+    open = [1, 4, 7, 11],
+    [on, setOn] = useState(false),
+    [n, setN] = useState(-1);
+  return (
+    <div className="rg-play jg-coba">
+      <div className="jg-sorot">
+        <svg viewBox="0 -.05 9.8 5.2" role="img" aria-label="Papan contoh">
+          {cells.map((c, i) => (
+            <polygon
+              key={i}
+              points={hex(c.x, c.y, 0.95)}
+              className={open.includes(i) ? "tambang" : ""}
+              onClick={() => on && open.includes(i) && setN(open.indexOf(i))}
+            />
+          ))}
+          {on && (
+            <g className="rp-redup">
+              {cells.map(
+                (c, i) =>
+                  !open.includes(i) && (
+                    <polygon
+                      key={i}
+                      className="tirai"
+                      points={hex(c.x, c.y, 1)}
+                    />
+                  ),
+              )}
+              {open.map((i, k) => (
+                <g key={i} className={k === n ? "on" : ""}>
+                  <polygon
+                    className="tepi"
+                    points={hex(cells[i].x, cells[i].y, 0.9)}
+                  />
+                  <polygon
+                    className="garis"
+                    points={hex(cells[i].x, cells[i].y, 0.9)}
+                  />
+                </g>
+              ))}
+            </g>
+          )}
+        </svg>
+        {on && <Keliling nama="Galian" n={n} dari={open.length} onGo={setN} />}
+      </div>
+      <button
+        type="button"
+        className="btn"
+        aria-pressed={on}
+        onClick={() => {
+          setOn(!on);
+          setN(-1);
+        }}
+      >
+        {on ? "Batal" : "Buka galian"}
+      </button>
+      <p className="rg-say" aria-live="polite">
+        {!on
+          ? "Ada 4 tambang di papan ini, tapi susah dicari. Tekan Buka galian."
+          : n < 0
+            ? "Yang menyala bisa dipilih. Tekan panahnya, atau langsung ketuk petaknya."
+            : "Yang bertepi putih sedang dipilih. Di papan asli, papannya ikut mendekat ke situ, dan tombol biru di panel untuk memastikan."}
+      </p>
+    </div>
+  );
+}
+
 // ---------- kegunaan tiap barang ----------
 
 /** Semua yang memakan barang itu, dibaca dari daftar harganya supaya tidak pernah ketinggalan */
@@ -820,6 +974,22 @@ function tipsFor(game: RempahView, you: string): Tip[] {
       text: `Tiap bangunan jadi +${soon.add} barang. Kalau bisa, bangun sebelum putaran ${soon.from}.`,
       go: "bangun",
       more: "Coba hitung harganya",
+    });
+  if (j.pasar?.bantuan)
+    out.push({
+      art: <Ic n="coin" />,
+      title: "Bank sedang membantumu",
+      text: `Panenmu ${-j.pasar.panen}% di bawah rata-rata meja. Bangunanmu lebih murah, dan bank memberi barang yang paling jarang kamu punya.`,
+      go: "bangun",
+      more: "Tentang harga pasar",
+    });
+  else if (j.pasar && j.pasar.tilt > 0)
+    out.push({
+      art: <Ic n="coin" />,
+      title: "Bangunanmu lebih mahal",
+      text: `Panenmu ${j.pasar.panen}% di atas rata-rata meja, jadi tiap bangunan minta ${j.pasar.tilt} bahan lebih banyak.`,
+      go: "bangun",
+      more: "Tentang harga pasar",
     });
   const near = j.quests
     .filter((q) => q.by.length < 2 && !q.by.includes(you))

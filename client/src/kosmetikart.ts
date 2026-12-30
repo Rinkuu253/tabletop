@@ -9,6 +9,10 @@ import {
   MEN,
   PLATES,
   type CueLook,
+  VILLAGES,
+  SHIPS,
+  CARTS,
+  paint,
 } from "./kosmetikgame";
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -158,7 +162,7 @@ const BACKS: Record<string, string> = {
   ),
 };
 
-// ---------- kartu UNO: corak tembus pandang di atas warna kartunya, 100 x 145 ----------
+// ---------- kartu Sikat: corak tembus pandang di atas warna kartunya, 100 x 145 ----------
 const sheet = (body: string) => svg(100, 145, body);
 const lead = 'stroke="#141019" stroke-width="2.200" stroke-linejoin="round"';
 /** Dipasang sebagai background-image kartu; warna dasarnya tetap merah, kuning, hijau, atau biru */
@@ -265,7 +269,7 @@ const unoPreview = (key: string) =>
       .join("")}`,
   );
 
-// ---------- rumah Monopoly, 100 x 100 ----------
+// ---------- rumah Tuan Tanah, 100 x 100 ----------
 const ground = `<ellipse cx="50" cy="88" rx="42" ry="7" fill="#000" opacity=".2"/>`;
 const HOUSES: Record<string, string> = {
   bata: `${pattern("b", 14, 10, `<path d="M0 0h14v10H0z" fill="#c4583a"/><path d="M0 0h14M0 5h14M3 0v5M10 5v5" stroke="#f0c6a8" stroke-width="1"/>`)}<path d="M66 20h9v20h-9z" fill="#8c3a24"/><path d="M20 46h60v41H20z" fill="url(#b)"/><path d="M50 14L12 48h76z" fill="#5a3b3b"/><path d="M50 14L12 48h8l30-26 30 26h8z" fill="#7a5252"/><path d="M43 62h15v25H43z" fill="#5b2f17"/><circle cx="54.500" cy="75" r="1.500" fill="#ffd45e"/><path d="M26 56h12v13H26zM64 56h12v13H64z" fill="#bfe6f7" stroke="#fff" stroke-width="2"/>`,
@@ -421,6 +425,14 @@ const DICE: Record<string, string> = {
         .join("")}</g>`,
       "#efe5ff",
     ),
+  "emas-murni": cube(
+    "#ffe58a",
+    "#f2b01e",
+    "#c98a0a",
+    `<path d="M22 30l28-13M20 38l20 9v30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`,
+    pips("#5a3a00"),
+    "#fff3c4",
+  ),
 };
 
 /** Warna dadu datar (tanpa 3D): sisi, titik, dan tepinya */
@@ -431,11 +443,17 @@ export const DIE_FLAT: Record<string, [string, string, string]> = {
   "es-batu": ["#b5e8f8", "#145d82", "#ffffff"],
   neon: ["#160c38", "#3ff0ff", "#ff7fd0"],
   "kristal-petir": ["#7c4fe0", "#ffffff", "#fff36b"],
+  "emas-murni": ["#f2b01e", "#5a3a00", "#fff3c4"],
 };
 
 // ---------- bingkai nama ----------
 /** Corak garis tepi papan nama, dipakai sebagai latar border */
 export const RIM: Record<string, string> = {
+  "ombak-samudra": svg(
+    20,
+    20,
+    `<path d="M0 0h20v20H0z" fill="#0d3b66"/><path d="M-5 8q5-7 10 0t10 0 10 0M-5 18q5-7 10 0t10 0 10 0" fill="none" stroke="#7fe3ff" stroke-width="3"/>`,
+  ),
   "garis-putus": svg(
     16,
     16,
@@ -549,6 +567,12 @@ const MAT_ART: Record<string, string> = {
   ),
 };
 const matPreview = (k: string) => MAT_ART[k];
+const village = (k: string) =>
+  `<g transform="translate(50 72) scale(62)" fill="#d9381e" stroke="#fff" stroke-width=".05" stroke-linejoin="round" style="paint-order:stroke">${VILLAGES[k].big}</g>`;
+const ship = (k: string) =>
+  `<g transform="translate(50 62) scale(64)" stroke="#1b1512" stroke-width=".045" stroke-linejoin="round" stroke-linecap="round">${paint(SHIPS[k], "#d9381e")}</g>`;
+const cart = (k: string) =>
+  `<g transform="translate(50 50) scale(125)" stroke="#1b1512" stroke-width=".035" stroke-linejoin="round"><circle r=".33" fill="#fff"/>${paint(CARTS[k], "#d9381e")}</g>`;
 const all = (
   slot: string,
   xs: Record<string, unknown>,
@@ -567,4 +591,7 @@ export const ART: Record<string, string> = Object.fromEntries([
   ...all("alas", MATS, (k) => matPreview(k)),
   ...all("catur", MEN, (k) => scene(man(k, 6, 6, 0) + man(k, 40, 2, 1))),
   ...all("stik", CUES, (k) => scene(cue(CUES[k]))),
+  ...all("kampung", VILLAGES, (k) => scene(village(k))),
+  ...all("kapal", SHIPS, (k) => scene(ship(k))),
+  ...all("karavan", CARTS, (k) => svg(100, 100, cart(k))),
 ]);

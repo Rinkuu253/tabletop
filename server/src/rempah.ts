@@ -1,4 +1,5 @@
 // Jalur Rempah: dagang dan membangun di kepulauan segi enam. Petanya ada di rempah-map.ts.
+import { longestTrail, type Link, type Trail } from "./terpanjang.js";
 import type { BotLevel } from "./bots.js";
 import type { Job } from "./jagat-data.js";
 import { need, RuleError, say, shuffle, type Game, type Rng } from "./game.js";
@@ -47,6 +48,7 @@ import {
   cardCount,
   CARDS,
   FULL_LAST,
+  STUCK_WARN,
   COST,
   PALACE_ISLES,
   PALACE_MAX,
@@ -204,6 +206,9 @@ export interface Town {
   /** Banyaknya barang jadi yang sudah dibuat di sini */ made?: number;
 }
 
+/** Jalur terpanjang yang terakhir dihitung; di luar permainannya supaya tidak ikut tersimpan */
+const TRAILS = new WeakMap<Rempah, { key: string; trail: Trail }[]>();
+
 export class Rempah implements Game {
   seq = 0;
   winner: string | null = null;
@@ -257,6 +262,9 @@ export class Rempah implements Game {
   protected yearAt = -1;
   /** Putaran waktu petanya penuh, -1 = belum */
   protected fullAt = -1;
+  /** Poin tertinggi yang pernah dicapai tiap pemain, dan putaran terakhir ada yang naik */
+  protected peaks: number[] = [];
+  protected roseAt = 0;
   longest: number | null = null;
   admiral: number | null = null;
   trade: Trade | null = null;
@@ -428,6 +436,8 @@ export class Rempah implements Game {
     this.moved ??= [];
     this.yearAt ??= -1;
     this.fullAt ??= -1;
+    this.peaks ??= [];
+    this.roseAt ??= this.round;
     this.origin ??= [...this.map.num];
   }
   /** Harga beli satu barang di pasar, dalam koin, dan koin paling banyak yang bisa disimpan */
@@ -669,33 +679,22 @@ export class Rempah implements Game {
   }
   /** Jalur terpanjang tanpa melewati sisi yang sama dua kali; terputus oleh kampung lawan */
   length(p: number) {
-    const used = new Set<number>();
-    const walk = (v: number): number => {
-      const t = this.towns.get(v);
-      if (used.size && t && this.foe(p, t.p)) return 0;
-      let top = 0;
-      for (const e of this.grid.verts[v].edges) {
-        if (this.routes.get(e) !== p || used.has(e)) continue;
-        used.add(e);
-        top = Math.max(
-          top,
-          1 +
-            walk(
-              this.grid.edges[e].a === v
-                ? this.grid.edges[e].b
-                : this.grid.edges[e].a,
-            ),
-        );
-        used.delete(e);
-      }
-      return top;
-    };
-    const ends = new Set(
-      [...this.routes].flatMap(([e, q]) =>
-        q === p ? [this.grid.edges[e].a, this.grid.edges[e].b] : [],
-      ),
-    );
-    return Math.max(0, ...[...ends].map(walk));
+    const { edges } = this.grid,
+      links: Link[] = [];
+    for (const [e, q] of this.routes)
+      if (q === p) links.push([e, edges[e].a, edges[e].b]);
+    const stop = (v: number) => {
+        const t = this.towns.get(v);
+        return !!t && this.foe(p, t.p);
+      },
+      key = links
+        .map(([e, a, b]) => `${e}${stop(a) ? "a" : ""}${stop(b) ? "b" : ""}`)
+        .join(),
+      known = TRAILS.get(this) ?? [];
+    TRAILS.set(this, known);
+    if (known[p]?.key !== key)
+      known[p] = { key, trail: longestTrail(links, stop, known[p]?.trail) };
+    return known[p].trail.edges.length;
   }
   rate(p: number, good: number) {
     if ((this.wind && p === this.cur) || this.now?.id === "pasar") return 2;
@@ -707,6 +706,14 @@ export class Rempah implements Game {
       if (port) r = Math.min(r, port.good === good ? 2 : port.good < 0 ? 3 : 4);
     }
     return r;
+  }
+  /** Banyaknya `give` untuk 1 `get` di pasar. Di Jagat Rempah tergantung harga keduanya */
+  protected swap(p: number, give: number, _get: number) {
+    return this.rate(p, give);
+  }
+  /** Yang kena kartu Upeti dari p */
+  protected tributary(p: number, q: number) {
+    return this.foe(p, q);
   }
   protected victims(tile: number, by: number) {
     return [
@@ -1660,6 +1667,12 @@ export class Rempah implements Game {
         ev,
       );
     }
+    // Tidak ada yang bertambah poinnya lagi: tanpa ini rondenya bisa jalan puluhan putaran tanpa hasil
+    else if (this.cur === this.order[0] && this.stalled(ev))
+      this.end(
+        this.players.map((_, i) => i).sort((a, b) => key(b) - key(a))[0],
+        ev,
+      );
     // Peta sudah penuh: tanpa ini target tinggi berempat atau berenam bisa macet ratusan putaran
     else if (this.cur === this.order[0]) {
       if (this.fullAt < 0 && this.full) {
@@ -1678,6 +1691,44 @@ export class Rempah implements Game {
       }
     }
     return this.judge(ev);
+  }
+
+  /** Setelah sekian putaran tanpa poin yang naik, poin terbanyak menang; 0 = aturannya tidak dipakai */
+  protected get patience() {
+    return 0;
+  }
+  /** Sisa putaran sebelum selesai karena mentok, 0 = masih jauh */
+  protected get mentok() {
+    const left = this.roseAt + this.patience - this.round;
+    return this.patience && this.round && left <= STUCK_WARN
+      ? Math.max(1, left)
+      : 0;
+  }
+  /** Dipanggil tiap awal putaran. Gelar yang cuma berpindah tangan tidak dihitung naik, karena yang dibandingkan poin tertinggi tiap pemain */
+  private stalled(ev: GameEvent[]) {
+    if (!this.patience) return false;
+    this.players.forEach((_, i) => {
+      const n = this.open(i);
+      if (n <= (this.peaks[i] ?? -1)) return;
+      this.peaks[i] = n;
+      this.roseAt = this.round;
+    });
+    const quiet = this.round - this.roseAt;
+    if (quiet >= this.patience) {
+      ev.push(
+        say(
+          `${this.patience} putaran tidak ada poin yang naik, poin terbanyak menang`,
+        ),
+      );
+      return true;
+    }
+    if (quiet === this.patience - STUCK_WARN)
+      ev.push(
+        say(
+          `Sudah ${quiet} putaran tidak ada poin yang naik. Kalau ${STUCK_WARN} putaran lagi tetap begitu, poin terbanyak menang`,
+        ),
+      );
+    return false;
   }
 
   /** Yang benar-benar hilang dari n barang yang terancam angka 7. Jagat Rempah punya perlindungannya */
@@ -2077,7 +2128,7 @@ export class Rempah implements Game {
           this.isGood(m.give) && this.isGood(m.get) && m.give !== m.get,
           "Pilih dua barang yang berbeda",
         );
-        const r = this.rate(p, m.give);
+        const r = this.swap(p, m.give, m.get);
         need(
           me.goods[m.give] >= r,
           `Butuh ${r} ${GOODS[m.give].toLowerCase()}`,
@@ -2301,9 +2352,13 @@ export class Rempah implements Game {
     }
     if (id === "upeti") {
       need(this.isGood(m.good), "Pilih barangnya");
+      need(
+        this.players.some((_, i) => this.tributary(p, i)),
+        "Panenmu paling banyak di meja, jadi tidak ada yang bisa ditagih upeti",
+      );
       let n = 0;
       for (const [i, q] of this.players.entries())
-        if (this.foe(p, i)) {
+        if (this.tributary(p, i)) {
           const k = Math.min(2, q.goods[m.good]);
           q.goods[m.good] -= k;
           n += k;
@@ -2655,7 +2710,7 @@ export class Rempah implements Game {
         if (total(lack) !== 1) continue;
         if (this.canBuy(p, g)) out.push({ t: "coin", get: g });
         const from = me.goods.findIndex(
-          (x, i) => i !== g && x - this.cost(w)[i] >= this.rate(p, i),
+          (x, i) => i !== g && x - this.cost(w)[i] >= this.swap(p, i, g),
         );
         if (from >= 0) out.push({ t: "bank", give: from, get: g });
       }
@@ -3048,14 +3103,14 @@ export class Rempah implements Game {
       if (
         this.usable(me, "upeti") &&
         this.players.reduce(
-          (a, q, i) => a + (this.foe(p, i) ? Math.min(2, q.goods[g]) : 0),
+          (a, q, i) => a + (this.tributary(p, i) ? Math.min(2, q.goods[g]) : 0),
           0,
         ) >= 2
       )
         return { t: "card", card: "upeti", good: g };
       // Hanya ditukar kalau sesudahnya barangnya lengkap, atau tangannya sudah kepenuhan
       const extra = me.goods.map((x, i) =>
-        Math.floor(Math.max(0, x - this.cost(w)[i]) / this.rate(p, i)),
+        Math.floor(Math.max(0, x - this.cost(w)[i]) / this.swap(p, i, g)),
       );
       // Pasar hidup: kelebihan barang yang paling mahal dijual kalau koinnya jadi cukup untuk yang kurang
       const over = me.goods.map((x, i) => Math.max(0, x - this.cost(w)[i])),
@@ -3086,7 +3141,7 @@ export class Rempah implements Game {
       const lack = royal.map((n, i) => Math.max(0, n - me.goods[i])),
         g = lack.findIndex((x) => x > 0),
         from = me.goods.findIndex(
-          (x, i) => i !== g && x - royal[i] >= this.rate(p, i),
+          (x, i) => i !== g && x - royal[i] >= this.swap(p, i, g),
         );
       if (total(lack) === 1 && this.canBuy(p, g)) return { t: "coin", get: g };
       if (total(lack) === 1 && from >= 0)
@@ -3276,6 +3331,7 @@ export class Rempah implements Game {
       season: this.season,
       full:
         this.fullAt < 0 ? 0 : Math.max(1, this.fullAt + FULL_LAST - this.round),
+      idle: this.mentok,
       land: this.land
         ? {
             wear: this.land.wear,

@@ -42,6 +42,27 @@ const PICS: Record<NewsKind, ReactNode> = {
       />
     </svg>
   ),
+  pasar: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="#1f5c55" />
+      <path
+        d="M8.500 17V8M5.500 11l3-3.200 3 3.200"
+        stroke="#ffd34d"
+        strokeWidth="2.200"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M15.500 7v9M12.500 13l3 3.200 3-3.200"
+        stroke="#9fe3b4"
+        strokeWidth="2.200"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
   babak: (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -123,6 +144,7 @@ const PICS: Record<NewsKind, ReactNode> = {
 };
 const TAGS: Record<NewsKind, string> = {
   inflasi: "Harga bangunan",
+  pasar: "Harga pasar",
   babak: "Babak baru",
   tambang: "Tambang",
   bazaar: "Kota dagang",
@@ -145,6 +167,7 @@ const HEADS: Partial<Record<NewsKind, string>> = {
   hama: "Jejak di ladang",
   alam: "Maklumat",
   inflasi: "Papan harga",
+  pasar: "Papan harga",
   berkah: "Berkah dari langit",
   badai: "Peringatan",
   cerah: "Ramalan langit",

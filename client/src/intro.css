@@ -1,0 +1,337 @@
+/* Pembuka ronde (GameIntro.tsx). Cuma memudar; yang berputar hanya jarum kompas */
+.p6 {
+  --pc: #b83280;
+}
+.p7 {
+  --pc: #4a5568;
+}
+.ri {
+  --aksen: #f2b01e;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px calc(16px + var(--safe-b));
+  color: #f4f1ea;
+  text-align: center;
+  background: rgb(8 11 20 / 0.95);
+  transition: background 0.6s;
+}
+.ri.jagat {
+  --aksen: #57d0c4;
+}
+/* Judul di atas peta yang diburamkan */
+.ri.judul {
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgb(12 16 28 / 0.55) 0,
+    rgb(8 11 20 / 0.96) 75%
+  );
+  backdrop-filter: blur(7px);
+}
+.ri.peta {
+  background: radial-gradient(
+    ellipse at center,
+    rgb(8 11 20 / 0) 45%,
+    rgb(8 11 20 / 0.88) 100%
+  );
+}
+.ri.putar,
+.ri.hasil {
+  background: rgb(8 11 20 / 0.86);
+}
+.ri-isi {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  display: grid;
+  place-items: center;
+  align-content: safe center;
+}
+.ri-judul,
+.ri-peta,
+.ri-kompas {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  animation: fadein 0.6s both;
+}
+.ri-judul small,
+.ri-peta small {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--aksen);
+}
+.ri-judul strong {
+  font-size: clamp(28px, 7vw, 56px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.ri-judul i {
+  width: 96px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--aksen);
+}
+.ri-judul > span,
+.ri-peta span {
+  max-width: 44ch;
+  font-size: 17px;
+  color: #d8deec;
+}
+.ri-judul {
+  width: min(760px, 100%);
+  grid-template-columns: minmax(0, 1fr);
+}
+.ri-judul > span {
+  font-size: 14px;
+}
+.ri-judul strong {
+  text-shadow: 0 3px 16px #000;
+}
+/* Aturan berjejer ke samping tanpa kotak, muncul satu-satu sesudah judulnya */
+.ri-judul ol {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ri-judul li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #d8deec;
+  animation: fadein 0.5s both;
+  animation-delay: calc(0.8s + var(--i) * 0.4s);
+  padding: 0 14px;
+}
+.ri-judul li + li {
+  border-left: 2px solid var(--aksen);
+}
+.ri-judul li b {
+  font-size: 20px;
+  line-height: 1;
+}
+/* HP tegak: aturannya ke bawah, supaya tidak penuh */
+@media (orientation: portrait) and (max-width: 600px) {
+  .ri-judul ol {
+    width: fit-content;
+    max-width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    text-align: left;
+  }
+  .ri-judul li + li {
+    border-left: 0;
+  }
+  .ri-judul li {
+    padding: 0;
+    grid-template-columns: 22px minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    gap: 10px;
+  }
+  .ri-judul li b {
+    justify-self: center;
+    font-size: 17px;
+  }
+}
+/* Kartu nama peta di bawah, petanya terlihat di atasnya */
+.ri.peta .ri-isi {
+  align-content: end;
+}
+.ri-peta {
+  padding: 14px 24px;
+  border: 2px solid var(--aksen);
+  border-radius: 16px;
+  background: #141b2e;
+}
+.ri-peta strong {
+  font-size: clamp(26px, 6vw, 40px);
+}
+.ri-kompas {
+  gap: 4px;
+  width: 100%;
+}
+.ri-kompas svg {
+  width: min(600px, 100%);
+  max-height: 62vh;
+}
+.ri-kompas p {
+  margin: 0;
+  font-size: clamp(20px, 5vw, 28px);
+  font-weight: 800;
+}
+.ri-kompas small {
+  color: #b9c2d6;
+}
+/* Urutan lengkap untuk pembaca layar; di layar sudah tertulis di nomor medali */
+.ri-urutan {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ri-garis {
+  fill: none;
+  stroke: var(--aksen);
+}
+.ri-ekor {
+  fill: var(--aksen);
+}
+.ri-poros {
+  fill: var(--aksen);
+  stroke: #f4f1ea;
+  stroke-width: 2;
+}
+.ri-jarum {
+  transform: rotate(var(--akhir));
+}
+.ri-jarum.putar {
+  animation-name: ri-putar;
+  animation-timing-function: cubic-bezier(0.15, 0.7, 0.2, 1);
+  animation-fill-mode: both;
+}
+@keyframes ri-putar {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(calc(var(--akhir) + 1080deg));
+  }
+}
+.ri-pemain text {
+  fill: #f4f1ea;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-weight: 800;
+}
+.ri-huruf {
+  font-family: Georgia, serif;
+  font-size: 17px;
+}
+.ri-nama {
+  font-size: 13px;
+}
+.ri-pemain.on .ri-nama {
+  fill: #1b1406;
+}
+.ri-nomor {
+  animation: fadein 0.5s both;
+}
+.ri-nomor circle {
+  fill: #f6ead0;
+  stroke: #7d5a1e;
+  stroke-width: 2;
+}
+.ri-nomor text {
+  fill: #2a1d05;
+  font-family: Georgia, serif;
+  font-size: 13px;
+}
+.ri-kaki {
+  width: min(380px, 100%);
+  display: grid;
+  gap: 10px;
+}
+.ri-lewati {
+  justify-self: center;
+}
+.ri-waktu {
+  height: 5px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.18);
+}
+.ri-waktu i {
+  display: block;
+  height: 100%;
+  background: var(--aksen);
+  transform-origin: left;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+/* Di HP tegak kartunya di atas, supaya tidak menutupi petak */
+@media (orientation: portrait) {
+  .ri.peta .ri-isi {
+    align-content: start;
+  }
+}
+/* Selama pembuka, cuma papannya yang tampil di belakang */
+.rempah > :not(.rp-stage),
+.rempah .rp-pojok,
+.rempah .rp-zoom,
+.rempah .rp-near {
+  transition: opacity 0.6s;
+}
+:root[data-intro] .rempah > :not(.rp-stage),
+:root[data-intro] .rempah .rp-pojok,
+:root[data-intro] .rempah .rp-zoom,
+:root[data-intro] .rempah .rp-near {
+  opacity: 0;
+}
+/* HP mendatar: semuanya dipadatkan supaya muat tanpa digulir */
+@media (max-height: 520px) {
+  .ri {
+    gap: 4px;
+    padding-top: 6px;
+    padding-bottom: 8px;
+  }
+  .ri-kaki {
+    gap: 6px;
+  }
+  .ri-lewati {
+    min-height: 36px;
+  }
+  .ri-kompas svg {
+    max-height: 56vh;
+  }
+  .ri-kompas p {
+    font-size: 17px;
+  }
+  .ri-kompas small {
+    display: none;
+  }
+  .ri-judul {
+    gap: 4px;
+  }
+  .ri-judul strong {
+    font-size: 30px;
+  }
+  .ri-judul ol {
+    margin-top: 8px;
+  }
+  .ri-judul li {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .ri-judul li b {
+    font-size: 17px;
+  }
+  .ri-peta {
+    gap: 2px;
+    padding: 8px 18px;
+  }
+  .ri-peta strong {
+    font-size: 22px;
+  }
+  .ri-peta span {
+    max-width: 52ch;
+    font-size: 14px;
+  }
+}

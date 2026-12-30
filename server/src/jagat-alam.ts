@@ -89,6 +89,7 @@ export const actAt = (points: number, goal: number) =>
 export const NEWS_KEPT = 20;
 export type NewsKind =
   | "inflasi"
+  | "pasar"
   | "babak"
   | "tambang"
   | "bazaar"

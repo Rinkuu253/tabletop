@@ -12,6 +12,92 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.12.1 · Harga kembali ke jadwal biasa
+
+_30 Desember 2026_
+
+**Diubah**
+- Harga pasar dari v3.12.0 dipindah ke Rempah Learning, tempat uji di luar daftar game. Jagat Rempah kembali memakai harga yang naik menurut putaran, penyeimbang bangunan, harga beli 3 koin, dan Upeti ke semua lawan, sama seperti v3.11.1.
+- Ronde yang mulai di v3.12.0 tetap memakai harga pasar sampai selesai.
+
+## v3.12.0 · Harga ikut pasar
+
+_30 Desember 2026_
+
+**Baru**
+- Harga kampung, bandar, keraton, dan benteng mengikuti keadaan meja, dihitung lagi tiap ganti musim. Barang yang melimpah diminta lebih banyak (▲), yang langka lebih sedikit (▼).
+- Yang panennya 20% lebih di atas rata-rata meja bayar lebih. Yang 20% lebih di bawahnya dapat potongan, dan bank membantu dengan barang yang paling jarang dia punya. Barang pemain lain tidak diambil.
+- Harga koin tiap barang sekarang 2 sampai 6 menurut kelangkaannya, tadinya selalu 3. Tukaran bank ikut bergeser, 2 sampai 6 barang jadi 1.
+- Waktu barter, nilai kedua sisi dalam koin ditampilkan sebagai patokan.
+
+**Diubah**
+- Upeti cuma menagih lawan yang panennya lebih banyak darimu.
+- Jadwal harga naik menurut putaran dan penyeimbang menurut banyaknya bangunan diganti harga pasar. Ronde yang sudah jalan tetap memakai aturan harganya yang lama.
+
+## v3.11.1 · Panduan dan latihan ikut disesuaikan
+
+_30 Desember 2026_
+
+**Diperbaiki**
+- Latihan sendirian tidak lagi bisa ditutup karena 10 putaran tidak ada poin yang naik, atau karena petanya penuh.
+- Tombol "Mulai dari awal" di latihan memakai target bawaan petanya. Tadinya Benua Tunggal kembali ke 120.
+- Perkiraan lama main Benua Tunggal di pilihan peta sekarang 62 putaran, sesuai target 100.
+
+**Diubah**
+- Quest Jagat Rempah di Belajar menjelaskan target tiap peta, aturan mentok, dan tempat yang menyala dengan tombol ‹ ›. Mejanya memakai target 120, dan putaran mulai naiknya harga sekarang benar (21, bukan 10).
+
+## v3.11.0 · Ronde tidak mentok lagi
+
+_30 Desember 2026_
+
+**Baru**
+- Kalau 10 putaran tidak ada poin yang naik, poin terbanyak menang. Tiga putaran sebelumnya ada peringatan, dan hitungannya diulang begitu ada yang naik.
+
+**Diubah**
+- Target bawaan Benua Tunggal jadi 100, karena di 120 petanya sering penuh sebelum ada yang sampai. Target 120 dan 150 tetap bisa dipilih. Map lain tetap 120.
+
+## v3.10.0 · Tempat yang bisa dipilih menyala
+
+_30 Desember 2026_
+
+**Baru**
+- Waktu memilih tempat (jalur, kampung, bandar, keraton, bengkel, benteng, galian, jinakkan sapi, dan aksi lain), papannya meredup dan cuma tempat yang bisa dipilih yang menyala. Garisnya tetap tebal walau petanya dilihat dari jauh. Waktu memilih jalur atau kampung, jalurmu sendiri ikut terang.
+- Tombol **‹ ›** di bawah papan mendatangi tempatnya satu-satu, dari yang terdekat ke yang berikutnya, dan menyebut jumlahnya, misalnya "Galian 2 dari 6".
+- Papannya mengatur jarak supaya tempatnya tidak tertutup penanda di atas atau tombol di bawah.
+- Panduan bab membangun punya papan kecil untuk mencobanya.
+
+## v3.9.2 · Jalur rapat tidak bikin macet
+
+_30 Desember 2026_
+
+Diuji di meja 6 pemain yang semuanya sekitar 140 poin: 286 bangunan dan 946 jalur.
+
+**Diperbaiki**
+- Server dan browser macet total kalau jalur seorang pemain rapat dan banyak putarannya, karena hitungan Jalur terpanjang mencoba semua kemungkinan. Sekarang selesai dalam hitungan milidetik. Untuk jaringan yang sangat rapat hasilnya perkiraan yang mendekati terpanjang, dan menambah jalur tidak pernah memendekkannya.
+- Papan digambar sebagai satu lembar, sebelumnya terpecah beberapa lembar sebesar peta.
+
+## v3.9.1 · Akhir ronde lebih ringan
+
+_30 Desember 2026_
+
+**Diperbaiki**
+- Patah-patah waktu lempar dadu dan dapat barang di akhir ronde, waktu papannya sudah penuh bangunan. Nyala semua petak yang panen sekarang satu lembar, begitu juga angkanya, dan yang di luar layar tidak digambar. Kalau yang panen lebih dari 6 petak, cukup nyala dan angkanya yang tampil, dan paling banyak 10 ikon barang yang terbang.
+- Cuma 10 kampung di layar yang berasap dan kapalnya bergoyang. Mulai 60 bangunan, ombak diam, awan hiasan hilang, dan siang malam berganti setelah panennya selesai.
+
+## v3.9.0 · Kampung, kapal, dan karavan koleksi
+
+_29 Desember 2026_
+
+**Baru**
+- Dari peti Koleksi sekarang bisa keluar 7 bentuk kampung (juga dipakai di Jalur Rempah), 6 kapal, dan 6 karavan. Warnanya tetap warna pemain. Bengkel, benteng, dan keraton tidak berubah, dan karavan di laut tetap perahu.
+
+## v3.8.0 · Pembuka ronde
+
+_29 Desember 2026_
+
+**Baru**
+- Sebelum mulai ada pembuka: nama game dengan aturan singkat, pengenalan peta, lalu kompas astrolab yang menunjuk siapa jalan duluan. Sekitar 9 detik dan bisa dilewati. Jalur Rempah juga memakainya.
+
 ## v3.7.2 · Kabar jadi kartu
 
 _29 Desember 2026_
