@@ -242,13 +242,15 @@ export function Table({ view }: { view: RoomView }) {
         ? 0
         : ["mahjong", "remi", "kapal", "bom"].includes(game.kind)
           ? 2200
-          : ["truf", "empatsatu", "kampung", "samgong", "susun"].includes(
-                game.kind,
-              )
+          : ["truf", "empatsatu", "kampung"].includes(game.kind)
             ? 4500
-            : game.kind === "padang"
-              ? 300
-              : 1300,
+            : game.kind === "samgong"
+              ? 7000
+              : game.kind === "susun"
+                ? 10_000
+                : game.kind === "padang"
+                  ? 300
+                  : 1300,
     );
     return () => clearTimeout(t);
   }, [over, round.current]);

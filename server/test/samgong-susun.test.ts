@@ -119,3 +119,18 @@ it("hardcore: chip bawaan tiap kursi dipakai, dan taruhan yang belum dibuka tida
   const s = new Susun(["a", "b"], 3, seeded(2), [100, 130]);
   expect(s.chips()).toEqual({ a: 100, b: 130 });
 });
+
+it("Lanjut melompati jeda setelah semua orang menekan; bot tidak ditunggu", () => {
+  const g = new Susun(["a", "b", "c"], 3, seeded(4));
+  g.crew(["c"], []);
+  expect(() => g.act("a", { t: "next" })).toThrow();
+  while (g.actors[0]) g.bot(g.actors[0], "mudah");
+  g.act("a", { t: "next" });
+  expect((g.view("a") as SusunView).ready).toEqual(["a"]);
+  g.act("b", { t: "next" });
+  expect(g.view("a") as SusunView).toMatchObject({
+    phase: "set",
+    round: 2,
+    ready: [],
+  });
+});
