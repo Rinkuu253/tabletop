@@ -12,6 +12,7 @@ import {
 import type { RempahView } from "../../server/src/protocol";
 import { gridOf, type RempahMap } from "../../server/src/rempah-map";
 import { wet } from "../../server/src/rempah-laut";
+import { longestTrail } from "../../server/src/terpanjang";
 import { Die } from "./Die";
 import { still } from "./still";
 import { viewOf, type Box, type XY } from "./RempahCamera";
@@ -92,26 +93,18 @@ export function pathOf(
   const GRID = gridOf(game.map.size);
   const mine = new Set(game.routes.filter((r) => r.p === p).map((r) => r.e)),
     block = new Set(game.towns.filter((t) => t.p !== p).map((t) => t.v));
-  let best: { v: number[]; e: number[] } = { v: [], e: [] };
-  const used = new Set<number>();
-  const walk = (v: number, vs: number[], es: number[]) => {
-    if (es.length > best.e.length) best = { v: vs, e: es };
-    if (es.length && block.has(v)) return;
-    for (const e of GRID.verts[v].edges) {
-      if (!mine.has(e) || used.has(e)) continue;
-      const w = GRID.edges[e].a === v ? GRID.edges[e].b : GRID.edges[e].a;
-      used.add(e);
-      walk(w, [...vs, w], [...es, e]);
-      used.delete(e);
-    }
-  };
-  for (const v of new Set(
-    [...mine].flatMap((e) => [GRID.edges[e].a, GRID.edges[e].b]),
-  ))
-    walk(v, [v], []);
+  const best = longestTrail(
+    [...mine].map((e) => [e, GRID.edges[e].a, GRID.edges[e].b] as const),
+    (v) => block.has(v),
+  );
+  const at = [best.from];
+  for (const e of best.edges) {
+    const { a, b } = GRID.edges[e];
+    at.push(a === at[at.length - 1] ? b : a);
+  }
   return {
-    at: best.v.map((v) => GRID.verts[v]),
-    sea: best.e.map((e) =>
+    at: best.edges.length ? at.map((v) => GRID.verts[v]) : [],
+    sea: best.edges.map((e) =>
       GRID.edges[e].cells.every((c) => game.map.island[c] < 0),
     ),
   };

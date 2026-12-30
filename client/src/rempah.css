@@ -425,6 +425,10 @@
   position: relative;
   z-index: 3;
 }
+/* Tanpa ini tulisan di papan memecah papannya jadi beberapa lembar GPU sebesar peta */
+.rp-cam svg text {
+  text-rendering: geometricPrecision;
+}
 /* will-change: papan jadi satu lembar yang tinggal digeser GPU, tidak digambar ulang tiap langkah */
 .rp-cam {
   position: absolute;

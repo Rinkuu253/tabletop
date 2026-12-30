@@ -1,4 +1,5 @@
 // Jalur Rempah: dagang dan membangun di kepulauan segi enam. Petanya ada di rempah-map.ts.
+import { longestTrail, type Link, type Trail } from "./terpanjang.js";
 import type { BotLevel } from "./bots.js";
 import type { Job } from "./jagat-data.js";
 import { need, RuleError, say, shuffle, type Game, type Rng } from "./game.js";
@@ -203,6 +204,9 @@ export interface Town {
   jewel?: number;
   /** Banyaknya barang jadi yang sudah dibuat di sini */ made?: number;
 }
+
+/** Jalur terpanjang yang terakhir dihitung; di luar permainannya supaya tidak ikut tersimpan */
+const TRAILS = new WeakMap<Rempah, { key: string; trail: Trail }[]>();
 
 export class Rempah implements Game {
   seq = 0;
@@ -669,33 +673,22 @@ export class Rempah implements Game {
   }
   /** Jalur terpanjang tanpa melewati sisi yang sama dua kali; terputus oleh kampung lawan */
   length(p: number) {
-    const used = new Set<number>();
-    const walk = (v: number): number => {
-      const t = this.towns.get(v);
-      if (used.size && t && this.foe(p, t.p)) return 0;
-      let top = 0;
-      for (const e of this.grid.verts[v].edges) {
-        if (this.routes.get(e) !== p || used.has(e)) continue;
-        used.add(e);
-        top = Math.max(
-          top,
-          1 +
-            walk(
-              this.grid.edges[e].a === v
-                ? this.grid.edges[e].b
-                : this.grid.edges[e].a,
-            ),
-        );
-        used.delete(e);
-      }
-      return top;
-    };
-    const ends = new Set(
-      [...this.routes].flatMap(([e, q]) =>
-        q === p ? [this.grid.edges[e].a, this.grid.edges[e].b] : [],
-      ),
-    );
-    return Math.max(0, ...[...ends].map(walk));
+    const { edges } = this.grid,
+      links: Link[] = [];
+    for (const [e, q] of this.routes)
+      if (q === p) links.push([e, edges[e].a, edges[e].b]);
+    const stop = (v: number) => {
+        const t = this.towns.get(v);
+        return !!t && this.foe(p, t.p);
+      },
+      key = links
+        .map(([e, a, b]) => `${e}${stop(a) ? "a" : ""}${stop(b) ? "b" : ""}`)
+        .join(),
+      known = TRAILS.get(this) ?? [];
+    TRAILS.set(this, known);
+    if (known[p]?.key !== key)
+      known[p] = { key, trail: longestTrail(links, stop, known[p]?.trail) };
+    return known[p].trail.edges.length;
   }
   rate(p: number, good: number) {
     if ((this.wind && p === this.cur) || this.now?.id === "pasar") return 2;
