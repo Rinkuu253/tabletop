@@ -1,4 +1,4 @@
-// Monopoly, 40 petak. Selesai setelah sekian putaran (kekayaan terbesar menang) atau saat tinggal satu pemain.
+// Tuan Tanah, 40 petak. Selesai setelah sekian putaran (kekayaan terbesar menang) atau saat tinggal satu pemain.
 import type { BotLevel } from "./bots.js";
 import { need, say, shuffle, type Game, type Rng } from "./game.js";
 import {
@@ -306,7 +306,7 @@ export class Juragan implements Game {
     length: Length = "30",
   ) {
     this.rounds = length === "x" ? null : Number(length);
-    need(ids.length >= 2 && ids.length <= 4, "Monopoly untuk 2-4 pemain");
+    need(ids.length >= 2 && ids.length <= 4, "Tuan Tanah untuk 2-4 pemain");
     this.players = ids.map((id) => ({
       id,
       pos: 0,

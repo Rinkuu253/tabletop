@@ -788,7 +788,7 @@ describe("kartu pasif", () => {
   });
 });
 
-describe("WNI Simulator", () => {
+describe("Hidup Warga +62", () => {
   const draw = (kind: string, f = (_: any) => {}) => {
     const g = new Juragan(["a", "b", "c"], "wni", 0, seeded(1)) as any,
       t = THEMES.wni,
@@ -829,8 +829,8 @@ describe("WNI Simulator", () => {
         THEMES[g.theme as ThemeId].family,
       ]),
     ).toEqual([
-      [2500, "WNI Simulator"],
-      [1000, "WNI Simulator"],
+      [2500, "Hidup Warga +62"],
+      [1000, "Hidup Warga +62"],
     ]);
     for (const [g, tax] of [
       [easy, 50],

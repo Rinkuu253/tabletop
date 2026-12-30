@@ -448,7 +448,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     {
       id: "sawit",
       name: "WNI Easy",
-      family: "WNI Simulator",
+      family: "Hidup Warga +62",
       mode: "Easy: Juragan Sawit",
       about:
         "Modal 2500, gaji 300, dan kartunya lebih sering untung. Cocok buat main santai.",
@@ -552,7 +552,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     {
       id: "wni",
       name: "WNI Hardcore",
-      family: "WNI Simulator",
+      family: "Hidup Warga +62",
       mode: "Hardcore: Pejuang Tanggal Tua",
       about:
         "Modal 1000, gaji 150, antrean sampai 3 giliran, inflasi, dan pinjol. Buat yang suka tantangan.",

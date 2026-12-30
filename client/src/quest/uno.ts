@@ -1,4 +1,4 @@
-// Quest UNO: cocokkan dan bilang UNO, tantang +4, lalu aturan rumah. Kartunya diatur supaya petunjuknya selalu cocok.
+// Quest Sikat: cocokkan dan bilang SIKAT, tantang +4, lalu aturan rumah. Kartunya diatur supaya petunjuknya selalu cocok.
 import type { Rng } from "../../../server/src/game";
 import { Satu } from "../../../server/src/games";
 import { cardName } from "../cards";
@@ -57,15 +57,15 @@ const base = { game: "satu" as const };
 
 export const UNO: Chapter = {
   id: "satu",
-  name: "UNO",
-  about: "Kartu aksi, bilang UNO!, tantang +4, dan aturan rumah.",
+  name: "Sikat",
+  about: "Kartu aksi, bilang SIKAT!, tantang +4, dan aturan rumah.",
   quests: [
     {
       ...base,
       id: "dasar",
       name: "Sampai kartumu habis",
-      about: "Cocokkan warna atau angka, dan jangan lupa UNO!",
-      end: "Kalau lupa bilang UNO! dan ketahuan sebelum pemain berikutnya jalan, kamu ambil 2 kartu.",
+      about: "Cocokkan warna atau angka, dan jangan lupa SIKAT!",
+      end: "Kalau lupa bilang SIKAT! dan ketahuan sebelum pemain berikutnya jalan, kamu ambil 2 kartu.",
       mode: "uno-d",
       foe: draws,
       make: (rng) => ({
@@ -98,8 +98,8 @@ export const UNO: Chapter = {
             "5",
           ]),
           {
-            say: "Sisa dua kartu. Sebelum memainkan yang satu, tekan UNO!",
-            point: "UNO",
+            say: "Sisa dua kartu. Sebelum memainkan yang satu, tekan SIKAT!",
+            point: "SIKAT",
             allow: ["call"],
             done: (g) => g.s.players[0].called,
             solve: () => ({ t: "call" }),

@@ -9,9 +9,15 @@ const g = (
   about = "",
 ): Seek => ({ id, name, about, solo, seats: solo ? undefined : seats });
 const ALL = [
-  g("satu", "UNO", false, [2, 6], "Cocokkan warna atau angka, habiskan kartu."),
+  g(
+    "satu",
+    "Sikat",
+    false,
+    [2, 6],
+    "Cocokkan warna atau angka, habiskan kartu.",
+  ),
   g("capsa", "Capsa"),
-  g("juragan", "Monopoly", false, [2, 4], "Beli petak"),
+  g("juragan", "Tuan Tanah", false, [2, 4], "Beli petak"),
   g("rempah", "Jalur Rempah"),
   g("ular", "Ular Tangga", false, [2, 6]),
   g("pool", "Billiard", false, [2, 2]),
@@ -39,7 +45,7 @@ it("kenal nama lain", () => {
 });
 it("memaafkan salah ketik satu huruf", () => {
   expect(ids("cspsa")).toEqual(["capsa"]);
-  expect(ids("monoply")).toEqual(["juragan"]);
+  expect(ids("tanha")).toEqual(["juragan"]);
   expect(ids("rmepah")).toEqual(["rempah"]);
 });
 it("jenis game juga bisa dicari", () => {

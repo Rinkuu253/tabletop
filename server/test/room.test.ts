@@ -184,7 +184,7 @@ it("satu meja bergiliran memainkan game baru, dan kursi kosong mahjong diisi bot
   );
   await until(() => a.view);
   a.room.send("start");
-  await until(() => a.oops.length); // UNO butuh 2 orang
+  await until(() => a.oops.length); // Sikat butuh 2 orang
 
   a.room.send("game", "blackjack");
   a.room.send("start");
@@ -423,7 +423,7 @@ it("layar pembuka: game tanpa urutan giliran tetap dibuka, tanpa kompas", async 
   await a.room.leave();
 });
 
-it("UNO sampai 200 poin: menang ronde bukan akhir, ronde berikutnya mulai sendiri", async () => {
+it("Sikat sampai 200 poin: menang ronde bukan akhir, ronde berikutnya mulai sendiri", async () => {
   const a = track(
     await client().create("kartu", { pid: pid("un"), name: "U" }),
   );

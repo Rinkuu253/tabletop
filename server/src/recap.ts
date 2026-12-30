@@ -1,5 +1,5 @@
 // Catatan satu ronde untuk halaman hasil: hitungan dari event, dan naik turunnya skor tiap pemain.
-// Game yang punya rekap sendiri (Monopoly) cukup mengisi recap() di kontrak Game.
+// Game yang punya rekap sendiri (Tuan Tanah) cukup mengisi recap() di kontrak Game.
 import type { Game } from "./game.js";
 import type { GameEvent, GameId, RecapView } from "./protocol.js";
 
@@ -230,7 +230,7 @@ export class Recap {
     this.ended = Date.now();
     const low = SCORE[this.gameId]?.low ? 1 : -1,
       worst = low * Infinity;
-    // Billiard satu babak menulis sisa bola dan UNO satu ronde menulis sisa kartu, jadi makin sedikit makin bagus
+    // Billiard satu babak menulis sisa bola dan Sikat satu ronde menulis sisa kartu, jadi makin sedikit makin bagus
     const sign =
       this.gameId === "pool" || this.gameId === "satu"
         ? this.leftover

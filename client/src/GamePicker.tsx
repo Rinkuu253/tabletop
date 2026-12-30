@@ -292,7 +292,7 @@ const LENGTHS: Option[] = GOALS.map((g) => ({
     : "Sekali main. Kartu habis duluan langsung menang.",
 }));
 
-/** Aturan rumah UNO: mulai dari paket, lalu centang sesukanya */
+/** Aturan rumah Sikat: mulai dari paket, lalu centang sesukanya */
 function UnoPicker({ mode, disabled }: { mode: string; disabled: boolean }) {
   const on = rulesOf(mode),
     goal = goalOf(mode),

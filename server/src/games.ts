@@ -387,16 +387,16 @@ const slow = (e: GameEvent) =>
             : e.t === "purge"
               ? 700
               : 0;
-/** Bot menunggu selama ini saat ada yang lupa bilang UNO, supaya tombol di tengah sempat diperebutkan */
+/** Bot menunggu selama ini saat ada yang lupa bilang SIKAT, supaya tombol di tengah sempat diperebutkan */
 const RACE_MS = 3400;
-/** Peluang bot ingat bilang UNO */
+/** Peluang bot ingat bilang SIKAT */
 const CALLS: Record<BotLevel, number> = {
   pemula: 0.45,
   mudah: 0.45,
   sedang: 0.8,
   sulit: 0.98,
 };
-/** Peluang bot ikut berebut tombol UNO */
+/** Peluang bot ikut berebut tombol SIKAT */
 const GRABS: Record<BotLevel, number> = {
   pemula: 0.35,
   mudah: 0.35,

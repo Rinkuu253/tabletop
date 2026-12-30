@@ -1,4 +1,4 @@
-// Quest Monopoly (papan klasik): beli, bangun, dan ambil alih. Dadunya diatur.
+// Quest Tuan Tanah (papan klasik): beli, bangun, dan ambil alih. Dadunya diatur.
 import type { Rng } from "../../../server/src/game";
 import { Juragan } from "../../../server/src/juragan";
 import { read } from "./alat";
@@ -39,7 +39,7 @@ const base = { game: "juragan" as const, mode: "normal-30", foe };
 
 export const MONOPOLY: Chapter = {
   id: "juragan",
-  name: "Monopoly",
+  name: "Tuan Tanah",
   about: "Beli petak, bangun rumah, dan ambil alih punya lawan.",
   quests: [
     {

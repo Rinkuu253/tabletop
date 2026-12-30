@@ -2,7 +2,7 @@ import type { Color, Side, Value } from "../../server/src/protocol";
 import "./uno.css";
 
 export const COLORS: Color[] = ["cabai", "kunyit", "pandan", "telang"];
-/** Sisi gelap UNO Flip */
+/** Sisi gelap Sikat Flip */
 export const DARK: Color[] = ["mawar", "toska", "jingga", "lembayung"];
 export const COLOR_NAME: Record<Color, string> = {
   cabai: "Merah",

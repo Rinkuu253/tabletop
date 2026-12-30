@@ -1,4 +1,4 @@
-// Kartu aksi Monopoly dan gambar tingkat bangunan.
+// Kartu aksi Tuan Tanah dan gambar tingkat bangunan.
 import { Fragment, useState } from "react";
 import {
   ACTIONS,
@@ -448,7 +448,7 @@ export function CardGuide({
   );
   return (
     <Book
-      title={`Kartu ${only ? t.name : "Monopoly"}`}
+      title={`Kartu ${only ? t.name : "Tuan Tanah"}`}
       color="#14663f"
       onClose={onClose}
       chapters={[

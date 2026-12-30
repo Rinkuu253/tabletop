@@ -25,8 +25,8 @@ Rincian lengkapnya di [docs/fitur.md](docs/fitur.md).
 
 | Jenis | Game |
 |---|---|
-| Kartu dan ubin | UNO, Capsa, Blackjack, Poker, Remi, Cangkulan, Truf, Empat Satu, Gaple, QiuQiu, Ceme, Mahjong, Kartu Bom, Nasi Padang, Juragan Permata, Duel Pendekar |
-| Papan dan strategi | Monopoly, Jalur Rempah, Jagat Rempah, Bangun Kampung, Catur, Halma, Perang Kapal, Ludo, Ular Tangga, Congklak, XOX, Macanan, Surakarta, Pagar Labirin, Balik Warna |
+| Kartu dan ubin | Sikat, Capsa, Blackjack, Poker, Remi, Cangkulan, Truf, Empat Satu, Gaple, QiuQiu, Ceme, Mahjong, Kartu Bom, Nasi Padang, Juragan Permata, Duel Pendekar |
+| Papan dan strategi | Tuan Tanah, Jalur Rempah, Jagat Rempah, Bangun Kampung, Catur, Halma, Perang Kapal, Ludo, Ular Tangga, Congklak, XOX, Macanan, Surakarta, Pagar Labirin, Balik Warna |
 | Rame-rame | Werewolf, Tebak Gambar |
 | Ketangkasan | Billiard, Mini Soccer, Gundu, Mini Golf, Bowling |
 

@@ -1,4 +1,4 @@
-// Penjelasan singkat yang muncul sekali saja, saat pemain pertama kali bertemu pilihan itu di Monopoly.
+// Penjelasan singkat yang muncul sekali saja, saat pemain pertama kali bertemu pilihan itu di Tuan Tanah.
 import { useEffect, useState } from "react";
 import { JAIL, OPEN_TAKE, type Theme } from "../../server/src/juragan-data";
 import type { JuraganView, RoomView } from "../../server/src/protocol";

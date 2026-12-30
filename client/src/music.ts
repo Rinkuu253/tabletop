@@ -33,7 +33,7 @@ export function songOf(view: RoomView | null): string | null {
           : g?.kind === "rempah" && g.jagat
             ? "jagat"
             : g?.kind;
-  // Tema yang belum punya lagu sendiri memakai lagu Monopoly biasa
+  // Tema yang belum punya lagu sendiri memakai lagu Tuan Tanah biasa
   return id && id in SONGS
     ? id
     : id?.startsWith("juragan-") && "juragan-normal" in SONGS

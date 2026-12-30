@@ -33,8 +33,8 @@ export const EPIC_BY = 15,
 
 export const SLOTS = {
   punggung: "Punggung kartu",
-  uno: "Kartu UNO",
-  rumah: "Rumah Monopoly",
+  uno: "Kartu Sikat",
+  rumah: "Rumah Tuan Tanah",
   pion: "Pion",
   dadu: "Dadu",
   bingkai: "Bingkai nama",

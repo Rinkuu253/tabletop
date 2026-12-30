@@ -1,4 +1,4 @@
-// Panduan UNO, Capsa, Blackjack, Gaple, Remi, Cangkul, dan Poker.
+// Panduan Sikat, Capsa, Blackjack, Gaple, Remi, Cangkul, dan Poker.
 import { useState, type ReactNode } from "react";
 import {
   HANDS as BJ_HANDS,
@@ -67,7 +67,7 @@ const UnoRow = ({ children }: { children: ReactNode }) => (
   <div className="km-row ln-row">{children}</div>
 );
 
-// ---------- UNO ----------
+// ---------- Sikat ----------
 
 export function UnoGuide({ mode, ...p }: GuideProps) {
   const on = rulesOf(mode),
@@ -77,7 +77,7 @@ export function UnoGuide({ mode, ...p }: GuideProps) {
   return (
     <Book
       {...p}
-      title="Panduan UNO"
+      title="Panduan Sikat"
       color="#b3261e"
       chapters={[
         {
@@ -235,7 +235,7 @@ export function UnoGuide({ mode, ...p }: GuideProps) {
         },
         {
           id: "uno",
-          name: "UNO!",
+          name: "SIKAT!",
           line: "Sisa satu? Teriak",
           art: <Ic n="chat" />,
           body: (
@@ -251,11 +251,11 @@ export function UnoGuide({ mode, ...p }: GuideProps) {
                         </UnoRow>
                       ),
                       say: "Kartumu tinggal dua. Kamu mau mainkan satu.",
-                      tap: "Tekan UNO!",
+                      tap: "Tekan SIKAT!",
                     },
                     {
                       art: <Ic n="chat" />,
-                      say: "Tekan UNO! sebelum atau sesudah melempar kartu.",
+                      say: "Tekan SIKAT! sebelum atau sesudah melempar kartu.",
                       tap: "Kalau lupa?",
                       sound: "coin",
                     },

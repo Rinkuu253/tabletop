@@ -159,7 +159,7 @@ export function Settings() {
             <p>
               {rolls
                 ? "Dadunya terlempar sendiri sebentar setelah giliranmu mulai. Membuka Tukar atau kartu menundanya."
-                : "Untuk Monopoly, Jalur Rempah, Ludo, dan Ular Tangga."}
+                : "Untuk Tuan Tanah, Jalur Rempah, Ludo, dan Ular Tangga."}
             </p>
           </fieldset>
           <fieldset className="modes">
@@ -188,8 +188,8 @@ export function Settings() {
             }}
           >
             {reset
-              ? "Tips Monopoly muncul lagi di ronde berikutnya"
-              : "Ulangi tips pertama Monopoly"}
+              ? "Tips Tuan Tanah muncul lagi di ronde berikutnya"
+              : "Ulangi tips pertama Tuan Tanah"}
           </button>
           <p className="muted">
             Semua pengaturan ini cuma berlaku di perangkat ini. Batas fps untuk
