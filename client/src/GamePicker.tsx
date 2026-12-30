@@ -524,7 +524,7 @@ function JagatPicker({
             art: <LumbungArt />,
             tint: "#f6dfae",
             about:
-              "Coba fitur dan aturan baru sebelum dirilis untuk semua. Isinya bisa berubah sewaktu-waktu.",
+              "Harga naik turun mengikuti permainan. Yang tertinggal dibantu mengejar, yang memimpin harus lebih waspada. Masih diuji, jadi bisa berubah.",
           },
         ]}
       />
@@ -741,7 +741,7 @@ function Picked({
         <h2>{learning ? BETA : g.name}</h2>
         <p>
           {learning
-            ? "Jagat Rempah dengan fitur dan aturan yang masih diuji."
+            ? "Harga naik turun mengikuti permainan, dan yang tertinggal masih bisa mengejar. Masih diuji."
             : g.about}
         </p>
         <small>{seatsText(g.id)} pemain</small>
