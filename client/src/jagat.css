@@ -2706,3 +2706,38 @@
 .jg-kabar:is(.pasar, .festival) small {
   color: #ffd98a;
 }
+
+/* Babak 3 mode beta: pulau baru dan misi rahasia */
+.jg-baru {
+  fill: none;
+  stroke: #ffd45e;
+  stroke-width: 0.09;
+  pointer-events: none;
+}
+.jg-rahasia {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.jg-rahasia li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 10px 14px;
+  border: 1px solid #ffd45e;
+  border-radius: 12px;
+}
+.jg-rahasia span {
+  grid-column: 1;
+}
+.jg-rahasia em {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-style: normal;
+  font-weight: 800;
+}
+.jg-rahasia li.done {
+  opacity: 0.7;
+}

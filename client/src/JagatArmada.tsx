@@ -12,6 +12,7 @@ import {
   SHARE_COINS,
   type Mission,
 } from "../../server/src/jagat-armada";
+import { SECRET_POINTS } from "../../server/src/jagat-babak3";
 import type { RempahView, RoomView } from "../../server/src/protocol";
 import { gridOf, ORE } from "../../server/src/rempah-map";
 import { goodName } from "./rasa";
@@ -343,7 +344,7 @@ export function MissionSheet({
   game: RempahView;
   onClose: () => void;
 }) {
-  const { quests } = game.jagat!,
+  const { quests, secrets } = game.jagat!,
     me = game.players.findIndex((p) => p.id === view.you);
   return (
     <Modal
@@ -351,6 +352,24 @@ export function MissionSheet({
       onClose={onClose}
       className="info rp-sheet jg-sheet"
     >
+      {secrets.length > 0 && (
+        <>
+          <h2>Misi rahasiamu</h2>
+          <p>
+            Cuma kamu yang lihat. Dihitung sejak babak 3, masing-masing{" "}
+            <b>{SECRET_POINTS} poin</b>.
+          </p>
+          <ul className="jg-rahasia">
+            {secrets.map((s) => (
+              <li key={s.name} className={s.done ? "done" : ""}>
+                <b>{s.name}</b>
+                <span>{s.note}</span>
+                <em>{s.done ? `+${SECRET_POINTS}` : `${s.at}/${s.goal}`}</em>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <h2>Misi penjelajah</h2>
       <p>
         Yang pertama selesai dapat <b>{MISSION_POINTS[0]} poin</b>, yang kedua{" "}
@@ -408,7 +427,8 @@ export function MissionSheet({
   );
 }
 export const missionsLeft = (game: RempahView) =>
-  game.jagat!.quests.filter((q) => q.by.length < MISSION_POINTS.length).length;
+  game.jagat!.quests.filter((q) => q.by.length < MISSION_POINTS.length).length +
+  game.jagat!.secrets.filter((s) => !s.done).length;
 export const FleetRules = () => (
   <ul>
     <li>

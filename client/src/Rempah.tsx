@@ -912,6 +912,18 @@ function Board({
           points={hex(GRID.cells[first].x, GRID.cells[first].y, 0.93)}
         />
       )}
+      {/* Pulau yang baru muncul di babak 3: bingkai emas, diam */}
+      {!!game.jagat?.risen.length &&
+        map.island.map(
+          (isle, c) =>
+            game.jagat!.risen.includes(isle) && (
+              <polygon
+                key={`n${c}`}
+                className="jg-baru"
+                points={hex(GRID.cells[c].x, GRID.cells[c].y, 0.96)}
+              />
+            ),
+        )}
       {moved.map(({ c, up }) => (
         <g key={`m${c}`} className={`rp-moved${up ? " up" : ""}`}>
           <polygon points={hex(GRID.cells[c].x, GRID.cells[c].y, 0.9)} />

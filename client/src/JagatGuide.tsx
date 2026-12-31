@@ -1,4 +1,5 @@
 // Panduan Jagat Rempah. Angkanya diambil dari server/src/jagat-data.ts supaya tidak beda dengan aturannya.
+import { RISE, SECRET_POINTS } from "../../server/src/jagat-babak3";
 import { BARN, FAIR, HELP, MARKET } from "../../server/src/jagat-pasar";
 import type { ComponentProps, ReactElement } from "react";
 import { HamaPic } from "./hama";
@@ -1119,6 +1120,22 @@ export function JagatGuide({
                         Tekan tombol <b>Pasar</b> di samping papan untuk melihat
                         isi Lumbung, perkiraan Sedekah Bumi-mu, dan grafik
                         harganya.
+                      </li>
+                    </ul>
+                  </Box>
+                  <Box title="Babak 3: pulau baru dan misi rahasia" tint="sun">
+                    <ul>
+                      <li>
+                        Begitu babak 3 mulai, {RISE.small} pulau kecil (
+                        {RISE.large} kalau pemainnya 5 atau 6) naik dari laut.
+                        Bingkainya emas, angkanya bagus, dan letaknya dipilih di
+                        tengah-tengah pemain supaya diperebutkan.
+                      </li>
+                      <li>
+                        Tiap pemain dapat 2 misi rahasia, masing-masing{" "}
+                        {SECRET_POINTS} poin: satu soal pulau baru, satu lagi
+                        soal karavan, bandar, atau jalur. Lihat lewat tombol{" "}
+                        <b>Misi</b>.
                       </li>
                     </ul>
                   </Box>

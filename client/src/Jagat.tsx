@@ -422,7 +422,7 @@ export function JagatBar({
           type="button"
           className="jg-bar"
           onClick={onMissions}
-          aria-label={`Misi penjelajah, ${missionsLeft(game)} masih terbuka`}
+          aria-label={`Misi, ${missionsLeft(game)} masih terbuka`}
         >
           <span>Misi {missionsLeft(game)}</span>
           <span className="more">›</span>

@@ -157,6 +157,15 @@ import {
   scopeOf,
 } from "./jagat-peta.js";
 import {
+  crops,
+  drawSecrets,
+  raiseIsles,
+  RISE,
+  SECRET_POINTS,
+  SECRETS,
+  type Secret,
+} from "./jagat-babak3.js";
+import {
   drawMissions,
   FLEET,
   FLEET_ACT,
@@ -200,6 +209,7 @@ import {
   ICE_MINES,
   KUTUB,
   OASE,
+  PLAIN,
   RIMBA,
   TERRAIN_NAMES,
 } from "./jagat-lingkungan.js";
@@ -519,6 +529,9 @@ export class Jagat extends Rempah {
   protected evens = true;
   /** Harga menurut keadaan meja, cuma di mode beta. null = jadwal inflasi biasa */
   protected market: Market | null = null;
+  /** Babak 3 mode beta: nomor pulau yang baru muncul, dan misi rahasia tiap pemain. `from` = hitungan waktu misinya dibagikan */
+  protected risen: number[] = [];
+  protected secrets: { id: Secret; from: number; done: boolean }[][] = [];
   /** Barang tambahan yang dipilih pemain untuk bangunan yang sedang dibelinya; kosong = dipilihkan */
   private levy: unknown = null;
 
@@ -635,6 +648,8 @@ export class Jagat extends Rempah {
     this.levy ??= null;
     this.market ??= null;
     if (this.market) fillMarket(this.market);
+    this.risen ??= [];
+    this.secrets ??= [];
     this.widen();
     this.restock();
     // Celah tukar logam yang lama bisa membuat daftar logamnya kurang satu
@@ -1716,6 +1731,12 @@ export class Jagat extends Rempah {
         points: k.wishes * WISH_POINTS,
       },
       { name: "Misi penjelajah", points: k.deeds },
+      {
+        name: "Misi rahasia babak 3",
+        points:
+          SECRET_POINTS *
+          (this.secrets?.[p]?.filter((s) => s.done).length ?? 0),
+      },
       { name: "Pembela Pantai", points: k.valor },
       {
         name: `Membuka kabut, tiap ${chart} petak`,
@@ -2996,6 +3017,18 @@ export class Jagat extends Rempah {
   /** Misi yang baru selesai langsung dibayar. Kalau bersamaan, mulai dari yang sedang jalan */
   private claim(ev: GameEvent[]) {
     if (this.setup) return;
+    for (const [p, mine] of this.secrets.entries())
+      for (const s of mine) {
+        if (s.done || this.deed(p, s.id) - s.from < SECRETS[s.id].goal)
+          continue;
+        s.done = true;
+        ev.push(
+          say(
+            `{p} menyelesaikan misi rahasia ${SECRETS[s.id].name}, ${SECRET_POINTS} poin`,
+            this.players[p].id,
+          ),
+        );
+      }
     for (const q of this.quests)
       for (
         let i = 0;
@@ -3411,8 +3444,10 @@ export class Jagat extends Rempah {
       act = actAt(this.open(lead), this.goal);
     if (act <= this.stage) return;
     this.stage = act;
-    const { name } = ACTS[act - 1],
-      opens = opensAt(act - 1, !!this.ocean);
+    const { name } = ACTS[act - 1];
+    let opens = opensAt(act - 1, !!this.ocean);
+    if (act === ACTS.length && this.market && !this.risen.length)
+      opens = [opens, this.raise()].join(" ");
     this.waits = this.players.map((p) => p.id);
     this.tell("babak", `Babak ${act}: ${name}`, opens);
     ev.push(
@@ -3421,6 +3456,79 @@ export class Jagat extends Rempah {
         this.players[lead].id,
       ),
     );
+  }
+  /** Babak 3 mode beta: pulau baru naik dari laut, dan tiap pemain dapat misi rahasia. Kembalinya kalimat pengumumannya */
+  private raise() {
+    const o = this.ocean;
+    const map = this.map,
+      blocked = new Set([
+        ...(o?.fish.map((x) => x.c) ?? []),
+        ...(o?.loot ?? []),
+        ...(o?.flow ?? []),
+        ...this.kits.flatMap((k) => (k.ship ? [k.ship.c] : [])),
+        ...this.lanun.flatMap((x) => [x.c, x.next]),
+        ...(this.fleet?.path ?? []),
+        this.pirate,
+      ]);
+    const homes = this.players.map((_, p) =>
+      [...this.towns].flatMap(([v, t]) =>
+        t.p === p ? this.grid.verts[v].cells : [],
+      ),
+    );
+    const isles = raiseIsles(
+      this.rng,
+      map,
+      blocked,
+      homes,
+      this.players.length > 4 ? RISE.large : RISE.small,
+    );
+    const island = [...map.island],
+      good = [...map.good],
+      num = [...map.num],
+      terrain = map.terrain && [...map.terrain],
+      first = Math.max(...island) + 1;
+    isles.forEach((cells, i) => {
+      const got = crops(this.rng, cells.length);
+      cells.forEach((c, k) => {
+        island[c] = first + i;
+        good[c] = got[k].good;
+        num[c] = got[k].num;
+        this.origin[c] = got[k].num;
+        if (terrain?.length) terrain[c] = PLAIN;
+        // Pulaunya kelihatan oleh semua, berikut laut di sekelilingnya
+        this.fog.delete(c);
+        for (const d of this.grid.cells[c].near) this.fog.delete(d);
+      });
+    });
+    this.map = { ...map, island, good, num, ...(terrain && { terrain }) };
+    this.risen = isles.map((_, i) => first + i);
+    this.secrets = this.players.map((_, p) =>
+      drawSecrets(this.rng)
+        // Tanpa pulau baru, misi soal pulau tidak bisa dikerjakan
+        .filter((id) => isles.length > 1 || !["koloni", "rantau"].includes(id))
+        .map((id) => ({ id, from: this.deed(p, id), done: false })),
+    );
+    return `${isles.length} pulau baru muncul dari laut, dan tiap pemain dapat misi rahasia bernilai ${SECRET_POINTS} poin.`;
+  }
+  /** Hitungan p untuk satu misi rahasia */
+  private deed(p: number, id: Secret) {
+    const mine = () =>
+      [...this.towns].flatMap(([v, t]) => {
+        const isle = islandAt(this.map, v);
+        return t.p === p && this.risen.includes(isle) ? [isle] : [];
+      });
+    switch (id) {
+      case "koloni":
+        return mine().length;
+      case "rantau":
+        return new Set(mine()).size;
+      case "karavan":
+        return this.kits[p].trips;
+      case "bandar":
+        return this.count(p, true);
+      case "jalur":
+        return this.routeCount(p);
+    }
   }
   get actors() {
     return this.phase === "rest" && !this.winner
@@ -5027,6 +5135,20 @@ export class Jagat extends Rempah {
       rentable: main ? this.rentSpots(p) : [],
       cardAdd: this.cardAdd,
       act: this.stage,
+      // Misi rahasia cuma dikirim ke pemiliknya
+      secrets: (this.secrets[p] ?? []).map((s) => ({
+        name: SECRETS[s.id].name,
+        note: SECRETS[s.id].note,
+        goal: SECRETS[s.id].goal,
+        at: s.done
+          ? SECRETS[s.id].goal
+          : Math.max(
+              0,
+              Math.min(SECRETS[s.id].goal, this.deed(p, s.id) - s.from),
+            ),
+        done: s.done,
+      })),
+      risen: [...this.risen],
       waits: [...this.waits],
       news: this.news,
       why: main

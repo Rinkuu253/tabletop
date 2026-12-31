@@ -23,6 +23,11 @@ export const ISLE_NAMES = [
   "Pulau Akar Purba",
   "Pulau Mahkota Karang",
   "Pulau Tanpa Bayangan",
+  // Muncul di babak 3 (mode beta)
+  "Pulau Fajar",
+  "Pulau Kabut Emas",
+  "Pulau Naga Tidur",
+  "Pulau Lahar Muda",
 ];
 
 /** Kabut di darat dan laut. Yang terbuka berupa beberapa gumpalan yang tumbuh acak dari `keep` (sekeliling kota dagang) dan dari titik darat acak, jadi bentuknya tidak pernah sama */

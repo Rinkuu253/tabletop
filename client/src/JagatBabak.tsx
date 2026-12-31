@@ -314,6 +314,16 @@ export function RestSheet({
       </h2>
       <p className="jg-note">
         <b>Yang baru:</b> {opensAt(now - 1, !!game.ocean)}
+        {now === ACTS.length && !!game.jagat?.risen.length && (
+          <>
+            {" "}
+            <b>
+              {game.jagat.risen.length} pulau baru muncul dari laut (bingkai
+              emas)
+            </b>
+            , dan kamu dapat misi rahasia. Lihat di tombol <b>Misi</b>.
+          </>
+        )}
       </p>
       <ol>
         {rank.map((p) => (

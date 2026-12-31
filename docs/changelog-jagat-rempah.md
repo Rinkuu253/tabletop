@@ -12,6 +12,14 @@ Nomornya dibaca begini: angka pertama naik kalau gamenya berubah besar, angka ke
 | **v2** | Tiga babak, peta 200 petak berkabut, wilayah alam, tujuh barang, kapal, armada, dan musim |
 | **v1** | Rilis pertama, tambang galian, kota dagang dan karavan, Gempa dan Pancaroba, inflasi, bengkel 3 level |
 
+## v3.15.0 · Babak 3 di Mode beta
+
+_31 Desember 2026_
+
+**Baru, cuma kalau Mode beta menyala**
+- Waktu babak 3 mulai, 3 pulau baru (4 untuk 5-6 pemain) naik dari laut lepas, dengan angka 4-10 dan bingkai emas. Letaknya dipilih yang jaraknya paling berimbang dari dua pemain terdekat.
+- Tiap pemain dapat 2 misi rahasia bernilai 4 poin: Koloni atau Perantau (pulau baru), dan Saudagar, Pembangun, atau Perintis. Dihitung sejak babak 3 mulai.
+
 ## v3.14.0 · Tukar sekaligus banyak
 
 _30 Desember 2026_

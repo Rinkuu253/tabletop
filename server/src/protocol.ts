@@ -1390,6 +1390,15 @@ export interface JagatView {
   yards: number[];
   net: boolean;
   act: number;
+  /** Mode beta, babak 3: misi rahasiamu sendiri, dan nomor pulau yang baru muncul */
+  secrets: {
+    name: string;
+    note: string;
+    goal: number;
+    at: number;
+    done: boolean;
+  }[];
+  risen: number[];
   waits: string[];
   news: News[];
   /** Kenapa belum bisa dibangun: `short` untuk tombolnya, `note` waktu tombolnya ditekan. null = bisa */
